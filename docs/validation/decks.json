@@ -1,0 +1,79 @@
+[
+  {
+    "file": "Antibodies.pptx",
+    "top_level": 744,
+    "native_shapes": 5788,
+    "image_fills": 0,
+    "sha256": "977d880d28399a7cf8325a7d0a6fd6710fbdfb16d7b3ef80fac3a22d74a2f4ff"
+  },
+  {
+    "file": "Antibody-vector.pptx",
+    "top_level": 937,
+    "native_shapes": 11330,
+    "image_fills": 0,
+    "sha256": "98dc7edf1b4300ad34e4f4083d5c7b8acef571325d7af70bbca27af9d9a01e68"
+  },
+  {
+    "file": "Antibody-watercolor.pptx",
+    "top_level": 937,
+    "native_shapes": 1079,
+    "image_fills": 936,
+    "sha256": "9ab2d5033d7889d2202e9da0c01d7765605602ac31d117bbdc987ae02e5eae6b"
+  },
+  {
+    "file": "CDC-23312.pptx",
+    "top_level": 70,
+    "native_shapes": 1786,
+    "image_fills": 0,
+    "sha256": "f9755591bae15cdb470911d9b5b7d923d3112762f1a974556db3ba823717a7f4"
+  },
+  {
+    "file": "Immune-synapse.pptx",
+    "top_level": 71,
+    "native_shapes": 1320,
+    "image_fills": 0,
+    "sha256": "4a7950ae4bd29cdb4b78438dc365201b8d398295a3533aca524509b2316abb8f"
+  },
+  {
+    "file": "Insulin-release.pptx",
+    "top_level": 31,
+    "native_shapes": 965,
+    "image_fills": 0,
+    "sha256": "a45d17698f43435a112f1e2bcffd038209ab80dcd330f92181ee2a86d954cafb"
+  },
+  {
+    "file": "Myelin.pptx",
+    "top_level": 44,
+    "native_shapes": 1054,
+    "image_fills": 0,
+    "sha256": "cd9ab83c66bf2bdf6eddfb62fbd8486c571087e5996869fdfec500ca59e7f5c3"
+  },
+  {
+    "file": "Neural-synapses.pptx",
+    "top_level": 54,
+    "native_shapes": 922,
+    "image_fills": 0,
+    "sha256": "cc58fa3409cf364fbf591c41e2c14123a6521fdfe1d7f85144c77cca3601f993"
+  },
+  {
+    "file": "RNA-vesicle.pptx",
+    "top_level": 741,
+    "native_shapes": 5360,
+    "image_fills": 0,
+    "sha256": "3a8a7c06d5aea4c80cdb9cbc4786c08fe1fab6d9d176064d51adf9d19ba45737"
+  },
+  {
+    "file": "Vesicle-uptake.pptx",
+    "top_level": 21,
+    "native_shapes": 4696,
+    "image_fills": 0,
+    "sha256": "25ee462e31d5bcaec4e61b90b3f0465089b6b10517c877803cac93516e421641"
+  },
+  {
+    "file": "Illustration-note.pptx",
+    "top_level": 518,
+    "native_shapes": 4708,
+    "image_fills": 0,
+    "sha256": "01d8a973ef79ba78ea3d9043c5075a53404fb60e1d3586c4aaf16559791c6b92"
+  }
+]

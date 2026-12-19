@@ -1,0 +1,24 @@
+{
+  "mode": "vesicle",
+  "seed": 43,
+  "membranes": 1,
+  "antibodies": 0,
+  "receptors": 5,
+  "rna": 1,
+  "bound": false,
+  "strata": 2,
+  "density": 324,
+  "antibody_color": "FBC52B",
+  "receptor_color": "9652AB",
+  "extra": [],
+  "matched_topics": {
+    "vesicle": true,
+    "membrane": false,
+    "receptor": true,
+    "antibody": false,
+    "cell": false,
+    "validation": false
+  },
+  "idea": "A vesicle containing one RNA strand, with 5 purple receptors and dense proteins outside.",
+  "basis": "Original conceptual drawing based on the supplied idea. Binding and relative abundance are schematic."
+}

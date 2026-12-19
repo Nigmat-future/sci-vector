@@ -1,0 +1,24 @@
+{
+  "mode": "membranes",
+  "seed": 43,
+  "membranes": 2,
+  "antibodies": 6,
+  "receptors": 6,
+  "rna": 0,
+  "bound": true,
+  "strata": 2,
+  "density": 324,
+  "antibody_color": "FBC52B",
+  "receptor_color": "9652AB",
+  "extra": [],
+  "matched_topics": {
+    "vesicle": false,
+    "membrane": true,
+    "receptor": true,
+    "antibody": true,
+    "cell": false,
+    "validation": false
+  },
+  "idea": "Two membranes with 6 gold Y-shaped antibodies and 6 purple receptors. Some antibodies bind to receptors. Dense free proteins.",
+  "basis": "Original conceptual drawing based on the supplied idea. Binding and relative abundance are schematic."
+}

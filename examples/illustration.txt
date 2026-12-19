@@ -1,0 +1,3 @@
+Reading the membrane
+Abstract
+This fictional example proposes a diagram of a single membrane with three receptors. The blue receptors serve as visual landmarks and their spacing does not represent a measurement.

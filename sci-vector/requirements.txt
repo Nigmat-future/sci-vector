@@ -1,0 +1,13 @@
+vtracer==1.0.0
+certifi
+onnxruntime>=1.17
+resvg-py==0.5.0
+rapidocr-onnxruntime==1.4.4
+numpy>=1.24,<3
+scipy>=1.10
+Pillow>=10
+opencv-python>=4.8
+fonttools>=4.40
+python-pptx>=1.0
+pypdf>=4
+pywin32>=306; platform_system == "Windows"

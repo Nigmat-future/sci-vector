@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sci Vector"
+  short_description: "Draw and rebuild scientific illustrations as editable PowerPoint objects"
+  default_prompt: "Use $sci-vector to create an editable scientific illustration from my brief or local file. Group the objects and check the result."

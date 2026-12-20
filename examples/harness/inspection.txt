@@ -1,0 +1,1 @@
+Draw a conceptual joint inspection workflow. A sensor array measures temperature and a camera captures surface images. Both streams feed the same inspection process, which outputs an anomaly record. Use no performance measurements or claims.

@@ -1,0 +1,261 @@
+{
+  "title": "Joint inspection of temperature and surface images",
+  "title_ref": "idea",
+  "reading_direction": "left-to-right",
+  "aspect_ratio": 1.7777777777777777,
+  "components": [
+    {
+      "id": "node-temperature",
+      "label": "Temperature readings",
+      "kind": "input",
+      "ref": "idea",
+      "detail": "Sensor array",
+      "glyph": "custom",
+      "paths": [
+        {
+          "d": "M18 42 L110 42 L110 148 L18 148 Z",
+          "fill": "paper",
+          "line": "ink",
+          "width": 5
+        },
+        {
+          "d": "M55 62 C55 66.97 50.97 71 46 71 C41.03 71 37 66.97 37 62 C37 57.03 41.03 53 46 53 C50.97 53 55 57.03 55 62 Z",
+          "fill": "accent",
+          "line": "accent",
+          "width": 2
+        },
+        {
+          "d": "M55 95 C55 99.97 50.97 104 46 104 C41.03 104 37 99.97 37 95 C37 90.03 41.03 86 46 86 C50.97 86 55 90.03 55 95 Z",
+          "fill": "accent",
+          "line": "accent",
+          "width": 2
+        },
+        {
+          "d": "M55 128 C55 132.97 50.97 137 46 137 C41.03 137 37 132.97 37 128 C37 123.03 41.03 119 46 119 C50.97 119 55 123.03 55 128 Z",
+          "fill": "accent",
+          "line": "accent",
+          "width": 2
+        },
+        {
+          "d": "M91 62 C91 66.97 86.97 71 82 71 C77.03 71 73 66.97 73 62 C73 57.03 77.03 53 82 53 C86.97 53 91 57.03 91 62 Z",
+          "fill": "accent",
+          "line": "accent",
+          "width": 2
+        },
+        {
+          "d": "M91 95 C91 99.97 86.97 104 82 104 C77.03 104 73 99.97 73 95 C73 90.03 77.03 86 82 86 C86.97 86 91 90.03 91 95 Z",
+          "fill": "accent",
+          "line": "accent",
+          "width": 2
+        },
+        {
+          "d": "M91 128 C91 132.97 86.97 137 82 137 C77.03 137 73 132.97 73 128 C73 123.03 77.03 119 82 119 C86.97 119 91 123.03 91 128 Z",
+          "fill": "accent",
+          "line": "accent",
+          "width": 2
+        },
+        {
+          "d": "M132 121 L132 43 C132 22 160 22 160 43 L160 121 C190 142 172 174 146 174 C120 174 102 142 132 121 Z",
+          "fill": "paper",
+          "line": "ink",
+          "width": 5
+        },
+        {
+          "d": "M146 69 L146 146",
+          "fill": "none",
+          "line": "accent",
+          "width": 10
+        },
+        {
+          "d": "M160 146 C160 153.73 153.73 160 146 160 C138.27 160 132 153.73 132 146 C132 138.27 138.27 132 146 132 C153.73 132 160 138.27 160 146 Z",
+          "fill": "accent",
+          "line": "accent",
+          "width": 4
+        },
+        {
+          "d": "M168 52 L186 52 M168 74 L181 74 M168 96 L186 96",
+          "fill": "none",
+          "line": "ink",
+          "width": 4
+        }
+      ],
+      "emphasis": false
+    },
+    {
+      "id": "node-images",
+      "label": "Surface images",
+      "kind": "input",
+      "ref": "idea",
+      "detail": "Camera",
+      "glyph": "custom",
+      "paths": [
+        {
+          "d": "M14 66 Q14 52 28 52 L56 52 L69 33 L123 33 L136 52 L172 52 Q186 52 186 66 L186 144 Q186 158 172 158 L28 158 Q14 158 14 144 Z",
+          "fill": "paper",
+          "line": "ink",
+          "width": 5
+        },
+        {
+          "d": "M16 83 L184 83 L184 131 L16 131 Z",
+          "fill": "blue",
+          "line": "blue",
+          "width": 1
+        },
+        {
+          "d": "M140 106 C140 129.75 120.75 149 97 149 C73.25 149 54 129.75 54 106 C54 82.25 73.25 63 97 63 C120.75 63 140 82.25 140 106 Z",
+          "fill": "paper",
+          "line": "ink",
+          "width": 5
+        },
+        {
+          "d": "M125 106 C125 121.46000000000001 112.46000000000001 134 97 134 C81.53999999999999 134 69 121.46000000000001 69 106 C69 90.53999999999999 81.53999999999999 78 97 78 C112.46000000000001 78 125 90.53999999999999 125 106 Z",
+          "fill": "blue",
+          "line": "ink",
+          "width": 4
+        },
+        {
+          "d": "M95 96 C95 99.87 91.87 103 88 103 C84.13 103 81 99.87 81 96 C81 92.13 84.13 89 88 89 C91.87 89 95 92.13 95 96 Z",
+          "fill": "paper",
+          "line": "paper",
+          "width": 2
+        },
+        {
+          "d": "M148 67 L169 67",
+          "fill": "none",
+          "line": "ink",
+          "width": 6
+        }
+      ],
+      "emphasis": false
+    },
+    {
+      "id": "node-inspect",
+      "label": "Joint inspection",
+      "kind": "operation",
+      "ref": "idea",
+      "detail": "",
+      "glyph": "custom",
+      "paths": [
+        {
+          "d": "M16 58 L51 58 L82 91 M16 123 L51 123 L82 91",
+          "fill": "none",
+          "line": "accent",
+          "width": 7
+        },
+        {
+          "d": "M24 58 C24 62.42 20.42 66 16 66 C11.58 66 8 62.42 8 58 C8 53.58 11.58 50 16 50 C20.42 50 24 53.58 24 58 Z",
+          "fill": "accent",
+          "line": "accent",
+          "width": 4
+        },
+        {
+          "d": "M24 123 C24 127.42 20.42 131 16 131 C11.58 131 8 127.42 8 123 C8 118.58 11.58 115 16 115 C20.42 115 24 118.58 24 123 Z",
+          "fill": "blue",
+          "line": "blue",
+          "width": 4
+        },
+        {
+          "d": "M16 123 L51 123 L82 91",
+          "fill": "none",
+          "line": "blue",
+          "width": 7
+        },
+        {
+          "d": "M133 126 L175 168",
+          "fill": "none",
+          "line": "ink",
+          "width": 18
+        },
+        {
+          "d": "M156 88 C156 118.93 130.93 144 100 144 C69.07 144 44 118.93 44 88 C44 57.07 69.07 32 100 32 C130.93 32 156 57.07 156 88 Z",
+          "fill": "paper",
+          "line": "ink",
+          "width": 7
+        },
+        {
+          "d": "M63 67 L95 88 L135 88",
+          "fill": "none",
+          "line": "accent",
+          "width": 7
+        },
+        {
+          "d": "M63 109 L95 88",
+          "fill": "none",
+          "line": "blue",
+          "width": 7
+        },
+        {
+          "d": "M103 88 C103 92.42 99.42 96 95 96 C90.58 96 87 92.42 87 88 C87 83.58 90.58 80 95 80 C99.42 80 103 83.58 103 88 Z",
+          "fill": "ink",
+          "line": "ink",
+          "width": 3
+        }
+      ],
+      "emphasis": true
+    },
+    {
+      "id": "node-record",
+      "label": "Anomaly record",
+      "kind": "output",
+      "ref": "idea",
+      "detail": "",
+      "glyph": "custom",
+      "paths": [
+        {
+          "d": "M44 22 L124 22 L161 59 L161 174 L44 174 Z",
+          "fill": "paper",
+          "line": "ink",
+          "width": 5
+        },
+        {
+          "d": "M124 22 L124 59 L161 59 Z",
+          "fill": "accent",
+          "line": "ink",
+          "width": 4
+        },
+        {
+          "d": "M65 56 L102 56 M65 82 L139 82 M65 106 L139 106 M65 130 L104 130",
+          "fill": "none",
+          "line": "muted",
+          "width": 5
+        },
+        {
+          "d": "M174 144 C174 160.02 161.02 173 145 173 C128.98 173 116 160.02 116 144 C116 127.98 128.98 115 145 115 C161.02 115 174 127.98 174 144 Z",
+          "fill": "warm",
+          "line": "paper",
+          "width": 5
+        },
+        {
+          "d": "M145 126 L145 147",
+          "fill": "none",
+          "line": "paper",
+          "width": 6
+        },
+        {
+          "d": "M147 156 C147 157.1 146.1 158 145 158 C143.9 158 143 157.1 143 156 C143 154.9 143.9 154 145 154 C146.1 154 147 154.9 147 156 Z",
+          "fill": "paper",
+          "line": "paper",
+          "width": 3
+        }
+      ],
+      "emphasis": false
+    }
+  ],
+  "relations": [
+    {
+      "source": "node-temperature",
+      "target": "node-inspect",
+      "ref": "idea"
+    },
+    {
+      "source": "node-images",
+      "target": "node-inspect",
+      "ref": "idea"
+    },
+    {
+      "source": "node-inspect",
+      "target": "node-record",
+      "ref": "idea"
+    }
+  ]
+}

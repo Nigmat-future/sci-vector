@@ -1,0 +1,74 @@
+{
+  "title": "From tissue to cell states",
+  "kicker": "SINGLE-CELL TRANSCRIPTOMICS",
+  "subtitle": "How an RNA profile becomes a map of cellular diversity",
+  "reading_direction": "left-to-right",
+  "aspect_ratio": 2.22,
+  "title_ref": "idea",
+  "components": [
+    {
+      "id": "node-tissue",
+      "label": "Tissue sample",
+      "detail": "Cells in their native surroundings",
+      "glyph": "tissue",
+      "kind": "input",
+      "ref": "idea"
+    },
+    {
+      "id": "node-cell",
+      "label": "Single cells",
+      "detail": "Isolate individual cells from the sample",
+      "glyph": "cell",
+      "kind": "operation",
+      "ref": "idea"
+    },
+    {
+      "id": "node-rna",
+      "label": "RNA profiles",
+      "detail": "Capture transcripts from each cell",
+      "glyph": "rna",
+      "kind": "data",
+      "ref": "idea",
+      "emphasis": true
+    },
+    {
+      "id": "node-matrix",
+      "label": "Count matrix",
+      "detail": "Organize genes by cell",
+      "glyph": "matrix",
+      "kind": "data",
+      "ref": "idea"
+    },
+    {
+      "id": "node-cloud",
+      "label": "Cell-state map",
+      "detail": "Project similar profiles close together",
+      "glyph": "cloud",
+      "kind": "output",
+      "ref": "idea"
+    }
+  ],
+  "relations": [
+    {
+      "source": "node-tissue",
+      "target": "node-cell",
+      "ref": "idea"
+    },
+    {
+      "source": "node-cell",
+      "target": "node-rna",
+      "ref": "idea"
+    },
+    {
+      "source": "node-rna",
+      "target": "node-matrix",
+      "ref": "idea"
+    },
+    {
+      "source": "node-matrix",
+      "target": "node-cloud",
+      "ref": "idea"
+    }
+  ],
+  "footer": "Conceptual illustration. The matrix and point cloud are schematic and contain no experimental measurements."
+}

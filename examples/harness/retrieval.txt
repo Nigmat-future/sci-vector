@@ -1,0 +1,1 @@
+Draw cross-modal image retrieval. In the image branch, an image collection goes into an image encoder. In a second branch, a text query goes into a text encoder. Both feed a shared representation space. Compare the representations to return ranked images. Do not include numerical performance claims.

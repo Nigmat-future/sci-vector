@@ -1,0 +1,40 @@
+{
+  "mode": "poster",
+  "title": "How a message travels between cells",
+  "kicker": "A VISUAL GUIDE TO EXTRACELLULAR VESICLES",
+  "subtitle": "Follow a membrane-bound parcel from a donor cell to a recipient, and look at what a drawing can leave uncertain.",
+  "footer": "Conceptual model for teaching. Scale, molecular counts and membrane geometry are illustrative.",
+  "reading_direction": "top-to-bottom",
+  "aspect_ratio": 0.73,
+  "components": [
+    {
+      "id": "node-cell",
+      "label": "A donor cell",
+      "glyph": "cell",
+      "detail": "A donor cell can release small vesicles into the space around it. This drawing follows just one possible route.",
+      "ref": "idea"
+    },
+    {
+      "id": "node-vesicle",
+      "label": "A membrane-bound parcel",
+      "glyph": "vesicle",
+      "detail": "A lipid bilayer separates the interior of a vesicle from its surroundings. The strand inside represents RNA cargo.",
+      "ref": "idea"
+    },
+    {
+      "id": "node-membrane",
+      "label": "At the recipient surface",
+      "glyph": "membrane",
+      "detail": "A vesicle can make contact with the recipient membrane. Contact alone cannot establish that its contents entered the cell.",
+      "ref": "idea"
+    },
+    {
+      "id": "node-rna",
+      "label": "Where does the RNA go?",
+      "glyph": "rna",
+      "detail": "Detecting a vesicle near a cell does not tell us whether its RNA reached the cytosol. That question needs separate evidence.",
+      "ref": "idea"
+    }
+  ],
+  "title_ref": "idea"
+}

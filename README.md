@@ -10,6 +10,24 @@ In PowerPoint, open the **Selection Pane**, find **0940  Neutralizing antibody**
 
 *Detail adapted from [David S. Goodsell, RCSB Protein Data Bank and Springer Nature](https://doi.org/10.2210/rcsb_pdb/goodsell-gallery-025), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped, reconstructed, moved and recolored.*
 
+## Build a new cover inside Codex
+
+<div align="center">
+  <a href="docs/harness/recognition.pptx?raw=true"><img src="docs/harness/recognition.gif" width="470" alt="An original gold antibody moves away from the antigen, turns violet and returns. Every frame was exported from PowerPoint."></a>
+</div>
+
+**[Pick up the antibody ↓](docs/harness/recognition.pptx?raw=true)**　·　[Original brief](examples/harness/recognition.txt)　·　[Check the move](docs/harness/edit-test.json)　·　[Get the standalone Codex skill](https://github.com/Nigmat-future/PaperHarness/tree/codex-native)
+
+The gold Y is one group called `node-igg`. It contains 23 editable tone layers. The surface comes from a procedural 3D study converted into native curves. This is a conceptual illustration. It does not represent a measured structure. Every frame above was exported from PowerPoint.
+
+> $sci-vector Read the attached paper, show me four visual approaches and export the strongest one as editable PowerPoint. Keep the uncertainty in the paper.
+
+![The same five steps in four different compositions](docs/harness/cell-states.png)
+
+[Single-cell workflow ↓](docs/harness/cell-states.pptx?raw=true)　/　[Image retrieval ↓](docs/harness/retrieval.pptx?raw=true)　/　[36-inch vesicle poster ↓](docs/harness/poster.pptx?raw=true)
+
+Codex writes a source-linked plan. The drawing engine produces native PPTX, SVG, PDF and PNG locally. Change one named subject, inspect the difference and keep the earlier version. The [authoring guide](sci-vector/references/harness.md) covers sources, custom curves, plots, poster layouts and review. See the [PaperHarness attribution](sci-vector/references/upstream/README.md) for the upstream workflow and the two adapted modules.
+
 ## A painting in 11,330 shapes
 
 ![The source painting on the left, a PowerPoint vector reconstruction in the middle and individual watercolor fills on the right](docs/media/three-ways.jpg)
@@ -89,7 +107,17 @@ The local parser recognizes tissue, membrane, antibody and vesicle scenes. It ca
 
 ## Use it in Codex
 
-Download the [standalone skill ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/sci-vector.zip) and extract the **`sci-vector`** folder into `~/.codex/skills/`. Install the dependencies from its `requirements.txt` in the Python environment Codex uses. Start a new session and try this prompt.
+For the integrated edition, copy the **`sci-vector`** folder from this branch into `~/.codex/skills/`. Install its requirements in the Python environment Codex uses. For the drawing workflow alone, use [Paper Harness for Codex](https://github.com/Nigmat-future/PaperHarness/tree/codex-native). The [v0.1.0 download](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/sci-vector.zip) predates the new workflow.
+
+To run a local example after installing dependencies, start at this repository's root.
+
+```bash
+python sci-vector/scripts/sci_vector.py harness build --spec examples/harness/cell-states.json --brief examples/harness/brief.txt --pick C -o out/cells
+python sci-vector/scripts/sci_vector.py harness edit out/cells --patch examples/harness/recolor.json
+python sci-vector/scripts/sci_vector.py harness check out/cells --all
+```
+
+Start a new Codex session and try this prompt for the watercolor workflow.
 
 > Use $sci-vector to paint two facing membranes with six gold antibodies and six purple receptors. Keep each antibody in its own group. Export a PowerPoint file and verify the layer names.
 
@@ -97,4 +125,4 @@ Download the [standalone skill ↓](https://github.com/Nigmat-future/sci-vector/
 
 ---
 
-[MIT license](LICENSE) for the software. The paintings, source imagery and their adaptations have [separate terms and credits](CREDITS.md).
+Original code uses the [MIT license](LICENSE). The [adapted PaperHarness modules](sci-vector/references/upstream/README.md) retain Apache 2.0. The paintings, source imagery and their adaptations have [separate terms and credits](CREDITS.md).

@@ -18,7 +18,7 @@ if (ROOT/".deps").is_dir():
 def doctor():
     from importlib import import_module
     status = {"python":sys.executable,"system":platform.system()}
-    for name in ["numpy","scipy","PIL","cv2","vtracer","fontTools","resvg_py","rapidocr_onnxruntime","pptx","pypdf"]:
+    for name in ["numpy","scipy","PIL","cv2","vtracer","fontTools","resvg_py","rapidocr_onnxruntime","pptx","pypdf","pydantic","reportlab"]:
         try:
             mod = import_module(name)
             if name == "vtracer" and not hasattr(mod,"Config"):
@@ -163,6 +163,9 @@ def from_selection(out, delay=60, expected=None):
 
 
 def execute(args):
+    if args.cmd=="harness":
+        from harness.cli import run
+        return run(args)
     if args.cmd=="compose":
         from compose import make
         print(json.dumps(make(args.out,idea=args.idea,paper=args.paper,scene=args.scene,
@@ -232,6 +235,8 @@ def execute(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub=parser.add_subparsers(dest="cmd",required=True)
+    from harness.cli import register
+    register(sub)
     sub.add_parser("doctor",help="Check dependencies without opening Illustrator")
     comp=sub.add_parser("compose",help="Create original editable art from a paper, idea or scene plan")
     feed=comp.add_mutually_exclusive_group(required=True)

@@ -1,0 +1,11 @@
+{
+  "nodes": {
+    "node-temperature": {
+      "colors": {
+        "accent": "#7941C4",
+        "ink": "#462172",
+        "muted": "#69488C"
+      }
+    }
+  }
+}

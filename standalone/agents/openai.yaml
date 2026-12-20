@@ -1,0 +1,8 @@
+interface:
+  display_name: "Paper Harness"
+  short_description: "Turn a paper or idea into editable scientific figures"
+  default_prompt: "Use $paper-harness to turn my paper or idea into four figure concepts, check the evidence, and deliver the best in editable PowerPoint."
+  brand_color: "#057F72"
+
+policy:
+  allow_implicit_invocation: true

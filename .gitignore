@@ -21,3 +21,10 @@ out/
 */scene.json
 */objects.json
 */report.json
+!docs/harness/*.pptx
+.ruff_cache/
+**/pack.json
+**/sources.json
+**/blueprint.bin
+**/deliveries/
+**/versions/

@@ -1,0 +1,102 @@
+{
+  "title": "Finding the right image for a caption",
+  "kicker": "CROSS-MODAL RETRIEVAL",
+  "subtitle": "Two encoders place pictures and text in the same space for comparison.",
+  "reading_direction": "left-to-right",
+  "aspect_ratio": 1.85,
+  "components": [
+    {
+      "id": "node-sensor",
+      "label": "Image collection",
+      "glyph": "sensor",
+      "kind": "input",
+      "ref": "idea",
+      "group": "group-images"
+    },
+    {
+      "id": "node-prompt",
+      "label": "Text query",
+      "glyph": "document",
+      "kind": "input",
+      "ref": "idea",
+      "group": "group-text"
+    },
+    {
+      "id": "node-vision",
+      "label": "Image encoder",
+      "glyph": "stack",
+      "kind": "module",
+      "ref": "idea",
+      "group": "group-images"
+    },
+    {
+      "id": "node-language",
+      "label": "Text encoder",
+      "glyph": "network",
+      "kind": "module",
+      "ref": "idea",
+      "group": "group-text"
+    },
+    {
+      "id": "node-space",
+      "label": "Shared representation",
+      "glyph": "volume",
+      "kind": "module",
+      "ref": "idea",
+      "emphasis": true
+    },
+    {
+      "id": "node-retrieval",
+      "label": "Ranked images",
+      "glyph": "lens",
+      "kind": "output",
+      "ref": "idea"
+    }
+  ],
+  "groups": [
+    {
+      "id": "group-images",
+      "label": "Image branch",
+      "ref": "idea"
+    },
+    {
+      "id": "group-text",
+      "label": "Text branch",
+      "ref": "idea"
+    }
+  ],
+  "relations": [
+    {
+      "source": "node-sensor",
+      "target": "node-vision",
+      "label": "",
+      "ref": "idea"
+    },
+    {
+      "source": "node-prompt",
+      "target": "node-language",
+      "label": "",
+      "ref": "idea"
+    },
+    {
+      "source": "node-vision",
+      "target": "node-space",
+      "label": "",
+      "ref": "idea"
+    },
+    {
+      "source": "node-language",
+      "target": "node-space",
+      "label": "",
+      "ref": "idea"
+    },
+    {
+      "source": "node-space",
+      "target": "node-retrieval",
+      "label": "compare",
+      "ref": "idea"
+    }
+  ],
+  "title_ref": "idea",
+  "footer": "Conceptual model. The drawings do not represent a training run or a measured retrieval score."
+}

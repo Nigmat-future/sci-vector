@@ -1,0 +1,86 @@
+# Paper Harness for Codex
+
+**Open PowerPoint. Pick up the antibody. Leave the antigen behind.**
+
+<div align="center">
+  <a href="docs/harness/recognition.pptx?raw=true"><img src="docs/harness/recognition.gif" width="520" alt="PowerPoint exports of one editable antibody slipping away from a teal antigen, turning violet and returning to its original position"></a>
+</div>
+
+<p align="center">
+  <a href="docs/harness/recognition.pptx?raw=true"><b>Download the editable cover ↓</b></a>　·　
+  <a href="examples/harness/recognition.txt">Read the brief</a>　·　
+  <a href="docs/harness/edit-test.json">Inspect the move test</a>
+</p>
+
+The gold antibody is one object named `node-igg`. Open the Selection Pane and expand it to find **23 editable layers**. Every frame above came from desktop PowerPoint. The saved copy retained all 23 color layers after a move, a resize, a 32° turn and a recolor. The other seven top-level objects stayed in place.
+
+The surfaces are original conceptual illustrations. The renderer constructs an imaginary three-dimensional form, lights it and turns its contours into native curves. The drawing contains **zero embedded pictures**. It carries no claim about a particular molecular structure.
+
+## Give Codex a paper. Get a drawing you can argue with.
+
+> $paper-harness Read the attached methods, sketch four ways to explain the experiment and check each arrow against the paper. Give me your strongest version as editable PowerPoint.
+
+![Four designs of the same five-stage single-cell transcriptomics illustration](docs/harness/cell-states.png)
+
+[Open the editable figure ↓](docs/harness/cell-states.pptx?raw=true)　·　[Read the brief](examples/harness/brief.txt)　·　[Inspect the frozen plan](examples/harness/cell-states.json)
+
+> Take C. Make only the RNA strand pink. Keep the rest exactly where it is.
+
+That second sentence changes **one named layer**. The plan, other components and earlier drafts survive. A failed edit stays available for inspection and never replaces a passing handoff.
+
+## One skill, several scales
+
+| A branching method figure | A 36-inch teaching poster |
+| :---: | :---: |
+| [![Two input branches feeding the same image retrieval system](docs/harness/retrieval.png)](docs/harness/retrieval.pptx?raw=true) | [<img alt="A poster explaining the distinction between contact and RNA delivery" src="docs/harness/poster.png" width="275">](docs/harness/poster.pptx?raw=true) |
+| [Edit the two encoders ↓](docs/harness/retrieval.pptx?raw=true) | [Edit the vesicles ↓](docs/harness/poster.pptx?raw=true) |
+
+**Give a drawing a source.** Cite a paragraph for each object and arrow. Quote the original passage for plotted observations. Review the evidence table alongside the picture. A number check cannot decide what a paper proves.
+
+**Draw something new.** Supply curves for any subject outside the built-in illustrations. The [inspection example](examples/harness/inspection.json) builds an entire sensor array, camera and inspection tool out of paths. Every subject has a name you can use in a later edit.
+
+**Take the files with you.** Each handoff includes a named, grouped PPTX, SVG with live text, vector PDF and PNG. The project retains its source index, plan, design choices, per-object differences and previous versions. Run desktop PowerPoint on Windows for an optional real render and move test. All other steps work without Office.
+
+## Install in Codex
+
+This branch contains the standalone skill. Use Python 3.11 or later. In a terminal, clone the branch into your skills directory and install its Python dependencies. The commands below use the default home directory in either PowerShell or a POSIX shell.
+
+```sh
+git clone --depth 1 --single-branch --branch codex-native https://github.com/Nigmat-future/PaperHarness.git "$HOME/.codex/skills/paper-harness"
+cd "$HOME/.codex/skills/paper-harness"
+python -m pip install --target .deps -r requirements.txt
+python scripts/paper_harness.py doctor
+```
+
+Open a new Codex session and type `$paper-harness` with an idea, a sketch or a local article. Codex does the reading, visual design and review. The local programs perform the drawing and checks. They run without a Figo service, Docker, Adobe or a separate model API key. Your usual Codex access still applies.
+
+### Run the example without a model
+
+From the skill directory, use a fresh output folder for each build.
+
+```sh
+python scripts/paper_harness.py build --spec examples/harness/cell-states.json --brief examples/harness/brief.txt --count 4 --pick none -o out/cells
+python scripts/paper_harness.py pick out/cells C
+python scripts/paper_harness.py edit out/cells --patch examples/harness/recolor.json
+python scripts/paper_harness.py check out/cells --all
+```
+
+Inspect `out/cells/proof.png` and the handoffs under `out/cells/deliveries/`. Pick a previous version to restore it into a fresh folder. The CLI compiles a supplied JSON plan. The Codex skill creates that plan from natural language.
+
+To build the cover, run the following command. Append `--verify` on Windows with desktop PowerPoint available.
+
+```sh
+python scripts/paper_harness.py build --spec examples/harness/recognition.json --brief examples/harness/recognition.txt --design examples/harness/recognition-design.json --count 1 -o out/recognition
+```
+
+[Read the authoring guide](references/harness.md) · [Browse examples](examples/harness) · [Run the tests](tests/test_harness.py) · [See the desktop animation script](tools/prove_plate.py)
+
+## What is in this branch
+
+This is an independent Codex port of the scientific drawing workflow from [jzx05/PaperHarness](https://github.com/jzx05/PaperHarness), built together with [Sci Vector](https://github.com/Nigmat-future/sci-vector/tree/codex-paper-harness). The fork's [main branch](https://github.com/Nigmat-future/PaperHarness/tree/main) preserves the upstream application. This branch ships a headless Python skill. It adapts the frozen figure contract and region comparison, and implements local alternatives, evidence binding, native drawing, non-destructive revision and artifact checks. It supports a subset of the upstream file conventions.
+
+- The checker catches missing references, unsupported numeric strings, changed labels, invalid connections, overlapping ink boxes and flattened output. It cannot guarantee that a scientific inference is sound. Read the cited sources.
+- The blueprint comparison finds coarse regional differences. It cannot identify every molecule, infer occluded geometry or recover the editable structure of an arbitrary bitmap. For specialist image reconstruction, see [Sci Vector](https://github.com/Nigmat-future/sci-vector).
+- Input documents, reference art and source indexes can contain private material. Share only reviewed exports. Keep local packs private. Desktop PowerPoint edits stay in their handoff and are never merged back automatically.
+
+Original code and sample art are available under [MIT](LICENSE). The adapted schema and regional comparison retain the [Apache 2.0 license and original notice](references/upstream/README.md). This project has no affiliation with a scientific publisher.

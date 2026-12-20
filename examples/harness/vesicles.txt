@@ -1,0 +1,1 @@
+Conceptual teaching poster about cell communication. Show a donor cell releasing a membrane-bound extracellular vesicle. A lipid bilayer surrounds RNA cargo. The vesicle contacts the recipient surface. Contact alone does not establish delivery of RNA to the recipient cytosol. Illustrations are not to scale. No experimental results.

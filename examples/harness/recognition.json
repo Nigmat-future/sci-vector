@@ -1,0 +1,46 @@
+{
+  "title": "The shape of recognition",
+  "mode": "plate",
+  "reading_direction": "radial",
+  "aspect_ratio": 0.84,
+  "kicker": "MOLECULAR PORTRAITS     /     IMMUNOGLOBULINS",
+  "footer": "Illustrative molecular surfaces. The forms, colors and distances are conceptual.",
+  "title_ref": "idea",
+  "components": [
+    {
+      "id": "node-igg",
+      "label": "Immunoglobulin",
+      "glyph": "immunoglobulin",
+      "print_label": false,
+      "ref": "idea"
+    },
+    {
+      "id": "node-antigen",
+      "label": "Illustrative antigen",
+      "glyph": "globule",
+      "print_label": false,
+      "ref": "idea"
+    },
+    {
+      "id": "node-rear",
+      "label": "Distant protein",
+      "glyph": "globule",
+      "print_label": false,
+      "ref": "idea"
+    },
+    {
+      "id": "node-upper",
+      "label": "Background protein",
+      "glyph": "globule",
+      "print_label": false,
+      "ref": "idea"
+    },
+    {
+      "id": "node-lower",
+      "label": "Nearby protein",
+      "glyph": "globule",
+      "print_label": false,
+      "ref": "idea"
+    }
+  ]
+}

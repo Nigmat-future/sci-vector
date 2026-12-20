@@ -1,0 +1,88 @@
+{
+  "style": "folio",
+  "theme": "nocturne",
+  "atmosphere": "fluid",
+  "colors": {
+    "paper": "08212F",
+    "ink": "FFF3CB",
+    "muted": "ADCFCE",
+    "warm": "F79539",
+    "accent": "F0604B",
+    "blue": "15ACAF",
+    "violet": "64D6B1"
+  },
+  "nodes": {
+    "node-igg": {
+      "at": [
+        0.485,
+        0.545
+      ],
+      "size": [
+        0.89,
+        0.7475999999999999
+      ],
+      "angle": 19,
+      "plane": 2
+    },
+    "node-antigen": {
+      "at": [
+        0.32,
+        0.223
+      ],
+      "size": [
+        0.262,
+        0.22008
+      ],
+      "angle": 10,
+      "plane": 1
+    },
+    "node-rear": {
+      "at": [
+        0.16,
+        0.775
+      ],
+      "size": [
+        0.145,
+        0.12179999999999999
+      ],
+      "angle": 60,
+      "plane": -1,
+      "colors": {
+        "blue": "286779",
+        "violet": "245D77"
+      }
+    },
+    "node-upper": {
+      "at": [
+        0.795,
+        0.195
+      ],
+      "size": [
+        0.088,
+        0.07392
+      ],
+      "angle": 90,
+      "plane": -2,
+      "colors": {
+        "blue": "3E7986",
+        "violet": "3A959C"
+      }
+    },
+    "node-lower": {
+      "at": [
+        0.809,
+        0.808
+      ],
+      "size": [
+        0.294,
+        0.24695999999999999
+      ],
+      "angle": 31,
+      "plane": 0,
+      "colors": {
+        "blue": "25698B",
+        "violet": "199A93"
+      }
+    }
+  }
+}

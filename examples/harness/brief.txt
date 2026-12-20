@@ -1,0 +1,1 @@
+Illustrate single-cell transcriptomics, from a tissue sample and isolation of single cells to RNA capture, gene-by-cell count matrix and a projection of cell states in which similar transcript profiles are near each other. The audience is new to the field. Use only illustrative shapes, with no measured results.

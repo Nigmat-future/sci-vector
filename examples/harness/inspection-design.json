@@ -1,0 +1,17 @@
+[
+  {
+    "style": "folio",
+    "theme": "estuary",
+    "title_face": "serif"
+  },
+  {
+    "style": "current",
+    "theme": "nocturne",
+    "title_face": "sans"
+  },
+  {
+    "style": "focus",
+    "theme": "marine",
+    "title_face": "sans"
+  }
+]

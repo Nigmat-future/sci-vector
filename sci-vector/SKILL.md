@@ -1,6 +1,6 @@
 ---
 name: sci-vector
-description: Create editable scientific illustrations in PowerPoint from a short brief or a local paper, or redraw an existing diagram in editable groups. Use for molecular watercolors, individually selectable proteins and antibodies, diagrams, slide covers and editable SVG. Preserve source data and attribution.
+description: Create scientific illustrations and grouped PowerPoint drawings from a local paper, idea or reference. Use for PaperHarness figure candidates, revisions, method figures, scientific posters, molecular covers, watercolor reconstruction, separately editable antibodies and SVG. Preserve evidence and attribution.
 ---
 
 # Sci Vector
@@ -9,7 +9,9 @@ Work locally and keep originals intact. Resolve paths from this skill directory.
 
 ## Choose an entry point
 
-- For an idea or a paper, read [Composition](references/compose.md). Establish the question, the direction of each relationship and which parts are schematic. Use `compose` for the supported motifs. For new subjects, write a project script using the drawing primitives. Keep one top-level group per editing target.
+- For a new research figure, poster, quantitative comparison or original vector cover, use the [Paper Harness workflow](references/harness.md). Act as the scientific reader and visual designer. Write the cited spec, render several local candidates, inspect them, fix issues and deliver the strongest checked version. Use the same pack to revise selected objects. Run the examples with `python scripts/sci_vector.py harness` in place of `python scripts/paper_harness.py`. No separate application or model credentials are needed.
+
+- For a biological watercolor from an idea or a paper, read [Composition](references/compose.md). Establish the question, the direction of each relationship and which parts are schematic. Use `compose` for the supported motifs. For new subjects, write a project script using the drawing primitives. Keep one top-level group per editing target.
 - For a dense molecular painting with dark outlines, read [Molecules](references/molecules.md). Use `molecules` with a neutral legend unless the source matches the documented artwork. Keep source, artist, license and changes in the slide notes.
 - For an illustration with multiple touching parts or labels, read [Reconstruction](references/rebuild.md). Prefer an editable source file if one exists. Use the source data for quantitative plots. Do not infer measurements from screenshots or trace micrographs as experimental evidence.
 - For a simple diagram or a transparent logo, use `python scripts/sci_vector.py trace figure.png --pptx -o pass-1`. Check the SVG, text, paths and [layout](references/layout.md).

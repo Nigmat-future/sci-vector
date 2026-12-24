@@ -35,7 +35,7 @@ const markup = `
         <div class="pair-line"><label for="api-key">API key</label><button id="forget-key">Clear key</button></div>
         <input id="api-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="4096" placeholder="Kept in page memory">
       </div>
-      <p class="fine">Use a restricted key on a trusted endpoint. The key stays in memory after closing this dialog. Clear it here or reload the page.</p>
+      <p class="fine">Use a restricted key on a trusted endpoint. Closing this dialog clears the key.</p>
     </div>
     <div id="client-fields" hidden>
       <label class="field">Connection<select id="transfer"><option value="mcp">Local MCP connector</option><option value="copy">Copy &amp; paste</option></select></label>
@@ -297,15 +297,15 @@ export function installAssistant({ describe, render, prepare, begin }) {
     $('instruction').focus({ preventScroll: true });
   };
   function clearDialog() {
+    forget();
     stop();
     $('instruction').value = $('pasted').value = $('pair-code').value = $('brief-text').textContent = '';
   }
   $('model-close').onclick = () => dialog.close();
   dialog.onclose = clearDialog;
   window.addEventListener('pagehide', () => {
-    forget();
-    unlink();
     clearDialog();
+    unlink();
     dialog.close();
   });
   for (const button of dialog.querySelectorAll('[name=provider]'))

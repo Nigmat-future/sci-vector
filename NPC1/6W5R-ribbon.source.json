@@ -1,0 +1,18 @@
+{
+  "pdb": "6W5R",
+  "title": "NPC1 structure in Nanodisc",
+  "doi": "10.1016/j.cell.2020.05.020",
+  "source": "https://files.rcsb.org/download/6W5R.cif",
+  "look": "ribbon",
+  "assembly": "1",
+  "drawn": [
+    "N-terminal domain, chain A",
+    "Middle lumenal domain, chain A",
+    "Sterol-sensing domain, chain A",
+    "C-terminal lumenal domain, chain A",
+    "Other transmembrane helices and linkers, chain A",
+    "Cholesterol, chain A"
+  ],
+  "note": "Cholesterol sits inside the N-terminal domain. The surface look hides it; the ribbon look shows it. N-linked glycans are not drawn. Domain ranges: 23-261, 372-619, 620-785 and 854-1097 (UniProt O15118); other residues are grouped as helices and linkers. Superposed on 6W5R by transmembrane alpha carbons and drawn at one shared scale.",
+  "surface": "Backbone ribbons. Short turns are loops. Secondary structure uses deposited ranges where available and geometry otherwise. Ligand bonds are inferred from distances."
+}

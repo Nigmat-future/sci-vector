@@ -1,0 +1,16 @@
+{
+  "pdb": "5U73",
+  "title": "Crystal structure of human Niemann-Pick C1 protein",
+  "doi": "10.1073/pnas.1711716114",
+  "source": "https://files.rcsb.org/download/5U73.cif",
+  "look": "ribbon",
+  "assembly": "1",
+  "drawn": [
+    "Middle lumenal domain, chain A",
+    "Sterol-sensing domain, chain A",
+    "C-terminal lumenal domain, chain A",
+    "Other transmembrane helices and linkers, chain A"
+  ],
+  "note": "Crystallized as residues 314-1278, without the N-terminal domain and first transmembrane helix; the model starts at residue 334. N-linked glycans are not drawn. Domain ranges: 23-261, 372-619, 620-785 and 854-1097 (UniProt O15118); other residues are grouped as helices and linkers. Superposed on 6W5R by transmembrane alpha carbons and drawn at one shared scale.",
+  "surface": "Backbone ribbons. Short turns are loops. Secondary structure uses deposited ranges where available and geometry otherwise. Ligand bonds are inferred from distances."
+}

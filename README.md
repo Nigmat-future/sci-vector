@@ -5,5 +5,6 @@ Molecular drawings made on request with [Sci Vector](https://github.com/Nigmat-f
 | Entry | Molecule | Looks |
 | --- | --- | --- |
 | [6KZP](6KZP) | Human Cav3.1 with Z944 | Ribbon, cutout, engraving, darkfield |
+| [5U73, 6W5R, 6UOX](NPC1) | Human NPC1 | Cutout, ribbon |
 
 Released with the project under the [MIT license](https://github.com/Nigmat-future/sci-vector/blob/main/LICENSE). Please cite the PDB ID and the original article when you use a drawing.

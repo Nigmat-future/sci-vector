@@ -1,0 +1,18 @@
+{
+  "pdb": "6UOX",
+  "title": "Structure of itraconazole-bound NPC1",
+  "doi": "10.1038/s41467-019-13917-5",
+  "source": "https://files.rcsb.org/download/6UOX.cif",
+  "look": "cutout",
+  "assembly": "1",
+  "drawn": [
+    "N-terminal domain, chain A",
+    "Middle lumenal domain, chain A",
+    "Brominated itraconazole, chain A",
+    "Sterol-sensing domain, chain A",
+    "C-terminal lumenal domain, chain A",
+    "Other transmembrane helices and linkers, chain A"
+  ],
+  "note": "The ligand is the Br-labeled itraconazole isomer built in the deposited model (QDG). N-linked glycans are not drawn. Domain ranges: 23-261, 372-619, 620-785 and 854-1097 (UniProt O15118); other residues are grouped as helices and linkers. Superposed on 6W5R by transmembrane alpha carbons and drawn at one shared scale.",
+  "surface": "Gaussian envelope of deposited heavy atoms. Schematic, not to be measured."
+}

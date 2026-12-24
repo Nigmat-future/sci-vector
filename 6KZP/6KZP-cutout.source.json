@@ -1,0 +1,32 @@
+{
+  "pdb": "6KZP",
+  "title": "calcium channel-ligand",
+  "doi": "10.1038/s41586-019-1801-3",
+  "source": "https://files.rcsb.org/download/6KZP.cif",
+  "look": "cutout",
+  "assembly": "1",
+  "drawn": [
+    "Repeat IV, chain A",
+    "Repeat III, chain A",
+    "Z944, chain A",
+    "Repeat I, chain A",
+    "Repeat II, chain A"
+  ],
+  "note": "Grouped by repeat: I 80-405, II 739-968, III 1242-1518, IV 1589-1836 in file numbering, which runs 23 behind UniProt O43497 after residue 970. Glycans, lipids and cholesteryl hemisuccinate are not drawn. The smaller sites are drawn only where the protein leaves them visible.",
+  "surface": "Gaussian envelope of deposited heavy atoms. Schematic, not to be measured.",
+  "visible": {
+    "side": [
+      "Repeat IV, chain A",
+      "Repeat III, chain A",
+      "Z944, chain A",
+      "Repeat I, chain A",
+      "Repeat II, chain A"
+    ],
+    "top": [
+      "Repeat IV, chain A",
+      "Repeat II, chain A",
+      "Repeat III, chain A",
+      "Repeat I, chain A"
+    ]
+  }
+}

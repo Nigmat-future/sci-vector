@@ -1,0 +1,9 @@
+# Sci Vector gallery
+
+Molecular drawings made on request with [Sci Vector](https://github.com/Nigmat-future/sci-vector). Every file is vector art. Open the SVG in Illustrator, Inkscape or Figma, or the PPTX in PowerPoint, and edit the shapes directly.
+
+| Entry | Molecule | Looks |
+| --- | --- | --- |
+| [6KZP](6KZP) | Human Cav3.1 with Z944 | Ribbon, cutout, engraving, darkfield |
+
+Released with the project under the [MIT license](https://github.com/Nigmat-future/sci-vector/blob/main/LICENSE). Please cite the PDB ID and the original article when you use a drawing.

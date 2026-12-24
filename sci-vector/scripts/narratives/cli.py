@@ -169,9 +169,9 @@ def run(args) -> int:
         "graphs": {k: str(dest / "versions" / k / "graph.json") for k in scenes},
     }
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    # A new draft with marked arrows is a result to correct. Only an explicit check of
-    # a plan, or artwork that did not come out right, asks the caller to stop.
-    checking = args.spec or args.audit_only
-    if checking and report["summary"]["high"]:
-        return 3
-    return 3 if any(c["status"] != "pass" for c in checks.values()) else 0
+    # A new draft with marked arrows, or with one crowded composition out of four, is a
+    # result to correct. An explicit check of a plan asks for everything to be right.
+    crowded = [c["status"] != "pass" for c in checks.values()]
+    if args.spec or args.audit_only:
+        return 3 if report["summary"]["high"] or any(crowded) else 0
+    return 3 if crowded and all(crowded) else 0

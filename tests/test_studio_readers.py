@@ -214,6 +214,19 @@ def test_correcting_a_marked_arrow_clears_the_mark(local):
         ("CC", "activates", "DD", "optional"),
     ]
     assert not any(e["check"] for e in right["edges"])
+    # The end of the connector follows the corrected verb in both directions.
+    for draft, ends in ((wrong, ["arrow", "arrow"]), (right, ["inhibition", "arrow"])):
+        figure = local.post(
+            "/api/choose", json={"draft": draft["key"], "layout": "focus"}
+        ).json()
+        found = {o["id"]: o["link"] for o in figure["objects"] if o["link"]}
+        assert [found["edge-1"], found["edge-2"]] == ends
+    # A figure chosen before it is corrected still says which arrows to check.
+    unfixed = local.post(
+        "/api/choose", json={"draft": wrong["key"], "layout": "focus"}
+    ).json()
+    asked = {o["id"] for o in unfixed["objects"] if o["needs_review"]}
+    assert {"edge-1", "edge-2"} <= asked
 
 
 def test_cited_arrows_are_checked_and_preserve_prior_evidence(local):

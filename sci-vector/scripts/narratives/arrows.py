@@ -55,6 +55,14 @@ _AFTERTHOUGHT = re.compile(
     r"\b(?:uncertain|unclear|unknown|unproven|speculative|to be (?:confirmed|determined|established))\b",
     re.IGNORECASE,
 )
+# "A is disrupted B" says that A was disrupted, when the sentence says that B was.
+_NO_AGENT = re.compile(
+    r"(?<![^\W_])(?:is|are|was|were|be|been|being|gets?|got)\s+"
+    r"(?:(?:then|also|thus|further|[^\W_]+ly)\s+)*"
+    r"(?:[\w-]+(?:ed|en|own|awn|ght)|bound|cut|lost|split|made|held|built|found)"
+    r"(?:\s+[^\W_]+ly)?\W*$|^\s*被",
+    re.IGNORECASE,
+)
 _MESSAGES = {
     "uncertainty_lost": (
         "The source is qualified. Retain its uncertainty.",
@@ -407,6 +415,13 @@ def wording_doubts(edge, left: str, right: str, names: Names, flag) -> None:
     quote = fold(edge.quote)
     if not all(_whole_name(name, quote, names) for name in (left, right)):
         flag_as(flag, "endpoints_unverified")
+    elif _NO_AGENT.search(edge.label):
+        flag(
+            "passive_wording",
+            f"This reads as something done to {left}. Say what {left} does to {right}.",
+            f"这样写会被理解为 {left} 是承受者。请写明 {left} 对 {right} 做了什么。",
+            "review",
+        )
     elif edge.label and not _supported_verb(edge):
         flag_as(flag, "relation_unverified")
     elif _AFTERTHOUGHT.search(quote) and not (

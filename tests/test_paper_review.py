@@ -299,6 +299,35 @@ class ProposedArrows(unittest.TestCase):
                     spec, _ = apply_plan(source, plan)
                     self.assertEqual(bool(doubts(spec, source, "edge-1")), marked)
 
+    def test_a_passive_without_its_agent_is_marked(self):
+        text = "Upon W activation, the B complex is disrupted, stabilizing C."
+        source = paper(text, "The K kinase is required for G growth.")
+        for label, marked in (
+            ("is disrupted", True),
+            ("is then rapidly disrupted", True),
+            ("disrupts", False),
+        ):
+            with self.subTest(label=label):
+                spec, _ = apply_plan(
+                    source, proposal(text, "W activation", label, "B complex")
+                )
+                self.assertEqual(
+                    "passive_wording" in doubts(spec, source, "edge-1"), marked
+                )
+        needed = "The K kinase is required for G growth."
+        spec, _ = apply_plan(
+            source, proposal(needed, "K kinase", "is required for", "G growth")
+        )
+        self.assertEqual(doubts(spec, source, "edge-1"), set())
+        chinese = "药物甲抑制蛋白乙。"
+        for label, marked in (("被抑制", True), ("抑制", False)):
+            with self.subTest(label=label):
+                source = paper(chinese)
+                spec, _ = apply_plan(
+                    source, proposal(chinese, "药物甲", label, "蛋白乙")
+                )
+                self.assertEqual(bool(doubts(spec, source, "edge-1")), marked)
+
     def test_one_bad_arrow_does_not_cost_the_others(self):
         source = paper("A activates B.", "C inhibits D.")
         plan = proposal("A activates B.", "A", "activates", "B")

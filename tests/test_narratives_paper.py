@@ -246,6 +246,40 @@ class PaperPlans(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "No cited workflow"):
             compose(outline(index("ERK activates AKT.")), "focus", workflow=True)
 
+    def test_one_crowded_composition_does_not_fail_a_new_draft(self):
+        """The other compositions are usable. A check of a saved plan stays strict."""
+
+        def inspect(blocked):
+            def check(scene, spec, folder):
+                status = "blocked" if folder.name in blocked else "pass"
+                return {"status": status, "errors": [], "warnings": []}
+
+            return patch("harness.gate.inspect", check)
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "question"
+            invoke("--paper", PAPER, "--ask", folder)
+            (folder / "reply.json").write_bytes(REPLY.read_bytes())
+            new = ("--paper", PAPER, "--reply", folder)
+            with inspect({"focus"}):
+                status, result = invoke(*new, "-o", root / "new")
+                self.assertEqual(status, 0)
+                self.assertEqual(result["geometry"]["focus"], "blocked")
+                self.assertEqual(result["geometry"]["flow"], "pass")
+                saved = root / "new"
+                status, _ = invoke(
+                    "--source",
+                    saved / "sources.json",
+                    "--spec",
+                    saved / "figure_spec.json",
+                    "-o",
+                    root / "checked",
+                )
+                self.assertEqual(status, 3)
+                status, _ = invoke(*new, "--layout", "focus", "-o", root / "one")
+                self.assertEqual(status, 3)
+
     def test_cli_ask_reply_mocks_model_and_detects_stale_task(self):
         with (
             TemporaryDirectory() as tmp,

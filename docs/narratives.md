@@ -96,7 +96,7 @@ The question asks for up to eight subjects, four groups, ten relations and four 
 
 **The figure is drawn even when some of the reply is doubtful.** One weak arrow does not cost you the rest. Each arrow is compared with its sentence, and those that differ in name, direction, sign, certainty or wording are marked. The command lists them under `arrows_to_check` with the reason. `changes` lists anything left out or replaced, such as an arrow to a subject that is not in the reply. A shortened quotation is extended to its full sentence, and a wrong passage ID is corrected when the paper contains the quotation.
 
-A mark is a question, and many marked arrows turn out to be right. An unmarked arrow can still be wrong. Check direction, intervention, certainty and experimental conditions before you use the figure. To correct a saved plan, edit `figure_spec.json` and run the command again with `--source` and `--spec`. That check returns exit code 3 while a high-risk finding remains.
+A mark is a question, and many marked arrows turn out to be right. An unmarked arrow can still be wrong. Check direction, intervention, certainty and experimental conditions before you use the figure. To correct a saved plan, edit `figure_spec.json` and run the command again with `--source` and `--spec`. That check returns exit code 3 while a high-risk finding or a blocked composition remains.
 
 ### Mix composition and drawing style
 
@@ -151,9 +151,9 @@ assert not draft.relations
 
 | Exit | Meaning |
 | --- | --- |
-| `0` | Processing completed without a high-risk finding or blocked file or geometry check. Human review is still required. |
+| `0` | A new draft is ready and at least one composition passed its file and geometry checks. `geometry` names any that did not, and `arrows_to_check` lists the marked arrows. With `--spec` or `--audit-only`, nothing high-risk or blocked remains. Human review is still required. |
 | `2` | Invalid input or runtime error. Existing output folders are protected. |
-| `3` | A high-risk finding or a failed check needs attention. When a plotted observation is disputed, the command writes the review and plan and withholds all rendered views. |
+| `3` | No composition of a new draft passed, or a check with `--spec` or `--audit-only` found a high-risk question or a blocked composition. When a plotted observation is disputed, the command writes the review and plan and withholds all rendered views. |
 
 The proof sheet marks a view **REVIEW** if its files or geometry failed inspection, a high-risk question is open or there is no source index. The report always sets `review_required` to `true`. Rule-based checks cannot establish scientific validity. Recheck source wording, units, controls and the direction of each claim after editing. File inspection alone cannot verify font substitution in a desktop application.
 

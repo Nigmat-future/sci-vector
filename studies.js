@@ -1,6 +1,7 @@
 import { loadDrawing, svg, vector, outer, center } from './drawing.js';
 import { downloadFile, readTab, saveTab } from './files.js';
 import { swatches } from './commands.js';
+import { installAssistant, openAssistantFromLink } from './assistant.js';
 
 const $ = (id) => document.getElementById(id);
 const cases = [
@@ -27,6 +28,11 @@ const status = (t) => {
 const measure = document.createElement('canvas').getContext('2d');
 const saved = readTab('studies') || {};
 const edits = saved.edits || {};
+let backup;
+function clearUndo() {
+  backup = null;
+  $('undo-ai').hidden = true;
+}
 
 function updateText(layer, mark, value) {
   const base = cache.get(key).graph.layers.find((o) => o.id === layer.id);
@@ -54,11 +60,13 @@ function updateText(layer, mark, value) {
     : outer(layer.marks);
 }
 function colour(layer, name) {
+  const pigment = swatches[name] || (/^[0-9A-F]{6}$/.test(name) ? name : null);
+  if (typeof pigment !== 'string') return;
   const art = layer.marks.some((m) => !m.text);
   for (const m of layer.marks) {
     if (art && m.text) continue;
-    if (m.fill) m.fill = swatches[name];
-    if (m.stroke) m.stroke = swatches[name];
+    if (m.fill) m.fill = pigment;
+    if (m.stroke) m.stroke = pigment;
   }
 }
 function restoreEdits() {
@@ -66,7 +74,7 @@ function restoreEdits() {
   for (const layer of active.graph.layers) {
     const change = edits[key][layer.id];
     if (!change) continue;
-    if (palette.includes(change.colour)) colour(layer, change.colour);
+    if (typeof change.colour === 'string') colour(layer, change.colour);
     layer.marks.forEach((m, i) => {
       const text = change.labels?.[i];
       if (m.text && typeof text === 'string' && text.length && text.length <= 120)
@@ -201,6 +209,7 @@ function display(redraw = true, updateFields = true) {
     input.oninput = () => {
       const value = input.value.trim();
       if (!value || /[\u0000-\u001f\ufffe\uffff]/.test(value)) return;
+      clearUndo();
       updateText(o, m, value);
       const change = (edits[key][selected] ??= {});
       change.labels = o.marks.map((m) => m.text || null);
@@ -218,6 +227,7 @@ function pick(id) {
   status('Check the outline and any labels against the original PNG.');
 }
 function tint(name) {
+  clearUndo();
   const o = current();
   colour(o, name);
   const change = (edits[key][selected] ??= {});
@@ -226,6 +236,8 @@ function tint(name) {
   status('Colour changed for ' + label(o) + '.');
 }
 async function open(index, restoreSelection = false) {
+  clearUndo();
+  $('ai-edit').disabled = true;
   const stamp = ++version;
   const [id, , title] = cases[index];
   $('loading').hidden = false;
@@ -259,6 +271,7 @@ async function open(index, restoreSelection = false) {
     $('loading').hidden = true;
     display();
     $('export').disabled = $('original').disabled = $('inspector').inert = false;
+    $('ai-edit').disabled = false;
     status(
       id === 'carnot'
         ? 'Subscripts appear as plain text. Compare the notation with the original before reuse.'
@@ -301,6 +314,7 @@ $('isolate').onclick = () => {
   display(false);
 };
 $('reset').onclick = () => {
+  clearUndo();
   const n = active.graph.layers.indexOf(current());
   delete edits[key][selected];
   active.graph.layers[n] = structuredClone(cache.get(key).graph.layers[n]);
@@ -335,6 +349,81 @@ for (const b of document.querySelectorAll('[data-format]')) {
     }
   };
 }
+function describeStudy() {
+  const { w, h, title, layers } = active.graph;
+  return {
+    kind: 'study',
+    title,
+    width: w,
+    height: h,
+    selected,
+    layers: layers
+      .filter((o) => o.id !== 'ground')
+      .map((o) => {
+        const { x, y, w, h } = o.frame;
+        const art = o.marks.find((m) => !m.text) || o.marks[0];
+        return {
+          id: o.id,
+          label: label(o),
+          bounds: [x, y, w, h].map(Math.round),
+          color: '#' + (art.fill || art.stroke),
+          labels: o.marks.filter((m) => m.text).map((m) => m.text),
+        };
+      }),
+  };
+}
+function showStudy(graph, changes, focus, message) {
+  active.graph = graph;
+  edits[key] = changes;
+  selected = focus;
+  isolated = false;
+  const layers = graph.layers.filter((o) => o.id !== 'ground');
+  $('selected').replaceChildren(...layers.map((o) => new Option(label(o), o.id)));
+  display();
+  status(message);
+}
+function prepareStudy(proposals) {
+  const next = structuredClone(active.graph);
+  const changes = structuredClone(edits[key]);
+  for (const edit of proposals) {
+    const layer = next.layers.find((o) => o.id === edit.id);
+    const change = (changes[edit.id] ??= {});
+    if (edit.color) {
+      colour(layer, edit.color);
+      change.colour = edit.color;
+    }
+    if (edit.labels) {
+      layer.marks.filter((m) => m.text).forEach((mark, i) => updateText(layer, mark, edit.labels[i]));
+      change.labels = layer.marks.map((m) => m.text || null);
+    }
+  }
+  if (JSON.stringify(next) === JSON.stringify(active.graph))
+    throw Error('The proposed edit leaves the figure unchanged.');
+  return {
+    render: () => vector(next),
+    apply: () => {
+      backup = { graph: active.graph, changes: edits[key], selected };
+      showStudy(
+        next,
+        changes,
+        proposals[0].id,
+        'Edit applied. Check the result against the original PNG.',
+      );
+      $('undo-ai').hidden = false;
+    },
+  };
+}
+$('undo-ai').onclick = () => {
+  if (!backup) return;
+  showStudy(backup.graph, backup.changes, backup.selected, 'Edit undone.');
+  clearUndo();
+};
+installAssistant({
+  begin: () => compare(false),
+  describe: describeStudy,
+  render: () => vector(active.graph),
+  prepare: prepareStudy,
+});
 window.addEventListener('pagehide', () => saveTab('studies', { key, edits, selected }));
 open(
   Math.max(
@@ -342,4 +431,4 @@ open(
     cases.findIndex(([id]) => id === saved.key),
   ),
   true,
-);
+).then(openAssistantFromLink);

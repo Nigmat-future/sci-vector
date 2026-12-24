@@ -13,6 +13,7 @@ import {
 } from './drawing.js';
 import { blank, swatches, interpret } from './commands.js';
 import { downloadFile, readTab, saveTab } from './files.js';
+import { installAssistant, openAssistantFromLink } from './assistant.js';
 
 const $ = (id) => document.getElementById(id);
 const helpMessage = 'Drag a layer or type an edit. Press Enter to preview.';
@@ -248,6 +249,7 @@ function draw() {
   $('redo').disabled = !redo.length;
   $('reset').disabled = eq(states, initial()) && spread === 0;
   $('export').disabled = Boolean(preview);
+  $('ai-edit').disabled = Boolean(preview);
   $('cancel').hidden = !preview;
   $('run').textContent = preview ? 'Apply' : 'Preview';
 }
@@ -402,7 +404,78 @@ async function save(type) {
     buttons.forEach((b) => (b.disabled = false));
   }
 }
+function describeFigure() {
+  const entries = [];
+  for (const [id] of art) {
+    const o = layers.get(id),
+      state = states[id];
+    const [k, x, y] = location(o, state),
+      box = o.bounds;
+    entries.push({
+      id,
+      label: o.label,
+      hidden: state.hidden,
+      color: '#' + (state.color || o.base),
+      bounds: [box.x * k + x, box.y * k + y, box.w * k, box.h * k].map((n) => Math.round(n)),
+    });
+  }
+  return {
+    kind: 'drawing',
+    title: scene.title,
+    width: scene.w,
+    height: scene.h,
+    selected,
+    layers: entries,
+  };
+}
+function proofFigure(data = states) {
+  const figure = svg('svg', {
+    width: scene.w,
+    height: scene.h,
+    viewBox: '0 0 ' + scene.w + ' ' + scene.h,
+    'stroke-linejoin': 'round',
+    'stroke-linecap': 'round',
+  });
+  for (const [id] of art) {
+    const o = layers.get(id),
+      state = data[id];
+    if (state.hidden) continue;
+    const node = group(o, state);
+    node.setAttribute('transform', matrix(location(o, state)));
+    figure.append(node);
+  }
+  return figure;
+}
+function prepareFigure(edits) {
+  const next = copy();
+  for (const edit of edits) {
+    const state = next[edit.id];
+    if (edit.color) state.color = edit.color;
+    state.x += (edit.right ?? 0) - (edit.left ?? 0);
+    state.y += (edit.down ?? 0) - (edit.up ?? 0);
+    state.scale *= edit.scale ?? 1;
+    if (state.scale < 0.3 || state.scale > 2.5) throw Error('Keep the final size between 30% and 250%.');
+    state.hidden = edit.hidden ?? state.hidden;
+  }
+  validate(next);
+  if (eq(states, next)) throw Error('The proposed edit leaves the figure unchanged.');
+  return {
+    render: () => proofFigure(next),
+    apply: () => {
+      selected = edits[0].id;
+      part = -1;
+      $('prompt').value = '';
+      commit(next, 'Edit applied. Undo restores the previous figure.');
+    },
+  };
+}
 function listen() {
+  installAssistant({
+    begin: stop,
+    describe: describeFigure,
+    render: proofFigure,
+    prepare: prepareFigure,
+  });
   $('prev').onclick = () => stepping(-1);
   $('next').onclick = () => stepping(1);
   $('subject').onchange = (e) => select(e.target.value);
@@ -518,6 +591,7 @@ async function boot() {
   $('loading').hidden = true;
   $('desk').inert = false;
   $('desk').setAttribute('aria-busy', 'false');
+  openAssistantFromLink();
 }
 boot().catch((e) => {
   $('loading').textContent = e.message || 'Reload the drawing to try again.';

@@ -1,5 +1,43 @@
 # Animate a layered figure
 
+## Direct a sequence in words
+
+![A vesicle approaches the cell membrane. A membrane pocket encloses it. The red RNA stays inside the vesicle.](media/motion-uptake.gif)
+
+[Offline player](media/motion-uptake.html?raw=true) · [Silent video](media/motion-uptake.mp4?raw=true) · [Editable slides](media/motion-uptake.pptx?raw=true) · [Drawing code](../examples/motion/uptake.py)
+
+The [uptake example](../examples/motion/uptake.py) uses the following instruction by default. The English command below produces the same timeline.
+
+> 让这个囊泡缓慢靠近细胞膜，随后展示摄取过程，最后突出内部的 RNA。
+
+```bash
+python examples/motion/uptake.py -o out/uptake --formats html gif mp4 pptx --width 800 --fps 18
+python sci-vector/scripts/sci_vector.py animate out/uptake --say "Let this vesicle slowly approach the cell membrane, then show uptake, finally highlight the RNA inside." -o out/english
+```
+
+This is a schematic section. The timing, sizes and spacing are illustrative. The membrane crossfades between a flat drawing and an open pocket. A separate closed compartment appears at the end. RNA remains inside the vesicle. The example shows no cargo release. The renderer does not bend paths, simulate membrane mechanics or generate missing artwork.
+
+On the Studio vesicle sample, try `Pulse the second receptor, then highlight the RNA.` That sample depicts one vesicle in section. It has no separate cell membrane or uptake sequence.
+
+### Writing a motion request
+
+Name one existing layer per action. Use a stable ID when a name is ambiguous. Separate actions with commas or “then”. Use “slowly” or “quickly” to adjust the pace. The local parser accepts up to 24 actions in 1,600 characters. Unsupported or incomplete requests stop before export.
+
+| Request | Effect |
+| --- | --- |
+| `Show the ligand, then fade it out.` | Reveal the layer from zero opacity and hide it again. |
+| `Move the ligand toward the receptor, then bind it to the receptor.` | Approach, pause, then move to contact between the bounding boxes. |
+| `Release the ligand from the receptor.` | Separate nearby objects along their line of centres. |
+| `Move the particle along guide.` | Follow one open stroke from its first point. Use a separate guide for complex paths. |
+| `Swap closed for open.` | Crossfade two existing states in place. |
+| `Focus on the nucleus.` | Enlarge the layer in place. Other layers stay fixed. |
+
+In Python, `motion.language.describe(scene, text)` returns a `Timeline`. To inspect the plan first, call `motion.language.storyboard(scene, text)`, then `motion.storyboard.direct(scene, board)`. Each `Beat` has an action, a subject ID, an optional target ID, a pace and an optional caption. Captions extend short beats to allow reading time. The actions are `appear`, `fade`, `approach`, `enter`, `leave`, `move-along`, `bind`, `release`, `highlight`, `grow`, `pulse`, `swap` and `focus`.
+
+Travel follows layer bounds. For a long, narrow membrane strip, entry crosses to the opposite side. For a closed body it moves to the centre. For a more specific drawing, give a layer the role `cargo` and set its `owner` to the moving layer ID. It will translate with that layer. The optional roles `uptake` and `enclosure` point to the membrane ID through `owner`. Draw the resting, open and closed states in their actual positions. The frozen source contains all states. Preview the timed player to see their visibility.
+
+Use `--ask DIR` with `--say` to export the layer inventory and storyboard schema. Save a response as `DIR/reply.json`, then repeat the request with `--reply DIR -o OUT`. The optional `--model` connection sends one request to the chosen provider. See [data and review limits](local-model.md#explicit-cli-model-requests). Inspect the HTML player before rendering other formats.
+
 ## One group in 475 pieces
 
 [![One blue receptor opens into its 475 vector shapes, then returns to its original form.](media/receptor-parts.gif)](media/receptor-parts.pptx?raw=true)
@@ -33,7 +71,7 @@ python sci-vector/scripts/sci_vector.py animate docs/harness/cell-states.pptx --
 
 Use a new output directory each time. Input goes through Studio’s `load_scene`, which accepts a graph file, a directory containing `graph.json`, a figure pack, a Studio project or the first slide of a supported PPTX. Existing Office animation timing is not imported. Check imported shapes and labels before presentation.
 
-Without `--timeline`, the player reveals layers in drawing order, keeping background, title and legend in view. It uses existing detail text or labels for captions and groups adjacent fragments into at most 12 steps. Check this sequence against your scientific argument.
+Without `--timeline` or `--say`, the player reveals layers in drawing order, keeping background, title and legend in view. It uses existing detail text or labels for captions and groups adjacent fragments into at most 12 steps. Check this sequence against your scientific argument.
 
 Every bundle contains the frozen `graph.json`, static `source.svg`, replayable `timeline.json` and the requested `animation.*` files. To reproduce the motion, supply the graph and timeline together. Use the same fonts, width and frame rate for comparable raster output. If the renderer cannot find a CJK font, set `SCIVECTOR_CJK_FONT` to a compatible local font file. HTML and Office use the viewer’s installed fonts.
 

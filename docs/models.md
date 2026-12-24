@@ -21,7 +21,7 @@ python sci-vector/scripts/sci_vector.py reconstruct figure.png -o out/figure --r
 
 A reply only fits the exact input and version it was asked for. If either changed, export the question again.
 
-**A signed-in client, in one step.** `--model claude` or `--model codex` sends the question through the client you already use. It runs once, without tools, plugins, personal settings or a saved session. Sci Vector never reads its credentials. Set `SCI_VECTOR_CLAUDE` or `SCI_VECTOR_CODEX` to the full path if the client is not on your `PATH`.
+**A signed-in client, in one step.** `--model claude` or `--model codex` starts your installed client in a temporary folder. Claude Code runs with tools disabled. Codex runs in read-only mode with a prompt to use no tools. The client handles its own sign-in. Set `SCI_VECTOR_CLAUDE` or `SCI_VECTOR_CODEX` to the full path if the client is not on your `PATH`.
 
 ```bash
 python sci-vector/scripts/sci_vector.py reconstruct figure.png -o out/figure --model claude
@@ -40,6 +40,8 @@ python sci-vector/scripts/sci_vector.py reconstruct figure.png -o out/figure --m
 
 Only the question in `task.json`: the rules, the data in the table above, the pictures and the reply format. Run `--ask` first to read it in full. File names, folder paths and other figures are not included. An unpublished figure or manuscript is still confidential, so check your provider's terms before you send one.
 
-There is one request per command, with a ten-minute limit, no retry and no second provider. Redirects are refused. A reply that is cut short, does not fit the format or names something outside the figure changes nothing.
+Sci Vector makes one request or client invocation per command. The HTTP client refuses redirects and does not retry or switch providers. A signed-in client controls its own network behaviour. The timeout is ten minutes.
+
+For image reconstruction, inspect `reading.applied` and `reading.skipped` in the output. Valid objects can be kept when individual suggestions fail. A skipped item includes a reason. Read the warnings and review any estimated paint under label lines. Model-assisted edits in Studio return a preview.
 
 A model can still misread a figure. Compare names and outlines with the original, and read the quote behind every arrow.

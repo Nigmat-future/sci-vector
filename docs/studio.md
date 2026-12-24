@@ -1,6 +1,6 @@
 # Sci Vector Studio
 
-To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). To edit your own files, use the [Windows x64 download](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/Sci-Vector-Windows.zip) or run from source. Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
+To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). For all features in this guide, [run the current source](#run-locally). The [Windows x64 v1.0.0 download](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/Sci-Vector-Windows.zip) predates mmCIF import and motion prompts. Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
 
 Start with one edit. In the vesicle drawing, enter **Make the second receptor blue.** Press Enter to preview, then choose **Apply edit**. The blue receptor stays selected. Press **I** to inspect the drawing at full size.
 
@@ -86,11 +86,13 @@ An imported slide has two representations. The full PPTX keeps the source packag
 
 - **File → Open PPTX, PNG, JPEG or JSON** accepts one local file. The upload limit is 72 MB. PNG and JPEG inputs must also fit within 32 MiB, 18 megapixels and 8,192 pixels per side. Set the slide number, OCR or finer tracing under **Slide and recognition settings** before opening. JSON here is a saved figure graph.
 - For [schematic reconstruction](reconstruction.md), inspect boundaries and OCR in **Review**. Correct groups before moving or recolouring them. Compare against the source. An occlusion suggestion cannot reconstruct unseen artwork. Preserve original photos, instrument images, blots and plotted measurements.
-- **File → Blank figure** creates a new canvas. **Library** searches [50 drawings](motifs.md) by ID, English or Chinese name. Choose Atlas, Flat, Ink, Wash or Relief and one of three detail levels. Select an illustration to add it or use **Add label** for live text.
+- **Review → Outline an object** collects paint regions from a reconstructed image. Click around one subject, enter a name, then choose **Gather shapes**. Use **Undo point** to adjust the outline or **Undo** to reverse a saved correction. Paint beneath lifted label lines is an estimate.
+- **File → Draw a molecular structure** reads an uncompressed local `.cif` or `.mmcif` file. Choose an automatic view or one of the [four drawing styles](structures.md). The file stays on this computer. Check the source assembly and citation.
+- **File → Blank figure** creates a new canvas. **Library** searches the [illustrations](motifs.md) by ID, English or Chinese name. Choose the style, detail, angle and number of copies. The preview shows the cluster that will be added as one layer. Use **Add label** for live text.
 - **File → Start with a manuscript** accepts a brief, searchable PDF, DOCX, Markdown, text or FigureSpec JSON. **Draw four compositions** offers Sequence, Focal point, Parallel views and Landscape. The local parser extracts a small number of statements. Use a curated FigureSpec for precise authoring. See [four compositions](narratives.md).
 - **Review** links objects and arrows to the original excerpts. It flags possible quotation, direction, uncertainty, negation, numeric or unit mismatches. Editing a label leaves the original passage intact and marks that layer for review. A user brief provides art direction. It cannot substantiate a scientific claim.
 - **Export → For publication** applies a width and raster resolution. **Run preflight** reports dimensions, small type, thin strokes, contrast and other findings. Read [print profiles](publication.md) and verify current instructions for the journal. Use the CLI for a printer-supplied CMYK profile.
-- **Motion** creates a reveal, highlights a selection or moves and rotates selected layers. **Replace sequence** saves the timing for this version. Preview it, choose formats and export before moving to another revision. For custom keyframes and captions, see [motion](motion.md).
+- **Motion** accepts a short description in English or Chinese. Try “Highlight the first receptor” on the vesicle and choose **Preview sequence**. Use the slider to check the result. **Save sequence** keeps it with this version. **Discard preview** restores the previous animation. You can also set timing and transforms manually. For custom keyframes and captions, see [motion](motion.md).
 
 ## Reproduce the demonstration
 
@@ -127,6 +129,6 @@ python tools/package_studio.py out/windows
 python tools/check_studio.py "out/windows/Sci Vector/Sci Vector.exe"
 ```
 
-Without the browser variable the desktop interaction tests are skipped. Some older painting tests use optional local images and SlimSAM weights. These are separate from the built-in drawings and the local OCR workflow.
+Append `--mmcif path/to/protein.cif` to the last command to check a local ribbon drawing in the packaged application. Without the browser variable the desktop interaction tests are skipped. Some older painting tests use optional local images and SlimSAM weights. These are separate from the built-in drawings and the local OCR workflow.
 
 Keep the executable beside its `_internal` directory. The self-test uses a temporary workspace and closes only its own test process. The Windows build is unsigned. Python packages, native libraries, fonts and OCR assets have their own distribution terms. Review [credits and licenses](../CREDITS.md) before sharing binaries.

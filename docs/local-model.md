@@ -76,3 +76,20 @@ The bridge sends a single HTTP POST directly to `http://127.0.0.1:<port>/v1/chat
 Allow up to three seconds to connect and another 90 seconds for a response. The request limit is 1,100,000 bytes. The reply limit is 64 KiB with a generation budget of 640 tokens. If the server is unavailable, check the port and alias. For rejected requests, check JSON Schema support and the vision projector, or try fewer targets. Truncated, malformed and out-of-scope replies produce no edits. You can always continue with Studio’s regular controls.
 
 Development checks used Qwen3-VL-2B-Instruct through `llama.cpp` with synthetic English and Chinese edits and schematic crops. These checks cover the local integration. They do not establish accuracy on real scientific figures.
+
+## Explicit CLI model requests
+
+The Studio controls and `studio edit --assist --preview` still use only the configured loopback server. The separate `studio edit --say` and `animate --say` commands run locally by default. A parse failure never triggers a network request.
+
+To request a proposal through files, choose a new folder. The first command writes `task.json` and stops. Review its contents before sharing it with a coding agent. Put the answer in `reply.json` beside it, then run the second command.
+
+```bash
+python sci-vector/scripts/sci_vector.py studio edit out/project --say "Give the second receptor a quarter turn clockwise" --ask out/question
+python sci-vector/scripts/sci_vector.py studio edit out/project --say "Give the second receptor a quarter turn clockwise" --reply out/question
+```
+
+Only an explicit `--model local`, `--model api`, `--model codex` or `--model claude` request contacts the chosen connection. A remote provider may receive the instruction, canvas size, selected IDs and up to 256 foreground layer records with names, roles, kinds, colours, bounds and links. A selection restricts an edit proposal to those visible, unlocked layers. Text-only names and names copied from text marks are omitted. No image, paths or revision history are sent. Names and instructions can still contain sensitive information.
+
+The model edit path always returns a preview. It accepts movement, resizing, rotation, recolouring, opacity, renaming, grouping and connections. Unknown IDs, locked targets and invalid steps stop the entire proposal. Check intent, spelling, values and dependent edits. To save, copy the reviewed `steps` array into a JSON file and use `studio edit PROJECT --steps FILE --expected REVISION` with the preview revision. The command does not ask the model again.
+
+In Python, `studio.language.edit_task(sheet, prompt, selection)` returns the question. Use `studio.language.edit_steps(sheet, reply, selection)` with the same sheet and selection to validate its reply. For motion, use `motion.language.storyboard_task(scene, text)` and `motion.storyboard.direct(scene, reply)`. Structural validation cannot verify the scientific meaning of a proposal.

@@ -18,6 +18,8 @@ For a new drawing, start with `studio new --blank --title "Study" --width 1600 -
 
 ## Make a local change
 
+To draw a cluster, try `studio add project t-cell --angle 30 --count 3`. The angle ranges from −180° to 180° and the count from 1 to 12. Each cluster is one editable layer.
+
 This example uses the built-in schematic. It represents no measured structure.
 
 ```bash
@@ -39,6 +41,21 @@ If the preview returns a `question`, inspect its candidates. When the intended o
 For a photo or schematic, keep the original with `studio open input.png -o drawing`. Compare recovered lines, arrow endpoints, subscripts and label ownership with the input. The `--detail` option traces more finely. A changed segmentation can invalidate saved corrections. Back up the project before changing versions.
 
 [Local model suggestions](https://github.com/Nigmat-future/sci-vector/blob/main/docs/local-model.md) are optional and off by default. Use them only on explicit request. A local server sees the layer summary or selected image crops. Inspect the exact returned steps and pass the reviewed steps to the normal editor.
+
+## Read a figure or paper with a coding agent
+
+Use `--ask question` to write the task locally. Read `question/task.json` and inspect all referenced pictures. Write a single object matching the supplied schema to `question/reply.json`. Repeat the same command with `--reply question` in place of `--ask question`. Keep the input unchanged between runs. Do not send unpublished material to an external provider without authorization.
+
+```bash
+python scripts/sci_vector.py reconstruct panel.png --ask question -o rebuilt
+python scripts/sci_vector.py reconstruct panel.png --reply question -o rebuilt
+python scripts/sci_vector.py narratives --paper paper.txt --ask reading -o layouts
+python scripts/sci_vector.py narratives --paper paper.txt --reply reading -o layouts
+python scripts/sci_vector.py animate study --say "Highlight the first receptor" -o motion
+python scripts/sci_vector.py publish study --compare
+```
+
+Treat a rough outline as a proposal to gather actual shapes. Check retained and omitted regions against the original. For a paper, quote the passage behind each relation verbatim and check its direction, negation and uncertainty. A matching quote alone does not prove the proposed relation.
 
 For precise control, write a UTF-8 JSON array and pass it with `studio edit study --steps changes.json --expected 2 --preview`. Remove `--preview` only after checking the scope. This example changes two groups in a single revision.
 

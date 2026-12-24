@@ -58,11 +58,62 @@ python sci-vector/scripts/sci_vector.py narratives --idea "Draw a leaf cross-sec
 python sci-vector/scripts/sci_vector.py narratives --paper manuscript.docx -o excerpts
 ```
 
-Omit `--spec` to draft a small plan for review. The leaf brief gives four named illustrations with no invented arrows. The local parser recognizes short English and Chinese lists, explicit arrow chains and a limited set of verbs. It retains qualifications, negations and questions in context. For longer documents it selects up to four short excerpts or passage pointers. Check the original for omitted methods, conditions and results.
+Omit `--spec` to draft a small plan for review. The leaf brief gives four named illustrations with no invented arrows. The local parser recognizes short English and Chinese lists, explicit arrow chains and a limited set of verbs. For papers, it looks for defined abbreviations, scientific vocabulary and explicit directed statements in English. It skips uncertain, negative and associative statements. When it cannot identify a clear link it returns excerpts or passage pointers without connecting them. Check the original for omitted methods, conditions and results.
 
 The supported [Harness inputs](../sci-vector/references/harness.md) include searchable PDF, DOCX, TXT, Markdown and a LaTeX root file. With both `--paper` and `--idea`, the draft draws on manuscript passages and keeps the brief separate. A brief alone records the author's description. A plan without an index is flagged for missing source evidence.
 
 Directed connections preserve their supplied endpoints. Recognized inhibitory labels use a T-bar. Associations, comparisons and negated labels use round terminals at both ends. Optional and qualified connections have dashed shafts. Check the original wording whenever these conventions could be ambiguous.
+
+## From a paper to a mechanism
+
+Try this [excerpt from Xu et al.](../examples/evidence/articles/PMC10660914.txt) offline.
+
+```sh
+python sci-vector/scripts/sci_vector.py narratives --paper examples/evidence/articles/PMC10660914.txt -o local-paper
+```
+
+In `local-paper/review.html`, select the line between CLTA and CAPG expression. The arrow record includes the exact source sentence and the surrounding passage. The T-bar at CLTA reflects the paper's description of Pitstop 2 as an inhibitor. Verify the scope of each step, especially when two arrows cite the same sentence. The protein and vesicle drawings are generic schematics. See the [article credits and evidence checks](../examples/evidence/README.md).
+
+### Use a planned reply
+
+This example uses a [hand-written reply](../examples/narratives/PMC10660914.reply.json) and runs without a network connection.
+
+```sh
+python sci-vector/scripts/sci_vector.py narratives --paper examples/evidence/articles/PMC10660914.txt --ask question
+python -c "from shutil import copyfile; copyfile('examples/narratives/PMC10660914.reply.json', 'question/reply.json')"
+python sci-vector/scripts/sci_vector.py narratives --paper examples/evidence/articles/PMC10660914.txt --reply question --style wash --workflow -o planned-paper
+```
+
+[![Focus composition with CAPG expression at the center and three methods on a separate line.](media/narratives-paper.png)](media/narratives-paper.png)
+
+For a new article, have your coding agent read `question/task.json` and write `question/reply.json`. Repeat the command with `--reply question` and a fresh output folder. Use the same input and installed library for both commands. The task digest catches changes to the question. Further worked replies cover [spermidine](../examples/narratives/PMC10307812.reply.json), [phloretin](../examples/narratives/PMC10746122.reply.json) and [D2HGDH](../examples/narratives/PMC11967838.reply.json). Each uses the matching PMCID in the [excerpts directory](../examples/evidence/articles/).
+
+Only an explicit `--model api`, `--model local`, `--model codex` or `--model claude` sends the question to a configured provider. Review the selected text before sharing unpublished work. The question contains at most 16,000 characters of indexed source text, plus the glyph list, rules and schema. Selection favors the opening passages, abstract, conclusions and results. A separate design brief is excluded when there is a paper.
+
+The reply can contain up to eight subjects, four groups, ten relations and four methods. Each subject needs a library glyph ID and a name present in its passage or supported by an abbreviation definition. Each relation needs one passage ID and a verbatim quote of up to 600 characters. The planner rejects unknown names, missing quotations and high-risk arrow findings. A matching quote alone cannot establish that the arrow follows from it.
+
+### Mix composition and drawing style
+
+Choose a composition with `--layout`. Choose `atlas`, `flat`, `ink`, `wash` or `relief` with `--style` for motifs that support drawing styles. A palette change still uses `--theme`. The optional `--workflow` strip lists cited methods without asserting their order. If the paper or plan supplies no recognized methods the command explains why it cannot add the strip.
+
+```sh
+python sci-vector/scripts/sci_vector.py narratives --source planned-paper/sources.json --spec planned-paper/figure_spec.json --mix "Keep Focus, use the wash drawing style and add the workflow from Flow" -o mixed
+```
+
+```python
+# With sci-vector/scripts on PYTHONPATH
+from pathlib import Path
+from harness.sources import extract
+from narratives import apply_plan, compose, parse_mix, plan_task
+
+source = extract(Path("examples/evidence/articles/PMC10660914.txt"))
+task = plan_task(source)
+plan = task.read(Path("examples/narratives/PMC10660914.reply.json").read_bytes())
+spec = apply_plan(source, plan)
+view = compose(spec, **parse_mix("保留聚焦，用水彩风格，添加流程图的工作流"))
+```
+
+In a saved spec, methods use `kind: "operation"` and IDs beginning with `node-method-`. They stay separate from groups and arrows. In Python, use `outline(source, workflow=True)` to collect methods offline and `compose(spec, "focus", style="wash", workflow=True)` to show them.
 
 ## Review the evidence without rendering
 

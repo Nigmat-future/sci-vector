@@ -2,16 +2,17 @@
 
 [![Twelve molecules in three styles. Flat cutouts on cream, line engravings on white and glowing contours on navy, from an antibody to a ribosome.](docs/media/structures.jpg)](docs/structures.md)
 
-**Draw solved molecular structures from their PDB coordinates.** Choose a cutout, an engraving or a darkfield. Each drawing opens in PowerPoint as native shapes you can recolour or pull apart.
+**Draw molecular structures from PDB coordinates.** Use ribbons to follow a fold, or choose a cutout, engraving or darkfield to show an assembly. Each drawing opens in PowerPoint as native shapes you can recolour or pull apart.
 
 ```bash
 git clone https://github.com/Nigmat-future/sci-vector.git
 cd sci-vector
 python -m pip install -r sci-vector/requirements.txt
+python sci-vector/scripts/sci_vector.py structures 1UBQ --look ribbon -o out/ubiquitin
 python sci-vector/scripts/sci_vector.py structures nucleosome --look engraving -o out/nucleosome
 ```
 
-Use Python 3.11 in a fresh environment. `--list` names the twelve structures above. You can also give a PDB ID or a local mmCIF file. The command is newer than the 1.0.0 downloads, so run it from source.
+Use Python 3.11 in a fresh environment. `structures --list` shows the curated views. Supply a PDB ID or a local mmCIF file and omit `--look` for automatic style selection. Open the resulting `graph.json` in Studio to edit the drawing. The 1.0.0 downloads predate these commands.
 
 [Looks, scenes and options](docs/structures.md) · [PDB entries and papers to cite](CREDITS.md#molecular-structures)
 
@@ -25,7 +26,7 @@ The blue receptor below is made of **475 shapes**. You can edit each one in Powe
 
 Choose **Unfold** beneath the enlarged receptor. Pick a stroke, change its colour and choose **Export → Detail as shown → PowerPoint**. The [browser edition](docs/browser.md) builds the slide in your tab. Manual edits and exports need no account or API key.
 
-The browser includes this vesicle and [six reconstructed diagrams](https://nigmat-future.github.io/sci-vector/studies.html). For **your own images, slides or manuscripts**, [use Studio](#try-studio).
+The [browser edition](docs/browser.md) includes this vesicle, six reconstructed diagrams, a molecular drawing page and a local editor for your own Sci Vector graphs. To try the current checkout, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs/play` and open [the local site](http://127.0.0.1:8000/). For **your own images, slides or manuscripts**, [use Studio](#try-studio).
 
 <div align="center">
   <a href="docs/media/receptor-parts.pptx?raw=true"><img src="docs/media/receptor-parts.gif" width="396" alt="The blue receptor opens into 19 columns and 25 rows of its own shapes. The individual pieces still suggest its silhouette."></a>
@@ -60,15 +61,15 @@ API requests go directly to your provider, which must allow browser requests (CO
 
 Open the [binary search tree](https://nigmat-future.github.io/sci-vector/studies.html). Change the root from **8** to **9**. The ring and the two arrows remain in place. Choose **Compare original** to check the input. All six examples were reconstructed in Studio before publication.
 
-[How the diagrams were measured](docs/reconstruction-external.md) · [Download 22 example decks and their companion files](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/Sci-Vector-Examples.zip)
+[How the diagrams were measured](docs/reconstruction-external.md) · [Selection and naming on 12 unseen biology diagrams](docs/validation/biology-pilot.md) · [Download 22 example decks and their companion files](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/Sci-Vector-Examples.zip)
 
 ## Try Studio
 
 Sci Vector Studio is a local editor for scientific figures. Bring a diagram, a manuscript or a PowerPoint slide. Describe an edit in English or Chinese, check the proposed changes and save them as one revision.
 
-On Windows x64, extract the entire [Studio ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/Sci-Vector-Windows.zip) and open `Sci Vector.exe`. The portable build is unsigned. [Release notes and checksums](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.0.0)
+On Windows x64, extract the entire [Studio v1.0.0 ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/Sci-Vector-Windows.zip) and open `Sci Vector.exe`. The portable build is unsigned. [Release notes and checksums](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.0.0)
 
-To run from source, start in the repository root with Python 3.11 in a fresh environment.
+For the new mmCIF import, component controls and motion prompts, run this checkout from the repository root with Python 3.11 in a fresh environment.
 
 ```bash
 python -m pip install -r sci-vector/requirements.txt
@@ -83,16 +84,16 @@ This is a schematic. The scale compares the two views on the page. The [Studio g
 
 | Start with | What you can do |
 | --- | --- |
-| [A PNG or JPEG diagram](docs/reconstruction.md) | Separate shapes and labels, compare them with the original, split a joined region or merge fragments. |
+| [A PNG or JPEG diagram](docs/reconstruction.md) | Outline an object to gather its fragments. Compare the result with the original and correct boundaries or labels. |
 | [An editable slide](docs/studio.md#bring-powerpoint-edits-back) | Edit named objects, lock layers, undo a change and merge supported PowerPoint edits. [Slide reader limits](docs/office-reader.md) |
-| [A blank page](docs/motifs.md) | Draw from 50 scientific subjects in five styles. Adjust the amount of detail and edit individual curves. |
-| [A brief or manuscript](docs/narratives.md) | Compare four compositions of the same material. |
+| [A blank page](docs/motifs.md) | Choose from 80 subjects and five styles. Set the angle, number of copies and detail level. |
+| [A brief or manuscript](docs/narratives.md) | Compare four compositions, inspect the sentences behind arrows and choose a drawing style. |
 | [A claim or an arrow](docs/narratives.md#review-the-evidence-without-rendering) | Return to the source passage and check direction, uncertainty, negation, quantities and units. |
 | [A journal specification](docs/publication.md) | Check type, line weights and colour at final size. Export SVG, PDF, PPTX, PNG and TIFF. |
-| [An explanation that needs motion](docs/motion.md) | Animate named objects in a self-contained HTML player, a PowerPoint sequence, a GIF or a silent MP4. |
+| [An explanation that needs motion](docs/motion.md) | Describe a sequence in English or Chinese, preview it, then export HTML, PowerPoint, GIF or silent MP4. |
 | [An ongoing project](docs/studio.md) | Reopen the local workspace, compare versions and extract part of the figure. |
 
-The [command parser](docs/editing.md) runs locally and asks you to choose when a target is ambiguous. [Local model suggestions](docs/local-model.md) are optional and off by default. Check every scientific claim against the source. Keep the original evidence for measured data.
+The [command parser](docs/editing.md) runs locally and asks you to choose when a target is ambiguous. For optional help reading images or manuscripts, [export a question to a folder or select a model](docs/models.md). Check every scientific claim against the source. Keep the original evidence for measured data.
 
 ## Take a painting apart
 
@@ -205,7 +206,7 @@ The local parser recognizes tissue, membrane, antibody and vesicle scenes. It ca
 
 The Codex skill works with local files. For the [browser examples](https://nigmat-future.github.io/sci-vector/#codex), [pair the browser](docs/connections.md#use-codex-or-claude-code) without installing the skill.
 
-Extract the [v1.0.0 skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/sci-vector.zip) under `~/.codex/skills/` so that `~/.codex/skills/sci-vector/SKILL.md` exists. Install its requirements in the Python environment Codex uses. For the drawing workflow alone, use [Paper Harness for Codex](https://github.com/Nigmat-future/PaperHarness/tree/codex-native).
+For the current commands, copy this checkout's [skill directory](sci-vector/) to `~/.codex/skills/sci-vector/`. The [v1.0.0 skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/sci-vector.zip) remains available for older workflows. Check that `~/.codex/skills/sci-vector/SKILL.md` exists and install its requirements in the Python environment Codex uses. For the drawing workflow alone, use [Paper Harness for Codex](https://github.com/Nigmat-future/PaperHarness/tree/codex-native).
 
 To run a local example after installing dependencies, start at this repository's root.
 

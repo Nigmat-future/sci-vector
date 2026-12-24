@@ -1,0 +1,42 @@
+name: Build and check Studio
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+            executable: Sci Vector.exe
+          - os: macos-latest
+            name: macOS
+            executable: Sci Vector
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: "**/requirements*.txt"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python tools/package_studio.py out/desktop
+      - run: python tools/check_studio.py "out/desktop/Sci Vector/${{ matrix.executable }}"
+      - if: runner.os == 'Windows'
+        run: python -m zipfile -c out/Sci-Vector-Windows.zip "out/desktop/Sci Vector"
+      - if: runner.os == 'macOS'
+        # Preserve PyInstaller's executable flags and symbolic links.
+        run: ditto -c -k --keepParent "out/desktop/Sci Vector" out/Sci-Vector-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sci-Vector-${{ matrix.name }}
+          path: out/Sci-Vector-${{ matrix.name }}.zip
+          if-no-files-found: error

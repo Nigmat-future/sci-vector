@@ -1,4 +1,4 @@
-Sci Vector Studio 1.0.0
+Sci Vector Studio 1.1.0
 Local figure editor
 
 Extract the whole folder. Keep Sci Vector.exe and _internal together.
@@ -14,11 +14,12 @@ Press Enter to preview. Choose Apply edit. Press I to isolate it.
 Choose Make a detail plate to set both views on one page.
 To extract the receptor, choose Export and check Selection only.
 
-Use File to open a slide, a schematic, a figure graph or a manuscript.
+Use File to open a slide, schematic, figure graph, mmCIF file or manuscript.
+Choose Motion to preview a sequence such as "Highlight the first receptor".
 Check reconstructed labels, subscripts and arrow directions against the
 source. Use Review to correct an object. Optional local model suggestions
 are off by default. No language model or server is bundled.
-https://github.com/Nigmat-future/sci-vector/blob/v1.0.0/docs/studio.md
+https://github.com/Nigmat-future/sci-vector/blob/main/docs/studio.md
 
 The library lives in the Sci Vector folder under your home directory.
 Inspect the source and the notes in full PowerPoint decks before sharing.

@@ -18,6 +18,38 @@ The last two runs illustrate why a visually close rendering can have the wrong o
 
 Use `--no-ocr` to keep lettering as visible paths. Use `--detail` to raise the working resolution and allow more paint tones. Preserve these settings when replaying saved edits.
 
+## Read whole objects
+
+In a [held-out pilot with 12 biological diagrams](validation/biology-pilot.md), the offline reader selected and correctly named 6 of 101 objects. With independently supplied outlines it reached 36 of 101. Inspect each group and nearby arrows before reusing the drawing.
+
+The default command runs locally. It follows printed callouts and can group patches of paint at an unambiguous tip. A name from a leader is a suggestion. Check it against the original. A drawing with little text may still have many unnamed contours.
+
+To supply names and rough outlines, export a question to a new directory. The first command stops after writing the question. It leaves the output directory free for the second command.
+
+```sh
+python sci-vector/scripts/sci_vector.py reconstruct panel.png -o out/plate --ask out/question
+python sci-vector/scripts/sci_vector.py reconstruct panel.png -o out/plate --reply out/question
+```
+
+Between commands, inspect `out/question/task.json` and its PNGs. Write `out/question/reply.json` yourself or have a coding agent read those files. Use the coordinates on the rulers. Even on enlarged tiles, each position refers to the full, oriented input. Dense figures include overlapping crops. Report each part once. The following example assumes that the printed line with ID `label_011` reads “Plasma membrane”.
+
+```json
+{
+  "parts": [
+    {"name": "Mitochondrion 1", "outline": [[875,355],[884,341],[944,345],[980,363],[978,398],[899,394]]}
+  ],
+  "corrections": [{"id": "label_011", "text": "Plasma membrane"}]
+}
+```
+
+Use the printed wording and number repeated instances. Omit uncertain parts. A reply accepts up to 64 parts and 64 optional text corrections. `report.json` records the applied count and gives a reason for each skipped item under `reading`. Only successful edits enter `corrections.json`. The question digest binds the reply folder to the exported task. Repeat the same input and settings, including any initial `--corrections`.
+
+An explicit `--model api`, `--model local`, `--model claude` or `--model codex` sends the question, including visible figure pixels, text and geometry, through that connection. Use only a connection approved for the figure. No provider is contacted by default. These three options are mutually exclusive.
+
+For Python, use `reading_task(result)` from `reconstruction.reading` to build a question and parse the response with `reading_task(result).read(reply_bytes)`. Pass the result or a decoded reply dictionary to `reconstruction.apply(result, reply)`. Inspect `report["reading"]` and check all names and text before reusing the drawing.
+
+## Output files
+
 | Output | What to inspect |
 | --- | --- |
 | `graph.json` | Reopen the editable Scene with `studio.document.load_scene`. The graph stores artwork. Source pixels and the correction history are separate. |
@@ -74,6 +106,7 @@ All public points, boxes, arrow endpoints and Scene units refer to **EXIF-orient
 | --- | --- |
 | `split` | Provide one of `points` or `box`. An optional `ids` list specifies one graphical layer. A single point extracts a connected patch of similar paint. Two to 32 centres divide that layer's existing pixels by nearest centre. The first centre retains the layer ID. A box extracts only pixels inside the rectangle and must leave some outside. Specify an ID if the box hits multiple objects. |
 | `merge` | Give at least two current layer `ids`. Retain the first graphical ID and preserve the existing native paint paths. A text-only group uses the first ID. An optional `name` labels the group. |
+| `gather` | Give a `name` and an `outline` of 3 to 96 source-pixel vertices. At least 60% of a paint fragment must lie inside the outline to collect it whole. A nearby colour edge may divide a straddling fragment. A rough guide alone cannot draw a seam through uniform paint. Smaller nested groups remain separately selectable above larger groups. |
 | `rename` | Supply `ids` and `name`. Several IDs receive numbered names. This changes the layer names and leaves label text intact. |
 | `color` | Give a `#RRGGBB` value in `color`. Extract matching connected patches as separate objects, optionally restricted by `ids` and a `box`. An optional `name` names the selected objects. A narrow outline can remain with a matching fill. |
 | `text` | Supply `text` with one label ID in `ids`, or a tight `box` around missed lettering on a plain backing. A graphical layer ID works if it owns exactly one label. Existing contours stay unchanged when correcting text by ID. |
@@ -102,7 +135,8 @@ Only combine those pieces after confirming the interpretation. The original visi
 - OCR checks the ink around each box and can retry a limited number of isolated glyphs locally. Check symbols, capitalisation, word spacing and indices. A pair of characters with a lowered index may become a single plain-text string. A missing font, weak OCR or an ambiguous repeated symbol can leave text as paths. `rejected` and `warnings` give the reasons.
 - `arrows` lists straight-arrow candidates with measured tail and tip positions. `source` and `target` are possible nearby layers and may be empty. `editable_route` indicates a separate shaft and arrowhead. Curved, dashed or complex arrows can remain ordinary contours. Verify all directional interpretations.
 - `review` lists layers that need attention. Check their `reasons`. Confidence combines geometric heuristics and local OCR scores. No score is a calibrated probability of scientific correctness. An unflagged object can still contain an undetectable seam.
-- `occlusions` proposes aligned fragments for inspection. No hidden object is completed. Page colour and the backing of extracted text are estimated. Partial transparency, small features, thin strokes, gradients and image edges may change. Inspect `dropped_working_pixels` and the difference image.
+- `leaders` records traced starts, tips and associated label boxes. A lifted leader or pointer has its own layer. `healed_working_pixels` counts the underlying paint pixels estimated from neighbouring colours. `healed_pixels` estimates their area in original pixels. These counts exclude paper and OCR erasure. Hidden artwork cannot be recovered from the flattened image.
+- `occlusions` proposes aligned fragments for inspection. Page colour and the backing of extracted text are estimates. Partial transparency, small features, thin strokes, gradients and image edges may change. Inspect `dropped_working_pixels` and the difference image.
 
 The `frame` method measures a closed opening and its surrounding stroke to separate a hollow node from attached connectors. Small terminals may stay with their stems. A narrow join between comparable solid lobes can yield separate objects when the outer silhouette also has a constriction. A closed dark outline can hold several patches of interior paint together. When a measured dot leader crosses matching paint, the two visible patches can share a layer. The leader keeps its own pixels. Check these choices against the original, especially for nearby symbols with similar colours.
 
@@ -112,7 +146,7 @@ Complete ovals, rings and rounded rectangles can become compact cubic paths, wit
 
 The input must be a single frame of at most 32 MiB, 18 megapixels and 8,192 pixels per side. Each side must be at least 8 pixels and the aspect ratio cannot exceed 13.3 to 1. The working long edge is at most 1,536 pixels, or 2,048 with `--detail`. The Scene retains the oriented original size.
 
-Limits include 600 graphical objects, 160 text lines, 3,500 native shapes, 90,000 path commands, 128 cumulative corrections, a 1 MiB corrections file and 96 MiB of CLI output. Dense intermediate contours can be rejected earlier to bound memory and processing. Crop a single schematic panel or reduce detail when a limit is reached.
+Limits include 600 graphical objects, 160 text lines, 3,500 native shapes, 90,000 path commands, 128 cumulative corrections, a 1 MiB corrections file and 96 MiB of CLI output. Repeated small marks on a larger illustrated surface can share neighbourhood layers marked `texture`. These use fewer paint tones. A pale gradient may form a `wash` layer behind the objects. Dense intermediate contours can still be rejected to bound memory and processing. Crop a single schematic panel or reduce detail when a limit is reached.
 
 ## Reproduce the visual benchmark
 

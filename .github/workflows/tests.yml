@@ -32,13 +32,11 @@ jobs:
           cache-dependency-path: "**/requirements*.txt"
       - name: Install fonts
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y fonts-liberation fonts-noto-cjk
+        run: sudo apt-get update && sudo apt-get install -y fonts-liberation fonts-noto-cjk ffmpeg
       - run: python -m pip install -r requirements-dev.txt
-      - uses: actions/cache@v6
-        with:
-          path: sci-vector/models
-          key: slimsam-${{ hashFiles('sci-vector/scripts/fetch_models.py') }}
-      - run: python sci-vector/scripts/fetch_models.py
+      # The optional SAM integration also needs a local cover outside version control.
+      - if: hashFiles('demo/cover.png') != ''
+        run: python sci-vector/scripts/fetch_models.py
       - name: Test
         shell: bash
         env:

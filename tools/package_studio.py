@@ -116,8 +116,6 @@ def bundle(target: Path) -> None:
             str(dist),
             "--paths",
             str(SCRIPTS),
-            "--icon",
-            str(icon),
             "--add-data",
             f"{web}:studio/web",
             "--add-data",
@@ -135,6 +133,8 @@ def bundle(target: Path) -> None:
             "--collect-binaries",
             "onnxruntime",
         ]
+        if sys.platform == "win32":
+            options.extend(["--icon", str(icon)])
         # Drawing modules are chosen at runtime by a bilingual component catalogue.
         for module in sorted((SCRIPTS / "harness/motifs").rglob("*.py")):
             if module.stem != "__init__":
@@ -162,7 +162,10 @@ def bundle(target: Path) -> None:
         copyfile(ROOT / "LICENSE", staged / "LICENSE.txt")
         for item in (SCRIPTS.parent / "references/upstream").glob("*.txt"):
             copyfile(item, staged / item.name)
-        copyfile(ROOT / "tools/studio-start.txt", staged / "Start here.txt")
+        guide = (ROOT / "tools/studio-start.txt").read_text(encoding="utf8")
+        if sys.platform != "win32":
+            guide = guide.replace("Sci Vector.exe", "Sci Vector")
+        (staged / "Start here.txt").write_text(guide, encoding="utf8")
         notices(staged)
         staged.rename(app)
     print(app)

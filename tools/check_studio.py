@@ -16,7 +16,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def exercise(base: str) -> None:
+def exercise(base: str, mmcif: Path | None = None) -> None:
     opener = build_opener(ProxyHandler({}))
     with opener.open(base, timeout=40) as handle:
         match = re.search(
@@ -45,7 +45,10 @@ def exercise(base: str) -> None:
             raise ValueError(f"{path} failed. {exc.read()[:300]!r}") from exc
 
     catalog = fetch("/api/catalog")
-    assert len(catalog["profiles"]) == 6 and len(catalog["items"]) >= 50
+    assert len(catalog["profiles"]) == 24
+    assert {"t-cell", "b-cell", "gpcr", "tumor-cell"} <= {
+        item["id"] for item in catalog["items"]
+    }
     assert "configured" in catalog["assistance"]
     assert b"submitEdit" in fetch("/assets/plans.js", raw=True)
     assert fetch(
@@ -54,6 +57,15 @@ def exercise(base: str) -> None:
     for obj in catalog["items"]:
         assert b"<path" in fetch("/api/icons/" + obj["id"], raw=True)
     print("Loaded all artwork, profiles and fonts.", flush=True)
+    if mmcif is not None:
+        protein = fetch("/api/import?kind=mmcif&look=ribbon", mmcif.read_bytes())
+        assert not protein["image"]
+        assert any(
+            obj["role"] == "node" and obj["visible_count"] for obj in protein["objects"]
+        )
+        svg = fetch("/api/projects/" + protein["key"] + "/art", raw=True)
+        assert b"<path" in svg and b"<image" not in svg
+        print("Imported local mmCIF as an editable ribbon.", flush=True)
     plan = fetch("/api/drafts?kind=idea", "绘制神经元、突触和线粒体。".encode())
     assert len(plan["layouts"]) == 4
     sheet = fetch("/api/choose", {"draft": plan["key"], "layout": "focus"})
@@ -104,6 +116,11 @@ def exercise(base: str) -> None:
     sample = fetch("/api/new", {"kind": "sample"})
     assert len(sample["objects"]) == 10
     study = "/api/projects/" + sample["key"]
+    preview = fetch(
+        study + "/timeline/preview",
+        {"expected": 1, "prompt": "Highlight the first receptor"},
+    )
+    assert "receptor-1" in preview["tracks"]
     request = {
         "expected": 1,
         "prompt": "Make the receptor blue and move it up 12 px.",
@@ -137,7 +154,7 @@ def exercise(base: str) -> None:
     print("Desktop self-test passed.")
 
 
-def check(exe: Path) -> None:
+def check(exe: Path, mmcif: Path | None = None) -> None:
     with TemporaryDirectory(prefix="sv-check-") as work:
         args = [
             str(exe.resolve()),
@@ -156,7 +173,7 @@ def check(exe: Path) -> None:
                 assert process.stdout
                 for raw in process.stdout:
                     if found := re.search(rb"http://127\.0\.0\.1:\d+", raw):
-                        exercise(found[0].decode())
+                        exercise(found[0].decode(), mmcif)
                         return
                     print(raw.decode(errors="replace").strip(), flush=True)
                 raise RuntimeError("Studio exited during startup.")
@@ -174,4 +191,6 @@ def check(exe: Path) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("app", type=Path)
-    check(parser.parse_args().app)
+    parser.add_argument("--mmcif", type=Path, help="Also import a local protein fold")
+    args = parser.parse_args()
+    check(args.app, args.mmcif)

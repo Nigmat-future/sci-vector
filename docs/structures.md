@@ -1,5 +1,13 @@
 # Draw solved molecular structures
 
+[![Twelve molecules drawn as cutouts, engravings and darkfields.](media/structures.jpg)](media/structures.jpg)
+
+Clone the repository, install the dependencies with Python 3.11 and run the commands from the repository root. The 1.0.0 downloads do not include this command.
+
+```bash
+python -m pip install -r sci-vector/requirements.txt
+```
+
 ```bash
 python sci-vector/scripts/sci_vector.py structures --list
 python sci-vector/scripts/sci_vector.py structures nucleosome --look engraving -o out/nucleosome

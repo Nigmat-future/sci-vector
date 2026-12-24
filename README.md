@@ -1,5 +1,22 @@
 # Sci Vector
 
+[![Twelve molecules in three styles. Flat cutouts on cream, line engravings on white and glowing contours on navy, from an antibody to a ribosome.](docs/media/structures.jpg)](docs/structures.md)
+
+**Draw solved molecular structures from their PDB coordinates.** Choose a cutout, an engraving or a darkfield. Each drawing opens in PowerPoint as native shapes you can recolour or pull apart.
+
+```bash
+git clone https://github.com/Nigmat-future/sci-vector.git
+cd sci-vector
+python -m pip install -r sci-vector/requirements.txt
+python sci-vector/scripts/sci_vector.py structures nucleosome --look engraving -o out/nucleosome
+```
+
+Use Python 3.11 in a fresh environment. `--list` names the twelve structures above. You can also give a PDB ID or a local mmCIF file. The command is newer than the 1.0.0 downloads, so run it from source.
+
+[Looks, scenes and options](docs/structures.md) · [PDB entries and papers to cite](CREDITS.md#molecular-structures)
+
+## One receptor, 475 shapes
+
 The blue receptor below is made of **475 shapes**. You can edit each one in PowerPoint.
 
 **[Open the drawing](https://nigmat-future.github.io/sci-vector/)** · [PNG studies](https://nigmat-future.github.io/sci-vector/studies.html) · [AI edit](#edit-with-your-own-model) · [Download Studio for Windows](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/Sci-Vector-Windows.zip) · [Codex skill](#use-it-in-codex)

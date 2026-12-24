@@ -7,5 +7,6 @@ Molecular drawings made on request with [Sci Vector](https://github.com/Nigmat-f
 | [6KZP](6KZP) | Human Cav3.1 with Z944 | Ribbon, cutout, engraving, darkfield |
 | [5U73, 6W5R, 6UOX](NPC1) | Human NPC1 | Cutout, ribbon |
 | [4IRC](4IRC) | E. coli DNA polymerase IV with DNA | Ribbon, cutout, engraving, darkfield |
+| [6X18](6X18) | Human GLP-1 receptor with GLP-1 and Gs | Ribbon, cutout, engraving, darkfield |
 
 Released with the project under the [MIT license](https://github.com/Nigmat-future/sci-vector/blob/main/LICENSE). Please cite the PDB ID and the original article when you use a drawing.

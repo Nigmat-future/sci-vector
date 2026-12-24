@@ -1,0 +1,56 @@
+{
+  "pdb": "6X18",
+  "title": "GLP-1 peptide hormone bound to Glucagon-Like peptide-1 (GLP-1) Receptor",
+  "doi": "10.1016/j.molcel.2020.09.020",
+  "source": "https://files.rcsb.org/download/6X18.cif",
+  "look": "ribbon",
+  "assembly": "1",
+  "drawn": [
+    "GLP-1 receptor",
+    "GLP-1",
+    "Gαs",
+    "Gβ1",
+    "Gγ2",
+    "Nanobody 35"
+  ],
+  "note": "Chains and the residues that have coordinates, in file numbering: receptor R 29-129, 136-338 and 344-423; GLP-1 P 7-36; Gαs A 11-64, 87-254 and 262-394; Gβ1 B 3-340; Gγ2 G 7-62; nanobody 35 N 1-126. The model has nothing for the residues in between or at the ends. In this entry Gαs carries S54N, G226A, E268A, N271K, K274D, R280K, T284D and I285T, and the receptor carries L260F. The 98 water molecules are not drawn. The entry has no lipids and no other ligands. Page up is the membrane normal of the OPM entry 6x18, toward the extracellular side. The second view is turned by 90° about it, at the same scale.",
+  "surface": "Backbone ribbons. Short turns are loops. Secondary structure uses deposited ranges where available and geometry otherwise. Ligand bonds are inferred from distances.",
+  "visible": {
+    "front": [
+      "GLP-1 receptor",
+      "GLP-1",
+      "Gαs",
+      "Gβ1",
+      "Gγ2",
+      "Nanobody 35"
+    ],
+    "turned": [
+      "GLP-1 receptor",
+      "GLP-1",
+      "Gαs",
+      "Gβ1",
+      "Gγ2",
+      "Nanobody 35"
+    ]
+  },
+  "views": {
+    "front": {
+      "caption": "From the membrane",
+      "rotation_xyzw": [
+        0.0805,
+        0.85884,
+        -0.10027,
+        -0.49585
+      ]
+    },
+    "turned": {
+      "caption": "Turned by 90°",
+      "rotation_xyzw": [
+        0.12782,
+        0.95791,
+        -0.01398,
+        0.25667
+      ]
+    }
+  }
+}

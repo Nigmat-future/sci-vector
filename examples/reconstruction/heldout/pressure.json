@@ -1,0 +1,19 @@
+{
+  "original": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Pressure_force_area.svg",
+  "license_page": "https://commons.wikimedia.org/w/index.php?title=File:Pressure_force_area.svg&oldid=1302118995",
+  "file_revision_utc": "2013-04-19T12:57Z",
+  "credit": "Klaus-Dieter Keller (Kdkeller)",
+  "public_domain_basis": "Commons identifies this simple geometric drawing as public domain due to lack of copyrightable authorship.",
+  "svg_sha256": "ae2cbfc85aeed2ff533d2c0df2792389e617f500c662e3e399000fd7055720f2",
+  "png_sha256": "7dd8bc7d35f817c47850facea5c8024d4c5cd61dcf85584d734faaafcd179c80",
+  "mask_sha256": "4a22f24c9086176b3ca71cb3ff4c9af6ffea935bc91215eff32711d0ff169297",
+  "targets": [
+    {"name": "Surface outline", "point": [268, 564]},
+    {"name": "Downward force", "point": [349, 268], "arrow": [349, 55, 349, 486]},
+    {"name": "Vector mark over F", "point": [401, 117], "arrow": [370, 117, 436, 117]}
+  ],
+  "labels": [
+    {"text": "F", "box": [375, 132, 425, 200]},
+    {"text": "A", "box": [142, 483, 208, 551]}
+  ]
+}

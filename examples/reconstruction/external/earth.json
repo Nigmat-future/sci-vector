@@ -1,0 +1,40 @@
+{
+  "original": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Earth_cutaway_schematic-en.svg",
+  "license_page": "https://commons.wikimedia.org/w/index.php?title=File:Earth_cutaway_schematic-en.svg&oldid=1222189741",
+  "svg_sha256": "ec1e7219531607e61fa8d1b047a200550bebe6935014801641dbc8f9b890bd5b",
+  "png_sha256": "c9abc70775420ac8037c20a9b60fc0673ac3e4c301bda2dc24e394fc5a7a35a9",
+  "mask_sha256": "bee8cca2fdfebb5c49810a97a645597d9ca640f2ac5945cce9a22e49a5e5750c",
+  "targets": [
+    {"name": "Inset mantle", "point": [106, 583]},
+    {"name": "Inset outer core", "point": [176, 550]},
+    {"name": "Inset inner core", "point": [248, 548]},
+    {"name": "Ocean surface", "point": [549, 71]},
+    {"name": "Crust front", "point": [648, 121]},
+    {"name": "Upper mantle band", "point": [549, 124]},
+    {"name": "Mantle front", "point": [538, 222]},
+    {"name": "Mantle side", "point": [716, 240]},
+    {"name": "Outer core front", "point": [566, 400]},
+    {"name": "Outer core side", "point": [657, 400]},
+    {"name": "Inner core front", "point": [560, 520]},
+    {"name": "Inner core side", "point": [607, 536]},
+    {"name": "2900 km pointer", "point": [754, 300], "arrow": [789, 311, 720, 290]},
+    {"name": "5100 km pointer", "point": [676, 461], "arrow": [696, 475, 656, 447]},
+    {"name": "6378 km pointer", "point": [594, 603], "arrow": [629, 618, 560, 588]}
+  ],
+  "labels": [
+    {"text": "continental crust", "box": [154, 6, 464, 41]},
+    {"text": "oceanic crust", "box": [126, 44, 377, 77]},
+    {"text": "upper mantle", "box": [52, 87, 298, 133]},
+    {"text": "asthenosphere", "box": [68, 145, 348, 187]},
+    {"text": "lithosphere", "box": [817, 145, 1023, 188]},
+    {"text": "mantle", "box": [786, 216, 913, 252]},
+    {"text": "2900 km", "box": [518, 293, 596, 314]},
+    {"text": "2900 km", "box": [797, 286, 958, 322]},
+    {"text": "outer core (liquid)", "box": [721, 380, 1050, 424]},
+    {"text": "5100 km", "box": [518, 455, 596, 476]},
+    {"text": "5100 km", "box": [710, 468, 870, 506]},
+    {"text": "inner core (solid)", "box": [670, 539, 984, 582]},
+    {"text": "6378 km", "box": [641, 602, 803, 638]},
+    {"text": "(center of Earth)", "box": [707, 646, 986, 689]}
+  ]
+}

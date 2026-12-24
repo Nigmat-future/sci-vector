@@ -1,0 +1,26 @@
+{
+  "original": "https://upload.wikimedia.org/wikipedia/commons/5/57/Solar_eclipse.svg",
+  "license_page": "https://commons.wikimedia.org/w/index.php?title=File:Solar_eclipse.svg&oldid=1287464021",
+  "svg_sha256": "8e4a18a73fce71802e5fa0b490fb6e1f616abb2a5dc284dccd1f9e1f9325f522",
+  "png_sha256": "e959d7469fc3dead7750efb0f49065f2406cef05634fa14cb30b9372c19b6d21",
+  "mask_sha256": "cf6c8218790b5b7222ad4d934e19dfe16b5daadee810d2e0d7c681afeebaff6a",
+  "targets": [
+    {"name": "Sun", "point": [346, 119]},
+    {"name": "Moon", "point": [351, 726]},
+    {"name": "Earth", "point": [350, 1086]},
+    {"name": "Upper illuminated area", "point": [350, 508]},
+    {"name": "Lower illuminated area", "point": [350, 688]},
+    {"name": "Left illuminated area", "point": [289, 562]},
+    {"name": "Right illuminated area", "point": [411, 562]},
+    {"name": "Left penumbra", "point": [305, 829]},
+    {"name": "Right penumbra", "point": [401, 829]},
+    {"name": "Umbra", "point": [350, 813]}
+  ],
+  "labels": [
+    {"text": "Sun", "box": [285, 194, 416, 254]},
+    {"text": "Moon", "box": [157, 700, 275, 740]},
+    {"text": "Umbra", "box": [505, 782, 603, 811]},
+    {"text": "Penumbra", "box": [56, 839, 208, 866]},
+    {"text": "Earth", "box": [264, 1188, 439, 1248]}
+  ]
+}

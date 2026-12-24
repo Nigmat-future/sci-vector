@@ -22,6 +22,10 @@ The PowerPoint redraws approximate outlines and colors, divide the art into regi
 
 Antibodies, RNA-vesicle, Vesicle-uptake and Illustration-note are programmatic drawings by the Sci Vector project. The note is fictional. These examples and their previews are distributed with the project under the [MIT license](LICENSE). They are schematic and carry no claim of structural accuracy.
 
+## PNG studies and evaluation images
+
+The [six interactive studies](docs/reconstruction-external.md#sources-and-reuse) and [three held-out diagrams](examples/reconstruction/heldout/README.md#sources-and-credits) use public-domain artwork from Wikimedia Commons. The linked credits identify the authors, revisions, licences and changes. The PNG inputs are rasterisations of complete diagrams. The masks, evaluation overlays and uncorrected editable reconstructions are additions by this project.
+
 ## Software
 
 The Studio vesicle, detail plate, scientific motifs, original drawing examples and Kepler study are programmatic work by the project. The botanical and anatomical drawings are illustrative. Scientific models and teaching examples are identified in the corresponding guides.

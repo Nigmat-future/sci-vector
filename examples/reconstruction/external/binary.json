@@ -1,0 +1,37 @@
+{
+  "original": "https://upload.wikimedia.org/wikipedia/commons/d/da/Binary_search_tree.svg",
+  "license_page": "https://commons.wikimedia.org/w/index.php?title=File:Binary_search_tree.svg&oldid=824330457",
+  "svg_sha256": "beedff951e69ea02f729450ab4b476884eb21ea6e961abab14fc9dd82a55d792",
+  "png_sha256": "3dc83bd2aad4c8ecdb14c31bba16c36634ac9f3a8fd91fda4bf15d347bc8c09c",
+  "mask_sha256": "260abda2e82004cd6530885c25cb617a2b25bb3b14746deebecd0cf88168445d",
+  "targets": [
+    {"name": "Node 8", "point": [420, 14]},
+    {"name": "Node 3", "point": [210, 168]},
+    {"name": "Node 10", "point": [630, 168]},
+    {"name": "Node 1", "point": [70, 378]},
+    {"name": "Node 6", "point": [350, 378]},
+    {"name": "Node 14", "point": [770, 378]},
+    {"name": "Node 4", "point": [238, 574]},
+    {"name": "Node 7", "point": [462, 574]},
+    {"name": "Node 13", "point": [630, 574]},
+    {"name": "8 to 3", "point": [315, 147], "arrow": [373, 104, 257, 190]},
+    {"name": "8 to 10", "point": [525, 147], "arrow": [467, 104, 583, 190]},
+    {"name": "3 to 1", "point": [140, 329], "arrow": [178, 272, 102, 386]},
+    {"name": "3 to 6", "point": [280, 329], "arrow": [242, 272, 318, 386]},
+    {"name": "10 to 14", "point": [700, 329], "arrow": [662, 272, 738, 386]},
+    {"name": "6 to 4", "point": [294, 532], "arrow": [321, 484, 267, 580]},
+    {"name": "6 to 7", "point": [406, 532], "arrow": [379, 484, 433, 580]},
+    {"name": "14 to 13", "point": [700, 532], "arrow": [736, 481, 664, 583]}
+  ],
+  "labels": [
+    {"text": "8", "box": [404, 50, 429, 96]},
+    {"text": "3", "box": [192, 204, 218, 250]},
+    {"text": "10", "box": [594, 204, 651, 250]},
+    {"text": "1", "box": [58, 414, 75, 459]},
+    {"text": "6", "box": [332, 414, 361, 460]},
+    {"text": "14", "box": [734, 414, 791, 459]},
+    {"text": "4", "box": [218, 610, 249, 655]},
+    {"text": "7", "box": [444, 610, 472, 656]},
+    {"text": "13", "box": [596, 609, 650, 655]}
+  ]
+}

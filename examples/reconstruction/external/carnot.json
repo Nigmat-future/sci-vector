@@ -1,0 +1,22 @@
+{
+  "original": "https://upload.wikimedia.org/wikipedia/commons/2/22/Carnot_heat_engine_2.svg",
+  "license_page": "https://commons.wikimedia.org/w/index.php?title=File:Carnot_heat_engine_2.svg&oldid=1306679314",
+  "svg_sha256": "84b27639101dd95e2df4ff0079fe61b094a58cddd547574bd3b8ea419a9b1f99",
+  "png_sha256": "928b14f719b57fc9cf96863256ab32d2354a4298308d9b0f6a3ecdb7325078d1",
+  "mask_sha256": "c491762d27173ed39926a17bdba52097b07dc9265f6796ce6f390f5b1f0dd9d8",
+  "targets": [
+    {"name": "Hot reservoir", "point": [190, 85]},
+    {"name": "Engine ring", "point": [500, 42]},
+    {"name": "Cold reservoir", "point": [810, 85]},
+    {"name": "Heat input", "point": [284, 161], "arrow": [192, 161, 376, 161]},
+    {"name": "Heat output", "point": [712, 161], "arrow": [620, 161, 804, 161]},
+    {"name": "Work", "point": [500, 340], "arrow": [500, 281, 500, 399]}
+  ],
+  "labels": [
+    {"text": "TH", "box": [82, 139, 119, 190]},
+    {"text": "QH", "box": [272, 99, 326, 152]},
+    {"text": "QC", "box": [694, 97, 749, 148]},
+    {"text": "TC", "box": [861, 139, 899, 190]},
+    {"text": "W", "box": [522, 328, 571, 368]}
+  ]
+}

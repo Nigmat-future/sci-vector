@@ -1,0 +1,28 @@
+{
+  "original": "https://upload.wikimedia.org/wikipedia/commons/3/3b/PN_Junction.svg",
+  "license_page": "https://commons.wikimedia.org/w/index.php?title=File:PN_Junction.svg&oldid=482147020",
+  "svg_sha256": "fe0c612b919d6d8a710c2f3f2f06b64248d27eeafe4ce853148364b1a6ccf927",
+  "png_sha256": "34aae613e184e317f39d9e53616c5f5478a9bba438d0d6cda0190d13cba8344c",
+  "mask_sha256": "6da5316576b399e7834dbb34cb985c1bdb2b16654b011de3048d5c1f65dc39b5",
+  "targets": [
+    {"name": "p-type fill", "point": [333, 65]},
+    {"name": "n-type fill", "point": [593, 65]},
+    {"name": "Upper left lead", "point": [228, 108]},
+    {"name": "Upper right lead", "point": [848, 108]},
+    {"name": "Positive sign", "point": [81, 216]},
+    {"name": "Negative sign", "point": [999, 216]},
+    {"name": "Lower left lead", "point": [418, 284]},
+    {"name": "Diode symbol", "point": [532, 284]},
+    {"name": "Lower right lead", "point": [663, 284]}
+  ],
+  "labels": [
+    {"text": "Anode", "box": [30, 73, 133, 103]},
+    {"text": "(A)", "box": [54, 111, 108, 148]},
+    {"text": "p-type", "box": [355, 93, 455, 126]},
+    {"text": "n-type", "box": [625, 93, 725, 126]},
+    {"text": "Cathode", "box": [935, 73, 1063, 103]},
+    {"text": "(C)", "box": [973, 111, 1026, 148]},
+    {"text": "A", "box": [263, 269, 293, 299]},
+    {"text": "C", "box": [788, 270, 815, 300]}
+  ]
+}

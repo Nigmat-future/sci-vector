@@ -1,0 +1,2881 @@
+{
+  "counts": {
+    "clicks": 72,
+    "targets": 72,
+    "routes": 20,
+    "arrows": 20,
+    "candidates": 20,
+    "exact": 45,
+    "labels": 45,
+    "live": 45
+  },
+  "cases": {
+    "binary": {
+      "ocr": "rapidocr",
+      "source_sha256": "3dc83bd2aad4c8ecdb14c31bba16c36634ac9f3a8fd91fda4bf15d347bc8c09c",
+      "mask_sha256": "260abda2e82004cd6530885c25cb617a2b25bb3b14746deebecd0cf88168445d",
+      "counts": {
+        "clicks": 17,
+        "targets": 17,
+        "routes": 8,
+        "arrows": 8,
+        "candidates": 8,
+        "exact": 9,
+        "labels": 9,
+        "live": 9
+      },
+      "clicks": [
+        {
+          "name": "Node 8",
+          "point": [
+            420,
+            14
+          ],
+          "layer": "obj_001",
+          "shared": false,
+          "iou": 0.8727,
+          "hit": true
+        },
+        {
+          "name": "Node 3",
+          "point": [
+            210,
+            168
+          ],
+          "layer": "obj_002",
+          "shared": false,
+          "iou": 0.8704,
+          "hit": true
+        },
+        {
+          "name": "Node 10",
+          "point": [
+            630,
+            168
+          ],
+          "layer": "obj_003",
+          "shared": false,
+          "iou": 0.8719,
+          "hit": true
+        },
+        {
+          "name": "Node 1",
+          "point": [
+            70,
+            378
+          ],
+          "layer": "obj_004",
+          "shared": false,
+          "iou": 0.8729,
+          "hit": true
+        },
+        {
+          "name": "Node 6",
+          "point": [
+            350,
+            378
+          ],
+          "layer": "obj_005",
+          "shared": false,
+          "iou": 0.8701,
+          "hit": true
+        },
+        {
+          "name": "Node 14",
+          "point": [
+            770,
+            378
+          ],
+          "layer": "obj_006",
+          "shared": false,
+          "iou": 0.8727,
+          "hit": true
+        },
+        {
+          "name": "Node 4",
+          "point": [
+            238,
+            574
+          ],
+          "layer": "obj_007",
+          "shared": false,
+          "iou": 0.8726,
+          "hit": true
+        },
+        {
+          "name": "Node 7",
+          "point": [
+            462,
+            574
+          ],
+          "layer": "obj_008",
+          "shared": false,
+          "iou": 0.8717,
+          "hit": true
+        },
+        {
+          "name": "Node 13",
+          "point": [
+            630,
+            574
+          ],
+          "layer": "obj_009",
+          "shared": false,
+          "iou": 0.8729,
+          "hit": true
+        },
+        {
+          "name": "8 to 3",
+          "point": [
+            315,
+            147
+          ],
+          "arrow": [
+            373,
+            104,
+            257,
+            190
+          ],
+          "layer": "obj_010",
+          "shared": false,
+          "iou": 0.8726,
+          "hit": true
+        },
+        {
+          "name": "8 to 10",
+          "point": [
+            525,
+            147
+          ],
+          "arrow": [
+            467,
+            104,
+            583,
+            190
+          ],
+          "layer": "obj_011",
+          "shared": false,
+          "iou": 0.8785,
+          "hit": true
+        },
+        {
+          "name": "3 to 1",
+          "point": [
+            140,
+            329
+          ],
+          "arrow": [
+            178,
+            272,
+            102,
+            386
+          ],
+          "layer": "obj_012",
+          "shared": false,
+          "iou": 0.8802,
+          "hit": true
+        },
+        {
+          "name": "3 to 6",
+          "point": [
+            280,
+            329
+          ],
+          "arrow": [
+            242,
+            272,
+            318,
+            386
+          ],
+          "layer": "obj_013",
+          "shared": false,
+          "iou": 0.8922,
+          "hit": true
+        },
+        {
+          "name": "10 to 14",
+          "point": [
+            700,
+            329
+          ],
+          "arrow": [
+            662,
+            272,
+            738,
+            386
+          ],
+          "layer": "obj_014",
+          "shared": false,
+          "iou": 0.8802,
+          "hit": true
+        },
+        {
+          "name": "6 to 4",
+          "point": [
+            294,
+            532
+          ],
+          "arrow": [
+            321,
+            484,
+            267,
+            580
+          ],
+          "layer": "obj_017",
+          "shared": false,
+          "iou": 0.888,
+          "hit": true
+        },
+        {
+          "name": "6 to 7",
+          "point": [
+            406,
+            532
+          ],
+          "arrow": [
+            379,
+            484,
+            433,
+            580
+          ],
+          "layer": "obj_016",
+          "shared": false,
+          "iou": 0.8856,
+          "hit": true
+        },
+        {
+          "name": "14 to 13",
+          "point": [
+            700,
+            532
+          ],
+          "arrow": [
+            736,
+            481,
+            664,
+            583
+          ],
+          "layer": "obj_015",
+          "shared": false,
+          "iou": 0.8772,
+          "hit": true
+        }
+      ],
+      "arrows": [
+        {
+          "name": "8 to 3",
+          "point": [
+            315,
+            147
+          ],
+          "arrow": [
+            373,
+            104,
+            257,
+            190
+          ],
+          "match": "obj_010"
+        },
+        {
+          "name": "8 to 10",
+          "point": [
+            525,
+            147
+          ],
+          "arrow": [
+            467,
+            104,
+            583,
+            190
+          ],
+          "match": "obj_011"
+        },
+        {
+          "name": "3 to 1",
+          "point": [
+            140,
+            329
+          ],
+          "arrow": [
+            178,
+            272,
+            102,
+            386
+          ],
+          "match": "obj_012"
+        },
+        {
+          "name": "3 to 6",
+          "point": [
+            280,
+            329
+          ],
+          "arrow": [
+            242,
+            272,
+            318,
+            386
+          ],
+          "match": "obj_013"
+        },
+        {
+          "name": "10 to 14",
+          "point": [
+            700,
+            329
+          ],
+          "arrow": [
+            662,
+            272,
+            738,
+            386
+          ],
+          "match": "obj_014"
+        },
+        {
+          "name": "6 to 4",
+          "point": [
+            294,
+            532
+          ],
+          "arrow": [
+            321,
+            484,
+            267,
+            580
+          ],
+          "match": "obj_017"
+        },
+        {
+          "name": "6 to 7",
+          "point": [
+            406,
+            532
+          ],
+          "arrow": [
+            379,
+            484,
+            433,
+            580
+          ],
+          "match": "obj_016"
+        },
+        {
+          "name": "14 to 13",
+          "point": [
+            700,
+            532
+          ],
+          "arrow": [
+            736,
+            481,
+            664,
+            583
+          ],
+          "match": "obj_015"
+        }
+      ],
+      "labels": [
+        {
+          "text": "8",
+          "box": [
+            404,
+            50,
+            429,
+            96
+          ],
+          "match": "label_001"
+        },
+        {
+          "text": "3",
+          "box": [
+            192,
+            204,
+            218,
+            250
+          ],
+          "match": "label_003"
+        },
+        {
+          "text": "10",
+          "box": [
+            594,
+            204,
+            651,
+            250
+          ],
+          "match": "label_002"
+        },
+        {
+          "text": "1",
+          "box": [
+            58,
+            414,
+            75,
+            459
+          ],
+          "match": "label_004"
+        },
+        {
+          "text": "6",
+          "box": [
+            332,
+            414,
+            361,
+            460
+          ],
+          "match": "label_009"
+        },
+        {
+          "text": "14",
+          "box": [
+            734,
+            414,
+            791,
+            459
+          ],
+          "match": "label_005"
+        },
+        {
+          "text": "4",
+          "box": [
+            218,
+            610,
+            249,
+            655
+          ],
+          "match": "label_006"
+        },
+        {
+          "text": "7",
+          "box": [
+            444,
+            610,
+            472,
+            656
+          ],
+          "match": "label_007"
+        },
+        {
+          "text": "13",
+          "box": [
+            596,
+            609,
+            650,
+            655
+          ],
+          "match": "label_008"
+        }
+      ],
+      "predicted_arrows": [
+        {
+          "id": "obj_010",
+          "source": "obj_001",
+          "target": "obj_002",
+          "needs_review": true,
+          "tail": [
+            371.69,
+            104.92
+          ],
+          "tip": [
+            258.45,
+            189.27
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_011",
+          "source": "obj_001",
+          "target": "obj_003",
+          "needs_review": true,
+          "tail": [
+            467.24,
+            106.35
+          ],
+          "tip": [
+            580.46,
+            190.73
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_012",
+          "source": "obj_002",
+          "target": "obj_004",
+          "needs_review": true,
+          "tail": [
+            177.3,
+            273.74
+          ],
+          "tip": [
+            104.2,
+            385.25
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_013",
+          "source": "obj_002",
+          "target": "obj_005",
+          "needs_review": true,
+          "tail": [
+            243.35,
+            273.31
+          ],
+          "tip": [
+            316.52,
+            384.77
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_014",
+          "source": "obj_003",
+          "target": "obj_006",
+          "needs_review": true,
+          "tail": [
+            664.66,
+            272.45
+          ],
+          "tip": [
+            737.83,
+            383.91
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_015",
+          "source": "obj_006",
+          "target": "obj_009",
+          "needs_review": true,
+          "tail": [
+            732.14,
+            479.63
+          ],
+          "tip": [
+            665.12,
+            581.88
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_016",
+          "source": "obj_005",
+          "target": "obj_008",
+          "needs_review": true,
+          "tail": [
+            382.57,
+            483.99
+          ],
+          "tip": [
+            433.86,
+            577.22
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_017",
+          "source": "obj_005",
+          "target": "obj_007",
+          "needs_review": true,
+          "tail": [
+            320.71,
+            486.15
+          ],
+          "tip": [
+            269.37,
+            579.35
+          ],
+          "editable_route": true
+        }
+      ],
+      "predicted_labels": [
+        {
+          "id": "label_001",
+          "layer_id": "obj_001",
+          "text": "8",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9999,
+          "box": [
+            401,
+            47,
+            432,
+            98
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "8"
+        },
+        {
+          "id": "label_002",
+          "layer_id": "obj_003",
+          "text": "10",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.999,
+          "box": [
+            592,
+            201,
+            653,
+            252
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "10"
+        },
+        {
+          "id": "label_003",
+          "layer_id": "obj_002",
+          "text": "3",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9922,
+          "box": [
+            190,
+            201,
+            220,
+            252
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "3"
+        },
+        {
+          "id": "label_004",
+          "layer_id": "obj_004",
+          "text": "1",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9083,
+          "box": [
+            55,
+            411,
+            77,
+            461
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "1"
+        },
+        {
+          "id": "label_005",
+          "layer_id": "obj_006",
+          "text": "14",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9999,
+          "box": [
+            732,
+            411,
+            793,
+            461
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "14"
+        },
+        {
+          "id": "label_006",
+          "layer_id": "obj_007",
+          "text": "4",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 1.0,
+          "box": [
+            216,
+            607,
+            251,
+            657
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "4"
+        },
+        {
+          "id": "label_007",
+          "layer_id": "obj_008",
+          "text": "7",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9999,
+          "box": [
+            441,
+            608,
+            474,
+            658
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "7"
+        },
+        {
+          "id": "label_008",
+          "layer_id": "obj_009",
+          "text": "13",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9998,
+          "box": [
+            594,
+            607,
+            652,
+            657
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "13"
+        },
+        {
+          "id": "label_009",
+          "layer_id": "obj_005",
+          "text": "6",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9998,
+          "box": [
+            330,
+            411,
+            363,
+            462
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "6"
+        }
+      ],
+      "rgb_mae": 2.8525
+    },
+    "capacitor": {
+      "ocr": "rapidocr",
+      "source_sha256": "a82da93ffe598678a8bde14e6d33dbbb9348b3de3e01c3c8e0be009c08b66bc4",
+      "mask_sha256": "65e8ca73d1afc1926bd265091e1bcb72d7294ae3044a7b472b811422614e1da3",
+      "counts": {
+        "clicks": 15,
+        "targets": 15,
+        "routes": 6,
+        "arrows": 6,
+        "candidates": 6,
+        "exact": 4,
+        "labels": 4,
+        "live": 4
+      },
+      "clicks": [
+        {
+          "name": "Upper plate top",
+          "point": [
+            270,
+            312
+          ],
+          "layer": "obj_005",
+          "shared": false,
+          "iou": 0.9062,
+          "hit": true
+        },
+        {
+          "name": "Upper plate front",
+          "point": [
+            210,
+            392
+          ],
+          "layer": "obj_012",
+          "shared": false,
+          "iou": 0.8582,
+          "hit": true
+        },
+        {
+          "name": "Dielectric front",
+          "point": [
+            210,
+            430
+          ],
+          "layer": "obj_013",
+          "shared": false,
+          "iou": 0.904,
+          "hit": true
+        },
+        {
+          "name": "Lower plate front",
+          "point": [
+            210,
+            474
+          ],
+          "layer": "obj_015",
+          "shared": false,
+          "iou": 0.8144,
+          "hit": true
+        },
+        {
+          "name": "Upper plate side",
+          "point": [
+            490,
+            320
+          ],
+          "layer": "obj_010",
+          "shared": false,
+          "iou": 0.5669,
+          "hit": true
+        },
+        {
+          "name": "Dielectric side",
+          "point": [
+            490,
+            360
+          ],
+          "layer": "obj_011",
+          "shared": false,
+          "iou": 0.6077,
+          "hit": true
+        },
+        {
+          "name": "Lower plate side",
+          "point": [
+            490,
+            400
+          ],
+          "layer": "obj_009",
+          "shared": false,
+          "iou": 0.8131,
+          "hit": true
+        },
+        {
+          "name": "Upper wire",
+          "point": [
+            328,
+            142
+          ],
+          "layer": "obj_003",
+          "shared": false,
+          "iou": 0.941,
+          "hit": true
+        },
+        {
+          "name": "Lower wire",
+          "point": [
+            328,
+            561
+          ],
+          "layer": "obj_016",
+          "shared": false,
+          "iou": 0.9771,
+          "hit": true
+        },
+        {
+          "name": "Area pointer",
+          "point": [
+            158,
+            247
+          ],
+          "arrow": [
+            104,
+            200,
+            213,
+            294
+          ],
+          "layer": "obj_018",
+          "shared": false,
+          "iou": 0.8561,
+          "hit": true
+        },
+        {
+          "name": "Upper plate pointer",
+          "point": [
+            424,
+            152
+          ],
+          "arrow": [
+            450,
+            75,
+            398,
+            230
+          ],
+          "layer": "obj_001",
+          "shared": false,
+          "iou": 0.8223,
+          "hit": true
+        },
+        {
+          "name": "Lower plate pointer",
+          "point": [
+            518,
+            210
+          ],
+          "arrow": [
+            480,
+            77,
+            556,
+            343
+          ],
+          "layer": "obj_017",
+          "shared": false,
+          "iou": 0.8931,
+          "hit": true
+        },
+        {
+          "name": "Dielectric pointer",
+          "point": [
+            447,
+            456
+          ],
+          "arrow": [
+            478,
+            488,
+            416,
+            424
+          ],
+          "layer": "obj_019",
+          "shared": false,
+          "iou": 0.8058,
+          "hit": true
+        },
+        {
+          "name": "Gap from above",
+          "point": [
+            677,
+            175
+          ],
+          "arrow": [
+            677,
+            135,
+            677,
+            215
+          ],
+          "layer": "obj_021",
+          "shared": false,
+          "iou": 0.809,
+          "hit": true
+        },
+        {
+          "name": "Gap from below",
+          "point": [
+            677,
+            303
+          ],
+          "arrow": [
+            677,
+            345,
+            677,
+            261
+          ],
+          "layer": "obj_023",
+          "shared": false,
+          "iou": 0.8377,
+          "hit": true
+        }
+      ],
+      "arrows": [
+        {
+          "name": "Area pointer",
+          "point": [
+            158,
+            247
+          ],
+          "arrow": [
+            104,
+            200,
+            213,
+            294
+          ],
+          "match": "obj_018"
+        },
+        {
+          "name": "Upper plate pointer",
+          "point": [
+            424,
+            152
+          ],
+          "arrow": [
+            450,
+            75,
+            398,
+            230
+          ],
+          "match": "obj_001"
+        },
+        {
+          "name": "Lower plate pointer",
+          "point": [
+            518,
+            210
+          ],
+          "arrow": [
+            480,
+            77,
+            556,
+            343
+          ],
+          "match": "obj_017"
+        },
+        {
+          "name": "Dielectric pointer",
+          "point": [
+            447,
+            456
+          ],
+          "arrow": [
+            478,
+            488,
+            416,
+            424
+          ],
+          "match": "obj_019"
+        },
+        {
+          "name": "Gap from above",
+          "point": [
+            677,
+            175
+          ],
+          "arrow": [
+            677,
+            135,
+            677,
+            215
+          ],
+          "match": "obj_021"
+        },
+        {
+          "name": "Gap from below",
+          "point": [
+            677,
+            303
+          ],
+          "arrow": [
+            677,
+            345,
+            677,
+            261
+          ],
+          "match": "obj_023"
+        }
+      ],
+      "labels": [
+        {
+          "text": "Conductive plates",
+          "box": [
+            208,
+            11,
+            669,
+            73
+          ],
+          "match": "label_001"
+        },
+        {
+          "text": "A",
+          "box": [
+            50,
+            153,
+            91,
+            200
+          ],
+          "match": "label_003"
+        },
+        {
+          "text": "d",
+          "box": [
+            711,
+            214,
+            750,
+            263
+          ],
+          "match": "label_004"
+        },
+        {
+          "text": "Dielectric",
+          "box": [
+            432,
+            502,
+            686,
+            551
+          ],
+          "match": "label_002"
+        }
+      ],
+      "predicted_arrows": [
+        {
+          "id": "obj_001",
+          "source": "",
+          "target": "obj_005",
+          "needs_review": true,
+          "tail": [
+            450.72,
+            74.05
+          ],
+          "tip": [
+            398.25,
+            230.94
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_017",
+          "source": "",
+          "target": "obj_009",
+          "needs_review": true,
+          "tail": [
+            480.13,
+            77.08
+          ],
+          "tip": [
+            556.94,
+            345.18
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_018",
+          "source": "obj_004",
+          "target": "obj_005",
+          "needs_review": true,
+          "tail": [
+            103.66,
+            199.39
+          ],
+          "tip": [
+            213.63,
+            294.11
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_019",
+          "source": "",
+          "target": "obj_011",
+          "needs_review": true,
+          "tail": [
+            477.87,
+            487.84
+          ],
+          "tip": [
+            415.64,
+            425.66
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_021",
+          "source": "",
+          "target": "",
+          "needs_review": true,
+          "tail": [
+            676.11,
+            134.99
+          ],
+          "tip": [
+            676.96,
+            217.02
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_023",
+          "source": "",
+          "target": "",
+          "needs_review": true,
+          "tail": [
+            677.02,
+            345.0
+          ],
+          "tip": [
+            676.98,
+            260.0
+          ],
+          "editable_route": true
+        }
+      ],
+      "predicted_labels": [
+        {
+          "id": "label_001",
+          "layer_id": "label_001",
+          "text": "Conductive plates",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9997,
+          "box": [
+            208,
+            11,
+            668,
+            74
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "Conductive plates"
+        },
+        {
+          "id": "label_002",
+          "layer_id": "obj_011",
+          "text": "Dielectric",
+          "method": "ocr",
+          "association": "leader",
+          "confidence": 0.9988,
+          "box": [
+            432,
+            501,
+            686,
+            551
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "Dielectric",
+          "leader_id": "obj_019"
+        },
+        {
+          "id": "label_003",
+          "layer_id": "label_003",
+          "text": "A",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9993,
+          "box": [
+            49,
+            153,
+            91,
+            201
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "A"
+        },
+        {
+          "id": "label_004",
+          "layer_id": "label_004",
+          "text": "d",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9981,
+          "box": [
+            711,
+            214,
+            749,
+            263
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "d"
+        }
+      ],
+      "rgb_mae": 4.8536
+    },
+    "carnot": {
+      "ocr": "rapidocr",
+      "source_sha256": "928b14f719b57fc9cf96863256ab32d2354a4298308d9b0f6a3ecdb7325078d1",
+      "mask_sha256": "c491762d27173ed39926a17bdba52097b07dc9265f6796ce6f390f5b1f0dd9d8",
+      "counts": {
+        "clicks": 6,
+        "targets": 6,
+        "routes": 3,
+        "arrows": 3,
+        "candidates": 3,
+        "exact": 5,
+        "labels": 5,
+        "live": 5
+      },
+      "clicks": [
+        {
+          "name": "Hot reservoir",
+          "point": [
+            190,
+            85
+          ],
+          "layer": "obj_001",
+          "shared": false,
+          "iou": 0.7978,
+          "hit": true
+        },
+        {
+          "name": "Engine ring",
+          "point": [
+            500,
+            42
+          ],
+          "layer": "obj_003",
+          "shared": false,
+          "iou": 0.7655,
+          "hit": true
+        },
+        {
+          "name": "Cold reservoir",
+          "point": [
+            810,
+            85
+          ],
+          "layer": "obj_006",
+          "shared": false,
+          "iou": 0.7972,
+          "hit": true
+        },
+        {
+          "name": "Heat input",
+          "point": [
+            284,
+            161
+          ],
+          "arrow": [
+            192,
+            161,
+            376,
+            161
+          ],
+          "layer": "obj_002",
+          "shared": false,
+          "iou": 0.7043,
+          "hit": true
+        },
+        {
+          "name": "Heat output",
+          "point": [
+            712,
+            161
+          ],
+          "arrow": [
+            620,
+            161,
+            804,
+            161
+          ],
+          "layer": "obj_004",
+          "shared": false,
+          "iou": 0.6926,
+          "hit": true
+        },
+        {
+          "name": "Work",
+          "point": [
+            500,
+            340
+          ],
+          "arrow": [
+            500,
+            281,
+            500,
+            399
+          ],
+          "layer": "obj_005",
+          "shared": false,
+          "iou": 0.5935,
+          "hit": true
+        }
+      ],
+      "arrows": [
+        {
+          "name": "Heat input",
+          "point": [
+            284,
+            161
+          ],
+          "arrow": [
+            192,
+            161,
+            376,
+            161
+          ],
+          "match": "obj_002"
+        },
+        {
+          "name": "Heat output",
+          "point": [
+            712,
+            161
+          ],
+          "arrow": [
+            620,
+            161,
+            804,
+            161
+          ],
+          "match": "obj_004"
+        },
+        {
+          "name": "Work",
+          "point": [
+            500,
+            340
+          ],
+          "arrow": [
+            500,
+            281,
+            500,
+            399
+          ],
+          "match": "obj_005"
+        }
+      ],
+      "labels": [
+        {
+          "text": "TH",
+          "box": [
+            82,
+            139,
+            119,
+            190
+          ],
+          "match": "label_002"
+        },
+        {
+          "text": "QH",
+          "box": [
+            272,
+            99,
+            326,
+            152
+          ],
+          "match": "label_003"
+        },
+        {
+          "text": "QC",
+          "box": [
+            694,
+            97,
+            749,
+            148
+          ],
+          "match": "label_004"
+        },
+        {
+          "text": "TC",
+          "box": [
+            861,
+            139,
+            899,
+            190
+          ],
+          "match": "label_005"
+        },
+        {
+          "text": "W",
+          "box": [
+            522,
+            328,
+            571,
+            368
+          ],
+          "match": "label_001"
+        }
+      ],
+      "predicted_arrows": [
+        {
+          "id": "obj_002",
+          "source": "obj_001",
+          "target": "obj_003",
+          "needs_review": true,
+          "tail": [
+            192.0,
+            160.33
+          ],
+          "tip": [
+            376.0,
+            160.67
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_004",
+          "source": "obj_003",
+          "target": "obj_006",
+          "needs_review": true,
+          "tail": [
+            622.0,
+            160.31
+          ],
+          "tip": [
+            805.0,
+            160.69
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_005",
+          "source": "obj_003",
+          "target": "",
+          "needs_review": true,
+          "tail": [
+            500.0,
+            283.0
+          ],
+          "tip": [
+            500.0,
+            399.0
+          ],
+          "editable_route": true
+        }
+      ],
+      "predicted_labels": [
+        {
+          "id": "label_001",
+          "layer_id": "label_001",
+          "text": "W",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9714,
+          "box": [
+            523,
+            328,
+            571,
+            367
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "W"
+        },
+        {
+          "id": "label_002",
+          "layer_id": "label_002",
+          "text": "TH",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9984,
+          "box": [
+            82,
+            138,
+            120,
+            190
+          ],
+          "color": "#FF0000",
+          "needs_review": true,
+          "raw_text": "TH"
+        },
+        {
+          "id": "label_003",
+          "layer_id": "label_003",
+          "text": "QH",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9989,
+          "box": [
+            272,
+            99,
+            326,
+            152
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "QH"
+        },
+        {
+          "id": "label_004",
+          "layer_id": "label_004",
+          "text": "QC",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.975,
+          "box": [
+            694,
+            96,
+            749,
+            148
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "QC"
+        },
+        {
+          "id": "label_005",
+          "layer_id": "label_005",
+          "text": "TC",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9611,
+          "box": [
+            860,
+            139,
+            900,
+            191
+          ],
+          "color": "#00A4FF",
+          "needs_review": true,
+          "raw_text": "TC"
+        }
+      ],
+      "rgb_mae": 2.0991
+    },
+    "earth": {
+      "ocr": "rapidocr",
+      "source_sha256": "c9abc70775420ac8037c20a9b60fc0673ac3e4c301bda2dc24e394fc5a7a35a9",
+      "mask_sha256": "bee8cca2fdfebb5c49810a97a645597d9ca640f2ac5945cce9a22e49a5e5750c",
+      "counts": {
+        "clicks": 15,
+        "targets": 15,
+        "routes": 3,
+        "arrows": 3,
+        "candidates": 3,
+        "exact": 14,
+        "labels": 14,
+        "live": 14
+      },
+      "clicks": [
+        {
+          "name": "Inset mantle",
+          "point": [
+            106,
+            583
+          ],
+          "layer": "obj_062",
+          "shared": false,
+          "iou": 0.9541,
+          "hit": true
+        },
+        {
+          "name": "Inset outer core",
+          "point": [
+            176,
+            550
+          ],
+          "layer": "obj_063",
+          "shared": false,
+          "iou": 0.956,
+          "hit": true
+        },
+        {
+          "name": "Inset inner core",
+          "point": [
+            248,
+            548
+          ],
+          "layer": "obj_064",
+          "shared": false,
+          "iou": 0.898,
+          "hit": true
+        },
+        {
+          "name": "Ocean surface",
+          "point": [
+            549,
+            71
+          ],
+          "layer": "obj_004",
+          "shared": false,
+          "iou": 0.8444,
+          "hit": true
+        },
+        {
+          "name": "Crust front",
+          "point": [
+            648,
+            121
+          ],
+          "layer": "obj_005",
+          "shared": false,
+          "iou": 0.8708,
+          "hit": true
+        },
+        {
+          "name": "Upper mantle band",
+          "point": [
+            549,
+            124
+          ],
+          "layer": "obj_011",
+          "shared": false,
+          "iou": 0.8464,
+          "hit": true
+        },
+        {
+          "name": "Mantle front",
+          "point": [
+            538,
+            222
+          ],
+          "layer": "obj_017",
+          "shared": false,
+          "iou": 0.9284,
+          "hit": true
+        },
+        {
+          "name": "Mantle side",
+          "point": [
+            716,
+            240
+          ],
+          "layer": "obj_018",
+          "shared": false,
+          "iou": 0.8528,
+          "hit": true
+        },
+        {
+          "name": "Outer core front",
+          "point": [
+            566,
+            400
+          ],
+          "layer": "obj_022",
+          "shared": false,
+          "iou": 0.9478,
+          "hit": true
+        },
+        {
+          "name": "Outer core side",
+          "point": [
+            657,
+            400
+          ],
+          "layer": "obj_021",
+          "shared": false,
+          "iou": 0.893,
+          "hit": true
+        },
+        {
+          "name": "Inner core front",
+          "point": [
+            560,
+            520
+          ],
+          "layer": "obj_026",
+          "shared": false,
+          "iou": 0.9263,
+          "hit": true
+        },
+        {
+          "name": "Inner core side",
+          "point": [
+            607,
+            536
+          ],
+          "layer": "obj_024",
+          "shared": false,
+          "iou": 0.8536,
+          "hit": true
+        },
+        {
+          "name": "2900 km pointer",
+          "point": [
+            754,
+            300
+          ],
+          "arrow": [
+            789,
+            311,
+            720,
+            290
+          ],
+          "layer": "obj_020",
+          "shared": false,
+          "iou": 0.6054,
+          "hit": true
+        },
+        {
+          "name": "5100 km pointer",
+          "point": [
+            676,
+            461
+          ],
+          "arrow": [
+            696,
+            475,
+            656,
+            447
+          ],
+          "layer": "obj_025",
+          "shared": false,
+          "iou": 0.625,
+          "hit": true
+        },
+        {
+          "name": "6378 km pointer",
+          "point": [
+            594,
+            603
+          ],
+          "arrow": [
+            629,
+            618,
+            560,
+            588
+          ],
+          "layer": "obj_028",
+          "shared": false,
+          "iou": 0.6124,
+          "hit": true
+        }
+      ],
+      "arrows": [
+        {
+          "name": "2900 km pointer",
+          "point": [
+            754,
+            300
+          ],
+          "arrow": [
+            789,
+            311,
+            720,
+            290
+          ],
+          "match": "obj_020"
+        },
+        {
+          "name": "5100 km pointer",
+          "point": [
+            676,
+            461
+          ],
+          "arrow": [
+            696,
+            475,
+            656,
+            447
+          ],
+          "match": "obj_025"
+        },
+        {
+          "name": "6378 km pointer",
+          "point": [
+            594,
+            603
+          ],
+          "arrow": [
+            629,
+            618,
+            560,
+            588
+          ],
+          "match": "obj_028"
+        }
+      ],
+      "labels": [
+        {
+          "text": "continental crust",
+          "box": [
+            154,
+            6,
+            464,
+            41
+          ],
+          "match": "label_001"
+        },
+        {
+          "text": "oceanic crust",
+          "box": [
+            126,
+            44,
+            377,
+            77
+          ],
+          "match": "label_002"
+        },
+        {
+          "text": "upper mantle",
+          "box": [
+            52,
+            87,
+            298,
+            133
+          ],
+          "match": "label_003"
+        },
+        {
+          "text": "asthenosphere",
+          "box": [
+            68,
+            145,
+            348,
+            187
+          ],
+          "match": "label_004"
+        },
+        {
+          "text": "lithosphere",
+          "box": [
+            817,
+            145,
+            1023,
+            188
+          ],
+          "match": "label_005"
+        },
+        {
+          "text": "mantle",
+          "box": [
+            786,
+            216,
+            913,
+            252
+          ],
+          "match": "label_006"
+        },
+        {
+          "text": "2900 km",
+          "box": [
+            518,
+            293,
+            596,
+            314
+          ],
+          "match": "label_007"
+        },
+        {
+          "text": "2900 km",
+          "box": [
+            797,
+            286,
+            958,
+            322
+          ],
+          "match": "label_008"
+        },
+        {
+          "text": "outer core (liquid)",
+          "box": [
+            721,
+            380,
+            1050,
+            424
+          ],
+          "match": "label_009"
+        },
+        {
+          "text": "5100 km",
+          "box": [
+            518,
+            455,
+            596,
+            476
+          ],
+          "match": "label_010"
+        },
+        {
+          "text": "5100 km",
+          "box": [
+            710,
+            468,
+            870,
+            506
+          ],
+          "match": "label_011"
+        },
+        {
+          "text": "inner core (solid)",
+          "box": [
+            670,
+            539,
+            984,
+            582
+          ],
+          "match": "label_012"
+        },
+        {
+          "text": "6378 km",
+          "box": [
+            641,
+            602,
+            803,
+            638
+          ],
+          "match": "label_013"
+        },
+        {
+          "text": "(center of Earth)",
+          "box": [
+            707,
+            646,
+            986,
+            689
+          ],
+          "match": "label_014"
+        }
+      ],
+      "predicted_arrows": [
+        {
+          "id": "obj_020",
+          "source": "",
+          "target": "obj_018",
+          "needs_review": true,
+          "tail": [
+            789.68,
+            311.64
+          ],
+          "tip": [
+            719.64,
+            290.32
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_025",
+          "source": "",
+          "target": "obj_024",
+          "needs_review": true,
+          "tail": [
+            697.42,
+            476.05
+          ],
+          "tip": [
+            656.37,
+            447.81
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_028",
+          "source": "",
+          "target": "obj_026",
+          "needs_review": true,
+          "tail": [
+            629.52,
+            618.69
+          ],
+          "tip": [
+            559.28,
+            587.75
+          ],
+          "editable_route": true
+        }
+      ],
+      "predicted_labels": [
+        {
+          "id": "label_001",
+          "layer_id": "obj_005",
+          "text": "continental crust",
+          "method": "ocr",
+          "association": "leader",
+          "confidence": 0.9992,
+          "box": [
+            155,
+            6,
+            464,
+            41
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "continental crust",
+          "leader_id": "obj_029"
+        },
+        {
+          "id": "label_002",
+          "layer_id": "label_002",
+          "text": "oceanic crust",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9369,
+          "box": [
+            126,
+            42,
+            377,
+            78
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "oceanic crust\u3001"
+        },
+        {
+          "id": "label_003",
+          "layer_id": "obj_014",
+          "text": "upper mantle",
+          "method": "ocr",
+          "association": "aligned",
+          "confidence": 0.9988,
+          "box": [
+            52,
+            87,
+            298,
+            133
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "upper mantle"
+        },
+        {
+          "id": "label_004",
+          "layer_id": "obj_017",
+          "text": "asthenosphere",
+          "method": "ocr",
+          "association": "leader",
+          "confidence": 0.9999,
+          "box": [
+            68,
+            144,
+            348,
+            188
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "asthenosphere",
+          "leader_id": "obj_032"
+        },
+        {
+          "id": "label_005",
+          "layer_id": "label_005",
+          "text": "lithosphere",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9993,
+          "box": [
+            817,
+            145,
+            1023,
+            188
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "lithosphere"
+        },
+        {
+          "id": "label_006",
+          "layer_id": "label_006",
+          "text": "mantle",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9997,
+          "box": [
+            786,
+            217,
+            913,
+            252
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "mantle"
+        },
+        {
+          "id": "label_007",
+          "layer_id": "obj_017",
+          "text": "2900 km",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.936,
+          "box": [
+            518,
+            293,
+            596,
+            312
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "2900 km"
+        },
+        {
+          "id": "label_008",
+          "layer_id": "obj_018",
+          "text": "2900 km",
+          "method": "ocr",
+          "association": "leader",
+          "confidence": 0.996,
+          "box": [
+            796,
+            286,
+            959,
+            322
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "2900 km",
+          "leader_id": "obj_020"
+        },
+        {
+          "id": "label_009",
+          "layer_id": "obj_021",
+          "text": "outer core (liquid)",
+          "method": "ocr",
+          "association": "leader",
+          "confidence": 0.9994,
+          "box": [
+            721,
+            380,
+            1050,
+            424
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "outer core (liquid)",
+          "leader_id": "obj_033"
+        },
+        {
+          "id": "label_010",
+          "layer_id": "obj_022",
+          "text": "5100 km",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9992,
+          "box": [
+            519,
+            455,
+            596,
+            475
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "5100 km"
+        },
+        {
+          "id": "label_011",
+          "layer_id": "obj_024",
+          "text": "5100 km",
+          "method": "ocr",
+          "association": "leader",
+          "confidence": 0.9925,
+          "box": [
+            710,
+            468,
+            870,
+            506
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "5100 km",
+          "leader_id": "obj_025"
+        },
+        {
+          "id": "label_012",
+          "layer_id": "obj_024",
+          "text": "inner core (solid)",
+          "method": "ocr",
+          "association": "leader",
+          "confidence": 0.9729,
+          "box": [
+            670,
+            539,
+            984,
+            583
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "inner core (solid)",
+          "leader_id": "obj_034"
+        },
+        {
+          "id": "label_013",
+          "layer_id": "obj_026",
+          "text": "6378 km",
+          "method": "ocr",
+          "association": "leader",
+          "confidence": 0.9984,
+          "box": [
+            641,
+            602,
+            803,
+            638
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "6378 km",
+          "leader_id": "obj_028"
+        },
+        {
+          "id": "label_014",
+          "layer_id": "label_014",
+          "text": "(center of Earth)",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9993,
+          "box": [
+            707,
+            646,
+            986,
+            689
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "(center of Earth)"
+        }
+      ],
+      "rgb_mae": 4.4776
+    },
+    "eclipse": {
+      "ocr": "rapidocr",
+      "source_sha256": "e959d7469fc3dead7750efb0f49065f2406cef05634fa14cb30b9372c19b6d21",
+      "mask_sha256": "cf6c8218790b5b7222ad4d934e19dfe16b5daadee810d2e0d7c681afeebaff6a",
+      "counts": {
+        "clicks": 10,
+        "targets": 10,
+        "routes": 0,
+        "arrows": 0,
+        "candidates": 0,
+        "exact": 5,
+        "labels": 5,
+        "live": 5
+      },
+      "clicks": [
+        {
+          "name": "Sun",
+          "point": [
+            346,
+            119
+          ],
+          "layer": "obj_001",
+          "shared": false,
+          "iou": 0.963,
+          "hit": true
+        },
+        {
+          "name": "Moon",
+          "point": [
+            351,
+            726
+          ],
+          "layer": "obj_006",
+          "shared": false,
+          "iou": 0.8511,
+          "hit": true
+        },
+        {
+          "name": "Earth",
+          "point": [
+            350,
+            1086
+          ],
+          "layer": "obj_014",
+          "shared": false,
+          "iou": 0.9479,
+          "hit": true
+        },
+        {
+          "name": "Upper illuminated area",
+          "point": [
+            350,
+            508
+          ],
+          "layer": "obj_002",
+          "shared": false,
+          "iou": 0.8735,
+          "hit": true
+        },
+        {
+          "name": "Lower illuminated area",
+          "point": [
+            350,
+            688
+          ],
+          "layer": "obj_005",
+          "shared": false,
+          "iou": 0.5639,
+          "hit": true
+        },
+        {
+          "name": "Left illuminated area",
+          "point": [
+            289,
+            562
+          ],
+          "layer": "obj_004",
+          "shared": false,
+          "iou": 0.6923,
+          "hit": true
+        },
+        {
+          "name": "Right illuminated area",
+          "point": [
+            411,
+            562
+          ],
+          "layer": "obj_003",
+          "shared": false,
+          "iou": 0.6864,
+          "hit": true
+        },
+        {
+          "name": "Left penumbra",
+          "point": [
+            305,
+            829
+          ],
+          "layer": "obj_007",
+          "shared": false,
+          "iou": 0.7269,
+          "hit": true
+        },
+        {
+          "name": "Right penumbra",
+          "point": [
+            401,
+            829
+          ],
+          "layer": "obj_011",
+          "shared": false,
+          "iou": 0.6904,
+          "hit": true
+        },
+        {
+          "name": "Umbra",
+          "point": [
+            350,
+            813
+          ],
+          "layer": "obj_009",
+          "shared": false,
+          "iou": 0.669,
+          "hit": true
+        }
+      ],
+      "arrows": [],
+      "labels": [
+        {
+          "text": "Sun",
+          "box": [
+            285,
+            194,
+            416,
+            254
+          ],
+          "match": "label_001"
+        },
+        {
+          "text": "Moon",
+          "box": [
+            157,
+            700,
+            275,
+            740
+          ],
+          "match": "label_002"
+        },
+        {
+          "text": "Umbra",
+          "box": [
+            505,
+            782,
+            603,
+            811
+          ],
+          "match": "label_003"
+        },
+        {
+          "text": "Penumbra",
+          "box": [
+            56,
+            839,
+            208,
+            866
+          ],
+          "match": "label_004"
+        },
+        {
+          "text": "Earth",
+          "box": [
+            264,
+            1188,
+            439,
+            1248
+          ],
+          "match": "label_005"
+        }
+      ],
+      "predicted_arrows": [],
+      "predicted_labels": [
+        {
+          "id": "label_001",
+          "layer_id": "obj_001",
+          "text": "Sun",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9995,
+          "box": [
+            285,
+            194,
+            414,
+            254
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "Sun"
+        },
+        {
+          "id": "label_002",
+          "layer_id": "obj_006",
+          "text": "Moon",
+          "method": "ocr",
+          "association": "aligned",
+          "confidence": 0.9993,
+          "box": [
+            157,
+            700,
+            274,
+            740
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "Moon"
+        },
+        {
+          "id": "label_003",
+          "layer_id": "label_003",
+          "text": "Umbra",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9999,
+          "box": [
+            504,
+            782,
+            604,
+            811
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "Umbra"
+        },
+        {
+          "id": "label_004",
+          "layer_id": "label_004",
+          "text": "Penumbra",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9998,
+          "box": [
+            56,
+            838,
+            209,
+            867
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "Penumbra"
+        },
+        {
+          "id": "label_005",
+          "layer_id": "obj_014",
+          "text": "Earth",
+          "method": "ocr",
+          "association": "aligned",
+          "confidence": 0.9997,
+          "box": [
+            265,
+            1188,
+            437,
+            1248
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "Earth"
+        }
+      ],
+      "rgb_mae": 1.5179
+    },
+    "pn": {
+      "ocr": "rapidocr",
+      "source_sha256": "34aae613e184e317f39d9e53616c5f5478a9bba438d0d6cda0190d13cba8344c",
+      "mask_sha256": "6da5316576b399e7834dbb34cb985c1bdb2b16654b011de3048d5c1f65dc39b5",
+      "counts": {
+        "clicks": 9,
+        "targets": 9,
+        "routes": 0,
+        "arrows": 0,
+        "candidates": 0,
+        "exact": 8,
+        "labels": 8,
+        "live": 8
+      },
+      "clicks": [
+        {
+          "name": "p-type fill",
+          "point": [
+            333,
+            65
+          ],
+          "layer": "obj_003",
+          "shared": false,
+          "iou": 0.8313,
+          "hit": true
+        },
+        {
+          "name": "n-type fill",
+          "point": [
+            593,
+            65
+          ],
+          "layer": "obj_004",
+          "shared": false,
+          "iou": 0.8324,
+          "hit": true
+        },
+        {
+          "name": "Upper left lead",
+          "point": [
+            228,
+            108
+          ],
+          "layer": "obj_001",
+          "shared": false,
+          "iou": 0.8484,
+          "hit": true
+        },
+        {
+          "name": "Upper right lead",
+          "point": [
+            848,
+            108
+          ],
+          "layer": "obj_002",
+          "shared": false,
+          "iou": 0.8398,
+          "hit": true
+        },
+        {
+          "name": "Positive sign",
+          "point": [
+            81,
+            216
+          ],
+          "layer": "obj_005",
+          "shared": false,
+          "iou": 0.8645,
+          "hit": true
+        },
+        {
+          "name": "Negative sign",
+          "point": [
+            999,
+            216
+          ],
+          "layer": "obj_006",
+          "shared": false,
+          "iou": 1.0,
+          "hit": true
+        },
+        {
+          "name": "Lower left lead",
+          "point": [
+            418,
+            284
+          ],
+          "layer": "obj_007",
+          "shared": false,
+          "iou": 0.9408,
+          "hit": true
+        },
+        {
+          "name": "Diode symbol",
+          "point": [
+            532,
+            284
+          ],
+          "layer": "obj_009",
+          "shared": false,
+          "iou": 0.9963,
+          "hit": true
+        },
+        {
+          "name": "Lower right lead",
+          "point": [
+            663,
+            284
+          ],
+          "layer": "obj_008",
+          "shared": false,
+          "iou": 0.9421,
+          "hit": true
+        }
+      ],
+      "arrows": [],
+      "labels": [
+        {
+          "text": "Anode",
+          "box": [
+            30,
+            73,
+            133,
+            103
+          ],
+          "match": "label_001"
+        },
+        {
+          "text": "(A)",
+          "box": [
+            54,
+            111,
+            108,
+            148
+          ],
+          "match": "label_005"
+        },
+        {
+          "text": "p-type",
+          "box": [
+            355,
+            93,
+            455,
+            126
+          ],
+          "match": "label_003"
+        },
+        {
+          "text": "n-type",
+          "box": [
+            625,
+            93,
+            725,
+            126
+          ],
+          "match": "label_004"
+        },
+        {
+          "text": "Cathode",
+          "box": [
+            935,
+            73,
+            1063,
+            103
+          ],
+          "match": "label_002"
+        },
+        {
+          "text": "(C)",
+          "box": [
+            973,
+            111,
+            1026,
+            148
+          ],
+          "match": "label_006"
+        },
+        {
+          "text": "A",
+          "box": [
+            263,
+            269,
+            293,
+            299
+          ],
+          "match": "label_007"
+        },
+        {
+          "text": "C",
+          "box": [
+            788,
+            270,
+            815,
+            300
+          ],
+          "match": "label_008"
+        }
+      ],
+      "predicted_arrows": [],
+      "predicted_labels": [
+        {
+          "id": "label_001",
+          "layer_id": "label_001",
+          "text": "Anode",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9996,
+          "box": [
+            29,
+            72,
+            133,
+            104
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "Anode"
+        },
+        {
+          "id": "label_002",
+          "layer_id": "label_002",
+          "text": "Cathode",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9998,
+          "box": [
+            935,
+            72,
+            1063,
+            104
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "Cathode"
+        },
+        {
+          "id": "label_003",
+          "layer_id": "obj_003",
+          "text": "p-type",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9995,
+          "box": [
+            355,
+            92,
+            455,
+            127
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "p-type"
+        },
+        {
+          "id": "label_004",
+          "layer_id": "obj_004",
+          "text": "n-type",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9998,
+          "box": [
+            625,
+            92,
+            725,
+            127
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "n-type"
+        },
+        {
+          "id": "label_005",
+          "layer_id": "obj_005",
+          "text": "(A)",
+          "method": "ocr",
+          "association": "aligned",
+          "confidence": 0.9991,
+          "box": [
+            54,
+            110,
+            108,
+            149
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "(A)"
+        },
+        {
+          "id": "label_006",
+          "layer_id": "label_006",
+          "text": "(C)",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9994,
+          "box": [
+            973,
+            110,
+            1025,
+            149
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "(C)"
+        },
+        {
+          "id": "label_007",
+          "layer_id": "label_007",
+          "text": "A",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9984,
+          "box": [
+            263,
+            268,
+            294,
+            298
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "A"
+        },
+        {
+          "id": "label_008",
+          "layer_id": "label_008",
+          "text": "C",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9732,
+          "box": [
+            788,
+            270,
+            815,
+            300
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "C"
+        }
+      ],
+      "rgb_mae": 2.2359
+    }
+  }
+}

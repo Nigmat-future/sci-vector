@@ -1,0 +1,30 @@
+{
+  "original": "https://upload.wikimedia.org/wikipedia/commons/3/35/Parallel_plate_capacitor.svg",
+  "license_page": "https://commons.wikimedia.org/w/index.php?title=File:Parallel_plate_capacitor.svg&oldid=1301785528",
+  "svg_sha256": "3e42056a6afd139f3eab89d84d5ec11af0174bbef4109e7c52e5ff9cbcbe2710",
+  "png_sha256": "a82da93ffe598678a8bde14e6d33dbbb9348b3de3e01c3c8e0be009c08b66bc4",
+  "mask_sha256": "65e8ca73d1afc1926bd265091e1bcb72d7294ae3044a7b472b811422614e1da3",
+  "targets": [
+    {"name": "Upper plate top", "point": [270, 312]},
+    {"name": "Upper plate front", "point": [210, 392]},
+    {"name": "Dielectric front", "point": [210, 430]},
+    {"name": "Lower plate front", "point": [210, 474]},
+    {"name": "Upper plate side", "point": [490, 320]},
+    {"name": "Dielectric side", "point": [490, 360]},
+    {"name": "Lower plate side", "point": [490, 400]},
+    {"name": "Upper wire", "point": [328, 142]},
+    {"name": "Lower wire", "point": [328, 561]},
+    {"name": "Area pointer", "point": [158, 247], "arrow": [104, 200, 213, 294]},
+    {"name": "Upper plate pointer", "point": [424, 152], "arrow": [450, 75, 398, 230]},
+    {"name": "Lower plate pointer", "point": [518, 210], "arrow": [480, 77, 556, 343]},
+    {"name": "Dielectric pointer", "point": [447, 456], "arrow": [478, 488, 416, 424]},
+    {"name": "Gap from above", "point": [677, 175], "arrow": [677, 135, 677, 215]},
+    {"name": "Gap from below", "point": [677, 303], "arrow": [677, 345, 677, 261]}
+  ],
+  "labels": [
+    {"text": "Conductive plates", "box": [208, 11, 669, 73]},
+    {"text": "A", "box": [50, 153, 91, 200]},
+    {"text": "d", "box": [711, 214, 750, 263]},
+    {"text": "Dielectric", "box": [432, 502, 686, 551]}
+  ]
+}

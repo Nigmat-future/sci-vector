@@ -1,0 +1,43 @@
+{
+  "original": "https://upload.wikimedia.org/wikipedia/commons/3/37/Pert_chart_colored.svg",
+  "license_page": "https://commons.wikimedia.org/w/index.php?title=File:Pert_chart_colored.svg&oldid=1302086310",
+  "file_revision_utc": "2012-01-14T05:47Z",
+  "credit": "Jeremy Kemp (Jeremykemp), vector version credited to Rehua, with modifications credited to Hazmat2",
+  "public_domain_basis": "Commons marks both the SVG and the source GIF as public domain by release from Jeremykemp.",
+  "svg_sha256": "72c449895eae60ec978ff181b3919274a4b7fc537a2a017dad4575de3a1785ad",
+  "png_sha256": "dd7a92d607081312e363f0f2705eca078012127ddece863a9da2fdb5800d3124",
+  "mask_sha256": "e557b759e47089c5ea728313fa072c4f476603459f63b6b17aa51886911e8111",
+  "underlying_license_page": "https://commons.wikimedia.org/w/index.php?title=File:Pert_chart_colored.gif&oldid=718715508",
+  "targets": [
+    {"name": "Event 10", "point": [47, 259]},
+    {"name": "Event 20", "point": [477, 522]},
+    {"name": "Event 30", "point": [473, 259]},
+    {"name": "Event 40", "point": [707, 14]},
+    {"name": "Event 50", "point": [931, 259]},
+    {"name": "A, 10 to 30", "point": [258, 292], "arrow": [93, 292, 426, 292]},
+    {"name": "B, 10 to 20", "point": [250, 418], "arrow": [85, 318, 435, 534]},
+    {"name": "C, 20 to 50", "point": [692, 431], "arrow": [519, 534, 888, 313]},
+    {"name": "D, 30 to 40", "point": [582, 172], "arrow": [501, 255, 674, 80]},
+    {"name": "E, 30 to 50", "point": [701, 292], "arrow": [519, 292, 884, 292]},
+    {"name": "F, 40 to 50", "point": [821, 165], "arrow": [742, 76, 898, 258]}
+  ],
+  "labels": [
+    {"text": "10", "box": [17, 271, 78, 313]},
+    {"text": "20", "box": [444, 534, 509, 576]},
+    {"text": "30", "box": [441, 271, 505, 313]},
+    {"text": "40", "box": [674, 26, 739, 68]},
+    {"text": "50", "box": [899, 271, 963, 313]},
+    {"text": "A", "box": [220, 306, 262, 352]},
+    {"text": "B", "box": [314, 386, 349, 432]},
+    {"text": "C", "box": [625, 391, 665, 438]},
+    {"text": "D", "box": [622, 144, 660, 190]},
+    {"text": "E", "box": [673, 321, 707, 367]},
+    {"text": "F", "box": [753, 150, 785, 196]},
+    {"text": "t=3 mo", "box": [158, 234, 315, 274]},
+    {"text": "t=4 mo", "box": [117, 453, 274, 493]},
+    {"text": "t=3 mo", "box": [713, 436, 870, 476]},
+    {"text": "t=1 mo", "box": [425, 109, 582, 148]},
+    {"text": "t=3 mo", "box": [608, 231, 765, 270]},
+    {"text": "t=3 mo", "box": [828, 96, 984, 135]}
+  ]
+}

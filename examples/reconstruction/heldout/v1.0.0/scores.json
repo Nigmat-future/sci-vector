@@ -1,0 +1,1315 @@
+{
+  "counts": {
+    "clicks": 19,
+    "targets": 24,
+    "routes": 9,
+    "arrows": 11,
+    "candidates": 9,
+    "exact": 21,
+    "labels": 23,
+    "live": 22
+  },
+  "cases": {
+    "feedback": {
+      "ocr": "rapidocr",
+      "source_sha256": "03a16f608da89c5983175bb387eae802420f541896eac0bb7e0c1f095195742d",
+      "mask_sha256": "384dd12676e52dba9e74e11a6a60a534991b06b8e51a58d6be3879e949e1e8d3",
+      "counts": {
+        "clicks": 5,
+        "targets": 10,
+        "routes": 1,
+        "arrows": 3,
+        "candidates": 1,
+        "exact": 4,
+        "labels": 4,
+        "live": 4
+      },
+      "clicks": [
+        {
+          "name": "Summing junction ring",
+          "point": [
+            260,
+            28
+          ],
+          "layer": "obj_001",
+          "shared": false,
+          "iou": 0.865,
+          "hit": true
+        },
+        {
+          "name": "Addition sign",
+          "point": [
+            260,
+            92
+          ],
+          "layer": "obj_007",
+          "shared": false,
+          "iou": 0.9165,
+          "hit": true
+        },
+        {
+          "name": "Forward block outline",
+          "point": [
+            417,
+            50
+          ],
+          "layer": "obj_004",
+          "shared": true,
+          "iou": 0.5107,
+          "hit": false
+        },
+        {
+          "name": "Feedback block outline",
+          "point": [
+            481,
+            214
+          ],
+          "layer": "obj_002",
+          "shared": false,
+          "iou": 0.9171,
+          "hit": true
+        },
+        {
+          "name": "Output tap",
+          "point": [
+            701,
+            93
+          ],
+          "layer": "obj_003",
+          "shared": true,
+          "iou": 0.094,
+          "hit": false
+        },
+        {
+          "name": "Input to summing junction",
+          "point": [
+            84,
+            93
+          ],
+          "arrow": [
+            9,
+            93,
+            191,
+            93
+          ],
+          "layer": "obj_005",
+          "shared": false,
+          "iou": 0.9534,
+          "hit": true
+        },
+        {
+          "name": "Summing junction to A",
+          "point": [
+            355,
+            93
+          ],
+          "arrow": [
+            324,
+            93,
+            414,
+            93
+          ],
+          "layer": "obj_004",
+          "shared": true,
+          "iou": 0.2452,
+          "hit": false
+        },
+        {
+          "name": "A to output",
+          "point": [
+            787,
+            93
+          ],
+          "arrow": [
+            576,
+            93,
+            952,
+            93
+          ],
+          "layer": "obj_003",
+          "shared": true,
+          "iou": 0.3605,
+          "hit": false
+        },
+        {
+          "name": "Tap to B, bent return",
+          "point": [
+            701,
+            196
+          ],
+          "layer": "obj_003",
+          "shared": true,
+          "iou": 0.3354,
+          "hit": false
+        },
+        {
+          "name": "B to summing junction, bent return",
+          "point": [
+            259,
+            235
+          ],
+          "layer": "obj_006",
+          "shared": false,
+          "iou": 0.9218,
+          "hit": true
+        }
+      ],
+      "arrows": [
+        {
+          "name": "Input to summing junction",
+          "point": [
+            84,
+            93
+          ],
+          "arrow": [
+            9,
+            93,
+            191,
+            93
+          ],
+          "match": "obj_005"
+        },
+        {
+          "name": "Summing junction to A",
+          "point": [
+            355,
+            93
+          ],
+          "arrow": [
+            324,
+            93,
+            414,
+            93
+          ],
+          "match": null
+        },
+        {
+          "name": "A to output",
+          "point": [
+            787,
+            93
+          ],
+          "arrow": [
+            576,
+            93,
+            952,
+            93
+          ],
+          "match": null
+        }
+      ],
+      "labels": [
+        {
+          "text": "Input",
+          "box": [
+            18,
+            24,
+            138,
+            77
+          ],
+          "match": "label_001"
+        },
+        {
+          "text": "A",
+          "box": [
+            440,
+            57,
+            491,
+            113
+          ],
+          "match": "label_003"
+        },
+        {
+          "text": "Output",
+          "box": [
+            767,
+            23,
+            933,
+            77
+          ],
+          "match": "label_002"
+        },
+        {
+          "text": "B",
+          "box": [
+            459,
+            252,
+            501,
+            308
+          ],
+          "match": "label_004"
+        }
+      ],
+      "predicted_arrows": [
+        {
+          "id": "obj_005",
+          "source": "",
+          "target": "obj_001",
+          "needs_review": true,
+          "tail": [
+            9.0,
+            93.03
+          ],
+          "tip": [
+            190.0,
+            92.97
+          ],
+          "editable_route": true
+        }
+      ],
+      "predicted_labels": [
+        {
+          "id": "label_001",
+          "layer_id": "obj_001",
+          "text": "Input",
+          "method": "ocr",
+          "association": "aligned",
+          "confidence": 0.9893,
+          "box": [
+            17,
+            23,
+            140,
+            79
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "Input"
+        },
+        {
+          "id": "label_002",
+          "layer_id": "label_002",
+          "text": "Output",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9998,
+          "box": [
+            766,
+            22,
+            935,
+            79
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "Output"
+        },
+        {
+          "id": "label_003",
+          "layer_id": "label_003",
+          "text": "A",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9983,
+          "box": [
+            439,
+            56,
+            492,
+            114
+          ],
+          "color": "#0000CC",
+          "needs_review": true,
+          "raw_text": "A"
+        },
+        {
+          "id": "label_004",
+          "layer_id": "obj_002",
+          "text": "B",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9998,
+          "box": [
+            458,
+            251,
+            503,
+            309
+          ],
+          "color": "#CC0000",
+          "needs_review": true,
+          "raw_text": "B"
+        }
+      ],
+      "rgb_mae": 2.2188
+    },
+    "pert": {
+      "ocr": "rapidocr",
+      "source_sha256": "dd7a92d607081312e363f0f2705eca078012127ddece863a9da2fdb5800d3124",
+      "mask_sha256": "e557b759e47089c5ea728313fa072c4f476603459f63b6b17aa51886911e8111",
+      "counts": {
+        "clicks": 11,
+        "targets": 11,
+        "routes": 6,
+        "arrows": 6,
+        "candidates": 6,
+        "exact": 16,
+        "labels": 17,
+        "live": 17
+      },
+      "clicks": [
+        {
+          "name": "Event 10",
+          "point": [
+            47,
+            259
+          ],
+          "layer": "obj_004",
+          "shared": false,
+          "iou": 0.8294,
+          "hit": true
+        },
+        {
+          "name": "Event 20",
+          "point": [
+            477,
+            522
+          ],
+          "layer": "obj_011",
+          "shared": false,
+          "iou": 0.7991,
+          "hit": true
+        },
+        {
+          "name": "Event 30",
+          "point": [
+            473,
+            259
+          ],
+          "layer": "obj_005",
+          "shared": false,
+          "iou": 0.798,
+          "hit": true
+        },
+        {
+          "name": "Event 40",
+          "point": [
+            707,
+            14
+          ],
+          "layer": "obj_001",
+          "shared": false,
+          "iou": 0.7971,
+          "hit": true
+        },
+        {
+          "name": "Event 50",
+          "point": [
+            931,
+            259
+          ],
+          "layer": "obj_006",
+          "shared": false,
+          "iou": 0.7952,
+          "hit": true
+        },
+        {
+          "name": "A, 10 to 30",
+          "point": [
+            258,
+            292
+          ],
+          "arrow": [
+            93,
+            292,
+            426,
+            292
+          ],
+          "layer": "obj_007",
+          "shared": false,
+          "iou": 0.977,
+          "hit": true
+        },
+        {
+          "name": "B, 10 to 20",
+          "point": [
+            250,
+            418
+          ],
+          "arrow": [
+            85,
+            318,
+            435,
+            534
+          ],
+          "layer": "obj_010",
+          "shared": false,
+          "iou": 0.9169,
+          "hit": true
+        },
+        {
+          "name": "C, 20 to 50",
+          "point": [
+            692,
+            431
+          ],
+          "arrow": [
+            519,
+            534,
+            888,
+            313
+          ],
+          "layer": "obj_009",
+          "shared": false,
+          "iou": 0.8723,
+          "hit": true
+        },
+        {
+          "name": "D, 30 to 40",
+          "point": [
+            582,
+            172
+          ],
+          "arrow": [
+            501,
+            255,
+            674,
+            80
+          ],
+          "layer": "obj_003",
+          "shared": false,
+          "iou": 0.8996,
+          "hit": true
+        },
+        {
+          "name": "E, 30 to 50",
+          "point": [
+            701,
+            292
+          ],
+          "arrow": [
+            519,
+            292,
+            884,
+            292
+          ],
+          "layer": "obj_008",
+          "shared": false,
+          "iou": 0.9773,
+          "hit": true
+        },
+        {
+          "name": "F, 40 to 50",
+          "point": [
+            821,
+            165
+          ],
+          "arrow": [
+            742,
+            76,
+            898,
+            258
+          ],
+          "layer": "obj_002",
+          "shared": false,
+          "iou": 0.8665,
+          "hit": true
+        }
+      ],
+      "arrows": [
+        {
+          "name": "A, 10 to 30",
+          "point": [
+            258,
+            292
+          ],
+          "arrow": [
+            93,
+            292,
+            426,
+            292
+          ],
+          "match": "obj_007"
+        },
+        {
+          "name": "B, 10 to 20",
+          "point": [
+            250,
+            418
+          ],
+          "arrow": [
+            85,
+            318,
+            435,
+            534
+          ],
+          "match": "obj_010"
+        },
+        {
+          "name": "C, 20 to 50",
+          "point": [
+            692,
+            431
+          ],
+          "arrow": [
+            519,
+            534,
+            888,
+            313
+          ],
+          "match": "obj_009"
+        },
+        {
+          "name": "D, 30 to 40",
+          "point": [
+            582,
+            172
+          ],
+          "arrow": [
+            501,
+            255,
+            674,
+            80
+          ],
+          "match": "obj_003"
+        },
+        {
+          "name": "E, 30 to 50",
+          "point": [
+            701,
+            292
+          ],
+          "arrow": [
+            519,
+            292,
+            884,
+            292
+          ],
+          "match": "obj_008"
+        },
+        {
+          "name": "F, 40 to 50",
+          "point": [
+            821,
+            165
+          ],
+          "arrow": [
+            742,
+            76,
+            898,
+            258
+          ],
+          "match": "obj_002"
+        }
+      ],
+      "labels": [
+        {
+          "text": "10",
+          "box": [
+            17,
+            271,
+            78,
+            313
+          ],
+          "match": "label_008"
+        },
+        {
+          "text": "20",
+          "box": [
+            444,
+            534,
+            509,
+            576
+          ],
+          "match": "label_016"
+        },
+        {
+          "text": "30",
+          "box": [
+            441,
+            271,
+            505,
+            313
+          ],
+          "match": "label_009"
+        },
+        {
+          "text": "40",
+          "box": [
+            674,
+            26,
+            739,
+            68
+          ],
+          "match": "label_001"
+        },
+        {
+          "text": "50",
+          "box": [
+            899,
+            271,
+            963,
+            313
+          ],
+          "match": "label_010"
+        },
+        {
+          "text": "A",
+          "box": [
+            220,
+            306,
+            262,
+            352
+          ],
+          "match": "label_011"
+        },
+        {
+          "text": "B",
+          "box": [
+            314,
+            386,
+            349,
+            432
+          ],
+          "match": "label_013"
+        },
+        {
+          "text": "C",
+          "box": [
+            625,
+            391,
+            665,
+            438
+          ],
+          "match": "label_017"
+        },
+        {
+          "text": "D",
+          "box": [
+            622,
+            144,
+            660,
+            190
+          ],
+          "match": "label_004"
+        },
+        {
+          "text": "E",
+          "box": [
+            673,
+            321,
+            707,
+            367
+          ],
+          "match": "label_012"
+        },
+        {
+          "text": "F",
+          "box": [
+            753,
+            150,
+            785,
+            196
+          ],
+          "match": "label_005"
+        },
+        {
+          "text": "t=3 mo",
+          "box": [
+            158,
+            234,
+            315,
+            274
+          ],
+          "match": "label_006"
+        },
+        {
+          "text": "t=4 mo",
+          "box": [
+            117,
+            453,
+            274,
+            493
+          ],
+          "match": "label_015"
+        },
+        {
+          "text": "t=3 mo",
+          "box": [
+            713,
+            436,
+            870,
+            476
+          ],
+          "match": "label_014"
+        },
+        {
+          "text": "t=1 mo",
+          "box": [
+            425,
+            109,
+            582,
+            148
+          ],
+          "match": "label_003"
+        },
+        {
+          "text": "t=3 mo",
+          "box": [
+            608,
+            231,
+            765,
+            270
+          ],
+          "match": "label_007"
+        },
+        {
+          "text": "t=3 mo",
+          "box": [
+            828,
+            96,
+            984,
+            135
+          ],
+          "match": null
+        }
+      ],
+      "predicted_arrows": [
+        {
+          "id": "obj_002",
+          "source": "obj_001",
+          "target": "obj_006",
+          "needs_review": true,
+          "tail": [
+            741.66,
+            74.26
+          ],
+          "tip": [
+            900.82,
+            260.89
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_003",
+          "source": "obj_005",
+          "target": "obj_001",
+          "needs_review": true,
+          "tail": [
+            499.61,
+            256.33
+          ],
+          "tip": [
+            674.39,
+            80.67
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_007",
+          "source": "obj_004",
+          "target": "obj_005",
+          "needs_review": true,
+          "tail": [
+            92.0,
+            292.64
+          ],
+          "tip": [
+            427.0,
+            292.36
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_008",
+          "source": "obj_005",
+          "target": "obj_006",
+          "needs_review": true,
+          "tail": [
+            518.0,
+            292.63
+          ],
+          "tip": [
+            884.0,
+            292.37
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_009",
+          "source": "obj_011",
+          "target": "obj_006",
+          "needs_review": true,
+          "tail": [
+            516.28,
+            536.11
+          ],
+          "tip": [
+            891.52,
+            311.56
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_010",
+          "source": "obj_004",
+          "target": "obj_011",
+          "needs_review": true,
+          "tail": [
+            84.33,
+            317.44
+          ],
+          "tip": [
+            435.29,
+            534.18
+          ],
+          "editable_route": true
+        }
+      ],
+      "predicted_labels": [
+        {
+          "id": "label_001",
+          "layer_id": "obj_001",
+          "text": "40",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9993,
+          "box": [
+            672,
+            21,
+            741,
+            74
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "40"
+        },
+        {
+          "id": "label_002",
+          "layer_id": "obj_012",
+          "text": "t=3 m o",
+          "method": "ocr",
+          "association": "aligned",
+          "confidence": 0.9784,
+          "box": [
+            827,
+            94,
+            957,
+            137
+          ],
+          "color": "#666666",
+          "needs_review": true,
+          "raw_text": "t=3 mo"
+        },
+        {
+          "id": "label_003",
+          "layer_id": "label_003",
+          "text": "t=1 mo",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9835,
+          "box": [
+            424,
+            108,
+            583,
+            150
+          ],
+          "color": "#666666",
+          "needs_review": true,
+          "raw_text": "t=1 mo"
+        },
+        {
+          "id": "label_004",
+          "layer_id": "label_004",
+          "text": "D",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9993,
+          "box": [
+            621,
+            143,
+            662,
+            191
+          ],
+          "color": "#FF0000",
+          "needs_review": true,
+          "raw_text": "D"
+        },
+        {
+          "id": "label_005",
+          "layer_id": "label_005",
+          "text": "F",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9995,
+          "box": [
+            752,
+            149,
+            786,
+            197
+          ],
+          "color": "#FF0000",
+          "needs_review": true,
+          "raw_text": "F"
+        },
+        {
+          "id": "label_006",
+          "layer_id": "label_006",
+          "text": "t=3 mo",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9802,
+          "box": [
+            156,
+            233,
+            316,
+            275
+          ],
+          "color": "#666666",
+          "needs_review": true,
+          "raw_text": "t=3 mo"
+        },
+        {
+          "id": "label_007",
+          "layer_id": "obj_008",
+          "text": "t=3 mo",
+          "method": "ocr",
+          "association": "aligned",
+          "confidence": 0.9697,
+          "box": [
+            607,
+            229,
+            766,
+            272
+          ],
+          "color": "#666666",
+          "needs_review": true,
+          "raw_text": "t=3 mo"
+        },
+        {
+          "id": "label_008",
+          "layer_id": "obj_004",
+          "text": "10",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9987,
+          "box": [
+            15,
+            266,
+            80,
+            318
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "10"
+        },
+        {
+          "id": "label_009",
+          "layer_id": "obj_005",
+          "text": "30",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9982,
+          "box": [
+            440,
+            267,
+            507,
+            318
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "30"
+        },
+        {
+          "id": "label_010",
+          "layer_id": "obj_006",
+          "text": "50",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9993,
+          "box": [
+            897,
+            266,
+            964,
+            318
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "50"
+        },
+        {
+          "id": "label_011",
+          "layer_id": "label_011",
+          "text": "A",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9991,
+          "box": [
+            219,
+            305,
+            263,
+            353
+          ],
+          "color": "#FF0000",
+          "needs_review": true,
+          "raw_text": "A"
+        },
+        {
+          "id": "label_012",
+          "layer_id": "label_012",
+          "text": "E",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9994,
+          "box": [
+            671,
+            320,
+            709,
+            368
+          ],
+          "color": "#FF0000",
+          "needs_review": true,
+          "raw_text": "E"
+        },
+        {
+          "id": "label_013",
+          "layer_id": "label_013",
+          "text": "B",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9999,
+          "box": [
+            312,
+            385,
+            350,
+            433
+          ],
+          "color": "#FF0000",
+          "needs_review": true,
+          "raw_text": "B"
+        },
+        {
+          "id": "label_014",
+          "layer_id": "label_014",
+          "text": "t=3 mo",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9789,
+          "box": [
+            711,
+            435,
+            871,
+            477
+          ],
+          "color": "#666666",
+          "needs_review": true,
+          "raw_text": "t=3 mo"
+        },
+        {
+          "id": "label_015",
+          "layer_id": "label_015",
+          "text": "t=4 mo",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9577,
+          "box": [
+            116,
+            452,
+            275,
+            494
+          ],
+          "color": "#666666",
+          "needs_review": true,
+          "raw_text": "t=4 mo"
+        },
+        {
+          "id": "label_016",
+          "layer_id": "obj_011",
+          "text": "20",
+          "method": "ocr",
+          "association": "inside",
+          "confidence": 0.9987,
+          "box": [
+            443,
+            528,
+            510,
+            582
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "20"
+        },
+        {
+          "id": "label_017",
+          "layer_id": "label_017",
+          "text": "C",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.9849,
+          "box": [
+            623,
+            389,
+            666,
+            439
+          ],
+          "color": "#FF0000",
+          "needs_review": true,
+          "raw_text": "C"
+        }
+      ],
+      "rgb_mae": 2.7344
+    },
+    "pressure": {
+      "ocr": "rapidocr",
+      "source_sha256": "7dd8bc7d35f817c47850facea5c8024d4c5cd61dcf85584d734faaafcd179c80",
+      "mask_sha256": "4a22f24c9086176b3ca71cb3ff4c9af6ffea935bc91215eff32711d0ff169297",
+      "counts": {
+        "clicks": 3,
+        "targets": 3,
+        "routes": 2,
+        "arrows": 2,
+        "candidates": 2,
+        "exact": 1,
+        "labels": 2,
+        "live": 1
+      },
+      "clicks": [
+        {
+          "name": "Surface outline",
+          "point": [
+            268,
+            564
+          ],
+          "layer": "obj_003",
+          "shared": false,
+          "iou": 0.944,
+          "hit": true
+        },
+        {
+          "name": "Downward force",
+          "point": [
+            349,
+            268
+          ],
+          "arrow": [
+            349,
+            55,
+            349,
+            486
+          ],
+          "layer": "obj_001",
+          "shared": false,
+          "iou": 0.954,
+          "hit": true
+        },
+        {
+          "name": "Vector mark over F",
+          "point": [
+            401,
+            117
+          ],
+          "arrow": [
+            370,
+            117,
+            436,
+            117
+          ],
+          "layer": "obj_002",
+          "shared": false,
+          "iou": 0.8421,
+          "hit": true
+        }
+      ],
+      "arrows": [
+        {
+          "name": "Downward force",
+          "point": [
+            349,
+            268
+          ],
+          "arrow": [
+            349,
+            55,
+            349,
+            486
+          ],
+          "match": "obj_001"
+        },
+        {
+          "name": "Vector mark over F",
+          "point": [
+            401,
+            117
+          ],
+          "arrow": [
+            370,
+            117,
+            436,
+            117
+          ],
+          "match": "obj_002"
+        }
+      ],
+      "labels": [
+        {
+          "text": "F",
+          "box": [
+            375,
+            132,
+            425,
+            200
+          ],
+          "match": "label_001"
+        },
+        {
+          "text": "A",
+          "box": [
+            142,
+            483,
+            208,
+            551
+          ],
+          "match": null
+        }
+      ],
+      "predicted_arrows": [
+        {
+          "id": "obj_001",
+          "source": "",
+          "target": "obj_003",
+          "needs_review": true,
+          "tail": [
+            349.51,
+            54.0
+          ],
+          "tip": [
+            349.49,
+            487.0
+          ],
+          "editable_route": true
+        },
+        {
+          "id": "obj_002",
+          "source": "obj_001",
+          "target": "",
+          "needs_review": true,
+          "tail": [
+            370.0,
+            117.43
+          ],
+          "tip": [
+            437.0,
+            117.57
+          ],
+          "editable_route": true
+        }
+      ],
+      "predicted_labels": [
+        {
+          "id": "label_001",
+          "layer_id": "label_001",
+          "text": "F",
+          "method": "ocr",
+          "association": "standalone",
+          "confidence": 0.998,
+          "box": [
+            374,
+            130,
+            426,
+            201
+          ],
+          "color": "#000000",
+          "needs_review": true,
+          "raw_text": "F"
+        }
+      ],
+      "rgb_mae": 1.3371
+    }
+  }
+}

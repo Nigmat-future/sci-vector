@@ -1,0 +1,28 @@
+{
+  "original": "https://upload.wikimedia.org/wikipedia/commons/e/ed/Ideal_feedback_model.svg",
+  "license_page": "https://commons.wikimedia.org/w/index.php?title=File:Ideal_feedback_model.svg&oldid=1058089818",
+  "file_revision_utc": "2024-04-19T10:41Z",
+  "credit": "Marti Raudsepp (Intgr), with edits by Cbliu and Д.Ильин",
+  "public_domain_basis": "Author's worldwide public-domain release on Wikimedia Commons.",
+  "svg_sha256": "536ed048d17fdab1be4b75ba4aea3a9df2b6ee3a60519d900875974e825353db",
+  "png_sha256": "03a16f608da89c5983175bb387eae802420f541896eac0bb7e0c1f095195742d",
+  "mask_sha256": "384dd12676e52dba9e74e11a6a60a534991b06b8e51a58d6be3879e949e1e8d3",
+  "targets": [
+    {"name": "Summing junction ring", "point": [260, 28]},
+    {"name": "Addition sign", "point": [260, 92]},
+    {"name": "Forward block outline", "point": [417, 50]},
+    {"name": "Feedback block outline", "point": [481, 214]},
+    {"name": "Output tap", "point": [701, 93]},
+    {"name": "Input to summing junction", "point": [84, 93], "arrow": [9, 93, 191, 93]},
+    {"name": "Summing junction to A", "point": [355, 93], "arrow": [324, 93, 414, 93]},
+    {"name": "A to output", "point": [787, 93], "arrow": [576, 93, 952, 93]},
+    {"name": "Tap to B, bent return", "point": [701, 196]},
+    {"name": "B to summing junction, bent return", "point": [259, 235]}
+  ],
+  "labels": [
+    {"text": "Input", "box": [18, 24, 138, 77]},
+    {"text": "A", "box": [440, 57, 491, 113]},
+    {"text": "Output", "box": [767, 23, 933, 77]},
+    {"text": "B", "box": [459, 252, 501, 308]}
+  ]
+}

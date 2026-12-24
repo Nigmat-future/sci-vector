@@ -9,7 +9,7 @@ atoms, never a substitute for a solvent-accessible surface.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import cv2
 import numpy as np
@@ -30,6 +30,11 @@ class Part:
     points: np.ndarray
     sigma: float  # style units
     nucleic: bool = False
+    fold: tuple[str, ...] = ()  # tones of helices, strands and loops
+    chains: list = field(default_factory=list)  # backbones, for the ribbon look
+    molecules: list = field(default_factory=list)  # ligands, for the ribbon look
+    weight: float = 1.0
+    guide: np.ndarray | None = None
 
 
 @dataclass
@@ -56,10 +61,16 @@ class Relief:
 class Density:
     """Gaussian density of a point set on a grid cropped to its own bounds."""
 
-    def __init__(self, points, sigma, scale, level):
+    def __init__(self, points, sigma, scale, level, *, weight=1.0):
         pad = 3.2 * sigma + 2 * VOXEL
         self.origin = np.floor((points.min(0) - pad) / VOXEL)
         count = np.ceil((points.max(0) + pad) / VOXEL) - self.origin
+        if not (count <= 2048).all() or np.prod(count) > 18_000_000:
+            from .cif import StructureError
+
+            raise StructureError(
+                "This view needs too large a density grid. Turn the structure or use ribbon."
+            )
         shape = tuple(count[::-1].astype(int))
         index = np.floor(points / VOXEL - self.origin).astype(int)
         flat = np.ravel_multi_index((index[:, 2], index[:, 1], index[:, 0]), shape)
@@ -69,7 +80,7 @@ class Density:
         )
         # Level is in heavy atoms per cubic Angstrom. Thin features lose density
         # when a large assembly is smoothed, so the level also follows the peak.
-        volume = (VOXEL / scale) ** 3
+        volume = (VOXEL / scale) ** 3 / weight
         dense = self.grid[self.grid > 0.004 * volume]
         peak = float(np.percentile(dense, 99)) if len(dense) else 0
         self.level = max(1e-6, min(level * volume, 0.42 * peak))

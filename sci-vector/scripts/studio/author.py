@@ -24,6 +24,8 @@ class Insert(Record):
     color: Color | None = None
     detail: int = Field(default=2, ge=1, le=3)
     seed: int = Field(default=0, ge=0, le=2147483647)
+    angle: float = Field(default=0, ge=-180, le=180)
+    count: int = Field(default=1, strict=True, ge=1, le=12)
     x: float | None = Field(default=None, ge=0, le=32768)
     y: float | None = Field(default=None, ge=0, le=32768)
     size: float | None = Field(default=None, gt=0, le=32768)
@@ -68,6 +70,8 @@ def insert(sheet: Sheet, request: Insert) -> Result:
             color=request.color,
             detail=request.detail,
             seed=request.seed,
+            angle=request.angle,
+            count=request.count,
         )
     obj.frame = obj.bounds
     graph = Graph(
@@ -84,7 +88,9 @@ def insert(sheet: Sheet, request: Insert) -> Result:
 
 
 @lru_cache(maxsize=125)
-def icon(key: str, style: Style = "atlas", detail: int = 2) -> str:
+def icon(
+    key: str, style: Style = "atlas", detail: int = 2, angle: float = 0, count: int = 1
+) -> str:
     tile = Scene(224, 224, key)
     draw(
         tile.layer("icon", "node", key),
@@ -92,6 +98,8 @@ def icon(key: str, style: Style = "atlas", detail: int = 2) -> str:
         Box(12, 12, 200, 200),
         style=style,
         detail=detail,
+        angle=angle,
+        count=count,
     )
     return svg_text(tile)
 

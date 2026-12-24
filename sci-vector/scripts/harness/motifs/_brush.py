@@ -98,7 +98,7 @@ def reflect(d, *, x=None, y=None):
 class Brush:
     """Keep painting decisions independent of the subject's geometry."""
 
-    def __init__(self, artist, color, style, detail, seed):
+    def __init__(self, artist, color, style, detail, seed, turn=0):
         self.a = artist
         self.base = color
         self.light = tint(color, 0.45)
@@ -109,6 +109,11 @@ class Brush:
         self.detail = detail
         self.rng = random.Random(seed)
         self.modelled = style in ("atlas", "wash", "relief")
+        # The finished drawing will be turned clockwise by this many degrees.
+        # Computed light, spheres and letters allow for it in advance.
+        self.turn = turn
+        self.underlit = math.sin(math.radians(turn - 125.6)) > 0.26
+        self.ground = color
 
         # Fine contours let the internal drawing carry more weight in large
         # reproductions. Keep the small, low-detail silhouettes robust.
@@ -116,6 +121,7 @@ class Brush:
 
     def shape(self, d, color, name, width=1.8, *, surface=False):
         ops = _ops(d, True)
+        self.ground = color
         contour = self.ink
         if self.style == "ink":
             color = "FFFFFF"
@@ -166,12 +172,28 @@ class Brush:
             color = self.ink
         self.a.draw(_ops(d, True), color, opacity=opacity, name=name)
 
+    def relight(self, color):
+        """Exchange light and shade once a turn puts the painted light below."""
+        if not self.underlit:
+            return color
+        dark, ground = (
+            sum(int(c[i : i + 2], 16) * k for i, k in ((0, 3), (2, 6), (4, 1)))
+            for c in (color, self.ground)
+        )
+        return tint(self.ground, 0.5) if dark < ground else shade(self.ground, 0.5)
+
+    def level(self, d, x, y):
+        """Letters and signs. They stay upright about (x, y) at any angle."""
+        if not self.turn:
+            return d
+        return transform(transform(d, -x, -y), x, y, -self.turn)
+
     def accent(self, d, color, opacity=0.54, name="Shade"):
         if self.modelled:
-            self.a.draw(_ops(d, True), color, opacity=opacity, name=name)
+            self.a.draw(_ops(d, True), self.relight(color), opacity=opacity, name=name)
 
     def shine(self, d, width=2.5, opacity=0.78):
-        if self.modelled:
+        if self.modelled and not self.underlit:
             if self.style == "atlas":
                 opacity *= 0.78
             self.a.draw(
@@ -244,7 +266,7 @@ class Brush:
 
     def hatch(self, outer, inner, count, *, color=None, opacity=0.52, width=0.68):
         """Tapered engraving between two hand-drawn cubic guides."""
-        if self.detail < 3 or self.style not in ("atlas", "ink"):
+        if self.detail < 3 or self.underlit or self.style not in ("atlas", "ink"):
             return
 
         def point(guide, t):
@@ -305,28 +327,28 @@ class Brush:
             surface=r >= 7 and self.style == "wash",
         )
         if self.modelled and r >= 3.5:
+            # A sphere looks the same from any side, so only its light is drawn.
             if self.style == "atlas" and r >= 5:
-                self.accent(
+                self.a.draw(
                     transform(
                         "M-0.93 0 C-0.58 0.62 0.54 0.67 0.93 -0.21 "
                         "C1 1.17 -0.73 1.39 -0.93 0Z",
                         x,
                         y,
-                        scale=r,
+                        -self.turn,
+                        r,
                     ),
                     shade(color, 0.75),
-                    0.55,
-                    name + " shadow",
+                    opacity=0.55,
+                    name=name + " shadow",
                 )
-            self.accent(
-                oval(x - 0.26 * r, y - 0.32 * r, r * 0.41, r * 0.26, -0.53),
-                WHITE,
-                0.52,
-                name + " highlight",
+            glint = oval(x - 0.26 * r, y - 0.32 * r, r * 0.41, r * 0.26, -0.53)
+            self.a.draw(
+                self.level(glint, x, y), WHITE, opacity=0.52, name=name + " highlight"
             )
             if self.style == "relief":
                 self.stroke(
-                    arc(x, y, r * 0.76, r * 0.76, 1, 100),
+                    arc(x, y, r * 0.76, r * 0.76, 1 - self.turn, 100 - self.turn),
                     shade(color, 0.65),
                     0.25 * r,
                     name + " shade",

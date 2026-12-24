@@ -40,8 +40,16 @@ The `structures` command draws from coordinates in the [Protein Data Bank](https
 | CRISPR-Cas9 with target DNA | [5F9R](https://www.rcsb.org/structure/5F9R) | [10.1126/science.aad8282](https://doi.org/10.1126/science.aad8282) |
 | Proteasome | [1RYP](https://www.rcsb.org/structure/1RYP) | [10.1038/386463a0](https://doi.org/10.1038/386463a0) |
 | Adeno-associated virus 2 | [1LP3](https://www.rcsb.org/structure/1LP3) | [10.1073/pnas.162250899](https://doi.org/10.1073/pnas.162250899) |
+| Ubiquitin | [1UBQ](https://www.rcsb.org/structure/1UBQ) | [Vijay-Kumar et al. (1987), 10.1016/0022-2836(87)90679-6](https://doi.org/10.1016/0022-2836%2887%2990679-6) |
+| Green fluorescent protein | [1EMA](https://www.rcsb.org/structure/1EMA) | [Ormo et al. (1996), Science 273, 1392–1395](https://pubmed.ncbi.nlm.nih.gov/8703075/) |
+| Porcine insulin | [4INS](https://www.rcsb.org/structure/4INS) | [Baker et al. (1988), Philos. Trans. R. Soc. Lond. B 319, 369–456](https://pubmed.ncbi.nlm.nih.gov/2905485/) |
+| Hen egg-white lysozyme | [1LYZ](https://www.rcsb.org/structure/1LYZ) | [Diamond (1974), 10.1016/0022-2836(74)90598-1](https://doi.org/10.1016/0022-2836%2874%2990598-1) |
 
-The drawings are smoothed, schematic envelopes of the deposited atoms. Do not measure from them. Each `source.json` lists the objects drawn, the entry, the article and what was left out. In the depth scenes, the number, position and spacing of the molecules are invented, and so is the bilayer.
+Ribbon drawings follow the deposited backbone. Where secondary structure ranges are missing, the renderer estimates them from the coordinates. The other styles show smoothed, schematic envelopes. Do not measure from these drawings. Each `source.json` lists the objects drawn, the entry, the article and what was left out. In the depth scenes, the number, position and spacing of the molecules are invented, and so is the bilayer.
+
+## Manuscript excerpts
+
+The [evidence examples](examples/evidence/README.md#article-credits) identify the authors, DOIs and CC BY 4.0 terms for seven articles. The excerpts were selected and normalized. The example arrows, edits and drawings are interpretations prepared for this project.
 
 ## PNG studies and evaluation images
 

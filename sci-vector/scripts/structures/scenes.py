@@ -685,8 +685,11 @@ def record(name: str) -> dict:
 
 def write(name: str, folder: Path, load: Loader | None = None, *, side=2400) -> Scene:
     """Write the editable set, the source record and a large preview."""
+    from studio.document import save_scene
+
     scene = build(name, load)
     write_set(scene, folder)
+    save_scene(scene, folder / "graph.json")
     width = round(side * scene.w / max(scene.w, scene.h))
     (folder / "preview.png").write_bytes(bytes(render_png(svg_text(scene), width)))
     (folder / "source.json").write_text(

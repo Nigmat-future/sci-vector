@@ -129,6 +129,62 @@ def test_studio_in_browser(page) -> None:
     )
 
 
+def test_describe_preview_discard_and_save(page) -> None:
+    from playwright.sync_api import expect
+
+    page.locator("[data-panel=motion]").click()
+    prompt = page.get_by_label("Describe motion")
+    prompt.fill("Highlight the first receptor")
+    before = page.locator("#scrub").get_attribute("max")
+    for action in ("Discard preview", "Save sequence"):
+        page.get_by_role("button", name="Preview sequence").click()
+        expect(page.locator("#margin")).to_contain_text("Unsaved preview")
+        page.locator("#scrub").fill("0.3")
+        expect(page.locator("#art #receptor-1")).to_have_attribute(
+            "transform", re.compile("scale")
+        )
+        page.get_by_role("button", name=action).click()
+        expect(page.locator("#margin")).not_to_contain_text("Unsaved preview")
+        if action == "Discard preview":
+            expect(page.locator("#scrub")).to_have_attribute("max", before)
+    page.keyboard.press("Escape")
+    page.locator("[data-panel=motion]").click()
+    expect(page.locator("#margin")).to_contain_text("1 layer track.")
+
+
+def test_gather_by_outline_and_undo(page, tmp_path: Path) -> None:
+    from PIL import Image, ImageDraw
+    from playwright.sync_api import expect
+
+    picture = tmp_path / "pair.png"
+    im = Image.new("RGB", (640, 400), "white")
+    draw = ImageDraw.Draw(im)
+    draw.ellipse((150, 135, 270, 265), fill="#25878C")
+    draw.ellipse((370, 135, 490, 265), fill="#375CC1")
+    im.save(picture)
+    page.locator("nav [data-panel=files]").click()
+    page.get_by_text("Slide and recognition settings").click()
+    page.get_by_role("checkbox", name="Recognize text (OCR)").uncheck()
+    page.locator("input[accept*='.png']").set_input_files(picture)
+    expect(page.locator("#art #obj_002")).to_be_visible(timeout=18000)
+    page.locator("[data-panel=review]").click()
+    page.get_by_role("button", name="Outline an object").click()
+    page.get_by_label("Name for this object").fill("Pair")
+    for x, y in [(100, 100), (550, 100), (550, 300), (100, 300)]:
+        xy = page.locator("#art svg").evaluate(
+            "(s,p)=>{const a=new DOMPoint(...p).matrixTransform(s.getScreenCTM());return [a.x,a.y]}",
+            [x, y],
+        )
+        page.mouse.click(*xy)
+    page.get_by_role("button", name="Gather shapes").click()
+    expect(page.locator("#margin .project-link").filter(has_text="Pair")).to_have_count(
+        1
+    )
+    expect(page.locator("#art [data-key^=obj_]")).to_have_count(1)
+    page.locator("#undo").click()
+    expect(page.locator("#art [data-key^=obj_]")).to_have_count(2)
+
+
 def test_unfold_selected_paths_without_changing_the_project(page) -> None:
     from playwright.sync_api import expect
 

@@ -7,7 +7,12 @@ import numpy as np
 
 from .surface import SIDE, Density, blur, dilate, erode
 
-PAPER = {"cutout": "F7F4EE", "engraving": "FBFAF6", "darkfield": "0B1220"}
+PAPER = {
+    "ribbon": "F7F4EE",
+    "cutout": "F7F4EE",
+    "engraving": "FBFAF6",
+    "darkfield": "0B1220",
+}
 TONES = {
     "ink": "34507A",
     "steel": "5477A3",
@@ -15,6 +20,7 @@ TONES = {
     "ochre": "E9B872",
     "sage": "8FB0A0",
     "blush": "E3B7AE",
+    "stone": "B9B2A6",
 }
 
 
@@ -31,9 +37,18 @@ def add(layer, name, ops, box, *, fill=None, stroke=None, width=1.0, opacity=1.0
 def stack(parts, scale):
     """Depth of every part, the visible owner of each pixel and the front depth."""
     level = 0.021
-    depths = [Density(p.points, p.sigma, scale, level).relief().place() for p in parts]
-    volume = np.stack(depths)
-    return depths, volume.argmax(0), volume.max(0)
+    depths, owner = [], np.zeros((SIDE, SIDE), np.int32)
+    for i, p in enumerate(parts):
+        depth = (
+            Density(p.points, p.sigma, scale, level, weight=p.weight).relief().place()
+        )
+        depths.append(depth)
+        if not i:
+            front = depth.copy()
+        else:
+            owner[depth > front] = i
+            np.maximum(front, depth, out=front)
+    return depths, owner, front
 
 
 def folds(depth, mask, jump=38.0, reach=80):

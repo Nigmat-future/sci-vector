@@ -86,7 +86,8 @@ def _split(state, edit, ids):
     if len(points) > 1:
         # The approximate distance transform can bend a straight bisector
         # by one pixel. Use exact distances for user-provided centres.
-        x0, y0, width, height = cv2.boundingRect(mask.astype(np.uint8))
+        domain = mask | (state.under == key)
+        x0, y0, width, height = cv2.boundingRect(domain.astype(np.uint8))
         seeds = np.zeros((height, width), np.uint16)
         for j, (x, y) in enumerate(points, 1):
             seeds[y - y0, x - x0] = j
@@ -103,28 +104,30 @@ def _split(state, edit, ids):
     else:
         if points:
             x, y = points[0]
-            pixels = state.rgb.astype(np.int16)
-            match = mask & (
+            shown = state.raw if state.parts[key].lifted else state.rgb
+            pixels = shown.astype(np.int16)
+            match = (mask | (state.under == key)) & (
                 np.max(abs(pixels - pixels[y, x]), axis=2) <= edit.tolerance
             )
             _, connected = cv2.connectedComponents(match.astype(np.uint8))
             selected = connected == connected[y, x]
-        selected &= mask
-        if not selected.any() or selected.sum() == mask.sum():
+        visible = selected & mask
+        if not visible.any() or visible.sum() == mask.sum():
             raise ValueError(
                 "Split must leave two nonempty regions. Use two points or a smaller box."
             )
-        zones = mask.astype(np.uint16)
+        zones = np.ones(state.index.shape, np.uint16)
         zones[selected] = 2
     count = int(zones.max())
-    state.parts[key] = Part("split", state.parts[key].name)
+    lifted = state.parts[key].lifted
+    state.parts[key] = Part("split", state.parts[key].name, lifted=lifted)
     mapping = [0, key]
     for j in range(2, count + 1):
         name = edit.name or ""
         if name and count > 2:
             name += f" {j - 1:02d}"
-        mapping.append(state.add(Part("split", name)))
-    state.index[mask] = np.asarray(mapping, np.uint16)[zones[mask]]
+        mapping.append(state.add(Part("split", name, lifted=lifted)))
+    state.relabel(key, zones, np.asarray(mapping, np.uint16))
     attach_labels(state)
 
 
@@ -137,7 +140,9 @@ def _merge(state, edit, ids):
         # Keep each native paint mark intact, even for a disjoint multicolour union.
         art = tuple(mark for k, p in state.parts.items() if k in keys for mark in p.art)
         state.parts[keys[0]] = Part("merge", edit.name or f"Group {keys[0]:03d}", art)
-        state.index[np.isin(state.index, keys)] = keys[0]
+        for plane in (state.index, state.under):
+            plane[np.isin(plane, keys)] = keys[0]
+        state.settle()
         for key in keys[1:]:
             del state.parts[key]
     for word in state.labels:
@@ -154,12 +159,16 @@ def _color(state, edit, ids):
     if edit.box:
         spec["box"] = state.work_box(edit.box)
     selection = region(spec, state.rgb, None)
-    regions = find_objects(state.index)
+    paint = state.paint
+    regions = find_objects(paint)
     targets = [ids[k] for k in edit.ids] if edit.ids else list(state.parts)
     chosen = []
     for key in targets:
-        roi = regions[key - 1]
-        mask = state.index[roi] == key
+        # A lifted stroke has no paint of its own in this plane. Leave it whole.
+        roi = regions[key - 1] if key <= len(regions) else None
+        if roi is None:
+            continue
+        mask = paint[roi] == key
         match = selection[roi] & mask
         if not match.any():
             continue
@@ -204,7 +213,9 @@ def _color(state, edit, ids):
             assigned = key if complete and i == 1 else state.add(Part("color"))
             mapping.append(assigned)
             chosen.append(assigned)
-        state.index[roi][mask] = np.asarray(mapping, np.uint16)[zones[mask]]
+        for plane in (state.index, state.under):
+            own = plane[roi] == key
+            plane[roi][own] = np.asarray(mapping, np.uint16)[zones[own]]
     if not chosen:
         raise ValueError("No visible colour instances matched.")
     if edit.name:
@@ -249,15 +260,24 @@ def _text(state, edit):
     changed = np.any(tile != state.original[y:b, x:r], axis=2)
     touched = set(map(int, np.unique(current[changed]))) | {owner}
     current[changed] = owner
-    state.rgb[y:b, x:r][changed] = tile[:, :, :3][changed]
-    remaining = np.bincount(state.index.ravel())
+    state.under[y:b, x:r][changed] = 0
+    state.atoms[y:b, x:r][changed] = _backing(state, (x, y, r, b), owner)
+    for paint in (state.rgb, state.raw):
+        paint[y:b, x:r][changed] = tile[:, :, :3][changed]
     for k in touched - {0}:
-        if k >= len(remaining) or not remaining[k]:
-            del state.parts[k]
-        else:
-            state.parts[k].art = ()
+        state.parts[k].art = ()
+    state.prune()
     state.labels.append(word)
     attach_labels(state)
+
+
+def _backing(state, box, owner):
+    """The paint region that most of the box edge already belongs to."""
+    x, y, r, b = box
+    atoms, layer = state.atoms[y:b, x:r], state.index[y:b, x:r]
+    edge = np.zeros(layer.shape, bool)
+    edge[[0, -1]] = edge[:, [0, -1]] = True
+    return int(np.bincount(atoms[edge & (layer == owner)]).argmax()) if owner else 0
 
 
 def _associate(state, edit, ids):
@@ -273,7 +293,7 @@ def _associate(state, edit, ids):
     label.update(layer_id=edit.ids[-1], association="manual")
 
 
-def correct(result, corrections: list[Correction]):
+def correct(result, corrections: list[Correction], *, skipped=None):
     """Apply a validated batch atomically. The original scene and maps are unchanged."""
     before = result._state
     if len(corrections) + len(before.history) > MAX_EDITS:
@@ -286,11 +306,13 @@ def correct(result, corrections: list[Correction]):
         before,
         parts=deepcopy(before.parts),
         index=before.index.copy(),
+        atoms=before.atoms.copy(),
+        under=before.under.copy(),
+        rgb=before.rgb.copy(),
+        raw=before.raw.copy(),
         labels=deepcopy(before.labels),
         history=deepcopy(before.history),
     )
-    if any(e.op == "text" and e.box for e in edits):
-        state.rgb = before.rgb.copy()
     for edit in edits:
         ids = {part_id(k): k for k in state.parts}
         captions = {word["layer_id"] for word in state.labels}
@@ -301,7 +323,17 @@ def correct(result, corrections: list[Correction]):
             raise ValueError("Unknown layer ID. Use the current inventory.")
         if edit.op in ("split", "color") and set(edit.ids) - set(ids):
             raise ValueError("Select a graphical layer.")
-        if edit.op == "split":
+        if edit.op == "gather":
+            from .gather import gather
+
+            try:
+                gather(state, edit)
+            except ValueError as exc:
+                if skipped is None:
+                    raise
+                skipped.append({"name": edit.name, "reason": str(exc)})
+                continue
+        elif edit.op == "split":
             _split(state, edit, ids)
         elif edit.op == "merge":
             _merge(state, edit, ids)
@@ -316,6 +348,7 @@ def correct(result, corrections: list[Correction]):
                 name = (edit.name or "") + (f" {n:02d}" if len(edit.ids) > 1 else "")
                 if k in ids:
                     state.parts[ids[k]].name = name
+                    state.parts[ids[k]].basis = "manual"
                 else:
                     for word in state.labels:
                         if word["layer_id"] == k:

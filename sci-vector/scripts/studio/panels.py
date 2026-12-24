@@ -6,6 +6,7 @@ from pathlib import Path
 from secrets import token_hex
 from shutil import copyfile
 from tempfile import TemporaryDirectory
+from typing import Literal
 
 from harness.graph import Graph, Record
 from harness.sources import save_json
@@ -115,14 +116,18 @@ def correct_picture(folder: Path, expected: int, change: Correction) -> Payload:
             merged[ident] = current[ident]
         else:
             merged.pop(ident, None)
-    # Existing artwork keeps its hand-edited z order. Newly recovered
-    # fragments enter together in their original reconstruction order.
-    order = [key for key in current if key in merged]
-    additions = [key for key in merged if key not in current]
-    pos = max(
-        (i + 1 for i, key in enumerate(order) if key in affected), default=len(order)
-    )
-    order[pos:pos] = additions
+    # An absorbed ID can move to a different plane, e.g. the nucleus inside
+    # a cell. Preserve manual ordering only when it actually differs.
+    if list(current) == list(initial.objects):
+        order = list(merged)
+    else:
+        order = [key for key in current if key in merged]
+        additions = [key for key in merged if key not in current]
+        pos = max(
+            (i + 1 for i, key in enumerate(order) if key in affected),
+            default=len(order),
+        )
+        order[pos:pos] = additions
     layers = tuple(merged[key] for key in order)
     updated = rebuilt.model_copy(
         update={
@@ -149,6 +154,29 @@ def correct_picture(folder: Path, expected: int, change: Correction) -> Payload:
     return snapshot(folder)
 
 
+StructureLook = Literal["auto", "ribbon", "cutout", "engraving", "darkfield"]
+
+
+def _structure(path: Path, look: StructureLook) -> Sheet:
+    """Read only the upload. A local file may differ from its published assembly."""
+    from structures.cif import read
+    from structures.deliver import compose
+
+    try:
+        model = read(path)
+        scene = compose(model, None, look)
+    except (IndexError, KeyError, UnicodeError, OverflowError) as exc:
+        raise EditError("Check the atom records in this mmCIF file.") from exc
+    notes = ["Schematic from local coordinates. Check the assembly before publication."]
+    if model.doi:
+        notes.append(f"Source DOI from the file · {model.doi}")
+    return Sheet(
+        graph=Graph.model_validate(scene),
+        locked=frozenset(o.id for o in scene.layers if o.role == "extra"),
+        warnings=tuple(notes),
+    )
+
+
 def load_file(
     root: Path,
     kind: Source,
@@ -157,6 +185,7 @@ def load_file(
     ocr: bool,
     detail: bool,
     name: str = "",
+    look: StructureLook = "auto",
 ) -> Payload:
     from .document import load_scene
     from .native import import_slide
@@ -173,6 +202,8 @@ def load_file(
                 sheet = Sheet(graph=Graph.model_validate(load_scene(path)))
             case "pptx":
                 sheet = import_slide(path, slide)
+            case "cif" | "mmcif":
+                sheet = _structure(path, look)
         with install(root, sheet, path if sheet.native else None, name=name) as (
             _,
             dest,

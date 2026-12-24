@@ -15,12 +15,15 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from scipy.ndimage import find_objects
 
 from .geometry import arrow, dot_leader, endpoints, straight_line
-from .lettering import fit_latin
+from .grouping import group_paint, lift_pointers
+from .leaders import lift_leaders
+from .lettering import fit_latin, paragraphs
 from .model import (
     MAX_BYTES,
     MAX_LABELS,
     MAX_PIXELS,
     MAX_SIDE,
+    Part,
     State,
     clean_line,
     part_id,
@@ -84,7 +87,7 @@ def read_label(rgba, entry):
     return cleaned, word
 
 
-def lettering(original, enabled, warnings):
+def lettering(original, enabled, warnings, leader_boxes=None):
     if not enabled:
         return original, [], [], "off"
     try:
@@ -98,6 +101,12 @@ def lettering(original, enabled, warnings):
         return original, [], [], "unavailable"
     if len(detected) + len(rejected) > 2 * MAX_LABELS:
         raise ValueError("Too many text candidates. Crop a single schematic panel.")
+    if leader_boxes is not None:
+        leader_boxes.extend(
+            w["box"]
+            for w in detected + rejected
+            if sum(c.isalnum() for c in w["text"]) >= 2
+        )
     detected, rejected = refine(original, detected, rejected)
     if len(detected) + len(rejected) > 2 * MAX_LABELS:
         raise ValueError("Too many text candidates. Crop a single schematic panel.")
@@ -115,6 +124,8 @@ def lettering(original, enabled, warnings):
                     "Repeated symbol or row of similar objects. Check before replacing ink."
                 )
             tile, word = read_label(original, item)
+            if "raw_text" in item:
+                word["raw_text"] = item["raw_text"]
         except (ValueError, OSError) as exc:
             rejected.append(dict(item, reason=str(exc)))
             continue
@@ -128,14 +139,42 @@ def lettering(original, enabled, warnings):
         warnings.append(
             "Rejected text candidates remain geometry. Inspect the rejected list."
         )
+    paragraphs(accepted)
     return clean, accepted, rejected, "rapidocr"
 
 
 def _leaders(state, regions):
     """Follow a detached stroke from a label to a unique hit in the ownership map."""
     matches = {}
+    paint = state.paint
     for key, roi in enumerate(regions, 1):
-        if roi is None or state.parts[key].method == "merge":
+        part = state.parts.get(key)
+        if part and part.stroke:
+            stroke = part.stroke
+            x, y, r, b = stroke.label
+            words = [
+                w
+                for w in state.labels
+                if x <= (w["box"][0] + w["box"][2]) / 2 <= r
+                and y <= (w["box"][1] + w["box"][3]) / 2 <= b
+            ]
+            if len(words) == 1 and len(stroke.tips) == 1:
+                u, v = map(int, stroke.tips[0])
+                tile = paint[max(0, v - 4) : v + 5, max(0, u - 4) : u + 5]
+                counts = np.bincount(tile.ravel(), minlength=state.next_key)
+                counts[0] = counts[key] = 0
+                target = int(counts.argmax())
+                if (
+                    counts[target] >= max(9, 0.65 * counts.sum())
+                    and not state.parts[target].lifted
+                ):
+                    matches.setdefault(words[0]["id"], []).append((target, key))
+            continue
+        if (
+            roi is None
+            or part.lifted
+            or part.method in ("merge", "gather", "texture", "wash", "callout")
+        ):
             continue
         mask = state.index[roi] == key
         offset = np.array([roi[1].start, roi[0].start])
@@ -236,12 +275,14 @@ def attach_labels(state):
         key = int(np.bincount(tile.ravel()).argmax())
         if not key or (tile == key).mean() <= 0.65:
             key = _enclosing_shape(state.index, regions, word["box"], outlines)
-        if key:
+        if key and not state.parts[key].lifted and state.parts[key].method != "wash":
             word.update(layer_id=part_id(key), association="inside")
             continue
         if leader := leaders.get(word["id"]):
             if len(leader) == 1:
                 key, line = leader[0]
+                if state.parts[key].method == "wash" or state.parts[key].lifted:
+                    continue
                 word.update(
                     layer_id=part_id(key), leader_id=part_id(line), association="leader"
                 )
@@ -251,6 +292,8 @@ def attach_labels(state):
             if roi is None:
                 continue
             rows, cols = roi
+            if state.parts[key].lifted or state.parts[key].method == "wash":
+                continue
             width = cols.stop - cols.start
             height = rows.stop - rows.start
             if min(width, height) < 0.58 * (b - y):
@@ -301,7 +344,11 @@ def read_source(path, ocr, detail):
         warnings.append(
             "Compression-like fringes detected. Check small or pale objects."
         )
-    clean, words, rejected, engine = lettering(original, ocr, warnings)
+    boxes = []
+    clean, words, rejected, engine = lettering(original, ocr, warnings, boxes)
+    healed, strokes, lifted = lift_leaders(clean, boxes)
+    raw = np.ascontiguousarray(clean[:, :, :3])
+    clean = healed
     alpha = clean[:, :, 3]
     visible = alpha >= 16
     rgb = np.ascontiguousarray(clean[:, :, :3])
@@ -314,9 +361,24 @@ def read_source(path, ocr, detail):
                 (255 - rgb.astype(np.uint16)) * alpha[:, :, None] // 255
             ).astype(np.uint8)
     index, parts, paper, dropped = partition(rgb, visible, jpeg, detail, warnings)
+    atoms = index.copy()
+    under = np.zeros_like(index)
+    if strokes:
+        from .model import MAX_OBJECTS
+
+        if len(parts) + len(strokes) > MAX_OBJECTS:
+            raise ValueError("Too many objects and leaders. Crop a schematic panel.")
+        offset = len(parts)
+        hit = lifted > 0
+        under[hit] = index[hit]
+        index[hit] = lifted[hit] + offset
+        for n, stroke in enumerate(strokes, 1):
+            parts[offset + n] = Part("leader", stroke=stroke, lifted=True)
     if not parts and not words:
         raise ValueError("No independent visible foreground on the page.")
     partition_digest = sha256(index.astype("<u2", copy=False).tobytes())
+    if strokes:
+        partition_digest.update(under.astype("<u2", copy=False).tobytes())
     partition_digest.update(
         json.dumps([(w["id"], w["box"], w["text"]) for w in words]).encode()
     )
@@ -326,8 +388,11 @@ def read_source(path, ocr, detail):
         digest,
         partition_digest.hexdigest(),
         original,
+        raw if strokes else rgb,
         rgb,
         index,
+        atoms,
+        under,
         paper,
         parts,
         words,
@@ -338,5 +403,11 @@ def read_source(path, ocr, detail):
         len(parts) + 1,
         dropped,
     )
+    group_paint(state)
+    if len(state.parts) > 32:
+        lift_pointers(state)
+    if not np.array_equal(index, state.index):
+        partition_digest.update(state.index.astype("<u2", copy=False).tobytes())
+        state.partition_sha256 = partition_digest.hexdigest()
     attach_labels(state)
     return state

@@ -89,7 +89,10 @@ Operation = Literal[
     "front",
     "back",
     "opacity",
+    "connect",
+    "group",
 ]
+Link = Literal["arrow", "inhibition", "line"]
 
 
 class Step(Record):
@@ -105,6 +108,7 @@ class Step(Record):
     text: Content = Field(default="", max_length=1024)
     alpha: float = Field(default=1, ge=0, le=1)
     mark: int | None = Field(default=None, ge=0)
+    link: Link = "arrow"
 
     @model_validator(mode="after")
     def fields(self) -> Self:
@@ -114,6 +118,10 @@ class Step(Record):
             raise EditError("Choose a six-digit HTML color.")
         if self.op in {"text", "rename"} and not self.text.strip():
             raise EditError("Provide the replacement text.")
+        if self.op == "group" and (len(self.ids) < 2 or not self.text.strip()):
+            raise EditError("Group two or more objects under one name.")
+        if self.op == "connect" and len(self.ids) != 2:
+            raise EditError("Connect one object to one other object.")
         allowed = {
             "move": {"dx", "dy"},
             "duplicate": {"dx", "dy"},
@@ -123,6 +131,8 @@ class Step(Record):
             "recolor": {"color"},
             "rename": {"text"},
             "text": {"text", "mark"},
+            "connect": {"link", "text"},
+            "group": {"text"},
         }
         for key, field in type(self).model_fields.items():
             if (

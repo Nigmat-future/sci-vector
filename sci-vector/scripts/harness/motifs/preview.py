@@ -25,14 +25,20 @@ _HEAD = 186
 
 _CATEGORIES = {
     "cells": "Cells",
+    "immunity": "Blood cells",
+    "pathology": "Pathology",
     "botany": "Botany",
     "organelles": "Organelles",
     "ultrastructure": "Ultrastructure",
     "tissues": "Tissues",
     "anatomy": "Anatomy",
+    "physiology": "Physiology",
     "molecules": "Molecules",
+    "biochemistry": "Biochemistry",
+    "membranes": "Membranes",
     "labware": "Labware",
     "instruments": "Instruments",
+    "bench": "At the bench",
     "physics": "Physics",
 }
 
@@ -70,18 +76,23 @@ def _draw(scene, item, x, y, size, style="atlas", *, suffix=""):
     return layer
 
 
-def atlas():
-    """The full collection, with one row for each discipline."""
+def atlas(part: int | None = None):
+    """The full poster, or either of its two catalogue pages."""
     entries = catalog()
     rows = [
         (name, list(group))
         for name, group in groupby(entries, key=lambda e: e["category"])
     ]
+    if part not in (None, 1, 2):
+        raise ValueError("Choose catalogue page 1 or 2.")
+    if part:
+        half = len(rows) // 2
+        rows = rows[:half] if part == 1 else rows[half:]
     rise = 250
     scene = _plate(
         _HEAD + rise * len(rows) + 107,
         "Scientific motifs",
-        "I",
+        {None: "I", 1: "Ia", 2: "Ib"}[part],
         "Schematic illustrations at different scales.",
         poster=True,
     )
@@ -175,7 +186,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     for name, build, width in (
-        ("motifs", atlas, 2400),
+        ("motifs", lambda: atlas(1), 2400),
+        ("motifs-continued", lambda: atlas(2), 2400),
         ("motifs-styles", styles, 2000),
         ("motifs-detail", detail, 1600),
     ):

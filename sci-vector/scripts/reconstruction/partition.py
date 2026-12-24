@@ -15,6 +15,7 @@ from .strokes import callouts, pointers
 
 CROSS = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
 DENSE = "Too many small contours for a diagram. Crop a schematic panel."
+MAX_REGIONS = 4096  # fine paint markers before repeated texture is grouped
 
 
 def check_surface(rgb):
@@ -350,7 +351,7 @@ def _cores(mask, smooth):
             seeds[roi][active] = lobes[active] + count
             count += int(lobes.max())
             cut = True
-        if count > MAX_OBJECTS:
+        if count > MAX_REGIONS:
             raise ValueError(DENSE)
     if count < 2:
         lobes = necks(mask)
@@ -447,6 +448,35 @@ def _separate_pointers(mask, rgb, zones, method):
     return zones, method
 
 
+def _texture(index, parts):
+    """Cluster small marks by neighbourhood inside a larger illustrated surface."""
+    areas = np.bincount(index.ravel())
+    if areas[1:].max() < 500:
+        raise ValueError(DENSE)
+    # Keep the largest regions independent. Never cut a mark on a tile boundary.
+    keep = set(np.argsort(-areas[1:])[:100] + 1)
+    step = max(48, round(max(index.shape) / 13))
+    mapping = np.zeros(len(areas), np.uint16)
+    groups, keys = {}, {}
+    for k, roi in enumerate(find_objects(index), 1):
+        if not roi:
+            continue
+        row, col = roi
+        tile = (
+            (row.start + row.stop) // (2 * step),
+            (col.start + col.stop) // (2 * step),
+        )
+        if k in keep:
+            mapping[k] = len(groups) + 1
+            groups[int(mapping[k])] = parts[k]
+        else:
+            if tile not in keys:
+                keys[tile] = len(groups) + 1
+                groups[keys[tile]] = Part("texture")
+            mapping[k] = keys[tile]
+    return mapping[index], groups
+
+
 def partition(rgb, visible, jpeg, detail, warnings):
     ink, labels, paper = paper_and_ink(rgb, visible, jpeg, warnings)
     if not ink.any():
@@ -475,11 +505,16 @@ def partition(rgb, visible, jpeg, detail, warnings):
         zones, method = _separate_pointers(mask, rgb[roi], zones, method)
         zones = callouts(mask, rgb[roi], zones)
         count = int(zones.max())
-        if len(parts) + count > MAX_OBJECTS:
+        if len(parts) + count > MAX_REGIONS:
             raise ValueError(DENSE)
         result[roi][mask] = zones[mask] + len(parts)
         for _ in range(count):
             parts[len(parts) + 1] = Part(method)
+    if len(parts) > MAX_OBJECTS - 32:
+        result, parts = _texture(result, parts)
+        warnings.append(
+            "Small repeated marks grouped by location. Inspect the texture layers."
+        )
     if dropped:
         warnings.append(
             f"Omitted {dropped} working pixels in isolated specks. Inspect fine marks."

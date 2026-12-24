@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import cv2
 import numpy as np
-from harness.scene import typeface
+from harness.scene import measure, typeface
 
 
 def _spaced(text, ink, font):
@@ -100,3 +100,39 @@ def fit_latin(tile, word, *, auto):
         x=float(x.min() + w / 2 - (r + l + 2 * dx) * size / 128),
         y=float(y.min() + h / 2 - (b + t + 2 * dy) * size / 128),
     )
+
+
+def paragraphs(words):
+    """Share a single fit among consecutive, aligned lines of the same printed text."""
+    blocks = []
+    for word in sorted(words, key=lambda w: w["box"][1]):
+        if len(word["text"]) < 4 or not word["text"].isascii():
+            continue
+        x, y, r, b = word["box"]
+        for block in reversed(blocks):
+            prev = block[-1]
+            u, v, right, bottom = prev["box"]
+            height = max(bottom - v, b - y)
+            if (
+                0 <= y - bottom < height * 0.52
+                and min(bottom - v, b - y) > 0.65 * height
+                and min(abs(x - u), abs(x + r - u - right) / 2) < 0.3 * height
+                and 0.72 < word["size"] / prev["size"] < 1.38
+                and word["fill"] == prev["fill"]
+            ):
+                block.append(word)
+                break
+        else:
+            blocks.append([word])
+    for block in blocks:
+        if len(block) < 2 or not any(" " in w["text"] for w in block):
+            continue
+        styles = [(w.get("family", "sans"), w["bold"]) for w in block]
+        family, bold = max(dict.fromkeys(styles), key=styles.count)
+        limits = [
+            (w["box"][2] - w["box"][0]) / measure(w["text"], 1, family, bold)
+            for w in block
+        ]
+        size = min(*limits, float(np.median([w["size"] for w in block])))
+        for w in block:
+            w.update(size=size, family=family, bold=bold, x=w["box"][0])

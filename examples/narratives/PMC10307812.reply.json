@@ -1,0 +1,46 @@
+{
+  "title": "Spermidine and kidney fibrosis",
+  "title_ref": "s0001",
+  "subjects": [
+    {
+      "id": "node-spd",
+      "label": "Spermidine",
+      "glyph": "none",
+      "ref": "s0001",
+      "emphasis": true
+    },
+    {
+      "id": "node-nrf",
+      "label": "Nrf2",
+      "glyph": "globule",
+      "ref": "s0001",
+      "emphasis": false
+    },
+    {
+      "id": "node-fib",
+      "label": "kidney fibrosis",
+      "glyph": "kidney",
+      "ref": "s0001",
+      "emphasis": false
+    }
+  ],
+  "relations": [
+    {
+      "source": "node-spd",
+      "target": "node-nrf",
+      "label": "activates",
+      "ref": "s0001",
+      "quote": "Spermidine from arginine metabolism activates Nrf2 and inhibits kidney fibrosis",
+      "kind": "flow"
+    },
+    {
+      "source": "node-spd",
+      "target": "node-fib",
+      "label": "inhibits",
+      "ref": "s0001",
+      "quote": "Spermidine from arginine metabolism activates Nrf2 and inhibits kidney fibrosis",
+      "kind": "flow"
+    }
+  ],
+  "workflow": []
+}

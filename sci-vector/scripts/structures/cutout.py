@@ -40,6 +40,11 @@ def cutout(
     paper = paper or PAPER["cutout"]
     gap = gap or subject.gap
     palette = {**TONES, **(tones or {})}
+    if len(parts) > 120:
+        from .shell import shell
+
+        shell(scene, subject, box, palette, paper, prefix, haze)
+        return
     depths, owner, front = stack(parts, scale)
     seen = front > EMPTY / 2
     low, high = np.percentile(front[seen], [3, 97])

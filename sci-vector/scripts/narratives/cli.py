@@ -1,4 +1,4 @@
-"""Offline narrative preview and review, with no desktop or network dependency."""
+"""Local narrative review, with optional source-bound model planning."""
 
 from __future__ import annotations
 
@@ -10,6 +10,9 @@ from . import LAYOUTS
 
 
 def register(subparsers):
+    from harness.motifs import STYLES
+    from semantics.task import add_arguments
+
     cmd = subparsers.add_parser(
         "narratives",
         help="Preview a cited plan in four compositions and inspect evidence",
@@ -27,13 +30,21 @@ def register(subparsers):
     cmd.add_argument(
         "--idea", help="Author brief, separately indexed from any manuscript"
     )
-    cmd.add_argument("--layout", choices=("all", *LAYOUTS), default="all")
+    add_arguments(cmd)
+    cmd.add_argument("--layout", choices=("all", *LAYOUTS))
+    cmd.add_argument("--style", choices=STYLES, help="Drawing style for library motifs")
+    cmd.add_argument(
+        "--workflow", action="store_true", help="Show cited methods below the figure"
+    )
+    cmd.add_argument(
+        "--mix", help="Choose composition, style and methods in English or Chinese"
+    )
     cmd.add_argument("--theme", default="estuary", help="Any installed harness palette")
     cmd.add_argument(
         "--audit-only", action="store_true", help="Check the plan without rendering"
     )
     cmd.add_argument(
-        "-o", "--out", type=Path, required=True, help="Fresh output folder"
+        "-o", "--out", type=Path, help="Fresh output folder (required except for --ask)"
     )
     return cmd
 
@@ -43,16 +54,22 @@ def run(args) -> int:
     from harness.gate import inspect
     from harness.sources import extract, read_json, save_json
     from harness.spec import load_spec
+    from semantics import task
     from studio.document import save_scene
 
-    from . import audit, compose, outline
+    from . import apply_plan, audit, compose, outline, parse_mix, plan_task
+    from .mix import split_workflow
     from .proof import board
     from .report import review_html
 
     if args.source and args.idea is not None:
         raise ValueError("Use either an existing source index or --paper/--idea.")
-    dest = args.out.absolute()
-    if dest.exists():
+    if args.spec and task.requested(args):
+        raise ValueError("Use --spec or a model planning option, not both.")
+    if not args.ask and not args.out:
+        raise ValueError("Supply a fresh output folder with -o.")
+    dest = args.out.absolute() if args.out else None
+    if not args.ask and dest.exists():
         raise FileExistsError(f"Choose a new output directory. Already exists: {dest}")
     source = (
         read_json(args.source)
@@ -65,22 +82,40 @@ def run(args) -> int:
     )
     if source is None and args.source:
         raise ValueError("Invalid source index. Use harness read.")
-    if args.spec:
+    mix = parse_mix(args.mix) if args.mix else {}
+    layout = args.layout or mix.get("layout_name", "all")
+    style = args.style or mix.get("style")
+    workflow = args.workflow or mix.get("workflow", False)
+    if task.requested(args):
+        if source is None:
+            raise ValueError("Supply --paper, --source or --idea for model planning.")
+        reply = task.resolve(plan_task(source), args)
+        if reply is None:
+            return 0
+        spec = apply_plan(source, reply)
+    elif args.spec:
         spec = load_spec(args.spec)
     elif source is not None:
-        spec = outline(source)
+        spec = outline(source, workflow=workflow)
     else:
         raise ValueError("Supply --paper, --source, --idea or --spec.")
+    main, steps = split_workflow(spec)
+    if workflow and not steps:
+        raise ValueError("No cited workflow is available. Supply methods in the plan.")
+    visible = spec if workflow else main
     report = audit(spec, source)
     scenes, checks = {}, {}
-    keys = LAYOUTS if args.layout == "all" else (args.layout,)
+    keys = LAYOUTS if layout == "all" else (layout,)
     # No empirical plot leaves this command without its quoted observations.
     disputed = any(
         item["role"] == "point" and any(i["severity"] == "high" for i in item["issues"])
         for item in report["objects"].values()
     )
     if not args.audit_only and not disputed:
-        scenes = {k: compose(spec, k, theme=args.theme) for k in keys}
+        scenes = {
+            k: compose(spec, k, theme=args.theme, style=style, workflow=workflow)
+            for k in keys
+        }
     dest.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".narratives-", dir=dest.parent) as tmp:
         stage = Path(tmp) / "draft"
@@ -96,7 +131,7 @@ def run(args) -> int:
             folder = stage / "versions" / key
             write_set(scene, folder)
             save_scene(scene, folder / "graph.json")
-            check = inspect(scene, spec, folder)
+            check = inspect(scene, visible, folder)
             save_json(folder / "geometry.json", check)
             checks[key] = {
                 "status": check["status"],
@@ -122,6 +157,8 @@ def run(args) -> int:
         "review": str(dest / "review.html"),
         "audit": str(dest / "audit.json"),
         "review_required": True,
+        "relations": len(spec.relations),
+        "workflow": workflow,
         "issues": report["summary"],
         "plots_withheld": disputed and not args.audit_only,
         "geometry": {k: v["status"] for k, v in checks.items()},

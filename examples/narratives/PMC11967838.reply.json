@@ -1,0 +1,61 @@
+{
+  "title": "D2HGDH knockdown in epilepsy models",
+  "title_ref": "s0001",
+  "subjects": [
+    {
+      "id": "node-kd",
+      "label": "D2HGDH knockdown",
+      "glyph": "globule",
+      "ref": "s0002",
+      "emphasis": true
+    },
+    {
+      "id": "node-ros",
+      "label": "ROS levels",
+      "glyph": "none",
+      "ref": "s0002",
+      "emphasis": false
+    },
+    {
+      "id": "node-events",
+      "label": "epileptic events",
+      "glyph": "brain",
+      "ref": "s0008",
+      "emphasis": false
+    },
+    {
+      "id": "node-racine",
+      "label": "Racine score",
+      "glyph": "none",
+      "ref": "s0008",
+      "emphasis": false
+    }
+  ],
+  "relations": [
+    {
+      "source": "node-kd",
+      "target": "node-ros",
+      "label": "elevates",
+      "ref": "s0002",
+      "quote": "D2HGDH knockdown reduces the glutathione reduced (GSH)/glutathione oxidized (GSSG) ratio and elevates reactive oxygen species (ROS) levels within neurons.",
+      "kind": "flow"
+    },
+    {
+      "source": "node-kd",
+      "target": "node-events",
+      "label": "aggravated",
+      "ref": "s0008",
+      "quote": "D2HGDH knockdown aggravated epileptic events in a KA‐induced epilepsy model and increased the Racine score in a PTZ kindling model, whereas overexpression had no effect.",
+      "kind": "flow"
+    },
+    {
+      "source": "node-kd",
+      "target": "node-racine",
+      "label": "increased",
+      "ref": "s0008",
+      "quote": "D2HGDH knockdown aggravated epileptic events in a KA‐induced epilepsy model and increased the Racine score in a PTZ kindling model, whereas overexpression had no effect.",
+      "kind": "flow"
+    }
+  ],
+  "workflow": []
+}

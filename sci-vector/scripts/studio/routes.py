@@ -42,7 +42,7 @@ from .library import (
     snapshot,
 )
 from .outbox import Delivery, PaperSettings, export
-from .panels import correct_picture, load_file
+from .panels import StructureLook, correct_picture, load_file
 from .state import EditError, Step
 
 
@@ -94,6 +94,10 @@ class Sequence(Guarded):
     timeline: Timeline
 
 
+class MotionBrief(Guarded):
+    prompt: str = Field(min_length=1, max_length=1600)
+
+
 def api(root: Path) -> APIRouter:
     router = APIRouter(prefix="/api")
 
@@ -113,8 +117,16 @@ def api(root: Path) -> APIRouter:
         }
 
     @router.get("/icons/{name}")
-    def artwork(name: str, style: Style = "atlas", detail: int = Query(2, ge=1, le=3)):
-        return Response(icon(name, style, detail), media_type="image/svg+xml")
+    def artwork(
+        name: str,
+        style: Style = "atlas",
+        detail: int = Query(2, ge=1, le=3),
+        angle: float = Query(0, ge=-180, le=180),
+        count: int = Query(1, ge=1, le=12),
+    ):
+        return Response(
+            icon(name, style, detail, angle, count), media_type="image/svg+xml"
+        )
 
     @router.post("/new")
     def new(body: Create):
@@ -128,8 +140,9 @@ def api(root: Path) -> APIRouter:
         ocr: bool = True,
         detail: bool = False,
         name: str = "",
+        look: StructureLook = "auto",
     ):
-        return load_file(root, kind, content, slide, ocr, detail, name)
+        return load_file(root, kind, content, slide, ocr, detail, name, look)
 
     @router.post("/drafts")
     def plan(
@@ -171,6 +184,19 @@ def api(root: Path) -> APIRouter:
         if not reset and saved.is_file():
             return Timeline.model_validate_json(saved.read_bytes())
         return reveal(read(folder, journal, journal.head).visible())
+
+    @router.post("/projects/{key}/timeline/preview")
+    def preview_sequence(key: Key, body: MotionBrief):
+        from motion.language import describe
+
+        folder = project(root, key)
+        journal = index(folder)
+        if journal.head != body.expected:
+            raise EditError("The figure changed. Reload before editing.")
+        scene = read(folder, journal, journal.head).visible()
+        sequence = describe(scene, body.prompt)
+        bind(scene, sequence)
+        return sequence
 
     @router.post("/projects/{key}/timeline")
     def save_sequence(key: Key, body: Sequence):

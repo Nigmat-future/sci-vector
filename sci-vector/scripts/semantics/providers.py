@@ -33,7 +33,11 @@ from .task import MAX_REPLY, ModelError, Task
 TIMEOUT = 600
 MAX_TOKENS = 32_000
 MAX_REQUEST = 24 * 1024 * 1024
-FORMATS = {"chat": "/chat/completions", "responses": "/responses", "messages": "/messages"}
+FORMATS = {
+    "chat": "/chat/completions",
+    "responses": "/responses",
+    "messages": "/messages",
+}
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 _EMPTY = "The model returned no usable text. The figure is unchanged."
 
@@ -45,9 +49,16 @@ def send(task: Task[Any], provider: str) -> str:
 
 def question(task: Task[Any]) -> str:
     """The user turn. Pictures follow in the same order."""
-    pictures = [{"picture": i, "name": p.name, "note": p.note} for i, p in enumerate(task.pictures, 1)]
+    pictures = [
+        {"picture": i, "name": p.name, "note": p.note}
+        for i, p in enumerate(task.pictures, 1)
+    ]
     return json.dumps(
-        {"data": task.data, "pictures": pictures, "reply_schema": task.reply.model_json_schema()},
+        {
+            "data": task.data,
+            "pictures": pictures,
+            "reply_schema": task.reply.model_json_schema(),
+        },
         ensure_ascii=False,
     )
 
@@ -66,7 +77,9 @@ def endpoint(base: str, form: str) -> str:
         or re.search(r"[?#\\\s]", raw)
         or len(raw) > 1024
     ):
-        raise ModelError("Use a base URL without credentials, spaces, query parameters or fragments.")
+        raise ModelError(
+            "Use a base URL without credentials, spaces, query parameters or fragments."
+        )
     if url.scheme != "https" and url.hostname not in _LOOPBACK:
         raise ModelError("Use HTTPS, or HTTP on this computer.")
     path = url.path.rstrip("/")
@@ -79,10 +92,18 @@ def endpoint(base: str, form: str) -> str:
 
 
 def _configured() -> tuple[str, str, str, str]:
-    base, model = os.getenv("SCI_VECTOR_API_URL", ""), os.getenv("SCI_VECTOR_API_MODEL", "").strip()
-    key, form = os.getenv("SCI_VECTOR_API_KEY", ""), os.getenv("SCI_VECTOR_API_FORMAT", "chat")
+    base, model = (
+        os.getenv("SCI_VECTOR_API_URL", ""),
+        os.getenv("SCI_VECTOR_API_MODEL", "").strip(),
+    )
+    key, form = (
+        os.getenv("SCI_VECTOR_API_KEY", ""),
+        os.getenv("SCI_VECTOR_API_FORMAT", "chat"),
+    )
     if not base or not model:
-        raise ModelError("Set SCI_VECTOR_API_URL and SCI_VECTOR_API_MODEL to use an API.")
+        raise ModelError(
+            "Set SCI_VECTOR_API_URL and SCI_VECTOR_API_MODEL to use an API."
+        )
     if form not in FORMATS:
         raise ModelError(f"SCI_VECTOR_API_FORMAT must be one of {', '.join(FORMATS)}.")
     if len(model) > 256 or not model.isprintable():
@@ -101,31 +122,50 @@ def payload(task: Task[Any], model: str, form: str) -> dict[str, Any]:
     shots = [base64.b64encode(p.png).decode("ascii") for p in task.pictures]
     if form == "messages":
         images = [
-            {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": s}}
+            {
+                "type": "image",
+                "source": {"type": "base64", "media_type": "image/png", "data": s},
+            }
             for s in shots
         ]
         return {
             "model": model,
             "max_tokens": MAX_TOKENS,
             "system": task.system,
-            "messages": [{"role": "user", "content": [*images, {"type": "text", "text": text}]}],
+            "messages": [
+                {"role": "user", "content": [*images, {"type": "text", "text": text}]}
+            ],
         }
     urls = [f"data:image/png;base64,{s}" for s in shots]
     if form == "responses":
-        images = [{"type": "input_image", "image_url": u, "detail": "high"} for u in urls]
+        images = [
+            {"type": "input_image", "image_url": u, "detail": "high"} for u in urls
+        ]
         return {
             "model": model,
             "store": False,
             "instructions": task.system,
-            "input": [{"role": "user", "content": [*images, {"type": "input_text", "text": text}]}],
+            "input": [
+                {
+                    "role": "user",
+                    "content": [*images, {"type": "input_text", "text": text}],
+                }
+            ],
         }
-    images = [{"type": "image_url", "image_url": {"url": u, "detail": "high"}} for u in urls]
+    images = [
+        {"type": "image_url", "image_url": {"url": u, "detail": "high"}} for u in urls
+    ]
     return {
         "model": model,
         "stream": False,
         "messages": [
             {"role": "system", "content": task.system},
-            {"role": "user", "content": [*images, {"type": "text", "text": text}] if images else text},
+            {
+                "role": "user",
+                "content": [*images, {"type": "text", "text": text}]
+                if images
+                else text,
+            },
         ],
     }
 
@@ -153,7 +193,9 @@ def answer(reply: Any, form: str) -> str:
             done = stop == "stop"
             parts = [choice["message"].get("content") or ""]
     except (AttributeError, IndexError, KeyError, TypeError):
-        raise ModelError("Unexpected reply. Check the base URL and SCI_VECTOR_API_FORMAT.") from None
+        raise ModelError(
+            "Unexpected reply. Check the base URL and SCI_VECTOR_API_FORMAT."
+        ) from None
     if not done:
         raise ModelError(f"The model stopped early ({stop}). The figure is unchanged.")
     text = "".join(parts).strip()
@@ -167,7 +209,9 @@ class _NoRedirect(HTTPRedirectHandler):
         return None  # A redirect could carry the key and the figure somewhere else.
 
 
-def _post(url: str, headers: dict[str, str], body: dict[str, Any], *, proxies: bool = True) -> Any:
+def _post(
+    url: str, headers: dict[str, str], body: dict[str, Any], *, proxies: bool = True
+) -> Any:
     import certifi
 
     data = json.dumps(body, ensure_ascii=False, allow_nan=False).encode()
@@ -178,7 +222,11 @@ def _post(url: str, headers: dict[str, str], body: dict[str, Any], *, proxies: b
         HTTPSHandler(context=ssl.create_default_context(cafile=certifi.where())),
         _NoRedirect(),
     )
-    request = Request(url, data, {"Content-Type": "application/json", "User-Agent": "sci-vector", **headers})
+    request = Request(
+        url,
+        data,
+        {"Content-Type": "application/json", "User-Agent": "sci-vector", **headers},
+    )
     try:
         with opener.open(request, timeout=TIMEOUT) as response:
             raw = response.read(4 * MAX_REPLY + 1)
@@ -200,7 +248,9 @@ def _post(url: str, headers: dict[str, str], body: dict[str, Any], *, proxies: b
     try:
         return json.loads(raw)
     except ValueError:
-        raise ModelError("The provider did not return JSON. Check the base URL.") from None
+        raise ModelError(
+            "The provider did not return JSON. Check the base URL."
+        ) from None
 
 
 def _api(task: Task[Any]) -> str:
@@ -209,7 +259,11 @@ def _api(task: Task[Any]) -> str:
     if form == "messages":
         headers["anthropic-version"] = "2023-06-01"
     if key:
-        headers |= {"x-api-key": key} if form == "messages" else {"Authorization": f"Bearer {key}"}
+        headers |= (
+            {"x-api-key": key}
+            if form == "messages"
+            else {"Authorization": f"Bearer {key}"}
+        )
     return answer(_post(url, headers, payload(task, model, form)), form)
 
 
@@ -226,10 +280,17 @@ def _local(task: Task[Any]) -> str:
         "max_tokens": 8192,
         "response_format": {
             "type": "json_schema",
-            "json_schema": {"name": "reply", "strict": True, "schema": task.reply.model_json_schema()},
+            "json_schema": {
+                "name": "reply",
+                "strict": True,
+                "schema": task.reply.model_json_schema(),
+            },
         },
     }
-    return answer(_post(f"http://127.0.0.1:{port}/v1/chat/completions", {}, body, proxies=False), "chat")
+    return answer(
+        _post(f"http://127.0.0.1:{port}/v1/chat/completions", {}, body, proxies=False),
+        "chat",
+    )
 
 
 # Signed-in clients
@@ -238,13 +299,19 @@ def _local(task: Task[Any]) -> str:
 def _client(name: str, variable: str) -> str:
     path = os.getenv(variable) or shutil.which(name)
     if not path or not Path(path).is_file():
-        raise ModelError(f"Install {name} and sign in first, or use --ask to work through a folder.")
+        raise ModelError(
+            f"Install {name} and sign in first, or use --ask to work through a folder."
+        )
     return str(path)
 
 
 def _run(command: list[str], text: str, folder: Path) -> str:
     # A client started by another agent session would otherwise join that session.
-    env = {k: v for k, v in os.environ.items() if not re.match(r"CLAUDECODE$|CLAUDE_(CODE_|PID$|AGENT_)", k)}
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not re.match(r"CLAUDECODE$|CLAUDE_(CODE_|PID$|AGENT_)", k)
+    }
     flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     try:
         done = subprocess.run(
@@ -256,7 +323,9 @@ def _run(command: list[str], text: str, folder: Path) -> str:
     except OSError:
         raise ModelError("The model client could not start.") from None
     if done.returncode:
-        raise ModelError("The model client stopped with an error. Check that it is signed in.")
+        raise ModelError(
+            "The model client stopped with an error. Check that it is signed in."
+        )
     return done.stdout
 
 
@@ -314,7 +383,11 @@ def _codex(task: Task[Any]) -> str:
         text = f"{task.system}\nAnswer from this message and the attached pictures alone. Use no tools.\n\n{question(task)}"
         _run(command, text, folder)
         reply = folder / "reply.txt"
-        if not reply.is_file() or reply.stat().st_size > MAX_REPLY or not reply.stat().st_size:
+        if (
+            not reply.is_file()
+            or reply.stat().st_size > MAX_REPLY
+            or not reply.stat().st_size
+        ):
             raise ModelError(_EMPTY)
         return reply.read_text(encoding="utf-8")
 

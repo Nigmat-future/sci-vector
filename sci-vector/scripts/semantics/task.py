@@ -54,8 +54,15 @@ class Task(Generic[Reply]):
     @property
     def digest(self) -> str:
         """Bind a reply to this exact question, schema and set of pictures."""
-        parts = [self.name, self.system, _dump(self.data), _dump(self.reply.model_json_schema())]
-        parts += [f"{p.name}:{sha256(p.png).hexdigest()}" for p in self.pictures]
+        parts = [
+            self.name,
+            self.system,
+            _dump(self.data),
+            _dump(self.reply.model_json_schema()),
+        ]
+        parts += [
+            _dump([p.name, p.note, sha256(p.png).hexdigest()]) for p in self.pictures
+        ]
         return sha256("\x00".join(parts).encode()).hexdigest()
 
     def read(self, text: str | bytes) -> Reply:
@@ -72,7 +79,9 @@ class Task(Generic[Reply]):
         except ValidationError as exc:
             first = exc.errors()[0]
             where = ".".join(str(x) for x in first["loc"]) or "reply"
-            raise ModelError(f"The reply does not fit the task. {where}: {first['msg']}") from None
+            raise ModelError(
+                f"The reply does not fit the task. {where}: {first['msg']}"
+            ) from None
 
 
 def _dump(value: Any) -> str:
@@ -107,9 +116,16 @@ def collect(task: Task[Reply], folder: Path) -> Reply:
         raise ModelError(f"Write the answer to {path} first.")
     if path.stat().st_size > MAX_REPLY:
         raise ModelError("The reply is too large.")
-    saved = json.loads((folder / "task.json").read_text(encoding="utf-8"))
-    if saved.get("digest") != task.digest:
-        raise ModelError("This answer belongs to a different input or version. Export the task again.")
+    try:
+        saved = json.loads((folder / "task.json").read_text(encoding="utf-8-sig"))
+    except (FileNotFoundError, ValueError):
+        raise ModelError(
+            "Missing or invalid task.json. Export the task again."
+        ) from None
+    if not isinstance(saved, dict) or saved.get("digest") != task.digest:
+        raise ModelError(
+            "This answer belongs to a different input or version. Export the task again."
+        )
     return task.read(path.read_bytes())
 
 
@@ -125,9 +141,23 @@ def ask(task: Task[Reply], provider: str) -> Reply:
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     """The same three options on every command that can use a model."""
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--ask", type=Path, metavar="DIR", help="Write the question for your coding agent and stop")
-    group.add_argument("--reply", type=Path, metavar="DIR", help="Use the reply.json in a folder made by --ask")
-    group.add_argument("--model", choices=PROVIDERS, help="Send the question to this model connection now")
+    group.add_argument(
+        "--ask",
+        type=Path,
+        metavar="DIR",
+        help="Write the question for your coding agent and stop",
+    )
+    group.add_argument(
+        "--reply",
+        type=Path,
+        metavar="DIR",
+        help="Use the reply.json in a folder made by --ask",
+    )
+    group.add_argument(
+        "--model",
+        choices=PROVIDERS,
+        help="Send the question to this model connection now",
+    )
 
 
 def requested(args: argparse.Namespace) -> bool:
@@ -138,7 +168,15 @@ def resolve(task: Task[Reply], args: argparse.Namespace) -> Reply | None:
     """Return the reply, or None after writing the question for an agent."""
     if args.ask:
         path = export(task, args.ask)
-        print(json.dumps({"task": str(path), "next": "Read task.json and the pictures. Write reply.json in the same folder. Then repeat the command with --reply."}, ensure_ascii=False))
+        print(
+            json.dumps(
+                {
+                    "task": str(path),
+                    "next": "Read task.json and the pictures. Write reply.json in the same folder. Then repeat the command with --reply.",
+                },
+                ensure_ascii=False,
+            )
+        )
         return None
     if args.reply:
         return collect(task, args.reply)

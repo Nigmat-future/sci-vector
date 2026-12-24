@@ -297,7 +297,8 @@ def phospholipid(p):
         for x in (75, 109):
             p.bead(x, 74.5, 4.69, CORAL, "Ester linkage", 1.13)
         p.stroke(
-            "M78 37 L88 37 M95 37 L105 37 M100 32 L100 42",
+            p.level("M78 37 L88 37 ", 83, 37)
+            + p.level("M95 37 L105 37 M100 32 L100 42", 100, 37),
             WHITE,
             2.76,
             "Zwitterionic head group",

@@ -79,6 +79,13 @@ class MotifPlates(unittest.TestCase):
             ],
         )
 
+    def test_two_published_pages_cover_the_full_poster(self):
+        pages = (preview.atlas(1), preview.atlas(2))
+        self.assertEqual(
+            [node.id for page in pages for node in page.layers if node.role == "node"],
+            ["node-" + item["id"] for item in catalog()],
+        )
+
     def test_heart_leaders_end_inside_the_named_structures(self):
         self.assertEqual(5 * self.detail.w, 4 * self.detail.h)
         names = {
@@ -122,6 +129,10 @@ class MotifPlates(unittest.TestCase):
                 "Central microtubule": 2,
             },
             "well-plate": {"Well": 24},
+            "gpcr": {"Transmembrane helix": 7, "Helix 8": 1},
+            "ion-channel": {"Rear subunit": 1, "Pore helix": 2, "Inner helix": 2},
+            "exosome": {"Tetraspanin helix": 20, "Messenger RNA": 1},
+            "mrna": {"Cap phosphate": 3, "Poly(A) tail": 1},
         }
         for key, parts in expected.items():
             counts = Counter(m.name for m in self.atlas.get("node-" + key).marks)

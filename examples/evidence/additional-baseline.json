@@ -1,0 +1,510 @@
+{
+ "pairs": 24,
+ "caught": 16,
+ "missed": [
+  "spd-1",
+  "spd-5",
+  "spd-8",
+  "phl-3",
+  "phl-4",
+  "d2h-3",
+  "d2h-5",
+  "d2h-7"
+ ],
+ "false_alarms": [
+  "spd-2",
+  "spd-4",
+  "spd-6",
+  "phl-4",
+  "phl-6",
+  "phl-7",
+  "phl-8",
+  "d2h-1"
+ ],
+ "correct_with_a_review_question": 12,
+ "missed_but_questioned": [
+  "spd-1",
+  "spd-5",
+  "spd-8",
+  "d2h-3",
+  "d2h-5",
+  "d2h-7"
+ ],
+ "by_change": {
+  "causal": "2/2",
+  "certainty": "4/4",
+  "direction": "3/5",
+  "dropped": "1/2",
+  "negation": "0/2",
+  "perturbation": "2/3",
+  "sign": "4/6"
+ },
+ "rows": [
+  {
+   "id": "spd-1",
+   "article": "PMC10307812",
+   "change": "sign",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "polarity_ambiguous"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "polarity_ambiguous"
+    ]
+   }
+  },
+  {
+   "id": "spd-2",
+   "article": "PMC10307812",
+   "change": "causal",
+   "caught": true,
+   "false_alarm": true,
+   "correct": {
+    "high": [
+     "uncertainty_lost"
+    ],
+    "review": [
+     "polarity_ambiguous"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "association_as_causation",
+     "uncertainty_lost"
+    ],
+    "review": [
+     "polarity_ambiguous"
+    ]
+   }
+  },
+  {
+   "id": "spd-3",
+   "article": "PMC10307812",
+   "change": "direction",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "direction_reversed"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "spd-4",
+   "article": "PMC10307812",
+   "change": "perturbation",
+   "caught": true,
+   "false_alarm": true,
+   "correct": {
+    "high": [
+     "direction_reversed"
+    ],
+    "review": [
+     "polarity_ambiguous"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "direction_reversed"
+    ],
+    "review": [
+     "polarity_ambiguous"
+    ]
+   }
+  },
+  {
+   "id": "spd-5",
+   "article": "PMC10307812",
+   "change": "dropped",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "direction_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "direction_unverified"
+    ]
+   }
+  },
+  {
+   "id": "spd-6",
+   "article": "PMC10307812",
+   "change": "certainty",
+   "caught": true,
+   "false_alarm": true,
+   "correct": {
+    "high": [
+     "uncertainty_lost"
+    ],
+    "review": [
+     "polarity_ambiguous"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "uncertainty_lost"
+    ],
+    "review": [
+     "polarity_ambiguous"
+    ]
+   }
+  },
+  {
+   "id": "spd-7",
+   "article": "PMC10307812",
+   "change": "sign",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "polarity_mismatch"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "spd-8",
+   "article": "PMC10307812",
+   "change": "negation",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "endpoints_unverified"
+    ]
+   }
+  },
+  {
+   "id": "phl-1",
+   "article": "PMC10746122",
+   "change": "direction",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "direction_reversed"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "phl-2",
+   "article": "PMC10746122",
+   "change": "sign",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "polarity_mismatch"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "phl-3",
+   "article": "PMC10746122",
+   "change": "perturbation",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [],
+    "review": []
+   }
+  },
+  {
+   "id": "phl-4",
+   "article": "PMC10746122",
+   "change": "negation",
+   "caught": false,
+   "false_alarm": true,
+   "correct": {
+    "high": [
+     "negation_mismatch"
+    ],
+    "review": []
+   },
+   "wrong": {
+    "high": [],
+    "review": []
+   }
+  },
+  {
+   "id": "phl-5",
+   "article": "PMC10746122",
+   "change": "dropped",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "inhibition_omitted"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "phl-6",
+   "article": "PMC10746122",
+   "change": "sign",
+   "caught": true,
+   "false_alarm": true,
+   "correct": {
+    "high": [
+     "direction_reversed"
+    ],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "direction_reversed",
+     "polarity_mismatch"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "phl-7",
+   "article": "PMC10746122",
+   "change": "certainty",
+   "caught": true,
+   "false_alarm": true,
+   "correct": {
+    "high": [
+     "direction_reversed"
+    ],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "direction_reversed",
+     "uncertainty_lost"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "phl-8",
+   "article": "PMC10746122",
+   "change": "causal",
+   "caught": true,
+   "false_alarm": true,
+   "correct": {
+    "high": [
+     "association_as_causation"
+    ],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "association_as_causation",
+     "inhibition_omitted"
+    ],
+    "review": [
+     "direction_unverified"
+    ]
+   }
+  },
+  {
+   "id": "d2h-1",
+   "article": "PMC11967838",
+   "change": "direction",
+   "caught": true,
+   "false_alarm": true,
+   "correct": {
+    "high": [
+     "uncertainty_lost"
+    ],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified",
+     "polarity_ambiguous"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "uncertainty_lost"
+    ],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified",
+     "polarity_ambiguous"
+    ]
+   }
+  },
+  {
+   "id": "d2h-2",
+   "article": "PMC11967838",
+   "change": "perturbation",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "polarity_mismatch"
+    ],
+    "review": [
+     "direction_unverified"
+    ]
+   }
+  },
+  {
+   "id": "d2h-3",
+   "article": "PMC11967838",
+   "change": "sign",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "endpoints_unverified"
+    ]
+   }
+  },
+  {
+   "id": "d2h-4",
+   "article": "PMC11967838",
+   "change": "certainty",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "direction_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "uncertainty_lost"
+    ],
+    "review": [
+     "direction_unverified"
+    ]
+   }
+  },
+  {
+   "id": "d2h-5",
+   "article": "PMC11967838",
+   "change": "direction",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "direction_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "direction_unverified"
+    ]
+   }
+  },
+  {
+   "id": "d2h-6",
+   "article": "PMC11967838",
+   "change": "certainty",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "uncertainty_lost"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "d2h-7",
+   "article": "PMC11967838",
+   "change": "direction",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "direction_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "direction_unverified"
+    ]
+   }
+  },
+  {
+   "id": "d2h-8",
+   "article": "PMC11967838",
+   "change": "sign",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "polarity_mismatch"
+    ],
+    "review": []
+   }
+  }
+ ]
+}

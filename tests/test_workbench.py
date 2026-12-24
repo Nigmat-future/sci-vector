@@ -54,6 +54,81 @@ def test_library_preview_matches_selected_detail(local) -> None:
     assert local.get(path + "&detail=4").status_code == 422
 
 
+def test_gather_restores_nested_paint_order_in_studio(local):
+    from test_reading import box
+
+    im = Image.new("RGB", (450, 350), "white")
+    paint = ImageDraw.Draw(im)
+    paint.ellipse((30, 15, 400, 335), "#adc7de")
+    paint.ellipse((105, 67, 305, 283), "#a58cc3")
+    paint.ellipse((172, 119, 247, 194), "#674686")
+    buf = BytesIO()
+    im.save(buf, "PNG")
+    doc = local.post("/api/import?kind=png&ocr=false", content=buf.getvalue()).json()
+    path = "/api/projects/" + doc["key"]
+    for row in [
+        box("Nucleolus", 166, 116, 253, 199),
+        box("Nucleus", 100, 61, 311, 288),
+        box("Cell", 15, 5, 425, 342),
+    ]:
+        doc = local.post(
+            path + "/correct",
+            json={"expected": doc["revision"], "change": {"op": "gather", **row}},
+        ).json()
+    background, *parts = doc["objects"]
+    assert background["role"] == "background"
+    assert [o["label"] for o in parts] == ["Cell", "Nucleus", "Nucleolus"]
+
+
+def test_cluster_preview_and_insertion_share_arrangement(local):
+    from studio.author import icon
+
+    path = create(local)
+    url = "/api/icons/t-cell?style=ink&angle=22.5&count=3"
+    expected = icon("t-cell", "ink", 2, 22.5, 3)
+    assert local.get(url).text == expected
+    assert local.get(url.replace("count=3", "count=13")).status_code == 422
+    item = {"key": "t-cell", "style": "ink", "angle": 22.5, "count": 3}
+    result = local.post(path + "/add", json={"expected": 1, "item": item})
+    assert result.status_code == 200, result.text[:300]
+    cluster = next(o for o in result.json()["objects"] if o["id"] == "t-cell-1")
+    assert cluster["visible_count"] == expected.count("<path")
+    assert cluster["visible_count"] > icon("t-cell", "ink").count("<path")
+
+
+def test_structure_import_is_local_and_creates_a_vector_project(local):
+    from test_structures import cif, rod
+
+    url = "/api/import?kind=mmcif&look=ribbon&name=Protein"
+    headers = {"content-type": "application/octet-stream"}
+    bad = local.post(url, content=b"data_wrong\n", headers=headers)
+    assert bad.status_code == 400
+    assert local.get("/api/projects").json() == []
+    response = local.post(url, content=cif(rod()).encode(), headers=headers)
+    assert response.status_code == 200, response.text[:300]
+    info = response.json()
+    assert info["name"] == "Protein" and not info["image"]
+    assert any(o["role"] == "node" and o["visible_count"] for o in info["objects"])
+    art = local.get("/api/projects/" + info["key"] + "/art").text
+    assert "<path" in art and "<image" not in art
+
+
+def test_described_motion_is_a_preview_until_explicitly_saved(local):
+    sample = local.post("/api/new", json={"kind": "sample"}).json()
+    path = "/api/projects/" + sample["key"] + "/timeline"
+    initial = local.get(path).json()
+    body = {"expected": 1, "prompt": "Highlight the first receptor"}
+    reply = local.post(path + "/preview", json=body)
+    assert reply.status_code == 200, reply.text[:300]
+    assert set(reply.json()["tracks"]) == {"receptor-1"}
+    for change in [{"expected": 2}, {"prompt": "Highlight the missing cell"}]:
+        assert local.post(path + "/preview", json=body | change).status_code == 400
+    assert local.get(path).json() == initial
+    saved = local.post(path, json={"expected": 1, "timeline": reply.json()})
+    assert saved.status_code == 200
+    assert local.get(path).json() == reply.json()
+
+
 def test_create_insert_change_and_export(local) -> None:
     path = create(local)
     r = local.post(path + "/add", json={"expected": 1, "item": {"key": "neuron"}})

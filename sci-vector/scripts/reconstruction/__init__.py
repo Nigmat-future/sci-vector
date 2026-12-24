@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .model import Correction, Reconstruction
+    from .reading import Reading
 
 
 def __getattr__(name: str):
@@ -17,7 +18,7 @@ def __getattr__(name: str):
     raise AttributeError(name)
 
 
-__all__ = ["Correction", "Reconstruction", "correct", "reconstruct", "select"]
+__all__ = ["Correction", "Reconstruction", "apply", "correct", "reconstruct", "select"]
 
 
 def reconstruct(
@@ -28,6 +29,13 @@ def reconstruct(
     from .source import read_source
 
     return assemble(read_source(path, ocr, detail))
+
+
+def apply(result: Reconstruction, reply: Reading | dict) -> Reconstruction:
+    """Validate a reading reply and record accepted and skipped edits in the report."""
+    from .reading import apply_reading
+
+    return apply_reading(result, reply)
 
 
 def correct(result: Reconstruction, corrections: list[Correction]) -> Reconstruction:

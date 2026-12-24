@@ -5,11 +5,39 @@ import { deliver } from './export.js';
 export async function motion(){
   const panel=heading('Motion','Sequence');
   const stamp=S.stamp;
-  const timeline=await request(root()+'/timeline');
+  const saved=await request(root()+'/timeline');
   if(stamp!==S.stamp)return;
-  S.closePanel=player(panel,timeline).restore;
-  const count=Object.keys(timeline.tracks).length;
-  panel.append(el('p','hint',count+' layer tracks. Scrub to preview, then reset to edit the drawing.'));
+  const transport=el('div',''),summary=el('p','hint');
+  const prompt=el('textarea');
+  prompt.rows=2;prompt.maxLength=1600;
+  prompt.placeholder='Highlight the first receptor, then highlight the second receptor';
+  const accept=button('Save sequence',()=>save(timeline),'solid');
+  const discard=button('Discard preview',()=>show(saved),'quiet');
+  const decision=row(accept,discard);
+  let timeline,preview;
+  function show(value){
+    preview?.restore();
+    timeline=value;
+    transport.replaceChildren();
+    preview=player(transport,timeline);
+    S.closePanel=preview.restore;
+    const draft=timeline!==saved;
+    decision.hidden=!draft;
+    const n=Object.keys(timeline.tracks).length;
+    summary.textContent=(draft?'Unsaved preview · ':'')+n+(n===1?' layer track.':' layer tracks.')+' Scrub to preview or press Play.';
+    if(draft)preview.paint(0);
+  }
+  const generate=button('Preview sequence',()=>{
+    if(!prompt.value.trim()){prompt.focus();return}
+    return work('Planning the motion…',async()=>{
+      const value=await request(root()+'/timeline/preview',{expected:S.doc.revision,prompt:prompt.value.trim()});
+      if(stamp!==S.stamp)return;
+      show(value);
+      note('Check the preview before saving. Your saved sequence is unchanged.');
+    });
+  },'outlined wide');
+  panel.append(transport,summary,field('Describe motion',prompt),generate,decision);
+  show(saved);
   function save(value){
     return work('Saving the animation…',async()=>{
       await request(root()+'/timeline',{expected:S.doc.revision,timeline:value});

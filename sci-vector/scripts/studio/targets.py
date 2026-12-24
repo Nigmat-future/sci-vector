@@ -4,141 +4,36 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from functools import cached_property
 from hashlib import blake2s
-from typing import Final
 
 from harness.graph import ObjectLayer
-from harness.motifs import catalog
 from harness.scene import Box, union
+from semantics.lexicon import mentions
 
+from . import _kinds as kinds
+from ._nouns import (
+    _COUNT,
+    _MANY,
+    _ORD,
+    GENERIC,
+    MOTIFS,
+    NAMES,
+    ORDINAL,
+    PLACES,
+    TEXT,
+    Filter,
+    ordinal,
+)
 from ._phrases import Literals
-from .pigment import ALIASES, COLORS, family, primary
+from ._relations import AND, Relation, protect, readings
+from ._space import Space
+from ._text import blocks
 from .state import EditError, Sheet
 
-NAMES: Final = {
-    "膜受体": r"receptors?|受体",
-    "受体": r"receptors?|受体",
-    "receptor": r"receptors?|受体",
-    "蛋白": r"proteins?|蛋白",
-    "protein": r"proteins?|蛋白",
-    "抗体": r"antibod(?:y|ies)|抗体",
-    "antibody": r"antibod(?:y|ies)|抗体",
-    "rna": r"(?<![a-z])rna\b|核糖核酸",
-    "细胞": r"cells?|细胞",
-    "cell": r"cells?|细胞",
-    "磷脂": r"phospholipid|磷脂",
-    "囊泡": r"vesicle|囊泡",
-    "蛋白质": r"protein|蛋白",
-    "箭头": r"arrow|edge|箭头",
-    "arrow": r"arrow|edge|箭头",
-    "文字": r"text|title|label|legend|文字",
-    "文本": r"text|title|label|legend|文字",
-    "text": r"text|title|label|legend|文字",
-    "标题": r"title|heading|标题",
-    "内腔": r"lumen|内腔",
-    "脂质双层": r"bilayer|脂质双层",
-    "外膜": r"outer membrane|外膜",
-    "背景": r"background|ground|paper|背景",
-    "membrane receptor": r"receptors?|受体",
-    "title": r"title|heading|标题",
-    "label": r"text|title|label|legend|文字",
-    "标签": r"text|title|label|legend|文字",
-    "edge": r"arrow|edge|connector|箭头|连线",
-    "connector": r"arrow|edge|connector|箭头|连线",
-    "连线": r"arrow|edge|connector|箭头|连线",
-    "vesicle": r"vesicle|囊泡",
-    "node": r"node|节点",
-    "节点": r"node|节点",
-    "background": r"background|ground|paper|背景",
-    "wing": r"(?:fore|hind)?wings?|翅",
-    "forewing": r"forewings?|前翅",
-    "hindwing": r"hindwings?|后翅",
-    "前翅": r"forewings?|前翅",
-    "后翅": r"hindwings?|后翅",
-    "antenna": r"antenna(?:e)?|触角",
-    "触角": r"antenna(?:e)?|触角",
-}
-ORDINAL: Final = {
-    word: i
-    for i, word in enumerate(
-        (
-            "first",
-            "second",
-            "third",
-            "fourth",
-            "fifth",
-            "sixth",
-            "seventh",
-            "eighth",
-            "ninth",
-            "tenth",
-        ),
-        1,
-    )
-}
-MOTIFS: Final = {
-    alias.casefold(): item["id"]
-    for item in catalog()
-    for alias in (item["zh"], item["id"], item["label"])
-}
-NUM: Final = {
-    "both": 2,
-    "two": 2,
-    "three": 3,
-    "four": 4,
-    "five": 5,
-    "一": 1,
-    "二": 2,
-    "两": 2,
-    "三": 3,
-    "四": 4,
-    "五": 5,
-    "六": 6,
-    "七": 7,
-    "八": 8,
-    "九": 9,
-    "十": 10,
-}
+__all__ = ["NAMES", "ORDINAL", "Clarification", "References", "bounds", "resolve"]
 
-_POSITION = {
-    (0, 0): "top left|upper left|左上角|左上方|左上",
-    (1, 0): "top right|upper right|右上角|右上方|右上",
-    (0, 1): "bottom left|lower left|左下角|左下方|左下",
-    (1, 1): "bottom right|lower right|右下角|右下方|右下",
-    (0, None): "leftmost|left|最左边|最左侧|最左|左侧|左边",
-    (1, None): "rightmost|right|最右边|最右侧|最右|右侧|右边",
-    (None, 0): "topmost|uppermost|top|upper|最上面|最上方|最上|上方|上面",
-    (None, 1): "bottommost|lowermost|bottom|lower|最下面|最下方|最下|下方|下面",
-    (0.5, 0.5): "middle|center|centre|central|正中间|中间|中央|中心",
-}
-PLACES = {word: xy for xy, names in _POSITION.items() for word in names.split("|")}
-_PLACE = "|".join(sorted(PLACES, key=len, reverse=True))
-_ORD = (
-    r"(倒数)?第([一二两三四五六七八九十]|\d+)(?:个|条|只|颗|枚)?|最后一?(?:个|条|只)?|"
-    r"(?:(\d+)(?:st|nd|rd|th)|(" + "|".join(ORDINAL) + r"|last|penultimate))(?= |$)"
-)
-_COUNT = (
-    r"([一二两三四五六七八九十]|\d+)(?:个|条|只|颗|枚)|(both|two|three|four|five|\d+) "
-)
-_RANGE = r"(first|last) (two|three|four|five|\d+) |最?([前后])([一二两三四五六七八九十]|\d+)(?:个|条|只|颗|枚)"
-_COLOR = (
-    r"(#[a-f0-9]{6}|"
-    + "|".join(sorted([*COLORS, *ALIASES], key=len, reverse=True))
-    + r")(?:色| )"
-)
-_MANY = r"^(?:所有的?|全部的?|每(?:一)?个|all (?:of )?(?:the )?|each |every )"
-_GENERIC = {
-    "对象",
-    "图层",
-    "元素",
-    "object",
-    "objects",
-    "layer",
-    "layers",
-    "items",
-    "shapes",
-}
+Unit = tuple[str, ...]
 _LIST = r"\s+(?:and|&)\s+|、|和|与|以及"
 _SINGULAR = {
     "it",
@@ -161,6 +56,18 @@ _PLURAL = {
     "这些对象",
     "这些图层",
 }
+_BLANKET = {
+    "所有",
+    "全部",
+    "all",
+    "everything",
+    "every",
+    "each",
+    "everything else",
+    "the rest",
+    "所有对象",
+    "一切",
+}
 
 
 class Clarification(EditError):
@@ -178,134 +85,13 @@ class Clarification(EditError):
         )
 
 
-def _number(text: str) -> int:
-    return NUM[text] if text in NUM else int(text)
-
-
 def bounds(obj: ObjectLayer) -> Box:
     """Ink bounds without recreating the object's paths."""
     return union(m.box.box() for m in obj.marks) if obj.marks else obj.frame.box()
 
 
-def _ordinal(m: re.Match[str]) -> int:
-    if m[2] or m[3]:
-        n = _number(m[2] or m[3])
-        if n < 1:
-            raise EditError("Object numbering starts at one.")
-        if m[3]:
-            suffix = (
-                "th"
-                if 11 <= n % 100 <= 13
-                else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
-            )
-            if not m[0].endswith(suffix):
-                raise EditError(f"Use {n}{suffix} for that position.")
-        return -n if m[1] else n
-    if m[4] == "penultimate":
-        return -2
-    return ORDINAL.get(m[4], -1)
-
-
-@dataclass
-class _Filter:
-    name: str
-    many: bool = False
-    color: str = ""
-    place: str = ""
-    index: int = 0
-    count: int = 0
-    end: str = ""
-
-    def read(self) -> None:
-        """Consume each modifier once. Colour always filters before ranking."""
-        text = re.sub(r"\b(top|bottom|lower|upper)-(left|right)\b", r"\1 \2", self.name)
-        text = re.sub(r"\b(left|right|top|bottom)-most\b", r"\1most", text)
-        text = re.sub(r"\bsecond(?:-| )to(?:-| )last\b", "penultimate", text)
-        if m := re.search(
-            rf" (?:on|at|in|from) (?:the )?(?:far )?({_PLACE})(?: corner| side)?$", text
-        ):
-            self.place = m[1]
-            text = text[: m.start()]
-        elif m := re.match(r"从([左右上下])(?:往[左右上下])?数(?:起)?的?", text):
-            self.place = {"左": "left", "右": "right", "上": "top", "下": "bottom"}[
-                m[1]
-            ]
-            text = text[m.end() :]
-        if m := re.match(_RANGE, text):
-            self.end = m[1] or m[3]
-            self.count = _number(m[2] or m[4])
-            if not self.count:
-                raise EditError("Specify a positive object count.")
-            text = text[m.end() :].lstrip(" 的")
-        while text:
-            if text in MOTIFS or text in NAMES:
-                break
-            if not self.place and (
-                m := re.match(
-                    rf"(?:from (?:the )?)?({_PLACE})(?: corner)?(?= |[^\x00-\x7f])",
-                    text,
-                )
-            ):
-                self.place = m[1]
-            elif not self.index and not self.count and (m := re.match(_ORD, text)):
-                self.index = _ordinal(m)
-            elif not self.index and not self.count and (m := re.match(_COUNT, text)):
-                self.count = _number(m[1] or m[2])
-                if not self.count:
-                    raise EditError("Specify a positive object count.")
-            elif not self.color and (m := re.match(_COLOR, text)):
-                self.color = ALIASES.get(m[1], m[1])
-            else:
-                break
-            text = text[m.end() :].lstrip(" 的")
-        query = text
-        if query.endswith("s") and (query[:-1] in NAMES or query[:-1] in MOTIFS):
-            query = query[:-1]
-        self.name = {
-            "antibodies": "antibody",
-            "antennae": "antenna",
-            "mitochondria": "mitochondrion",
-            "nuclei": "nucleus",
-            "stomata": "stoma",
-            "rna链": "rna",
-            "单链rna": "rna",
-        }.get(query, query)
-
-    def matches(self, obj: ObjectLayer) -> bool:
-        query = self.name
-        if query in {"文字", "文本", "text", "label", "标签"}:
-            return bool(obj.marks) and all(m.text for m in obj.marks)
-        if query in _GENERIC:
-            return self.many or bool(self.color)
-        if (motif := MOTIFS.get(query)) and (
-            MOTIFS.get(obj.label.casefold()) == motif
-            or re.fullmatch(re.escape(motif) + r"-\d+(?:-copy-\d+)*", obj.id)
-        ):
-            return True
-        if token := NAMES.get(query):
-            return bool(
-                re.search(
-                    r"(?<![a-z])(?:" + token + r")(?![a-z])",
-                    f"{obj.role} {obj.label} {obj.id}",
-                    re.IGNORECASE,
-                )
-            )
-        return bool(query and query in (obj.label.casefold(), obj.id.casefold()))
-
-    def tint(self, obj: ObjectLayer) -> bool:
-        if not self.color:
-            return True
-        rgb = primary(obj)
-        if self.color.startswith("#"):
-            return rgb.casefold() == self.color[1:]
-        if rgb.upper() == COLORS[self.color]:
-            return True
-        name = (
-            family(COLORS[self.color])
-            if self.color in {"copper", "cobalt", "indigo"}
-            else self.color
-        )
-        return family(rgb) == name
+def _flat(units: Sequence[Unit]) -> tuple[str, ...]:
+    return tuple(dict.fromkeys(key for unit in units for key in unit))
 
 
 class References:
@@ -322,12 +108,19 @@ class References:
         self.known = sheet.objects
         self.selection = tuple(selection)
         self.focus: tuple[str, ...] | None = ()
+        # A paragraph of four text layers is still one "it".
+        self.whole: Unit = ()
+        self._named: list[tuple[tuple[str, ...], Unit]] = []
         self.literals = Literals(prompt)
         self.answers = dict(clarifications or {})
         self._scope = blake2s(digest_size=10)
         self._scope.update(prompt.encode())
         for key in self.selection:
             self._scope.update(b"\0" + key.encode())
+
+    @cached_property
+    def space(self) -> Space:
+        return Space(self.sheet)
 
     def _ask(self, target: str, ids: tuple[str, ...]) -> tuple[str, ...]:
         # Bind each answer to the prompt, candidate set, and earlier choices.
@@ -337,12 +130,33 @@ class References:
             self._scope.update(b"\0" + obj_id.encode())
         key = "ref-" + self._scope.hexdigest()
         if key not in self.answers:
-            raise Clarification(key, self.literals.display(target), ids)
+            raise Clarification(key, self._show(target), ids)
         answer = self.answers.pop(key)
         if answer not in ids:
             raise EditError("Choose an ID from the current list of candidates.")
         self._scope.update(b"\0=" + answer.encode())
         return (answer,)
+
+    def _show(self, text: str) -> str:
+        return self.literals.display(
+            text.replace(f" {AND} ", " and ").replace(AND, "与")
+        )
+
+    def _choose(
+        self, target: str, units: Sequence[Unit], count: int = 1
+    ) -> tuple[str, ...]:
+        """Ask once per object. One ID stands for every layer of its unit."""
+        left = {unit[0]: unit for unit in units}
+        chosen: list[Unit] = []
+        for i in range(count):
+            label = f"{target} ({i + 1} of {count})" if count > 1 else target
+            (answer,) = self._ask(label, tuple(left))
+            chosen.append(left.pop(answer))
+        order = {k: i for i, k in enumerate(self.known)}
+        chosen.sort(key=lambda unit: order[unit[0]])
+        if count == 1:
+            self.whole = chosen[0]
+        return _flat(chosen)
 
     def caption(self, token: str, old: str) -> tuple[str, int]:
         """A quoted replacement must name the actual text of one live mark."""
@@ -369,7 +183,7 @@ class References:
         if chosen:
             ids = self.selection
             hint = (chosen[1] or chosen[2] or "").strip()
-            if hint and hint not in _GENERIC | {"部分", "内容"}:
+            if hint and hint not in GENERIC | {"部分", "内容"}:
                 if re.search(r"选中|选择|所选|selected|selection", hint):
                     raise EditError("Use a single selection.")
                 if not set(ids) <= set(self._one("all " + hint)):
@@ -384,32 +198,31 @@ class References:
             return None
         if not ids or set(ids) - self.known.keys() or len(set(ids)) != len(ids):
             raise EditError("Select an object first or use its ID.")
-        if len(ids) > 1 and text in _SINGULAR:
+        if len(ids) > 1 and text in _SINGULAR and set(ids) != set(self.whole):
             scope = set(ids)
             return self._ask(text, tuple(k for k in self.known if k in scope))
         return ids
 
     def _one(self, target: str, deleting: bool = False) -> tuple[str, ...]:
         text = re.sub(
-            r"^(?:the |of |把|请|将|只|给)+", "", target.strip().casefold()
+            r"^(?:the |of |把|请|将|只|给|让|使)+", "", target.strip().casefold()
         ).strip()
-        many = bool(re.match(_MANY, text))
-        query = re.sub(_MANY, "", text).strip()
-        if not query or query in {
-            "所有",
-            "全部",
-            "all",
-            "everything",
-            "every",
-            "each",
-            "everything else",
-            "the rest",
-            "所有对象",
-            "一切",
-        }:
+        many = bool(re.match(_MANY, text)) or bool(
+            re.search(r".(?:全都|全部|都)$", text)
+        )
+        query = re.sub(r"(?<=.)(?:全都|全部|都)$", "", re.sub(_MANY, "", text)).strip()
+        if not query or query in _BLANKET:
             raise EditError("Specify an object type or ID.")
         if ids := self._context(query):
             return ids
+        if not deleting and re.fullmatch(
+            r"(?:largest|smallest|biggest) one|(?:其中)?最[大小]的(?:那个|一个)?", query
+        ):
+            members = self._context("") or ()
+            spec = Filter(
+                query, size="small" if re.search("小|small", query) else "large"
+            )
+            return self._largest(target, [(k,) for k in members], spec)
         if (
             not deleting
             and self.focus
@@ -418,99 +231,316 @@ class References:
                 m := re.fullmatch(_ORD, query.removesuffix(" one").removeprefix("其中"))
             )
         ):
-            return self._rank(target, self.focus, _Filter("", index=_ordinal(m)))
+            return self._rank(target, [(k,) for k in self.focus], "", ordinal(m))
         literal = self.literals.quoted(
-            re.sub(r"^(?:(?:object|layer) (?:named |called )?|label |名为)", "", query)
+            re.sub(
+                r"^(?:(?:object|layer|text|label|caption) (?:named |called )?|label |名为|文字|标签)",
+                "",
+                query,
+            )
         )
         if literal is not None:
             if not literal.strip():
                 raise EditError("Provide the full object name.")
             name = literal.casefold()
-            hits = tuple(
-                o.id
+            hits = [
+                (o.id,)
                 for o in self.known.values()
                 if name in (o.label.casefold(), o.id.casefold())
-            )
-        else:
-            ids = tuple(
-                key for key in self.known if key.casefold() == query.removeprefix("#")
-            )
-            if ids:
-                return ids if len(ids) == 1 else self._ask(target, ids)
-            spec = _Filter(query, many)
-            # An explicit label is stronger than a spatial or ordinal prefix.
+            ]
+            return self._settle(target, hits, Filter("", many), deleting)
+        ids = tuple(
+            key for key in self.known if key.casefold() == query.removeprefix("#")
+        )
+        if ids:
+            return ids if len(ids) == 1 else self._ask(target, ids)
+        # A labelled catalogue entry has a matching key and printed legend.
+        # Keep that exact lookup separate from class searches such as "all receptors".
+        if not many and (motif := MOTIFS.get(query)):
+            entry = self.known.get("node-" + motif)
             if (
-                query not in NAMES
-                and query not in MOTIFS
-                and any(o.label.casefold() == query for o in self.known.values())
+                entry
+                and MOTIFS.get(entry.label.casefold()) == motif
+                and any(m.text == entry.label for m in entry.marks)
             ):
-                hits = tuple(
-                    o.id for o in self.known.values() if o.label.casefold() == query
-                )
-            else:
-                spec.read()
-                if deleting and spec.name in _GENERIC:
-                    raise EditError(
-                        "To delete, name a specific object type or list its IDs."
-                    )
-                if spec.count and spec.place:
-                    raise EditError(
-                        "Use an ordinal with a position or name a group without a position."
-                    )
-                hits = tuple(
-                    o.id
-                    for o in self.known.values()
-                    if spec.matches(o) and spec.tint(o)
-                )
-                if spec.end:
-                    hits = (
-                        hits[: spec.count]
-                        if spec.end in {"first", "前"}
-                        else hits[-spec.count :]
-                    )
-                if spec.count and len(hits) != spec.count:
-                    raise EditError(
-                        f"Expected {spec.count} objects matching {spec.name!r}, found {len(hits)}."
-                    )
-                if hits and (spec.place or spec.index):
-                    hits = self._rank(target, hits, spec)
-                many = many or bool(spec.count)
-        if not hits:
-            raise EditError(
-                f"No matching object for “{self.literals.display(target)}”."
+                return (entry.id,)
+        # An explicit label is stronger than a spatial or ordinal prefix.
+        if query not in NAMES and query not in MOTIFS and query not in TEXT:
+            kind = kinds.concept(query)
+            hits = [
+                (o.id,)
+                for o in self.known.values()
+                if o.label.casefold() == query and not (kind and kinds.lettering(o))
+            ]
+            if hits and not (many and kind):
+                return self._settle(target, hits, Filter("", many), deleting)
+        return self._noun(target, query, many, deleting)
+
+    def _noun(
+        self, target: str, query: str, many: bool, deleting: bool
+    ) -> tuple[str, ...]:
+        spec = Filter(query, many)
+        spec.read()
+        if deleting and spec.name in GENERIC:
+            raise EditError("To delete, name a specific object type or list its IDs.")
+        units = [] if spec.broad else self._units(spec)
+        if not units and not (spec.kind or spec.name in NAMES or spec.name in MOTIFS):
+            for option in readings(query):
+                if found := self._related(target, option, many, deleting):
+                    return self._select(target, *found, deleting)
+        if spec.broad:
+            raise EditError("Specify an object type or ID.")
+        return self._select(target, units, spec, deleting)
+
+    def _units(self, spec: Filter) -> list[Unit]:
+        """Gather matches. Touching fragments that share one plain name are one object."""
+        hits = [o for o in self.known.values() if spec.matches(o) and spec.tint(o)]
+        if spec.name in TEXT:
+            return blocks(hits)
+        if spec.name in GENERIC:
+            return [(o.id,) for o in hits]
+        order = {k: i for i, k in enumerate(self.known)}
+        ids = tuple(o.id for o in hits)
+        return sorted(self._parts(ids), key=lambda u: order[u[0]]) if ids else []
+
+    def _select(
+        self, target: str, units: list[Unit], spec: Filter, deleting: bool
+    ) -> tuple[str, ...]:
+        """Apply colour and relation first, then order, place, size and count."""
+        everything = spec.many or spec.plural and not spec.index
+        if spec.size and units:
+            if spec.place:
+                units = self._half(units, spec.place)
+            return self._largest(target, units, spec)
+        if spec.place and everything and not spec.count and len(units) > 1:
+            units = self._half(units, spec.place)
+            return self._settle(target, units, spec, deleting)
+        if spec.end:
+            units = (
+                units[: spec.count]
+                if spec.end in {"first", "前"}
+                else units[-spec.count :]
             )
-        return hits if many or len(hits) == 1 else self._ask(target, hits)
+            if len(units) != spec.count:
+                raise self._miscount(spec, len(units))
+            return _flat(units)
+        if spec.count:
+            if len(units) < spec.count or spec.many and len(units) != spec.count:
+                raise self._miscount(spec, len(units))
+            if len(units) == spec.count:
+                return _flat(units)
+            if spec.place:
+                return self._nearest(target, units, spec)
+            return self._choose(target, units, spec.count)
+        if units and (spec.place or spec.index):
+            return self._rank(target, units, spec.place, spec.index, spec)
+        return self._settle(target, units, spec, deleting)
+
+    @staticmethod
+    def _miscount(spec: Filter, found: int) -> EditError:
+        return EditError(
+            f"Expected {spec.count} objects matching {spec.name!r}, found {found}."
+        )
+
+    def _settle(
+        self, target: str, units: Sequence[Unit], spec: Filter, deleting: bool
+    ) -> tuple[str, ...]:
+        if not units:
+            raise EditError(self._missing(target, spec))
+        if len(units) == 1:
+            self.whole = units[0]
+            return units[0]
+        if spec.many:
+            return _flat(units)
+        if spec.plural:
+            if deleting:
+                raise EditError(
+                    f"{len(units)} objects match “{self._show(target)}”. Say “all” to delete every one."
+                )
+            return _flat(units)
+        return self._choose(target, units)
+
+    def _missing(self, target: str, spec: Filter) -> str:
+        message = f"No matching object for “{self._show(target)}”."
+        if spec.kind and any(
+            kinds.lettering(o) and spec.kind in {k for _, _, k in mentions(o.label)}
+            for o in self.known.values()
+        ):
+            message += " Only the lettering uses that word. Quote it to edit the text."
+        if spec.kind and any(map(kinds.traced, self.known.values())):
+            message += (
+                " Traced shapes have no names yet. Rename them or select them first."
+            )
+        return message
+
+    def _place(
+        self, unit: Unit, corner: tuple[float, float] | None = None
+    ) -> tuple[float, float]:
+        box = union(bounds(self.known[k]) for k in unit)
+        x, y = box.center
+        if corner and all(kinds.lettering(self.known[k]) for k in unit):
+            # A wide paragraph reaches into a corner long before its centre does.
+            x = box.right if corner[0] else box.x
+            y = box.bottom if corner[1] else box.y
+        return x / self.sheet.graph.w, y / self.sheet.graph.h
+
+    def _half(self, units: list[Unit], place: str) -> list[Unit]:
+        """ "All cells on the left" is a side of the page, not the leftmost cell."""
+        u, v = PLACES[place]
+        if u == 0.5:
+            raise EditError("Name the objects in the middle individually.")
+        kept = []
+        for unit in units:
+            sides = []
+            for want, at in zip((u, v), self._place(unit), strict=True):
+                if want is not None and abs(at - 0.5) < 0.02:
+                    raise EditError(
+                        f"{unit[0]} sits on the dividing line. Name the objects by ID."
+                    )
+                sides.append(want is None or (at > 0.5) == bool(want))
+            if all(sides):
+                kept.append(unit)
+        return kept
+
+    def _scores(self, units: Sequence[Unit], place: str) -> dict[Unit, float]:
+        u, v = PLACES[place]
+        scores = {}
+        for unit in units:
+            corner = (u, v) if u is not None and v is not None and u != 0.5 else None
+            x, y = self._place(unit, corner)
+            if v is None:
+                scores[unit] = -x if u else x
+            elif u is None:
+                scores[unit] = -y if v else y
+            else:
+                scores[unit] = (x - u) ** 2 + (y - v) ** 2
+        return scores
+
+    def _in_corner(self, target: str, units: Sequence[Unit], place: str) -> list[Unit]:
+        """A banner across the page is in no corner, and neither is a far object."""
+        u, v = PLACES[place]
+        if u is None or v is None or u == 0.5:
+            return list(units)
+        kept = []
+        for unit in units:
+            box = union(bounds(self.known[k]) for k in unit)
+            x, y = self._place(unit, (u, v))
+            banner = (
+                box.w > 0.75 * self.sheet.graph.w or box.h > 0.75 * self.sheet.graph.h
+            )
+            if not banner and abs(x - u) < 0.5 and abs(y - v) < 0.5:
+                kept.append(unit)
+        if not kept:
+            raise EditError(
+                f"Nothing matching “{self._show(target)}” is in that corner."
+            )
+        return kept
 
     def _rank(
-        self, target: str, ids: tuple[str, ...], spec: _Filter
+        self,
+        target: str,
+        units: Sequence[Unit],
+        place: str,
+        position: int,
+        spec: Filter | None = None,
     ) -> tuple[str, ...]:
-        index = spec.index or 1
-        if abs(index) > len(ids):
-            raise EditError(
-                f"Only {len(ids)} objects match “{self.literals.display(target)}”."
-            )
+        if place:
+            units = self._in_corner(target, units, place)
+        index = position or 1
+        if abs(index) > len(units):
+            raise EditError(f"Only {len(units)} objects match “{self._show(target)}”.")
         rank = index - 1 if index > 0 else index
-        if not spec.place:
-            return (ids[rank],)
-        u, v = PLACES[spec.place]
-        scores = {}
-        for key in ids:
-            box = bounds(self.known[key])
-            x, y = box.cx / self.sheet.graph.w, box.cy / self.sheet.graph.h
-            if v is None:
-                scores[key] = -x if u else x
-            elif u is None:
-                scores[key] = -y if v else y
-            else:
-                scores[key] = (x - u) ** 2 + (y - v) ** 2
+        if not place:
+            chosen = units[rank]
+            # A complete numbered series keeps its identity when paint order changes.
+            if index > 0 and spec and spec.kind and not spec.color:
+                labels = [self.known[u[0]].label for u in units]
+                stems = {kinds.stem(label) for label in labels}
+                if len(stems) == 1 or all(kinds.concept(s) == spec.kind for s in stems):
+                    numbers = [kinds.number(label) for label in labels]
+                    named = [u for u, n in zip(units, numbers) if n == index]
+                    if len(named) > 1:
+                        return self._choose(target, named)
+                    if set(numbers) == set(range(1, len(units) + 1)):
+                        chosen = named[0]
+                    elif named and chosen != named[0]:
+                        return self._choose(
+                            target, [u for u in units if u in (chosen, named[0])]
+                        )
+            self.whole = chosen
+            return chosen
+        scores = self._scores(units, place)
         score = sorted(scores.values())[rank]
-        tied = tuple(key for key in ids if abs(scores[key] - score) < 0.0001)
-        return tied if len(tied) == 1 else self._ask(target, tied)
+        tied = [unit for unit in units if abs(scores[unit] - score) < 0.0001]
+        if len(tied) == 1:
+            self.whole = tied[0]
+            return tied[0]
+        return self._choose(target, tied)
+
+    def _nearest(self, target: str, units: list[Unit], spec: Filter) -> tuple[str, ...]:
+        """Take a counted group from one side only when a clear gap separates it."""
+        scores = self._scores(units, spec.place)
+        ranked = sorted(units, key=scores.__getitem__)
+        a, b = scores[ranked[spec.count - 1]], scores[ranked[spec.count]]
+        if b - a < 0.02:
+            return self._choose(target, units, spec.count)
+        return _flat([unit for unit in units if unit in ranked[: spec.count]])
+
+    def _largest(self, target: str, units: list[Unit], spec: Filter) -> tuple[str, ...]:
+        """Compare drawn area. A turned copy of the same shape is not larger."""
+        n = spec.count or 1
+        if len(units) < n or not units:
+            raise EditError(self._missing(target, spec))
+        sizes = {unit: self.space.size(unit) for unit in units}
+        ranked = sorted(units, key=sizes.__getitem__, reverse=spec.size == "large")
+        if len(ranked) > n:
+            a, b = sizes[ranked[n - 1]], sizes[ranked[n]]
+            if abs(a - b) < 0.08 * max(a, b):
+                close = [
+                    u for u in units if abs(sizes[u] - a) < 0.08 * max(a, sizes[u])
+                ]
+                clear = [u for u in ranked[:n] if u not in close]
+                return _flat([*clear, self._choose(target, close, n - len(clear))])
+        if n == 1:
+            self.whole = ranked[0]
+        return _flat(ranked[:n])
+
+    def _related(
+        self, target: str, link: Relation, many: bool, deleting: bool
+    ) -> tuple[list[Unit], Filter] | None:
+        """Keep the subjects that stand in this relation. None if the words do not fit."""
+        spec = Filter(link.subject, many)
+        spec.read()
+        if spec.broad:
+            if deleting:
+                raise EditError(
+                    "To delete, name a specific object type or list its IDs."
+                )
+            spec.many = True
+        units = self._units(spec)
+        if not units:
+            return None
+        from ._anchors import anchors, select
+
+        found = anchors(self, link)
+        if found is None:
+            raise EditError(f"Nothing is named “{self._show(link.anchor)}”.")
+        kept, doubtful = select(self, link, units, found, spec.broad)
+        if doubtful:
+            if many or spec.many or spec.plural or spec.count:
+                raise EditError(
+                    f"The drawing does not settle whether {doubtful[0][0]} is meant by "
+                    f"“{self._show(target)}”. Name the objects by ID."
+                )
+            return [self._choose(target, [*kept, *doubtful])], Filter("", False)
+        if not kept:
+            raise EditError(f"No matching object for “{self._show(target)}”.")
+        return kept, spec
 
     def _list(
         self, text: str, deleting: bool, within: tuple[str, ...] = ()
     ) -> tuple[str, ...]:
-        parts = re.split(_LIST, text, flags=re.IGNORECASE)
+        parts = re.split(_LIST, protect(text), flags=re.IGNORECASE)
         if len(parts) > 1:
             # Share a final noun only across otherwise complete ordinals.
             last = re.sub(r"^the ", "", parts[-1], flags=re.IGNORECASE)
@@ -529,21 +559,29 @@ class References:
                     for p in parts[:-1]
                 ] + [parts[-1]]
         ids = []
+        named = []
         for part in parts:
             short = re.sub(r"^the ", "", part.casefold())
             if within and (m := re.fullmatch(_ORD, short)):
-                rank = _ordinal(m)
+                rank = ordinal(m)
                 if abs(rank) > len(within):
                     raise EditError("Exclusion is outside the named group.")
                 ids.append(within[rank - 1 if rank > 0 else rank])
             else:
-                ids.extend(self._one(part, deleting))
+                hits = self._one(part, deleting)
+                ids.extend(hits)
+                if not within:
+                    named.append((hits, self.whole))
+        if not within:
+            self._named = named
         if len(set(ids)) != len(ids):
             raise EditError("Name each target only once.")
+        if len(parts) > 1:
+            self.whole = ()
         return tuple(ids)
 
     def targets(self, target: str, *, deleting: bool = False) -> tuple[str, ...]:
-        text = re.sub(r"^(?:把|将|给|请|只|仅)+", "", target.strip()).strip()
+        text = re.sub(r"^(?:把|将|给|请|只|仅|让|使)+", "", target.strip()).strip()
         if not text:
             if deleting:
                 raise EditError("Name the objects to delete.")
@@ -560,7 +598,7 @@ class References:
         if (
             deleting
             or not re.match(_MANY, text, re.IGNORECASE)
-            or re.search(_LIST, text, re.IGNORECASE)
+            or re.search(_LIST, protect(text), re.IGNORECASE)
         ):
             raise EditError(
                 "Use exclusions with one explicit group and a non-delete action."
@@ -570,6 +608,36 @@ class References:
         if not omit < set(group):
             raise EditError("The exclusion must match part of the named group.")
         return tuple(key for key in group if key not in omit)
+
+    def units(self, text: str) -> list[Unit]:
+        """The separate objects a phrase names, for verbs that treat each on its own."""
+        kept = set(self.targets(text))
+        rows: list[Unit] = []
+        for ids, whole in self._named or [(tuple(kept), self.whole)]:
+            if set(ids) == set(whole):
+                rows.append(ids)
+            else:
+                rows.extend(self._parts(ids))
+        return [unit for unit in rows if set(unit) <= kept]
+
+    def _parts(self, ids: tuple[str, ...]) -> list[Unit]:
+        if all(kinds.lettering(self.known[k]) for k in ids):
+            return blocks(self.known[k] for k in ids)
+        groups: dict[str, list[str]] = {}
+        for key in ids:
+            label = self.known[key].label
+            # Two complete library objects may touch and share a name. Only
+            # reconstruction fragments can stand for one drawn object.
+            plain = (
+                self.sheet.reference
+                and re.fullmatch(r"obj_\d+", key)
+                and label.strip()
+                and kinds.number(label) is None
+            )
+            groups.setdefault(label if plain else key, []).append(key)
+        if len(groups) == len(ids):
+            return [(k,) for k in ids]
+        return [u for g in groups.values() for u in self.space.clusters(g)]
 
 
 def resolve(

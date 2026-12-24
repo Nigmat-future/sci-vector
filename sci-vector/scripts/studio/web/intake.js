@@ -40,6 +40,14 @@ export async function files(){
       const endpoint='/api/import?'+new URLSearchParams({kind:extension(file),name:file.name.replace(/\.[^.]+$/,'' ).slice(0,160),slide:number.value||1,ocr:ocr.checked,detail:detail.checked});
       await S.load(await request(endpoint,file));
     })),settings,el('p','hint','Use PNG or JPEG for diagrams. Keep photographs and measured data in their original form.'));
+  const structure=el('details','settings');
+  const look=select([['auto','Automatic'],['ribbon','Ribbon'],['cutout','Cutout'],['engraving','Engraving'],['darkfield','Darkfield']]);
+  structure.append(el('summary','','Draw a molecular structure'),field('Drawing style',look),
+    chooser('Open mmCIF','.cif,.mmcif',file=>work('Drawing the structure…',async()=>{
+      const params=new URLSearchParams({kind:extension(file),look:look.value,name:file.name.replace(/\.[^.]+$/,'').slice(0,160)});
+      await S.load(await request('/api/import?'+params,file));
+    })),el('p','hint','Choose a local, uncompressed PDBx/mmCIF file. Check the assembly and cite the original structure.'));
+  panel.append(structure);
   if(S.doc){
     const entry=select([['','Read from the presentation'],...S.doc.versions.slice().reverse().map(r=>[r.id,'Version '+r.id+'  '+r.title])]);
     const sync=el('details','settings');

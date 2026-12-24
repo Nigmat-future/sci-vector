@@ -58,13 +58,15 @@ _ACTION = (
     r"bring|send|put|rename|change|replace|edit|set|adjust|make|recolou?r|colou?r|"
     r"paint|turn|move|shift|nudge|slide|translate|enlarge|grow|increase|reduce|"
     r"shrink|decrease|scale|resize|rotate|spin|align|left-align|right-align|"
-    r"cent(?:er|re)|distribute|space|keep|leave|preserve|finally"
+    r"cent(?:er|re)|distribute|space|keep|leave|preserve|finally|"
+    r"group|combine|merge|connect|join|draw|add|swap|exchange|interchange|match|"
+    r"extract|isolate|separate|spread|place|give"
 )
 _BREAK = re.compile(
     r"[，,;；。！!\n]|\.(?=\s|$)|\s+(?:and\s+)?then\s+|"
     rf"\s+and\s+(?=(?:{_ACTION})(?:\s|$))|"
     r"\s+and\s+(?=\d+(?:\.\d+)? *% (?:bigger|larger|smaller|transparent|opaque)\b)|"
-    r"然后|接着|随后|并且|再|(?:并|最后)(?=把|将|向|往|朝|[上下左右]移|移|放|缩|旋|顺|逆|调|改|设|变|染|涂|锁|解|隐|显|删|复|置|保|水平|垂直)",
+    r"然后|接着|随后|并且|再|(?:并|最后)(?=把|将|向|往|朝|[上下左右]移|移|放|缩|旋|顺|逆|调|改|设|变|染|涂|锁|解|隐|显|删|复|置|保|水平|垂直|用|让|连|交换|对调|编|组合|提取)",
     re.IGNORECASE,
 )
 _REST = re.compile(
@@ -75,16 +77,28 @@ _REST = re.compile(
     re.IGNORECASE,
 )
 _NEGATED = re.compile(
-    r"不要|不得|不能|别|不许|勿|禁止|避免|无需|不再|不想|莫要|不必|"
+    r"不要|不得|不能|(?<![分区类特级])别(?!名)|不许|勿|禁止|避免|无需|不再|不想|莫要|不必|"
     r"\b(?:never|no|don['’]?t|can['’]?t|cannot|won['’]?t|shouldn['’]?t|"
     r"not|avoid|without|unless|neither|nor|instead)\b",
     re.IGNORECASE,
+)
+# "A, B and C" is one list. A comma before a new action still ends the clause.
+_SERIES = re.compile(
+    rf",\s+(?!(?:{_ACTION}|and)\b)"
+    rf"(?=[^,.;，。；]*(?:,\s+(?!(?:{_ACTION})\b)[^,.;，。；]*)*\s+and\s+(?!(?:{_ACTION})\b))",
+    re.IGNORECASE,
+)
+_NAMING = re.compile(
+    r"[，,]\s*并?(?=命名|取名|起名|叫做|叫作|称为|名为|(?:and )?(?:named|called)\b)"
 )
 
 
 def clauses(text: str) -> list[str]:
     if _NEGATED.search(text):
         raise EditError("Use a direct positive command.")
+    text = _NAMING.sub(" ", re.sub(r"分别|各自", "", text))
+    text = re.sub(rf",\s+and\s+(?!(?:{_ACTION})\b)", " and ", text, flags=re.IGNORECASE)
+    text = _SERIES.sub(" and ", text)
     text = re.sub(r", *(?=(?:except|excluding)\b)", " ", text, flags=re.IGNORECASE)
     result = []
     for part in _BREAK.split(text.strip().replace("％", "%")):

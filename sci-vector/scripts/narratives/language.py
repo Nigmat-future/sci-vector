@@ -8,7 +8,45 @@ from typing import Any
 from harness.sources import normalize
 
 CHINESE = re.compile(r"[\u3400-\u9fff]")
-SENTENCE = re.compile(r"(?<=[。！？!?])|(?<=\.)\s+|[;；]\s*")
+_FOLD = str.maketrans("’‘ʼ“”‐‑‒–—−\u00a0\u2009\u202f", "'''\"\"------   ")
+# A period that does not end a sentence: "Fig. 1A", "Huang et al., 2012", "E. coli".
+_STOPS = re.compile(
+    r"(?<![A-Za-z])(?:figs?|al|e\.g|i\.e|vs|approx|ca|cf|nos?|dr|sp|spp|pv|var|subsp|eqs?|refs?|suppl|resp)\.$",
+    re.IGNORECASE,
+)
+_GENUS = re.compile(r"(?<![A-Za-z0-9])[A-Z]\.$")
+
+
+def fold(text: str) -> str:
+    """Plain quotes, dashes and spaces at unchanged positions."""
+    return text.translate(_FOLD)
+
+
+class _Sentences:
+    """Split like a pattern, without breaking after "Fig." or inside parentheses."""
+
+    _break = re.compile(r"(?<=[。！？!?])|(?<=\.)\s+|[;；]\s*")
+
+    def spans(self, text: str) -> list[tuple[int, int]]:
+        result, start = [], 0
+        for m in self._break.finditer(text):
+            before = text[start : m.start()]
+            inside = before.count("(") > before.count(")")
+            genus = _GENUS.search(before) and text[m.end() : m.end() + 1].islower()
+            if m.start() == start or genus or _STOPS.search(before):
+                continue
+            if inside and "(" in before[-160:]:
+                continue
+            result.append((start, m.start()))
+            start = m.end()
+        result.append((start, len(text)))
+        return result
+
+    def split(self, text: str) -> list[str]:
+        return [text[a:b] for a, b in self.spans(text)]
+
+
+SENTENCE = _Sentences()
 
 
 def cue(english: str, chinese: str) -> re.Pattern[str]:

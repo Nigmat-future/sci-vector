@@ -60,6 +60,7 @@ function evidence(panel,data){
   }
 }
 function startSplit(id){
+  S.closePanel?.();
   stopComparison();
   const guide=$('guide');
   const surface=$('art').firstElementChild;
@@ -87,6 +88,56 @@ function startSplit(id){
   annotate();
   $('viewport').scrollIntoView({block:'nearest'});
 }
+function outlineTool(panel){
+  const outline=[],guide=$('guide');
+  const name=input('text','',{placeholder:'e.g. Mitochondrion',maxLength:100});
+  const begin=button('Outline an object',start,'outlined wide');
+  const back=button('Undo point',()=>{outline.pop();paint()},'quiet');
+  const cancel=button('Cancel',clean,'quiet');
+  const finish=button('Gather shapes',async()=>{
+    if(!name.value.trim()){name.focus();return}
+    const change={op:'gather',outline:[...outline],name:name.value.trim()};
+    await S.change('/correct',{change},'review');
+  },'solid wide');
+  const controls=el('div','');
+  controls.append(field('Name for this object',name),row(back,cancel),finish);
+  controls.hidden=true;
+  panel.append(begin,controls);
+  let polygon;
+  function clean(){
+    polygon?.remove();
+    outline.length=0;
+    S.split=S.closePanel=null;
+    controls.hidden=guide.hidden=true;
+    begin.hidden=false;
+    annotate();
+  }
+  function paint(){
+    polygon.setAttribute('points',outline.map(p=>p.join(',')).join(' '));
+    back.disabled=!outline.length;
+    finish.disabled=outline.length<3;
+    guide.textContent=outline.length<3?'Click at least three points around one object. Esc cancels.':
+      outline.length+' points. Name the object and choose Gather shapes.';
+  }
+  function start(){
+    S.closePanel?.();
+    stopComparison();
+    S.closePanel=clean;
+    begin.hidden=true;
+    controls.hidden=guide.hidden=false;
+    polygon=svg('polygon',{fill:'var(--accent)','fill-opacity':.12,stroke:'var(--accent)',
+      'stroke-width':2,'vector-effect':'non-scaling-stroke','pointer-events':'none'});
+    $('art').firstElementChild.append(polygon);
+    S.split=(x,y)=>{
+      if(x<0||y<0||x>=S.doc.width||y>=S.doc.height||outline.length>=96)return;
+      outline.push([x,y]);
+      paint();
+    };
+    paint();
+    annotate();
+    $('viewport').scrollIntoView({block:'nearest'});
+  }
+}
 function correction(panel,data){
   const objects=data.objects.filter(o=>S.layers.has(o.id));
   const selected=objects.filter(o=>S.selected.includes(o.id));
@@ -94,6 +145,8 @@ function correction(panel,data){
   const parts=selected.filter(o=>o.role!=='label');
   const correct=(op,fields={})=>S.change('/correct',{change:{op,ids,...fields}},'review');
   panel.append(el('p','hint','Check the original first. Split or merge parts before moving or recoloring them. Shift-click to select more.'));
+  outlineTool(panel);
+  if(data.healed_pixels)panel.append(el('p','finding','Estimated paint under label lines · '+data.healed_pixels+' source pixels. Check against the original.'));
   if(ids.length){
     const title=selected.length===1?selected[0].name:ids.length+' objects selected';
     panel.append(el('h3','',title));
@@ -154,7 +207,7 @@ function correction(panel,data){
     }
   }
   if(data.occlusions?.length){
-    panel.append(el('h3','','Possible overlaps'),el('p','hint','These fragments may continue behind another shape. No missing pixels have been filled in.'));
+    panel.append(el('h3','','Possible overlaps'),el('p','hint','These fragments may continue behind another shape. Check against the original.'));
     for(const gap of data.occlusions){
       const ids=gap.fragments.filter(id=>S.layers.has(id));
       if(ids.length>1)panel.append(refButton(ids.join(' + '),ids,'Behind '+gap.between));

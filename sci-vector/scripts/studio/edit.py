@@ -9,6 +9,7 @@ from typing import assert_never
 from harness.graph import Graph, ObjectLayer
 from harness.scene import Box
 
+from ._assembly import connector, gather
 from .state import EditError, Sheet, Step
 from .transform import follow_sites, reconnect, transform
 
@@ -120,6 +121,21 @@ def apply(sheet: Sheet, steps: Sequence[Step]) -> Result:
                         update={"id": new_id, "label": clone.label + " (copy)"}
                     )
                     review.add(new_id)
+            case "connect":
+                edge = connector(sheet, objects, step)
+                objects[edge.id] = edge
+                review.add(edge.id)
+            case "group":
+                if targets & hidden:
+                    raise EditError("Show every member before grouping.")
+                before = set(objects)
+                joined = gather(sheet, objects, step, hidden)
+                _check(locked, before - joined.keys() | linked)
+                dependents.update(linked & joined.keys())
+                hidden &= joined.keys()
+                review = review & joined.keys() | {step.ids[0]}
+                revised = revised & joined.keys() | {step.ids[0]}
+                objects = joined
             case (
                 "move" | "scale" | "rotate" | "text" | "rename" | "opacity" | "recolor"
             ):

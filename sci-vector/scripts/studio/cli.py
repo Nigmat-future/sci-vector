@@ -8,6 +8,8 @@ from pathlib import Path
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    from semantics.task import add_arguments
+
     parser = sub.add_parser(
         "studio", help="Edit a named figure or launch the local workbench"
     )
@@ -70,6 +72,8 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p.add_argument("--color")
     p.add_argument("--detail", type=int, default=2)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--angle", type=float, default=0)
+    p.add_argument("--count", type=int, default=1)
     for k in ("x", "y", "size"):
         p.add_argument("--" + k, type=float)
     p = project(
@@ -77,6 +81,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     )
     group = p.add_mutually_exclusive_group(required=True)
     group.add_argument("--say")
+    add_arguments(p)
     group.add_argument(
         "--steps", type=Path, help="UTF-8 JSON array of resolved actions"
     )
@@ -308,10 +313,21 @@ def run(args: argparse.Namespace) -> int:
                 path, item, title=f"Insert {args.key}", expected=expected
             )
         elif action == "edit":
+            from semantics.task import requested, resolve
+
             from .history import read
 
             sheet = read(path, current, expected)
-            if args.assist:
+            if requested(args):
+                from .language import edit_steps, edit_task
+
+                if not args.say or args.assist or args.choose:
+                    raise ValueError("Use --ask, --reply or --model with --say alone.")
+                reply = resolve(edit_task(sheet, args.say, args.select), args)
+                if reply is None:
+                    return 0
+                steps = edit_steps(sheet, reply, args.select)
+            elif args.assist:
                 from .assist import propose_steps
 
                 if not args.preview or not args.say or args.choose:
@@ -347,7 +363,7 @@ def run(args: argparse.Namespace) -> int:
                 steps = TypeAdapter(tuple[Step, ...]).validate_json(
                     args.steps.read_bytes()
                 )
-            if args.preview:
+            if args.preview or requested(args):
                 result = apply(sheet, steps)
                 return emit(
                     {
@@ -356,6 +372,7 @@ def run(args: argparse.Namespace) -> int:
                         "changed": result.changed,
                         "dependent": result.dependent,
                         "untouched": len(sheet.objects.keys() - set(result.changed)),
+                        **({"preview": True} if requested(args) else {}),
                     }
                 )
             journal = update(path, steps, expected=expected, title=args.say or "")

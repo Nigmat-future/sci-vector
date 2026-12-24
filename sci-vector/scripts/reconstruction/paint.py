@@ -9,10 +9,11 @@ import numpy as np
 from harness.scene import Box, ellipse_ops, line_ops, read_path
 from labels import hexcolor
 from relief import polygons, tones
+from scipy.ndimage import find_objects
 from vector import trace
 
 from .geometry import arrow as fit_arrow
-from .geometry import corner_radius, dot_leader, simple, straight_line
+from .geometry import corner_radius, describe, dot_leader, simple, straight_line
 from .model import MAX_OPS
 
 COMPLEX = "Contour budget exceeded. Crop one schematic panel or disable detail."
@@ -228,11 +229,59 @@ def draw_page(scene, state):
     return sum(len(m.ops) for m in layer.marks)
 
 
-def draw(layer, state, roi, mask, kind, arrow):
+def _stroke(layer, state, stroke):
+    """A measured leader stays a live line, with an optional ring at its tip."""
+    sx, sy = state.scale
+    fill = stroke.color[1:]
+    width = stroke.width * (sx + sy) / 2
+    paths = [[(x * sx, y * sy) for x, y in path] for path in stroke.paths]
+    if stroke.casing:
+        margin = width + stroke.casing * (sx + sy)
+        for path in paths:
+            layer.line(path, state.paper or "FFFFFF", margin, name="Casing")
+    for path in paths:
+        layer.line(path, fill, width, name="Leader")
+    for x, y, radius in stroke.rings:
+        layer.path(
+            "Ring",
+            ellipse_ops(x * sx, y * sy, radius * sx, radius * sy),
+            stroke=fill,
+            width=width,
+        )
+    return stroke.color
+
+
+def compose(layer, state, part, roi, mask, members, kind, arrow):
+    """Draw a layer region by region, so grouping never flattens its paint."""
+    if part.stroke:
+        return _stroke(layer, state, part.stroke)
+    if part.lifted or len(members) < 2:
+        rgb = (state.raw if part.lifted else state.rgb)[roi]
+        if kind == "group":
+            kind, arrow = describe(mask)
+        return draw(
+            layer, state, rgb, roi, mask, kind, arrow, texture=part.method == "texture"
+        )
+    rows, cols = roi
+    atoms = np.where(mask, state.atoms[roi].astype(np.int32) + 1, 0)
+    for key, window in enumerate(find_objects(atoms), 1):
+        if window is None:
+            continue
+        a, b = window
+        cell = np.s_[
+            rows.start + a.start : rows.start + a.stop,
+            cols.start + b.start : cols.start + b.stop,
+        ]
+        piece = atoms[window] == key
+        kind, arrow = describe(piece)
+        draw(layer, state, state.rgb[cell], cell, piece, kind, arrow)
+    return hexcolor(dominant(state.rgb[roi][mask]))
+
+
+def draw(layer, state, rgb, roi, mask, kind, arrow, *, texture=False):
     rows, cols = roi
     offset = (cols.start, rows.start)
     sx, sy = state.scale
-    rgb = state.rgb[roi]
     samples = rgb[mask]
     color = dominant(samples)
     paint = hexcolor(color)[1:]
@@ -355,6 +404,8 @@ def draw(layer, state, roi, mask, kind, arrow):
         )
     else:
         limit = min(23 if state.detail else 12, 4 + round(sqrt(len(samples)) / 15))
+        if texture:
+            limit = min(limit, 4)
         codes, layers = tones(samples, limit, state.detail)
         field = np.full(mask.shape, -1, np.int16)
         field[mask] = codes

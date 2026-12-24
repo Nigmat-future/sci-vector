@@ -59,7 +59,10 @@ def atom(p):
         p.bead(x, y, 8.6, GOLD, "Electron", 1.6)
         if p.detail >= 2:
             p.stroke(
-                [(x - 3.6, y + 0.6), (x + 3.6, y + 0.6)], p.ink, 1.68, "Negative charge"
+                p.level([(x - 3.6, y + 0.6), (x + 3.6, y + 0.6)], x, y),
+                p.ink,
+                1.68,
+                "Negative charge",
             )
 
 
@@ -88,9 +91,19 @@ def magnet(p):
     p.accent("M39 113 L161 113 L161 120 L39 120Z", p.ink, 0.28, "Lower bevel")
     p.shine("M42 83 L96 83 M104 83 L158 83", 2.31)
     # Engraved pole labels stay native paths, including in monochrome art.
-    p.stroke("M61 109 L61 90 L76 109 L76 90", WHITE, 3.66, "North designation")
     p.stroke(
-        "M138 93 C133 87 122 90 124 96 C125 100 137 98 138 104 C138 111 126 112 123 106",
+        p.level("M61 109 L61 90 L76 109 L76 90", 68.5, 99.5),
+        WHITE,
+        3.66,
+        "North designation",
+    )
+    p.stroke(
+        p.level(
+            "M138 93 C133 87 122 90 124 96 C125 100 137 98 138 104 "
+            "C138 111 126 112 123 106",
+            130.5,
+            99.5,
+        ),
         WHITE,
         3.66,
         "South designation",

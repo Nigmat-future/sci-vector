@@ -7,6 +7,8 @@ The exported artwork consists entirely of ordinary editable path commands.
 
 from __future__ import annotations
 
+import math
+
 import cv2
 import numpy as np
 
@@ -62,7 +64,10 @@ def model(p, ops, color, name):
         z = np.minimum(1, distance / bevel)
         z = np.sqrt(z * (2 - z))
         y, x = np.gradient(cv2.GaussianBlur(z, (0, 0), max(1, bevel / 6)))
-        light = (0.58 * x + 0.81 * y) * _SCALE * bevel
+        a = math.radians(p.turn)
+        u = 0.58 * math.cos(a) + 0.81 * math.sin(a)
+        v = 0.81 * math.cos(a) - 0.58 * math.sin(a)
+        light = (u * x + v * y) * _SCALE * bevel
         add(light < -0.16, shade(color, 0.78), 0.27, "half shade")
         add(light < -0.65, shade(color, 0.82), 0.27, "core shade")
         add(light > 0.17, WHITE, 0.23, "diffuse light")

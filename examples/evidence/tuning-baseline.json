@@ -1,0 +1,869 @@
+{
+ "pairs": 40,
+ "caught": 21,
+ "missed": [
+  "clta-8",
+  "clta-10",
+  "hmgb1-7",
+  "hmgb1-8",
+  "hmgb1-9",
+  "hmgb1-10",
+  "pgc-3",
+  "pgc-4",
+  "pgc-5",
+  "pgc-8",
+  "pgc-10",
+  "ztl-1",
+  "ztl-3",
+  "ztl-5",
+  "ztl-6",
+  "ztl-7",
+  "ztl-8",
+  "ztl-9",
+  "ztl-10"
+ ],
+ "false_alarms": [
+  "clta-9",
+  "hmgb1-4",
+  "pgc-7"
+ ],
+ "correct_with_a_review_question": 27,
+ "missed_but_questioned": [
+  "clta-8",
+  "clta-10",
+  "hmgb1-7",
+  "hmgb1-8",
+  "hmgb1-9",
+  "pgc-5",
+  "pgc-8",
+  "pgc-10",
+  "ztl-1",
+  "ztl-3",
+  "ztl-5",
+  "ztl-6",
+  "ztl-7",
+  "ztl-8",
+  "ztl-10"
+ ],
+ "by_change": {
+  "causal": "2/5",
+  "certainty": "3/5",
+  "direction": "4/6",
+  "dropped": "1/4",
+  "negation": "3/5",
+  "perturbation": "3/5",
+  "sign": "5/10"
+ },
+ "rows": [
+  {
+   "id": "clta-1",
+   "article": "PMC10660914",
+   "change": "causal",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "association_as_causation"
+    ],
+    "review": [
+     "direction_unverified"
+    ]
+   }
+  },
+  {
+   "id": "clta-2",
+   "article": "PMC10660914",
+   "change": "sign",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "direction_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "polarity_mismatch"
+    ],
+    "review": [
+     "direction_unverified"
+    ]
+   }
+  },
+  {
+   "id": "clta-3",
+   "article": "PMC10660914",
+   "change": "perturbation",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "association_as_causation"
+    ],
+    "review": [
+     "direction_unverified",
+     "polarity_ambiguous"
+    ]
+   }
+  },
+  {
+   "id": "clta-4",
+   "article": "PMC10660914",
+   "change": "certainty",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "direction_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "uncertainty_lost"
+    ],
+    "review": [
+     "direction_unverified"
+    ]
+   }
+  },
+  {
+   "id": "clta-5",
+   "article": "PMC10660914",
+   "change": "negation",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "negation_mismatch"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "clta-6",
+   "article": "PMC10660914",
+   "change": "direction",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "direction_reversed"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "clta-7",
+   "article": "PMC10660914",
+   "change": "dropped",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "inhibition_omitted"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "clta-8",
+   "article": "PMC10660914",
+   "change": "causal",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   }
+  },
+  {
+   "id": "clta-9",
+   "article": "PMC10660914",
+   "change": "sign",
+   "caught": true,
+   "false_alarm": true,
+   "correct": {
+    "high": [
+     "identifier_mismatch",
+     "uncertainty_lost"
+    ],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified",
+     "polarity_ambiguous"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "identifier_mismatch",
+     "uncertainty_lost"
+    ],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified",
+     "polarity_ambiguous"
+    ]
+   }
+  },
+  {
+   "id": "clta-10",
+   "article": "PMC10660914",
+   "change": "sign",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   }
+  },
+  {
+   "id": "hmgb1-1",
+   "article": "PMC9740799",
+   "change": "sign",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "polarity_mismatch"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "hmgb1-2",
+   "article": "PMC9740799",
+   "change": "certainty",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "direction_unverified",
+     "polarity_ambiguous"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "uncertainty_lost"
+    ],
+    "review": [
+     "direction_unverified",
+     "polarity_ambiguous"
+    ]
+   }
+  },
+  {
+   "id": "hmgb1-3",
+   "article": "PMC9740799",
+   "change": "perturbation",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "direction_unverified",
+     "polarity_ambiguous"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "association_as_causation",
+     "uncertainty_lost"
+    ],
+    "review": [
+     "direction_unverified",
+     "polarity_ambiguous"
+    ]
+   }
+  },
+  {
+   "id": "hmgb1-4",
+   "article": "PMC9740799",
+   "change": "sign",
+   "caught": true,
+   "false_alarm": true,
+   "correct": {
+    "high": [
+     "uncertainty_lost"
+    ],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified",
+     "polarity_ambiguous"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "uncertainty_lost"
+    ],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified",
+     "polarity_ambiguous"
+    ]
+   }
+  },
+  {
+   "id": "hmgb1-5",
+   "article": "PMC9740799",
+   "change": "negation",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "direction_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "negation_mismatch"
+    ],
+    "review": [
+     "causality_unverified",
+     "direction_unverified",
+     "polarity_unverified"
+    ]
+   }
+  },
+  {
+   "id": "hmgb1-6",
+   "article": "PMC9740799",
+   "change": "direction",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "polarity_ambiguous"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "direction_reversed"
+    ],
+    "review": [
+     "polarity_ambiguous"
+    ]
+   }
+  },
+  {
+   "id": "hmgb1-7",
+   "article": "PMC9740799",
+   "change": "certainty",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   }
+  },
+  {
+   "id": "hmgb1-8",
+   "article": "PMC9740799",
+   "change": "dropped",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   }
+  },
+  {
+   "id": "hmgb1-9",
+   "article": "PMC9740799",
+   "change": "causal",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   }
+  },
+  {
+   "id": "hmgb1-10",
+   "article": "PMC9740799",
+   "change": "sign",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [],
+    "review": []
+   }
+  },
+  {
+   "id": "pgc-1",
+   "article": "PMC8748677",
+   "change": "sign",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "polarity_mismatch"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "pgc-2",
+   "article": "PMC8748677",
+   "change": "direction",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "direction_reversed"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "pgc-3",
+   "article": "PMC8748677",
+   "change": "perturbation",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": []
+   }
+  },
+  {
+   "id": "pgc-4",
+   "article": "PMC8748677",
+   "change": "dropped",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [],
+    "review": []
+   }
+  },
+  {
+   "id": "pgc-5",
+   "article": "PMC8748677",
+   "change": "negation",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   }
+  },
+  {
+   "id": "pgc-6",
+   "article": "PMC8748677",
+   "change": "certainty",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "direction_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "uncertainty_lost"
+    ],
+    "review": [
+     "direction_unverified"
+    ]
+   }
+  },
+  {
+   "id": "pgc-7",
+   "article": "PMC8748677",
+   "change": "causal",
+   "caught": true,
+   "false_alarm": true,
+   "correct": {
+    "high": [
+     "association_as_causation",
+     "uncertainty_lost"
+    ],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "association_as_causation",
+     "uncertainty_lost"
+    ],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   }
+  },
+  {
+   "id": "pgc-8",
+   "article": "PMC8748677",
+   "change": "sign",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "direction_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "causality_unverified",
+     "direction_unverified",
+     "polarity_unverified"
+    ]
+   }
+  },
+  {
+   "id": "pgc-9",
+   "article": "PMC8748677",
+   "change": "direction",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "direction_reversed"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "pgc-10",
+   "article": "PMC8748677",
+   "change": "perturbation",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   }
+  },
+  {
+   "id": "ztl-1",
+   "article": "PMC8924544",
+   "change": "sign",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   }
+  },
+  {
+   "id": "ztl-2",
+   "article": "PMC8924544",
+   "change": "perturbation",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [
+     "direction_reversed"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "ztl-3",
+   "article": "PMC8924544",
+   "change": "direction",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   }
+  },
+  {
+   "id": "ztl-4",
+   "article": "PMC8924544",
+   "change": "negation",
+   "caught": true,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [
+     "negation_mismatch"
+    ],
+    "review": []
+   }
+  },
+  {
+   "id": "ztl-5",
+   "article": "PMC8924544",
+   "change": "negation",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   }
+  },
+  {
+   "id": "ztl-6",
+   "article": "PMC8924544",
+   "change": "certainty",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   }
+  },
+  {
+   "id": "ztl-7",
+   "article": "PMC8924544",
+   "change": "causal",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "endpoints_unverified"
+    ]
+   }
+  },
+  {
+   "id": "ztl-8",
+   "article": "PMC8924544",
+   "change": "direction",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "causality_unverified",
+     "direction_unverified",
+     "polarity_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "causality_unverified",
+     "direction_unverified",
+     "polarity_unverified"
+    ]
+   }
+  },
+  {
+   "id": "ztl-9",
+   "article": "PMC8924544",
+   "change": "sign",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": []
+   },
+   "wrong": {
+    "high": [],
+    "review": []
+   }
+  },
+  {
+   "id": "ztl-10",
+   "article": "PMC8924544",
+   "change": "dropped",
+   "caught": false,
+   "false_alarm": false,
+   "correct": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   },
+   "wrong": {
+    "high": [],
+    "review": [
+     "endpoints_unverified",
+     "label_unverified"
+    ]
+   }
+  }
+ ]
+}

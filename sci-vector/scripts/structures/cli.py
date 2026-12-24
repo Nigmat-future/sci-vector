@@ -6,7 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
-LOOKS = ("cutout", "engraving", "darkfield")
+LOOKS = ("cutout", "engraving", "darkfield", "ribbon")
 SCENES = ("chromatin", "membrane", "translation")
 
 
@@ -19,7 +19,7 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     )
     parser.add_argument("-o", "--out", type=Path, help="New output folder")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--look", choices=(*LOOKS, "all"), default="cutout")
+    mode.add_argument("--look", choices=("auto", *LOOKS, "all"), default="auto")
     mode.add_argument("--scene", choices=SCENES, help="Draw a layered depth scene")
     mode.add_argument(
         "--list", action="store_true", help="Show curated structures, looks and scenes"
@@ -79,7 +79,7 @@ def run(args: argparse.Namespace) -> int:
             record = provenance(model, chosen, look, scene)
             if args.turn:
                 record["turn"] = args.turn
-            write(scene, folder, record, preview=look)
+            write(scene, folder, record, preview=scene.look)
             written.append(folder)
     print(json.dumps({"written": [str(p) for p in written]}, ensure_ascii=False))
     return 0

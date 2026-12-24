@@ -1,0 +1,91 @@
+{
+  "title": "CLTA and sEV uptake in HCC",
+  "title_ref": "s0001",
+  "subjects": [
+    {
+      "id": "node-pit",
+      "label": "Pitstop 2",
+      "glyph": "none",
+      "ref": "s0003",
+      "emphasis": false
+    },
+    {
+      "id": "node-clta",
+      "label": "CLTA",
+      "glyph": "globule",
+      "ref": "s0002",
+      "emphasis": false
+    },
+    {
+      "id": "node-capg",
+      "label": "CAPG expression",
+      "glyph": "protein",
+      "ref": "s0003",
+      "emphasis": true
+    },
+    {
+      "id": "node-sev",
+      "label": "sEV uptake",
+      "glyph": "exosome",
+      "ref": "s0002",
+      "emphasis": false
+    },
+    {
+      "id": "node-hcc",
+      "label": "HCC progression",
+      "glyph": "tumor",
+      "ref": "s0001"
+    }
+  ],
+  "relations": [
+    {
+      "source": "node-pit",
+      "target": "node-clta",
+      "label": "inhibits",
+      "ref": "s0003",
+      "quote": "What’s more, the CLTA inhibitor Pitstop 2 alone or in combination with sorafenib attenuated tumor growth in mice implanted with PDXs.",
+      "kind": "flow"
+    },
+    {
+      "source": "node-clta",
+      "target": "node-capg",
+      "label": "increases",
+      "ref": "s0003",
+      "quote": "Mechanistically, CLTA increases capping actin protein gelsolin-like (CAPG) expression to facilitate sEV uptake, thereby promoting the proliferation, motility, and invasiveness of HCC cells.",
+      "kind": "flow"
+    },
+    {
+      "source": "node-capg",
+      "target": "node-sev",
+      "label": "to facilitate",
+      "ref": "s0003",
+      "quote": "Mechanistically, CLTA increases capping actin protein gelsolin-like (CAPG) expression to facilitate sEV uptake, thereby promoting the proliferation, motility, and invasiveness of HCC cells.",
+      "kind": "flow"
+    },
+    {
+      "source": "node-sev",
+      "target": "node-hcc",
+      "label": "to promote",
+      "ref": "s0001",
+      "quote": "Clathrin light chain A facilitates small extracellular vesicle uptake to promote hepatocellular carcinoma progression",
+      "kind": "flow"
+    }
+  ],
+  "workflow": [
+    {
+      "label": "mass spectrometry",
+      "ref": "s0005",
+      "glyph": "none"
+    },
+    {
+      "label": "immunoblotting",
+      "ref": "s0005",
+      "glyph": "none"
+    },
+    {
+      "label": "qRT-PCR",
+      "ref": "s0005",
+      "glyph": "none"
+    }
+  ]
+}

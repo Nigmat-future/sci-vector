@@ -274,7 +274,7 @@ def _missed(image, occupied, limit, recheck):
     # Correct it only if recognition on the isolated ink agrees on every letter.
     for (entry, _), (text, score) in zip(recheck, results):
         raw = entry["text"]
-        if score >= 0.95 and text == raw[:-1].rstrip():
+        if score >= 0.95 and text.replace(" ", "") == raw[:-1].replace(" ", ""):
             entry.update(raw_text=raw, text=text)
 
     start = len(recheck)

@@ -78,7 +78,7 @@ liposome|liposome|脂质体|vesicle|lipid nanoparticle, LNP, nanoparticle, 纳�
 coated-pit|coated pit|有被小窝|membrane|clathrin-coated pit, coated vesicle, 有被小泡|vesicle
 membrane|membrane|膜||bilayer, 双层膜|membrane
 plasma-membrane|plasma membrane|细胞膜|membrane|cell membrane, 质膜|membrane
-lipid-bilayer|lipid bilayer|脂质双层|membrane|phospholipid bilayer, 磷脂双分子层|membrane
+lipid-bilayer|lipid bilayer|脂质双层|membrane|phospholipid bilayer, 磷脂双分子层|lipid-bilayer
 phospholipid|phospholipid|磷脂|molecule|lipid, 脂质|phospholipid
 molecule|molecule|分子||small molecule, 小分子|
 protein|protein|蛋白|molecule|proteins, polypeptide, peptide, 蛋白质, 多肽, 肽|globule
@@ -101,9 +101,11 @@ neurotransmitter|neurotransmitter|神经递质|ligand|递质|globule
 antigen|antigen|抗原|molecule|epitope, neoantigen, 表位|globule
 antibody|antibody|抗体|protein|antibodies, immunoglobulin, IgG, mAb, 免疫球蛋白|immunoglobulin
 nucleic-acid|nucleic acid|核酸|molecule||dna
-dna|DNA|脱氧核糖核酸|nucleic-acid|gene, genome, promoter, plasmid, genomic DNA, 基因, 基因组, 启动子, 质粒|dna
+dna|DNA|脱氧核糖核酸|nucleic-acid|gene, genome, promoter, genomic DNA, 基因, 基因组, 启动子|dna
+plasmid|plasmid|质粒|dna||plasmid
 rna|RNA|核糖核酸|nucleic-acid|RNA strand, lncRNA, ncRNA, siRNA, shRNA, RNA链|rna
-mrna|mRNA|信使RNA|rna|messenger RNA, transcript, 转录本|rna
+mrna|mRNA|信使RNA|rna|messenger RNA|mrna
+transcript|transcript|转录本|rna||rna
 mirna|miRNA|微小RNA|rna|microRNA|rna
 trna|transfer RNA|转运RNA|rna|tRNA|trna
 chromosome|chromosome|染色体|nucleic-acid|chromatid, 染色单体|chromosome
@@ -123,10 +125,13 @@ brain|brain|脑|organ|cortex, hippocampus, 大脑, 海马|brain
 heart|heart|心脏|organ|cardiac, 心|heart
 liver|liver|肝脏|organ|hepatic, 肝|liver
 kidney|kidney|肾脏|organ|renal, 肾|kidney
-lung|lung|肺|organ|alveoli, alveolus, 肺泡|alveoli
+lung|lung|肺|organ||lung
+alveoli|alveoli|肺泡|tissue|alveolus|alveoli
 intestine|intestine|肠|organ|gut, villus, colon, 肠道, 小肠|villus
 eye|eye|眼睛|organ|retina, 视网膜|eye
-lymph-node|lymph node|淋巴结|organ|spleen, thymus, 脾, 胸腺|tissue
+lymph-node|lymph node|淋巴结|organ||lymph-node
+spleen|spleen|脾脏|organ|脾|tissue
+thymus|thymus|胸腺|organ||tissue
 plant|plant|植物|organism|leaf, 叶|leaf-section
 apparatus|apparatus|仪器||instrument, 设备|
 microscope|microscope|显微镜|apparatus|microscopy, imaging, 显微成像|light-microscope
@@ -148,10 +153,12 @@ text|text|文字|mark|label, caption, title, heading, legend, 文本, 标签, �
 
 
 def _read() -> dict[str, Concept]:
+    def split(text: str) -> tuple[str, ...]:
+        return tuple(x.strip() for x in text.split(",") if x.strip())
+
     rows = {}
     for line in _TABLE.strip().splitlines():
         key, label, zh, parents, names, glyph = (c.strip() for c in line.split("|"))
-        split = lambda s: tuple(x.strip() for x in s.split(",") if x.strip())  # noqa: E731
         rows[key] = Concept(key, label, zh, split(parents), split(names), glyph)
     return rows
 
@@ -183,7 +190,9 @@ def _patterns() -> tuple[tuple[re.Pattern[str], str], ...]:
     names = [
         (name, c.id)
         for c in CONCEPTS.values()
-        for name in dict.fromkeys((c.label, c.zh, *c.aliases, _IRREGULAR.get(c.id, c.label)))
+        for name in dict.fromkeys(
+            (c.label, c.zh, *c.aliases, _IRREGULAR.get(c.id, c.label))
+        )
     ]
     names.sort(key=lambda row: -len(row[0]))
     return tuple(
@@ -204,7 +213,9 @@ def mentions(text: str) -> tuple[tuple[int, int, str], ...]:
     taken: list[tuple[int, int, str]] = []
     for pattern, key in _patterns():
         for m in pattern.finditer(text):
-            if m.end() > m.start() and all(m.end() <= a or m.start() >= b for a, b, _ in taken):
+            if m.end() > m.start() and all(
+                m.end() <= a or m.start() >= b for a, b, _ in taken
+            ):
                 taken.append((m.start(), m.end(), key))
     return tuple(sorted(taken))
 
@@ -222,7 +233,9 @@ def head(text: str) -> str:
     English and Chinese noun phrases both put the head last, before any
     parenthesis, number or preposition.
     """
-    phrase = re.split(r"[(（,，:：]|\s(?:of|in|on|with|from|at|for)\s", text, maxsplit=1)[0]
+    phrase = re.split(
+        r"[(（,，:：]|\s(?:of|in|on|with|from|at|for)\s", text, maxsplit=1
+    )[0]
     found = mentions(phrase) or mentions(text)
     return found[-1][2] if found else ""
 

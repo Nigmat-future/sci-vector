@@ -270,7 +270,8 @@ class Record(unittest.TestCase):
             scenes.write("membrane", target, load, side=1600)
             names = {p.name for p in target.iterdir()}
             self.assertTrue(
-                {"figure.svg", "figure.pptx", "figure.pdf", "figure.png"} <= names
+                {"figure.svg", "figure.pptx", "figure.pdf", "figure.png", "graph.json"}
+                <= names
             )
             self.assertTrue({"preview.png", "source.json"} <= names)
             record = json.loads((target / "source.json").read_text(encoding="utf-8"))

@@ -9,7 +9,7 @@ from scipy.ndimage import find_objects
 
 from .geometry import describe, endpoints, occlusions
 from .model import MAX_MARKS, MAX_OPS, Reconstruction, part_id
-from .paint import COMPLEX, dominant, draw, draw_page
+from .paint import COMPLEX, compose, dominant, draw_page
 
 
 def _review(method, box, size, kind):
@@ -24,6 +24,12 @@ def _review(method, box, size, kind):
         reasons.append("check extracted boundary")
     if method == "frame":
         reasons.append("check outline and attached strokes")
+    if method in ("gather", "texture", "wash", "callout", "fringe"):
+        reasons.append("check grouped paint and boundaries")
+    if method == "pointer":
+        reasons.append("check pointer and estimated backing")
+    if method == "leader":
+        reasons.append("check leader and estimated backing")
     if kind == "arrow candidate":
         reasons.append("check arrow direction and nearby endpoints")
     if kind == "dot leader":
@@ -140,6 +146,37 @@ def _native_word(layer, word, scale):
     )
 
 
+GROUPS = ("merge", "gather", "texture", "wash")
+
+
+def _order(state):
+    """Shading at the back, then outer objects before the ones they contain, strokes on top."""
+    size = max(state.parts, default=0) + 1
+    regions = [None] * size
+    for plane in (state.index, state.under):
+        for key, roi in enumerate(find_objects(plane), 1):
+            if roi is None:
+                continue
+            old = regions[key]
+            regions[key] = (
+                roi
+                if old is None
+                else tuple(
+                    slice(min(a.start, b.start), max(a.stop, b.stop))
+                    for a, b in zip(old, roi)
+                )
+            )
+
+    def rank(key):
+        part = state.parts[key]
+        plane = {"wash": 0, "gather": 2}.get(part.method, 3 if part.lifted else 1)
+        return plane, -part.extent, key
+
+    return [
+        (key, regions[key]) for key in sorted(state.parts, key=rank) if regions[key]
+    ]
+
+
 def assemble(state):
     scene = Scene(state.size[0], state.size[1], "Reconstructed schematic")
     items, layers = {}, {}
@@ -151,22 +188,27 @@ def assemble(state):
     ops = draw_page(scene, state)
     marks = int(bool(state.paper))
     cost = 0
-    for key, roi in enumerate(find_objects(state.index), 1):
-        if roi is None:
-            continue
+    for key, roi in _order(state):
         rows, cols = roi
         cost += state.index[roi].size
         if cost > 12 * state.index.size:
             raise ValueError(COMPLEX)
-        mask = state.index[roi] == key
+        healed = state.under[roi] == key
+        mask = (state.index[roi] == key) | healed
         part = state.parts[key]
         part.box = (cols.start, rows.start, cols.stop, rows.stop)
         box = state.input_box(part.box)
-        kind, arrow = ("group", None) if part.method == "merge" else describe(mask)
+        members = np.unique(state.atoms[roi][mask])
+        if part.method in GROUPS or (len(members) > 1 and not part.lifted):
+            kind, arrow = "group", None
+        elif part.stroke:
+            kind, arrow = "leader", None
+        else:
+            kind, arrow = describe(mask)
         layer_id = part_id(key)
         texts = titles.get(layer_id, [])
         if part.name:
-            name, basis = part.name, "manual"
+            name, basis = part.name, part.basis
         elif len(texts) == 1:
             name, basis = texts[0][:100], "label"
         else:
@@ -197,7 +239,7 @@ def assemble(state):
             if not part.color:
                 part.color = hexcolor(dominant(state.rgb[roi][mask]))
         else:
-            part.color = draw(layer, state, roi, mask, kind, arrow)
+            part.color = compose(layer, state, part, roi, mask, members, kind, arrow)
             part.art = tuple(layer.marks)
         if arrow:
             arrows[-1]["editable_route"] = any(
@@ -229,6 +271,9 @@ def assemble(state):
             color=part.color,
             index_value=key,
             working_pixels=int(mask.sum()),
+            fragments=len(members),
+            healed_working_pixels=int(healed.sum()),
+            healed_pixels=round(int(healed.sum()) * sx * sy),
             confidence=min(confidence, 0.78) if reasons else confidence,
             reasons=reasons,
             labels=[],
@@ -326,6 +371,11 @@ def assemble(state):
         item["needs_review"] = bool(item["reasons"])
         item["shapes"] = len(layers[key].marks)
     warnings = state.warnings.copy()
+    healed = int(np.count_nonzero(state.under))
+    if healed:
+        warnings.append(
+            "Paint under lifted strokes is estimated from nearby colours. Check the source."
+        )
     if not captions:
         warnings.append("No live text. Visible lettering is geometry.")
     families = _families(items.values())
@@ -342,6 +392,18 @@ def assemble(state):
         "families": families,
         "patterns": _patterns(families, items),
         "arrows": arrows,
+        "leaders": [
+            {
+                "id": part_id(k),
+                "start": np.round(
+                    np.array(p.stroke.paths[0][0]) * [sx, sy], 2
+                ).tolist(),
+                "tips": np.round(np.array(p.stroke.tips) * [sx, sy], 2).tolist(),
+                "label_box": state.input_box(p.stroke.label),
+            }
+            for k, p in state.parts.items()
+            if p.stroke
+        ],
         "occlusions": gaps,
         "labels": captions,
         "live_text": len(captions),
@@ -349,11 +411,13 @@ def assemble(state):
         "pictures": 0,
         "path_commands": ops,
         "dropped_working_pixels": state.dropped,
+        "healed_working_pixels": healed,
+        "healed_pixels": round(healed * sx * sy),
         "rejected": [dict(s, box=state.input_box(s["box"])) for s in state.rejected],
         "review": [k for k, item in items.items() if item["needs_review"]],
         "warnings": warnings,
         "corrections": state.history.copy(),
         "confidence_basis": "Geometric heuristics and OCR scores for review, not calibrated probabilities.",
-        "hidden_regions": "No hidden object contours reconstructed. Page colour and text backing are estimates.",
+        "hidden_regions": "No hidden object contours reconstructed. Page colour, text backing and paint beneath lifted strokes are estimates.",
     }
     return Reconstruction(scene, report, state)

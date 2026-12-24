@@ -27,6 +27,7 @@ from structures.deliver import compose, drawn, locate, provenance
 from structures.library import RECIPES, Group, project, recipe
 from structures.looks import LOOKS
 from structures.scenes import SCENES
+from studio.document import load_scene
 
 COLUMNS = [
     *("group_PDB", "id", "type_symbol", "label_atom_id", "label_alt_id"),
@@ -230,6 +231,10 @@ class StructuresTest(unittest.TestCase):
             )  # fmt: skip
             record = json.loads((target / look / "source.json").read_text("utf-8"))
             self.assertEqual((record["look"], record["turn"]), (look, [0, 90, 0]))
+            scene = load_scene(target / look)
+            self.assertEqual(drawn(scene), record["drawn"])
+            if look == "ribbon":
+                self.assertTrue(all("chain H" in name for name in drawn(scene)))
         code, _, err = self.call(self.file, "-o", target)
         self.assertEqual(code, 2)
         self.assertIn("not empty", err)

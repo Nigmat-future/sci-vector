@@ -11,6 +11,8 @@ MAX_OUTPUT_BYTES = 96 * 1024 * 1024
 
 
 def register(subparsers):
+    from semantics.task import add_arguments
+
     cmd = subparsers.add_parser(
         "reconstruct", help="Split a local PNG/JPEG schematic into editable objects"
     )
@@ -27,6 +29,7 @@ def register(subparsers):
     cmd.add_argument(
         "--corrections", type=Path, help="Reviewed JSON edits in original image pixels"
     )
+    add_arguments(cmd)
     return cmd
 
 
@@ -142,14 +145,32 @@ def _export(result, folder):
 
 
 def run(args) -> int:
+    from semantics.task import requested, resolve
+
     from . import reconstruct
 
+    for path in (args.out, getattr(args, "ask", None), getattr(args, "reply", None)):
+        if path and str(path).startswith(("\\\\", "//")):
+            raise ValueError("Choose a local folder.")
     out = args.out.absolute()
     if out.exists():
         raise FileExistsError(f"Choose a new output directory. Already exists: {out}")
+    if getattr(args, "ask", None) and args.ask.resolve().is_relative_to(out.resolve()):
+        raise ValueError("Keep the question folder outside the output directory.")
+    if getattr(args, "reply", None):
+        question = args.reply / "task.json"
+        if question.is_file() and question.stat().st_size > MAX_CORRECTION_BYTES:
+            raise ValueError("Question exceeds 1 MiB. Export the task again.")
     result = reconstruct(args.input, ocr=not args.no_ocr, detail=args.detail)
     if args.corrections:
         result = _edits(result, args.corrections)
+    if requested(args):
+        from .reading import apply_reading, reading_task
+
+        reply = resolve(reading_task(result), args)
+        if reply is None:
+            return 0
+        result = apply_reading(result, reply)
     out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".reconstruct-", dir=out.parent) as tmp:
         folder = Path(tmp) / "result"
@@ -164,6 +185,7 @@ def run(args) -> int:
                 "output": str(out),
                 "objects": len(report["objects"]),
                 "live_text": report["live_text"],
+                **({"reading": report["reading"]} if "reading" in report else {}),
                 "arrow_candidates": len(report["arrows"]),
                 "review": len(report["review"]),
                 "metrics": report["metrics"],

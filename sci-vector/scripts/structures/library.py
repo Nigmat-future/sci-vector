@@ -7,36 +7,15 @@ the PDB archive when a drawing is made. They are not stored in the repository.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from . import backbone
 from .cif import Model, StructureError, assemble
+from .selection import Group, automatic, choose, fold_groups, indexed, slug
 from .surface import SIDE, VOXEL, Part
-
-
-@dataclass(frozen=True)
-class Group:
-    """Atoms drawn as one object per chain and copy.
-
-    label    shown in the Selection Pane, or "" to use the entity name in the file
-    chains   auth_asym_id values, or None for every polymer chain
-    spans    inclusive author residue ranges, or None for the whole chain
-    ligand   residue names to draw instead of the polymer
-    copies   assembly operator numbers, counted from 1, or None for all
-    joined   draw all listed chains as a single object
-    """
-
-    key: str
-    label: str
-    tone: str
-    chains: tuple[str, ...] | None = None
-    spans: tuple[tuple[int, int], ...] | None = None
-    ligand: tuple[str, ...] = ()
-    copies: tuple[int, ...] | None = None
-    joined: bool = False
-    accent: bool = False
 
 
 @dataclass(frozen=True)
@@ -54,6 +33,7 @@ class Recipe:
     gap: int = 5
     least: int = 230
     assembly: str = "1"
+    preferred: str = "cutout"
 
 
 @dataclass
@@ -70,41 +50,14 @@ class Subject:
 
 def principal_view(model: Model) -> Rotation:
     """Longest axis upright, with signs fixed so a file always gives one view."""
+    if len(model.xyz) < 2:
+        raise StructureError(f"{model.id} needs at least two sites for a drawing.")
     centred = model.xyz - model.xyz.mean(0)
     _, axes = np.linalg.eigh(np.cov(centred.T))
     axes = axes[:, ::-1]
     axes = axes * np.sign(axes[np.abs(axes).argmax(0), range(3)])
     x, y = axes[:, 1], axes[:, 0]
     return Rotation.from_matrix(np.stack([x, y, np.cross(x, y)]))
-
-
-def automatic(model: Model) -> tuple[Group, ...]:
-    """One group per polymer entity. Nucleic acids take the ink tones."""
-    protein, nucleic, result = ["clay", "ochre", "sage", "blush"], ["ink", "steel"], []
-    present = [e for e in model.names if (model.polymer & (model.entity == e)).any()]
-    if not present:
-        present = list(dict.fromkeys(model.entity[model.polymer]))
-    has_protein = any("nucleotide" not in model.kinds.get(e, "") for e in present)
-    for n, entity in enumerate(present):
-        atoms = model.polymer & (model.entity == entity)
-        chains = list(dict.fromkeys(model.chain[atoms]))
-        nucleotide = "nucleotide" in model.kinds.get(entity, "")
-        label = model.names.get(entity, "").strip().capitalize() or f"Entity {entity}"
-        tones = nucleic if nucleotide else protein
-        alone = len(present) == 1
-        for j, chain in enumerate(chains):
-            tone = tones[(j if alone else n) % len(tones)]
-            accent = (nucleotide and has_protein) or (
-                not nucleotide and len(chains) > 1 and alone and j == 0
-            )
-            result.append(
-                Group(f"entity-{entity}", label, tone, (chain,), accent=accent)
-            )
-    return tuple(result)
-
-
-def _slug(text):
-    return "".join(c if c.isalnum() else "-" for c in str(text).lower()).strip("-")
 
 
 def project(
@@ -117,16 +70,25 @@ def project(
     folds=True,
     centre=None,
     scale=None,
+    trace=False,
 ) -> Subject:
     """Orient, scale and split a model into parts.
 
     The style canvas has x to the right, y down and z toward the viewer, so the
     vertical axis is negated here. Without that every drawing would show the
-    mirror image and DNA would wind to the left.
+    mirror image and DNA would wind to the left. `trace` adds the backbones and
+    ligands that the ribbon look needs, in the same coordinates.
     """
-    groups = groups or automatic(model)
     view = view or principal_view(model)
-    picked = []
+    picked, used = [], np.zeros(len(model.xyz), bool)
+    if not groups:
+        groups = automatic(model)
+        if not trace:
+            picked = list(indexed(model, groups))
+            groups = ()
+        else:
+            groups = fold_groups(model, groups)
+    nucleotides = model.nucleic()
     for group in groups:
         if group.ligand:
             mask = np.isin(model.comp, group.ligand)
@@ -144,7 +106,7 @@ def project(
             raise StructureError(
                 f"{model.id} has no atoms for the group {group.label!r}."
             )
-        nucleic = bool(model.nucleic()[mask].mean() > 0.5)
+        nucleic = bool(nucleotides[mask].mean() > 0.5)
         if group.joined:
             picked.append((group, group.key, group.label, mask, nucleic))
             continue
@@ -157,41 +119,85 @@ def project(
                 )
                 one = mask & (model.chain == chain) & (model.copy == copy)
                 if one.any():
-                    key = f"{group.key}-{_slug(chain)}" + (
+                    key = f"{group.key}-{slug(chain)}" + (
                         f"-{copy + 1}" if copies > 1 else ""
                     )
                     label = f"{name}, chain {chain}" + (
                         f", copy {copy + 1}" if copies > 1 else ""
                     )
                     picked.append((group, key, label, one, nucleic))
-    used = np.any([p[3] for p in picked], axis=0)
+    for _, _, _, mask, _ in picked:
+        used[mask] = True
+    if not used.any():
+        raise StructureError(f"{model.id} has no drawable polymer chains.")
     turned = view.apply(model.xyz) * [1, -1, 1]
     if centre is None:
         centre = (turned[used].min(0) + turned[used].max(0)) / 2
     if scale is None:
         span = np.ptp(turned[used], axis=0)[:2].max()
-        scale = (fill - 4 * VOXEL) / span
+        scale = (fill - 4 * VOXEL) / max(span, 10)
     flat = (turned - centre) * scale + [SIDE / 2, SIDE / 2, 0]
     parts, accent = [], []
+    spans = backbone.ranges(model) if trace else {}
+    keys = set()
     for group, key, label, mask, nucleic in picked:
+        # Author chain names are case-sensitive, even when their slugs match.
+        base, suffix = key, 1
+        while key in keys:
+            suffix += 1
+            key = f"{base}-{suffix}"
+        keys.add(key)
         # Smoothing is constant on the page, but never finer than 2 Angstrom.
         # Below that the relief of single side chains reads as camouflage.
         sigma = max(10.6, 1.6 * scale) if nucleic else max(13.25, 2.0 * scale)
         sigma /= detail
-        parts.append(Part(key, label, group.tone, flat[mask], sigma, nucleic))
+        part = Part(key, label, group.tone, flat[mask], sigma, nucleic, group.fold)
+        part.weight = model.weight
+        if trace:
+            _trace(part, model, group, flat, mask, scale, spans)
+        else:
+            atom = model.atom[mask]
+            part.guide = part.points[atom == ("P" if nucleic else "CA")]
+        parts.append(part)
         if group.accent:
             accent.append(key)
     return Subject(parts, scale, tuple(accent), folds)
 
 
+def _trace(part, model, group, flat, mask, scale, spans):
+    """Add what the ribbon look draws: backbones, or atoms and bonds."""
+    if not group.ligand and not group.sticks:
+        part.chains = backbone.follow(model, flat, mask, spans, scale)
+        return
+    atoms = np.flatnonzero(mask)
+    sites = np.char.add(model.asym[atoms], np.char.mod("/%d", model.copy[atoms]))
+    for site in dict.fromkeys(sites):
+        one = atoms[sites == site]
+        part.molecules.append(backbone.molecule(flat[one], model.element[one], scale))
+
+
 def prepare(
-    model: Model, recipe: Recipe | None = None, *, turn: Rotation | None = None
+    model: Model,
+    recipe: Recipe | None = None,
+    *,
+    turn: Rotation | None = None,
+    trace=False,
 ) -> Subject:
     """Apply a recipe, or the automatic grouping and view when there is none."""
+    whole = assemble(model, recipe.assembly if recipe else "1")
+    if trace:
+        sites = np.isin(whole.atom, ["CA", "P"]) & whole.polymer
+        if sites.sum() > 12_000 or len(whole.xyz) > 250_000:
+            raise StructureError(
+                "Too many residues for a ribbon drawing. Choose cutout or a smaller assembly."
+            )
+        if whole.position is None:
+            whole = replace(whole, position=whole.seq)
     if recipe is None:
-        whole = assemble(model)
-        return project(whole, None, turn * principal_view(whole) if turn else None)
-    whole = assemble(model, recipe.assembly)
+        view = principal_view(whole)
+        if trace:
+            view = backbone.open_view(whole, view)
+        return project(whole, None, turn * view if turn else view, trace=trace)
     view = Rotation.from_quat(recipe.view)
     subject = project(
         whole,
@@ -200,9 +206,36 @@ def prepare(
         fill=recipe.fill,
         detail=recipe.detail,
         folds=recipe.folds,
+        trace=trace,
     )
     subject.gap, subject.least = recipe.gap, recipe.least
     return subject
+
+
+def trace(model, recipe=None, *, turn=None, look="auto", side=1200):
+    """Backbone strokes for the browser, in the drawing's page coordinates."""
+    from .common import TONES
+
+    look = choose(model, recipe, look)
+    if recipe and recipe.preferred == "ribbon" and look != "ribbon":
+        recipe = None
+    subject = prepare(model, recipe, turn=turn, trace=look == "ribbon")
+    strokes = []
+    for part in subject.parts:
+        lines = [chain.points for chain in part.chains]
+        if part.guide is not None and len(part.guide):
+            reach = np.linalg.norm(np.diff(part.guide, axis=0), axis=1) / subject.scale
+            lines = np.split(part.guide, np.flatnonzero(reach > 9.5) + 1)
+        for line in lines:
+            if len(line) > 1:
+                strokes.append(
+                    {
+                        "label": part.label,
+                        "color": TONES[part.tone],
+                        "points": line * (side / SIDE),
+                    }
+                )
+    return strokes
 
 
 def _split(text):
@@ -215,6 +248,55 @@ def _group(key, label, tone, chains=None, spans=None, **options):
 
 
 RECIPES = (
+    Recipe(
+        "ubiquitin",
+        "Ubiquitin",
+        "泛素",
+        "1UBQ",
+        (
+            _group(
+                "ubiquitin", "Ubiquitin", "clay", "A", fold=("clay", "steel", "stone")
+            ),
+        ),
+        (0.631877, 0.703231, 0.234926, -0.225849),
+        preferred="ribbon",
+        fill=620,
+    ),
+    Recipe(
+        "gfp",
+        "Green fluorescent protein",
+        "绿色荧光蛋白",
+        "1EMA",
+        (
+            _group("gfp", "GFP", "sage", "A", fold=("clay", "sage", "stone")),
+            _group("cro", "Chromophore", "ochre", "A", ligand=("CRO",), accent=True),
+        ),
+        (-0.223291, 0.836552, -0.445672, -0.227371),
+        "The chromophore is part of chain A. The barrel hides part of it.",
+        preferred="ribbon",
+        fill=610,
+    ),
+    Recipe(
+        "insulin",
+        "Porcine insulin",
+        "猪胰岛素",
+        "4INS",
+        (_group("a", "Insulin A", "clay", "A"), _group("b", "Insulin B", "steel", "B")),
+        (0.751506, 0.300311, 0.259523, -0.526973),
+        "One insulin molecule from assembly 1. Zinc and disulfide links are omitted.",
+        preferred="ribbon",
+        fill=610,
+    ),
+    Recipe(
+        "lysozyme",
+        "Hen egg-white lysozyme",
+        "鸡蛋清溶菌酶",
+        "1LYZ",
+        (_group("lysozyme", "Lysozyme", "clay", "A", fold=("clay", "steel", "stone")),),
+        (0.673446, 0.564665, 0.454883, -0.143892),
+        preferred="ribbon",
+        fill=610,
+    ),
     Recipe(
         "nucleosome",
         "Nucleosome",

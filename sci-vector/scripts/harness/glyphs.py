@@ -316,7 +316,7 @@ class Artist:
     def antibody(self):
         for angle in (-0.74, 0.74, math.pi):
 
-            def pos(u, v):
+            def pos(u, v, angle=angle):
                 return 100 + u * math.cos(angle) + v * math.sin(
                     angle
                 ), 104 + u * math.sin(angle) - v * math.cos(angle)
@@ -445,7 +445,7 @@ class Artist:
         for i in range(40):
             a = math.tau * i / 40
 
-            def q(t, d=0):
+            def q(t, d=0, a=a):
                 return (
                     100 + t * math.cos(a) - d * math.sin(a),
                     100 + t * math.sin(a) + d * math.cos(a),
@@ -853,6 +853,10 @@ GLYPHS = _LEGACY_GLYPHS + tuple(
 )
 
 
+# Older drawings that float free. Copies of these may face any way.
+_LOOSE = {"cell", "vesicle", "antibody", "protein", "immunoglobulin", "globule"}
+
+
 def illustrate(c: Component, layer: Layer, box: Box, pal: dict):
     key = auto_glyph(c)
     if key not in GLYPHS:
@@ -870,15 +874,34 @@ def illustrate(c: Component, layer: Layer, box: Box, pal: dict):
             color=c.glyph_color,
             detail=c.glyph_detail,
             seed=c.glyph_seed,
+            angle=c.glyph_angle,
+            count=c.glyph_count,
         )
         return
-    a = Artist(layer, box, pal)
-    a.name = key.capitalize()
-    if key == "custom":
-        a.custom(c.paths)
-    elif key in ("immunoglobulin", "globule"):
-        from .sculpt import paint
 
-        paint(a, key)
-    else:
-        getattr(a, key)()
+    def once(layer, box, turn=0, seed=0):
+        a = Artist(layer, box, pal)
+        a.name = key.capitalize()
+        if key == "custom":
+            a.custom(c.paths)
+        elif key in ("immunoglobulin", "globule"):
+            from .sculpt import paint
+
+            paint(a, key)
+        else:
+            getattr(a, key)()
+
+    if not c.glyph_angle and c.glyph_count == 1:
+        once(layer, box)
+        return
+    from .motifs._arrange import arrange
+
+    arrange(
+        layer,
+        box,
+        once,
+        angle=c.glyph_angle,
+        count=c.glyph_count,
+        seed=c.glyph_seed,
+        loose=key in _LOOSE,
+    )

@@ -5,12 +5,14 @@ from __future__ import annotations
 import math
 from collections import Counter
 from dataclasses import replace
+from itertools import pairwise
 from typing import Literal
 
 from harness import layout, routing
 from harness.design import Design, Override, Route
 from harness.gate import geometry
 from harness.glyphs import illustrate, palette
+from harness.motifs import STYLES, Style
 from harness.scene import Box, Scene, fit, line_ops, measure, mix, union
 from harness.spec import FigureSpec
 
@@ -25,6 +27,7 @@ from .language import (
     condition,
     sign,
 )
+from .mix import split_workflow, strip
 
 _STYLES: dict[str, Literal["folio", "focus", "ledger", "orbit"]] = {
     "flow": "folio",
@@ -286,6 +289,20 @@ def _cells(scene, spec, design, body, p, u, key, members, nodes, hub):
                 mirrored = groups[0]
                 shared_first = True
         boxes = _panels(body, keys, members, vertical, reverse, shared_first)
+        if (
+            not members
+            and not vertical
+            and len(keys) > 3
+            and all(
+                any(r.source == a and r.target == b for r in spec.relations)
+                for a, b in pairwise(keys)
+            )
+        ):
+            # A chain turns at the row end instead of cutting back across the sheet.
+            rows = list(dict.fromkeys(b.y for b in boxes.values()))
+            for y in rows[1::2]:
+                row = [k for k in keys if boxes[k].y == y]
+                boxes.update(zip(row, [boxes[k] for k in reversed(row)], strict=True))
     else:
         # The original ranker preserves parallel process lanes and feedback.
         if (
@@ -499,7 +516,7 @@ def set_terminal(layer, neutral, u):
     layer.frame = layer.bounds
 
 
-def _draw(spec, key, theme, scale):
+def _draw(spec, key, theme, scale, steps):
     p = palette(theme)
     w, h = spec.canvas(1600)
     scene = Scene(w, h, spec.title, spec.mode == "poster")
@@ -517,6 +534,8 @@ def _draw(spec, key, theme, scale):
         else sheet.grow(-35 * u)
     )
     body = _note(scene, spec, key, body, p, u)
+    if steps:
+        body = strip(scene, body, steps, p, u)
     if body.h <= 50 * u:
         raise ValueError(
             "No room for subjects. Shorten the heading or increase the figure height."
@@ -613,7 +632,14 @@ def _draw(spec, key, theme, scale):
     return scene
 
 
-def compose(spec: FigureSpec, layout_name: str, *, theme: str | None = None) -> Scene:
+def compose(
+    spec: FigureSpec,
+    layout_name: str,
+    *,
+    theme: str | None = None,
+    style: Style | None = None,
+    workflow: bool = False,
+) -> Scene:
     """Compose just one view. Use the same default palette for all geometries."""
     if layout_name not in _STYLES:
         raise ValueError(
@@ -621,19 +647,33 @@ def compose(spec: FigureSpec, layout_name: str, *, theme: str | None = None) -> 
         )
     theme = theme or "estuary"
     palette(theme)
+    if style is not None:
+        if style not in STYLES:
+            raise ValueError(f"Unknown drawing style {style!r}.")
+        spec = spec.model_copy(
+            update={
+                "components": [
+                    c.model_copy(update={"glyph_style": style}) for c in spec.components
+                ]
+            }
+        )
+    spec, steps = split_workflow(spec)
+    if workflow and not steps:
+        raise ValueError("No cited workflow is available. Supply methods in the plan.")
     best, problem = None, None
     for scale in (1.0, 0.88, 0.74):
         try:
-            scene = _draw(spec, layout_name, theme, scale)
+            scene = _draw(spec, layout_name, theme, scale, steps if workflow else [])
         except ValueError as exc:
             problem = exc
             continue
         errors = []
-        geometry(scene, spec, errors, [])
-        if not errors:
+        metrics = geometry(scene, spec, errors, [])
+        score = len(errors), metrics["crossings"]
+        if score == (0, 0):
             return scene
-        if best is None or len(errors) < best[0]:
-            best = len(errors), scene
+        if best is None or score < best[0]:
+            best = score, scene
     if best:
         # Keep an editable blocked draft. CLI records the exact geometry errors.
         return best[1]

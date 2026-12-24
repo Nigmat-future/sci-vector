@@ -45,7 +45,7 @@ def test_entry_points() -> None:
 def test_studio_cli_end_to_end(tmp_path: Path) -> None:
     folder = tmp_path / "项目"
     catalog = cli("studio", "catalog")
-    assert len(catalog) >= 50
+    assert len(catalog) >= 80
     assert cli("studio", "new", "--blank", "-o", folder)["revision"] == 1
     step = cli("studio", "add", folder, "neuron", "--style", "ink")
     assert len(step["changed"]) == 1

@@ -1,0 +1,61 @@
+{
+  "title": "Phloretin in Serratia marcescens",
+  "title_ref": "s0001",
+  "subjects": [
+    {
+      "id": "node-phl",
+      "label": "Phloretin",
+      "glyph": "none",
+      "ref": "s0001",
+      "emphasis": true
+    },
+    {
+      "id": "node-bio",
+      "label": "Biofilm Formation",
+      "glyph": "bacterium",
+      "ref": "s0001",
+      "emphasis": false
+    },
+    {
+      "id": "node-protease",
+      "label": "protease activity",
+      "glyph": "enzyme",
+      "ref": "s0005",
+      "emphasis": false
+    },
+    {
+      "id": "node-qs",
+      "label": "Quorum Sensing",
+      "glyph": "none",
+      "ref": "s0001",
+      "emphasis": false
+    }
+  ],
+  "relations": [
+    {
+      "source": "node-phl",
+      "target": "node-bio",
+      "label": "inhibits",
+      "ref": "s0001",
+      "quote": "Phloretin Inhibits Quorum Sensing and Biofilm Formation in Serratia marcescens",
+      "kind": "flow"
+    },
+    {
+      "source": "node-phl",
+      "target": "node-protease",
+      "label": "inhibits",
+      "ref": "s0005",
+      "quote": "Phloretin exposure at 1 and 2 mg/mL inhibited protease activity by 43% and 53%, respectively (Figure 5A).",
+      "kind": "flow"
+    },
+    {
+      "source": "node-phl",
+      "target": "node-qs",
+      "label": "inhibits",
+      "ref": "s0001",
+      "quote": "Phloretin Inhibits Quorum Sensing and Biofilm Formation in Serratia marcescens",
+      "kind": "flow"
+    }
+  ],
+  "workflow": []
+}

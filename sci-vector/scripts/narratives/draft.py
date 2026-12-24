@@ -189,6 +189,11 @@ def outline(source: dict[str, Any]) -> FigureSpec:
     rows = [(k, normalize(table[k]["text"])) for k in keys]
     zh = bool(CHINESE.search(" ".join(t for _, t in rows[:4])))
     brief = keys == ["idea"]
+    if not brief:
+        from .paper import mechanism
+
+        if draft := mechanism(source):
+            return draft
     subtitle = ""
     leaf_inventory = False
     nodes, edges = [], []
@@ -227,6 +232,7 @@ def outline(source: dict[str, Any]) -> FigureSpec:
                     if _ARROW.fullmatch(token)
                     else token,
                     ref=ref,
+                    quote=rows[0][1],
                 )
             )
     elif brief and (subjects := _inventory(rows[0][1])):
@@ -245,6 +251,13 @@ def outline(source: dict[str, Any]) -> FigureSpec:
             add(subject, keys[0], icon)
     else:
         for ref, paragraph in rows:
+            if (
+                not brief
+                and len(rows) > 1
+                and paragraph.lower()
+                in {"abstract", "results", "methods", "conclusion", "conclusions"}
+            ):
+                continue
             for part in SENTENCE.split(paragraph):
                 text = part.strip()
                 if not text:
@@ -257,7 +270,16 @@ def outline(source: dict[str, Any]) -> FigureSpec:
                     # A partial quotation can lose its sign, unit or condition.
                     # Point to the passage rather than clipping a long sentence.
                     title = "原文详见" if zh else "See passage"
-                    add(f"{title} {ref}", ref, "document", exact=False)
+                    if not brief and any(
+                        c.ref == ref and not c.verbatim for c in nodes
+                    ):
+                        continue
+                    add(
+                        f"{title} {ref}",
+                        ref,
+                        "document" if brief else "none",
+                        exact=False,
+                    )
                 else:
                     subject = _PREFIX.sub("", text).strip().rstrip("。.")
                     icon = (
@@ -267,7 +289,7 @@ def outline(source: dict[str, Any]) -> FigureSpec:
                         and not any(x.search(text) for x in (NEGATED, HEDGE, CONTRAST))
                         else "none"
                     )
-                    add(text, ref, icon if icon != "none" else "document")
+                    add(text, ref, "document" if brief and icon == "none" else icon)
                 if len(nodes) >= 4:
                     break
             if len(nodes) >= 4:
@@ -293,6 +315,8 @@ def outline(source: dict[str, Any]) -> FigureSpec:
             "Based on an author brief. Check the evidence before use. Illustrations are schematic."
             if brief
             else "Review excerpts in context. Illustrations, positions and sizes are schematic."
+            if edges
+            else "Excerpts only. Directed links need manual review."
         )
     return FigureSpec(
         title=title,

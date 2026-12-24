@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import itertools
 import re
 from collections import Counter
 from typing import Any
@@ -10,23 +9,25 @@ from typing import Any
 from harness.sources import normalize
 from harness.spec import FigureSpec
 
+from .arrows import qualifiers, relation, split_clauses
+from .claims import wording
 from .language import (
     ASSOCIATION,
     CAUSE,
+    CHINESE,
     CONTRAST,
     CONTROL,
-    FORWARD,
     HEDGE,
-    INHIBITION,
     NEGATED,
-    REVERSE,
     SENTENCE,
     TREATMENT,
     condition,
     entries,
+    fold,
     literal,
     sign,
 )
+from .names import Names, split_label
 
 # Keep the value paired with its unit. Presence of both somewhere in a
 # multi-paragraph citation is insufficient. SI prefixes are case sensitive.
@@ -101,18 +102,6 @@ def _observation_text(row, points):
     return quote[start : match.start()] + " " + quote[match.end() : end]
 
 
-def _clauses(passages):
-    for p in passages:
-        for sentence in SENTENCE.split(p["text"]):
-            for clause in re.split(
-                r"，|,(?!\d)|\b(?:whereas|but)\b|而(?=对照|处理|实验)",
-                sentence,
-                flags=re.IGNORECASE,
-            ):
-                if clause.strip():
-                    yield clause.strip()
-
-
 def _scope(passages, label, group=""):
     """Narrow by literal subject and then cohort, without inventing synonyms."""
     clauses = []
@@ -132,7 +121,7 @@ def _scope(passages, label, group=""):
             elif condition(sentence):
                 clauses.append(sentence)
             else:
-                clauses.extend(_clauses([{"text": sentence}]))
+                clauses.extend(split_clauses([{"text": sentence}]))
     pattern = literal(label) if label else None
     matches = [c for c in clauses if pattern and pattern.search(c)]
     scope = matches or clauses
@@ -143,168 +132,11 @@ def _scope(passages, label, group=""):
     return "; ".join(scope)
 
 
-def _qualifiers(claim, text, flag, *, directed=False, optional=False):
-    if HEDGE.search(text):
-        if not (optional or HEDGE.search(claim)):
-            flag(
-                "uncertainty_lost",
-                "The source is qualified. Retain its uncertainty.",
-                "原文有推测或不确定措辞，请保留限定条件。",
-                "high",
-            )
-        else:
-            flag(
-                "uncertainty",
-                "Review the scope of this qualified claim.",
-                "请核对推测或不确定措辞的适用范围。",
-                "info",
-            )
-    if bool(NEGATED.search(text)) != bool(NEGATED.search(claim)):
-        flag(
-            "negation_mismatch",
-            "Check omitted or added negation.",
-            "请检查是否漏写或增添了否定条件。",
-            "high",
-        )
-    actual, expected = sign(claim), sign(text)
-    if actual and expected and actual != expected and "mixed" not in (actual, expected):
-        flag(
-            "polarity_mismatch",
-            "Activation/increase and inhibition/decrease may be reversed.",
-            "激活或上调与抑制或下调可能写反。",
-            "high",
-        )
-    elif actual == "mixed" or expected == "mixed":
-        flag(
-            "polarity_ambiguous",
-            "Both directions of effect occur. Check the endpoints.",
-            "同处出现相反效应，请核对各自的作用对象。",
-        )
-    elif actual and not expected:
-        flag(
-            "polarity_unverified",
-            "Check support for the stated sign of the effect.",
-            "未找到支持所标作用正负方向的明确措辞。",
-        )
-    elif directed and INHIBITION.search(text) and not actual:
-        flag(
-            "inhibition_omitted",
-            "An ordinary arrow may hide an inhibitory effect.",
-            "原文有抑制或下调措辞，普通箭头可能掩盖负向作用。",
-            "high",
-        )
-    causal = bool(CAUSE.search(claim) or actual) and not (
-        ASSOCIATION.search(claim) or CONTRAST.search(claim) or NEGATED.search(claim)
-    )
-    if ASSOCIATION.search(text) and (
-        causal or directed and not ASSOCIATION.search(claim)
-    ):
-        flag(
-            "association_as_causation",
-            "A reported association does not establish a causal arrow.",
-            "原文描述相关性，不能据此确定因果方向。",
-            "high",
-        )
-    elif causal and not (CAUSE.search(text) or expected):
-        flag(
-            "causality_unverified",
-            "Check support for the proposed causal claim.",
-            "请查证因果表述的直接依据。",
-        )
-    if CONTRAST.search(claim) and not CONTRAST.search(text):
-        flag(
-            "comparison_unverified",
-            "Check the comparison, reference group and endpoint.",
-            "原文中未找到对应比较，请复核参照组和指标。",
-        )
-
-
-def _relation(edge, left, right, passages, flag):
-    """Use only clauses which actually mention both endpoints."""
-    a, b = literal(left), literal(right)
-    hits, directions = [], set()
-    for clause in _clauses(passages):
-        terms = sorted(
-            [(m.start(), m.end(), True) for m in a.finditer(clause)]
-            + [(m.start(), m.end(), False) for m in b.finditer(clause)]
-        )
-        for first, last in itertools.pairwise(terms):
-            if first[2] == last[2] or first[1] > last[0]:
-                continue
-            gap = clause[first[1] : last[0]]
-            if len(re.findall(r"(?:→|->|←|<-|⟶|⇒|⊣|⊢|┤)", gap)) > 1:
-                flag(
-                    "indirect_relation",
-                    "An intermediate step may have been bypassed.",
-                    "原文中存在中间步骤，请核对是否可以直接连接两端。",
-                    "high",
-                )
-                hits.append(gap)
-                continue
-            known = (
-                sign(gap)
-                or FORWARD.search(gap)
-                or REVERSE.search(gap)
-                or CAUSE.search(gap)
-            )
-            # Scope a chain such as A → B ⊣ C to the actual pair. Keep the
-            # sentence around an unresolved relation or a Chinese passive.
-            context = clause
-            if known and not re.search(r"由|被|受", gap):
-                prefix = clause[: first[0]]
-                if FORWARD.search(prefix) or sign(prefix):
-                    prefix = ""
-                context = prefix + " " + gap
-                # Preserve trailing qualifications, e.g. "A激活B尚待证实",
-                # while excluding a different predicate ("and inhibits C").
-                tail = clause[last[1] :]
-                if not (
-                    FORWARD.search(tail)
-                    or sign(tail)
-                    or CAUSE.search(tail)
-                    or re.search(r"\b(?:and|or|but)\b|[但而并]", tail, re.IGNORECASE)
-                ):
-                    context += " " + tail
-            hits.append(context)
-            if not known or ASSOCIATION.search(gap) or CONTRAST.search(gap):
-                continue
-            # "B was inhibited by A" and "B 被 A 抑制" both read B first.
-            directions.add(first[2] != bool(REVERSE.search(gap)))
-    if not hits:
-        flag(
-            "endpoints_unverified",
-            "The cited clauses do not name both endpoints together.",
-            "同一原文分句未同时找到两端名称，请核对别名、引用和方向。",
-        )
-        return
-    neutral = ASSOCIATION.search(edge.label) or CONTRAST.search(edge.label)
-    if not neutral:
-        if directions == {False}:
-            flag(
-                "direction_reversed",
-                f"The cited order suggests {right} → {left}.",
-                f"原文可能表示 {right} → {left}，请检查方向。",
-                "high",
-            )
-        elif directions != {True}:
-            flag(
-                "direction_unverified",
-                "Check the arrow direction. The wording is ambiguous.",
-                "原文方向不明确或有冲突，请人工确认箭头。",
-            )
-    _qualifiers(
-        edge.label,
-        " ".join(hits),
-        flag,
-        directed=not neutral,
-        optional=edge.kind == "optional",
-    )
-
-
 def audit(spec: FigureSpec, source: dict[str, Any] | None) -> dict[str, Any]:
     """Return JSON-safe passages and bilingual questions keyed by stable object ID."""
     table = entries(source) if source is not None else {}
     objects, issues = {}, []
+    names = Names(row["text"] for row in table.values())
     groups = {g.id: g.label for g in spec.groups}
     labels = {**groups, **{c.id: c.label for c in spec.components}}
 
@@ -389,7 +221,8 @@ def audit(spec: FigureSpec, source: dict[str, Any] | None) -> dict[str, Any]:
                     f"所引段落中未找到原句“{quote}”。",
                     "high",
                 )
-        if anchor and not any(literal(anchor).search(s) for s in full):
+        named = anchor and any(names.find(anchor, fold(s)) for s in full)
+        if anchor and not named and not any(literal(anchor).search(s) for s in full):
             flag(
                 "label_unverified",
                 f"Check the name, translation or alias of “{anchor}”.",
@@ -397,7 +230,9 @@ def audit(spec: FigureSpec, source: dict[str, Any] | None) -> dict[str, Any]:
             )
         if item["role"] == "node":
             for token in sorted(set(_IDENTIFIER.findall(text))):
-                if not any(literal(token).search(s) for s in full):
+                if not any(
+                    literal(token).search(s) or names.find(token, fold(s)) for s in full
+                ):
                     flag(
                         "identifier_mismatch",
                         f"Check the exact identifier {token}.",
@@ -431,11 +266,18 @@ def audit(spec: FigureSpec, source: dict[str, Any] | None) -> dict[str, Any]:
                 "high",
             )
         # Restrict statement rules to claims. A noun label need not repeat
-        # every caveat in its source paragraph.
+        # every caveat in its source paragraph. "CAPG suppression" is a noun.
+        if (
+            named
+            and split_label(anchor)[1]
+            and not CHINESE.search(text)
+            and wording(text).kind == ""
+        ):
+            return
         if any(
             test.search(text) for test in (ASSOCIATION, CAUSE, CONTRAST, HEDGE, NEGATED)
         ) or sign(text):
-            _qualifiers(text, scope, flag)
+            qualifiers(text, scope, flag)
 
     if spec.print_title:
         item, flag = record(
@@ -531,11 +373,16 @@ def audit(spec: FigureSpec, source: dict[str, Any] | None) -> dict[str, Any]:
             source=edge.source,
             target=edge.target,
             kind=edge.kind,
+            quote=edge.quote,
         )
         passages = item["passages"]
         if passages:
-            _numbers(edge.label, "; ".join(p["text"] for p in passages), flag)
-            _relation(edge, labels[edge.source], labels[edge.target], passages, flag)
+            _numbers(
+                edge.label, edge.quote or "; ".join(p["text"] for p in passages), flag
+            )
+            relation(
+                edge, labels[edge.source], labels[edge.target], passages, names, flag
+            )
     counts = Counter(i["severity"] for i in issues)
     return {
         "format": "sci-vector.audit/1",

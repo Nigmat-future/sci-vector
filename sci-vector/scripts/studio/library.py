@@ -22,7 +22,7 @@ from .state import EditError, Sheet
 KEY = r"^[0-9a-f]{16}$"
 Key = Annotated[str, Field(pattern=KEY)]
 Paper = Literal["idea", "docx", "pdf", "md", "txt", "json"]
-Source = Literal["pptx", "png", "jpg", "jpeg", "json"]
+Source = Literal["pptx", "png", "jpg", "jpeg", "json", "cif", "mmcif"]
 Layout = Literal["flow", "focus", "panels", "landscape"]
 Payload = dict[str, JsonValue]
 

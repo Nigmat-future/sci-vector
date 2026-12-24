@@ -19,7 +19,14 @@ sys.path.insert(0, str(BASE / "scripts"))
 from harness.design import Design
 from harness.exports import DML, PPT, SVG, write_set
 from harness.gate import inspect
-from harness.glyphs import GLYPHS, Artist, auto_glyph, illustrate, palette
+from harness.glyphs import (
+    _LEGACY_GLYPHS,
+    GLYPHS,
+    Artist,
+    auto_glyph,
+    illustrate,
+    palette,
+)
 from harness.layout import draw as layout
 from harness.motifs import STYLES, catalog, draw
 from harness.scene import Box, Layer
@@ -37,9 +44,10 @@ def render(key, box=FRAME, owner="node-a", **options):
 class Motifs(unittest.TestCase):
     def test_catalog_is_bilingual_and_returns_independent_records(self):
         entries = catalog()
-        self.assertEqual(len(entries), 50)
+        self.assertEqual(len(entries), 80)
         self.assertEqual(len({item["id"] for item in entries}), len(entries))
-        self.assertEqual(len({item["category"] for item in entries}), 10)
+        self.assertEqual(len({item["category"] for item in entries}), 16)
+        self.assertTrue(set(_LEGACY_GLYPHS).isdisjoint(item["id"] for item in entries))
         self.assertEqual(len(set(GLYPHS)), len(GLYPHS))
         for item in entries:
             for field in ("id", "label", "zh", "category"):
@@ -139,6 +147,13 @@ class Motifs(unittest.TestCase):
             {"detail": True},
             {"seed": False},
             {"seed": "1"},
+            {"angle": -181},
+            {"angle": True},
+            {"angle": float("nan")},
+            {"count": False},
+            {"count": 1.5},
+            {"count": 0},
+            {"count": 13},
             {"color": "#EEF0F1"},
             {"color": "FF0"},
             {"color": "00FFXZ"},
@@ -167,13 +182,21 @@ class Motifs(unittest.TestCase):
             glyph_color="a56b43",
             glyph_detail=3,
             glyph_seed=19,
+            glyph_angle=35,
+            glyph_count=3,
         )
         design = Design(nodes={"node-test": {"glyph": "mitochondrion"}})
         subject = design.subject(component)
         layer = Layer(component.id, "node", "Cell", FRAME)
         illustrate(subject, layer, FRAME, palette("marine"))
         expected = render(
-            "mitochondrion", style="wash", color="A56B43", detail=3, seed=19
+            "mitochondrion",
+            style="wash",
+            color="A56B43",
+            detail=3,
+            seed=19,
+            angle=35,
+            count=3,
         )
         self.assertEqual(layer.marks, expected.marks)
         self.assertEqual(subject.detail, "A caption")
@@ -183,6 +206,8 @@ class Motifs(unittest.TestCase):
             {"glyph_style": "inked"},
             {"glyph_color": "#a56b43"},
             {"glyph_seed": 1.3},
+            {"glyph_angle": 181},
+            {"glyph_count": 13},
         ):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 Component(**fields, glyph="neuron", **bad)
@@ -200,6 +225,59 @@ class Motifs(unittest.TestCase):
             artist.name = key.capitalize()
             getattr(artist, key)()
             self.assertEqual(expected.marks, original.marks)
+
+    def test_clusters_fit_repeat_and_vary_by_seed(self):
+        area = Box(10, 20, 350, 120)
+        square = Box(125, 20, 120, 120)
+        for key, count in (("bacterium", 12), ("syringe", 5), ("t-cell", 3)):
+            with self.subTest(key=key):
+                options = {"angle": -113, "count": count, "detail": 1}
+                marks = render(key, area, seed=3, **options).marks
+                self.assertEqual(marks, render(key, area, seed=3, **options).marks)
+                self.assertNotEqual(marks, render(key, area, seed=4, **options).marks)
+                self.assertEqual(
+                    {m.name.rsplit(" ", 1)[1] for m in marks},
+                    {f"[{i + 1}]" for i in range(count)},
+                )
+                for mark in marks:
+                    extent = mark.box.grow(mark.width / 2 if mark.stroke else 0)
+                    self.assertFalse(extent.outside(square, 1e-6), mark.name)
+
+    def test_turn_keeps_pole_labels_upright(self):
+        def north(turn):
+            marks = render("magnet", angle=turn).marks
+            return next(m for m in marks if m.name == "North designation")
+
+        upright, turned = north(0), north(180)
+        self.assertGreater(turned.box.cx, upright.box.cx)
+        for mark in (upright, turned):
+            first, second = (op[1] for op in mark.ops[:2])
+            self.assertAlmostEqual(first[0], second[0])
+            self.assertGreater(first[1], second[1])
+
+    def test_arrangement_reaches_narrative_and_regular_layouts(self):
+        from narratives.layouts import compose
+
+        spec = FigureSpec(
+            title="Instrument",
+            reading_direction="left-to-right",
+            aspect_ratio=1.5,
+            components=[
+                Component(
+                    id="node-a",
+                    label="Syringes",
+                    ref="idea",
+                    glyph="syringe",
+                    glyph_count=2,
+                    glyph_angle=44,
+                )
+            ],
+        )
+        for scene in (layout(spec, Design()), compose(spec, "flow", style="flat")):
+            marks = scene.get("node-a").marks
+            for copy in (1, 2):
+                needle = next(m for m in marks if m.name == f"Needle [{copy}]")
+                self.assertAlmostEqual(needle.ops[1][1][1], needle.ops[2][1][1])
 
     def test_all_items_round_trip_as_native_groups(self):
         components = []
@@ -219,14 +297,14 @@ class Motifs(unittest.TestCase):
                 }
             )
             nodes[key] = {
-                "at": [(i % 10 + 0.5) / 10, (i // 10 + 0.5) / 5],
-                "size": [0.096, 0.192],
+                "at": [(i % 10 + 0.5) / 10, (i // 10 + 0.5) / 8],
+                "size": [0.096, 0.12],
             }
         spec = FigureSpec(
             title="Motifs",
             mode="plate",
             print_title=False,
-            aspect_ratio=2,
+            aspect_ratio=1.25,
             reading_direction="left-to-right",
             components=components,
         )
@@ -236,14 +314,16 @@ class Motifs(unittest.TestCase):
             write_set(scene, folder)
             report = inspect(scene, spec, folder)
             self.assertEqual(report["status"], "pass", report["errors"])
-            self.assertEqual(report["metrics"]["selection_groups"], 50)
+            self.assertEqual(report["metrics"]["selection_groups"], len(components))
             self.assertEqual(report["metrics"]["text_boxes"], 0)
             count = sum(len(layer.marks) for layer in scene.layers)
             svg = ET.parse(folder / "figure.svg")
             self.assertEqual(len(svg.findall(f".//{{{SVG}}}path")), count)
             with ZipFile(folder / "figure.pptx") as deck:
                 slide = ET.fromstring(deck.read("ppt/slides/slide1.xml"))
-                self.assertEqual(len(slide.findall(f".//{{{PPT}}}grpSp")), 50)
+                self.assertEqual(
+                    len(slide.findall(f".//{{{PPT}}}grpSp")), len(components)
+                )
                 self.assertEqual(len(slide.findall(f".//{{{DML}}}custGeom")), count)
                 self.assertFalse(
                     any(k.startswith("ppt/media/") for k in deck.namelist())

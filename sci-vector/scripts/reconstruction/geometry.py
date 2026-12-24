@@ -169,7 +169,7 @@ def occlusions(index, parts):
         field = index.T if vertical else index
         strips = []
         for key, part in parts.items():
-            if part.method == "merge":
+            if part.method in ("merge", "gather", "texture", "wash") or part.lifted:
                 continue
             x, y, r, b = part.box
             if vertical:

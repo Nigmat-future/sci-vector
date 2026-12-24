@@ -10,11 +10,13 @@ from pydantic import ValidationError
 
 from ._layout import layout
 from ._phrases import clauses
+from ._proposal import EditReply, edit_steps, edit_task
+from ._verbs import arrange, beside
 from .pigment import ALIASES, COLORS
 from .state import EditError, Operation, Sheet, Step
 from .targets import Clarification, References
 
-__all__ = ["Clarification", "parse"]
+__all__ = ["Clarification", "EditReply", "edit_steps", "edit_task", "parse"]
 
 VERBS: Final[dict[str, Operation]] = {
     "取消隐藏": "show",
@@ -298,7 +300,7 @@ def _step(refs: References, raw: str) -> Step:
     ):
         text = f"{m[1]} {m[2]} {m[4]} {m[3]}"
     m = re.fullmatch(
-        r"(.*?)(?:的颜色)?(?:改为|改成|换成|设为|设置为|涂成|变成|改成了|改色为|改色|染成|变为|调成) *"
+        r"(.*?)(?:的颜色)?(?:改为|改成|换成|设为|设置为|涂成|变成|改成了|改色为|改色|染成|变为|调成|调为) *"
         + COLOR,
         text,
     ) or re.fullmatch(
@@ -314,6 +316,11 @@ def _step(refs: References, raw: str) -> Step:
     for read in (_motion, _size, _opacity):
         if step := read(refs, text):
             return step
+    if m := re.fullmatch(r"(?:move |shift |移动)(.+)", text):
+        ids = refs.targets(m[1])
+        raise EditError(
+            f"Give a direction and distance for {', '.join(ids[:8])}, such as 10 px left."
+        )
     raise EditError(
         f"Unsupported instruction “{refs.literals.display(raw)}”. Name an object and an action."
     )
@@ -334,6 +341,10 @@ def parse(
     for part in clauses(refs.literals.masked):
         try:
             moves = layout(refs, part, steps)
+            if moves is None:
+                moves = arrange(refs, part, steps)
+            if moves is None:
+                moves = beside(refs, part.casefold(), steps)
             if moves is not None:
                 steps.extend(moves)
             else:

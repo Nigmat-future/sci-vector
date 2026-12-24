@@ -6,10 +6,10 @@ from dataclasses import dataclass, field
 from math import ceil, floor
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
+import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 if TYPE_CHECKING:
-    import numpy as np
     from harness.scene import Mark, Scene
 
 MAX_BYTES = 32 * 1024 * 1024
@@ -43,9 +43,12 @@ class Correction(BaseModel):
     """A replayable operation on a reconstruction, in EXIF-oriented source pixels."""
 
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
-    op: Literal["split", "merge", "rename", "color", "text", "attach", "detach"]
+    op: Literal[
+        "split", "merge", "rename", "color", "text", "attach", "detach", "gather"
+    ]
     ids: list[LayerID] = Field(default_factory=list, max_length=MAX_OBJECTS)
     points: list[Point] = Field(default_factory=list, max_length=32)
+    outline: list[Point] = Field(default_factory=list, max_length=96)
     box: Rect | None = None
     name: str | None = Field(default=None, max_length=100)
     text: str | None = Field(default=None, max_length=180)
@@ -68,6 +71,12 @@ class Correction(BaseModel):
                 raise ValueError("Split one object with points or a box.")
         elif self.op == "merge" and len(self.ids) < 2:
             raise ValueError("Merge requires at least two IDs.")
+        elif self.op == "gather" and (
+            self.ids or not self.name or len(set(self.outline)) < 3
+        ):
+            raise ValueError(
+                "Gather requires a name and a polygon with at least three vertices."
+            )
         elif self.op == "rename" and (not self.name or not self.ids):
             raise ValueError("Rename requires IDs and a name.")
         elif self.op == "color" and not self.color:
@@ -84,6 +93,7 @@ class Correction(BaseModel):
             raise ValueError("Supply new text and one label ID or a missed text box.")
         if (
             (self.points and self.op != "split")
+            or (self.outline and self.op != "gather")
             or (self.box and self.op not in ("split", "color", "text"))
             or (self.text and self.op != "text")
             or (self.name and self.op in ("text", "attach", "detach"))
@@ -95,12 +105,30 @@ class Correction(BaseModel):
 
 
 @dataclass
+class Stroke:
+    """A measured line from a label to artwork, in working pixels."""
+
+    paths: list[list[tuple[float, float]]]
+    width: float
+    color: str
+    rings: list[tuple[float, float, float]] = field(default_factory=list)
+    casing: float = 0  # blank margin printed on each side of the line
+    label: tuple[int, int, int, int] = (0, 0, 0, 0)
+    tips: list[tuple[float, float]] = field(default_factory=list)
+
+
+@dataclass
 class Part:
     method: str
     name: str = ""
     art: tuple[Mark, ...] = ()
     color: str = ""
     box: tuple[int, int, int, int] = (0, 0, 0, 0)
+    basis: str = "manual"  # where a name came from, once there is one
+    stroke: Stroke | None = None
+    lifted: bool = False  # drawn from the source above healed paint
+    extent: int = 0  # filled area of a gathered object, so inner ones draw later
+    note: str = ""
 
 
 def part_id(key: int) -> str:
@@ -116,8 +144,11 @@ class State:
     sha256: str
     partition_sha256: str
     original: np.ndarray
-    rgb: np.ndarray
-    index: np.ndarray
+    raw: np.ndarray  # source paint without lettering
+    rgb: np.ndarray  # raw, with estimated paint beneath lifted strokes
+    index: np.ndarray  # the layer a click selects
+    atoms: np.ndarray  # fine paint regions. Grouping changes only the index.
+    under: np.ndarray  # the layer beneath a lifted stroke, zero elsewhere
     paper: str | None
     parts: dict[int, Part]
     labels: list[dict[str, Any]]
@@ -152,6 +183,30 @@ class State:
         sx, sy = self.scale
         h, w = self.index.shape
         return floor(x / sx), floor(y / sy), min(w, ceil(r / sx)), min(h, ceil(b / sy))
+
+    @property
+    def paint(self):
+        """The layer whose paint lies at each pixel, looking beneath lifted strokes."""
+        return np.where(self.under > 0, self.under, self.index)
+
+    def relabel(self, key, zones, mapping):
+        """Send each numbered zone of one layer to its new owner in both planes."""
+        for plane in (self.index, self.under):
+            own = plane == key
+            plane[own] = mapping[zones[own]]
+
+    def settle(self):
+        """A stroke that joins the layer beneath it uncovers the source paint again."""
+        same = (self.under > 0) & (self.under == self.index)
+        self.rgb[same] = self.raw[same]
+        self.under[same] = 0
+
+    def prune(self):
+        size = max(self.parts, default=0) + 1
+        used = np.bincount(self.index.ravel(), minlength=size)
+        used += np.bincount(self.under.ravel(), minlength=size)
+        for key in [k for k in self.parts if not used[k]]:
+            del self.parts[key]
 
     def add(self, part: Part) -> int:
         if len(self.parts) >= MAX_OBJECTS:

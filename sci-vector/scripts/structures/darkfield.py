@@ -55,6 +55,7 @@ class Body:
             (7.4 if nucleic else 10.0) * size,
             scale,
             0.033 if nucleic else 0.029,
+            weight=parts[0].weight,
         )
         used = [z for _, z in self.density.sections()]
         self.low, self.high = (min(used), max(used)) if used else (0.0, -1.0)

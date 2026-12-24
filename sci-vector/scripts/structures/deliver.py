@@ -5,19 +5,22 @@ from __future__ import annotations
 import json
 import os
 import re
-import ssl
 from pathlib import Path
-from urllib.request import Request, urlopen
 
-import certifi
-from harness.exports import render_png, svg_text, write_set
 from harness.scene import Box, Scene
 
 from .cif import Model, StructureError, read
-from .library import RECIPES, Recipe, prepare, recipe
+from .library import RECIPES, Recipe, choose, prepare, recipe
 from .looks import PAPER, draw
 
 SOURCE = "https://files.rcsb.org/download/{}.cif"
+
+
+def urlopen(*args, **kwargs):
+    """The browser passes a local file and needs no network stack."""
+    from urllib.request import urlopen as fetch
+
+    return fetch(*args, **kwargs)
 
 
 def cache() -> Path:
@@ -38,6 +41,11 @@ def locate(source: str, *, offline=False) -> Path:
         return path
     if offline:
         raise StructureError(f"{source.upper()} is not in {path.parent}.")
+    import ssl
+    from urllib.request import Request
+
+    import certifi
+
     request = Request(
         SOURCE.format(source.upper()), headers={"User-Agent": "structure-fetch/1.0"}
     )
@@ -66,11 +74,24 @@ def resolve(source: str, *, offline=False) -> tuple[Model, Recipe | None]:
 
 
 def compose(
-    model: Model, chosen: Recipe | None, look: str, *, side=1200, turn=None
+    model: Model, chosen: Recipe | None, look: str = "auto", *, side=1200, turn=None
 ) -> Scene:
+    automatic = look == "auto"
+    look = choose(model, chosen, look)
+    if chosen and chosen.preferred == "ribbon" and look != "ribbon":
+        # A fold recipe must not change the original surface views of a PDB ID.
+        chosen = None
     title = chosen.label if chosen else model.title[:120]
     scene = Scene(side, side, f"{title} ({model.id})")
-    draw(scene, prepare(model, chosen, turn=turn), look, Box(0, 0, side, side))
+    subject = prepare(model, chosen, turn=turn, trace=look == "ribbon")
+    scene.look = look
+    draw(scene, subject, look, Box(0, 0, side, side))
+    if not drawn(scene):
+        if automatic and look == "ribbon":
+            return compose(model, chosen, "cutout", side=side, turn=turn)
+        raise StructureError(
+            f"No visible parts for {look}. Try a different look or view."
+        )
     return scene
 
 
@@ -83,6 +104,21 @@ def drawn(scene: Scene) -> list[str]:
 
 
 def provenance(model: Model, chosen: Recipe | None, look: str, scene: Scene) -> dict:
+    look = getattr(scene, "look", look)
+    if chosen and chosen.preferred == "ribbon" and look != "ribbon":
+        chosen = None
+    if look == "ribbon":
+        description = (
+            "Backbone ribbons. Short turns are loops. Secondary structure uses "
+            "deposited ranges where available and geometry otherwise. "
+            "Ligand bonds are inferred from distances."
+        )
+    elif model.weight > 1:
+        description = "Smoothed envelope from weighted backbone sites. Schematic only."
+    else:
+        description = (
+            "Gaussian envelope of deposited heavy atoms. Schematic, not to be measured."
+        )
     return {
         "pdb": model.id,
         "title": model.title,
@@ -92,13 +128,17 @@ def provenance(model: Model, chosen: Recipe | None, look: str, scene: Scene) -> 
         "assembly": chosen.assembly if chosen else "1",
         "drawn": drawn(scene),
         "note": chosen.note if chosen else "",
-        "surface": "Gaussian envelope of deposited heavy atoms. Schematic, not to be measured.",
+        "surface": description,
     }
 
 
 def write(scene: Scene, folder: Path, record: dict, *, preview=None) -> None:
     """Write SVG, PPTX, PDF and PNG, the source record and a preview on paper."""
+    from harness.exports import write_set
+    from studio.document import save_scene
+
     write_set(scene, folder)
+    save_scene(scene, folder / "graph.json")
     (folder / "source.json").write_text(
         json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -108,6 +148,9 @@ def write(scene: Scene, folder: Path, record: dict, *, preview=None) -> None:
 
 def on_paper(scene: Scene, look: str, width=1200) -> bytes:
     """Render with the page colour of a look. The delivered art stays transparent."""
+    from harness.exports import render_png, svg_text
+
+    look = getattr(scene, "look", look) if look == "auto" else look
     page = Scene(scene.w, scene.h, scene.title)
     if look != "darkfield":
         page.layer("paper", "extra", "Paper").rect(

@@ -145,6 +145,8 @@ def _merge(state, edit, ids):
             word.update(layer_id=head, association="manual")
             if not keys and edit.name:
                 word["name"] = edit.name
+    if any(word.get("leader_id") in edit.ids for word in state.labels):
+        attach_labels(state)
 
 
 def _color(state, edit, ids):

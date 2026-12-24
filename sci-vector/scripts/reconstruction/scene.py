@@ -22,8 +22,12 @@ def _review(method, box, size, kind):
         )
     if method in ("split", "color"):
         reasons.append("check extracted boundary")
+    if method == "frame":
+        reasons.append("check outline and attached strokes")
     if kind == "arrow candidate":
         reasons.append("check arrow direction and nearby endpoints")
+    if kind == "dot leader":
+        reasons.append("check leader and surrounding paint")
     if kind == "compound contour":
         reasons.append("multiple contours or holes")
     if box[0] == 0 or box[1] == 0 or box[2] == size[0] or box[3] == size[1]:
@@ -58,6 +62,60 @@ def _families(items):
     ]
 
 
+def _patterns(families, items):
+    """Order regular arrangements of similar objects without changing any layer."""
+    patterns = []
+    for family in families:
+        ids = family["ids"]
+        if len(ids) < 3:
+            continue
+        boxes = np.array([items[key]["ink_box"] for key in ids])
+        centers = (boxes[:, :2] + boxes[:, 2:]) / 2
+        size = np.median(boxes[:, 2:] - boxes[:, :2], axis=0)
+
+        def add(kind, order, family=family, ids=ids):
+            patterns.append(
+                dict(family, kind=kind, ids=[ids[i] for i in order], needs_review=True)
+            )
+
+        delta = centers - centers.mean(axis=0)
+        radii = np.linalg.norm(delta, axis=1)
+        if len(ids) >= 5 and radii.min() > 0.85 * radii.max():
+            angles = np.arctan2(*delta.T[::-1])
+            order = angles.argsort()
+            gaps = np.diff(np.r_[angles[order], angles[order[0]] + 2 * np.pi])
+            if gaps.min() > 0.70 * gaps.max():
+                add("circular", order)
+                continue
+        # Test rows and columns separately so a grid gives selectable runs
+        # in both directions. A lone sloping run uses the principal axis.
+        start = len(patterns)
+        for axis, kind in enumerate(("row", "column")):
+            cross = 1 - axis
+            order = centers[:, cross].argsort()
+            shift = np.diff(centers[order, cross])
+            for group in np.split(
+                order, np.flatnonzero(shift > 0.36 * size[cross]) + 1
+            ):
+                if len(group) < 3 or np.ptp(centers[group, cross]) > 0.55 * size[cross]:
+                    continue
+                run = group[centers[group, axis].argsort()]
+                gaps = np.diff(centers[run, axis])
+                if gaps.min() > 0.70 * gaps.max():
+                    add(kind, run)
+        if len(patterns) == start:
+            _, _, directions = np.linalg.svd(delta, full_matrices=False)
+            axis, normal = directions
+            if min(abs(axis)) < 0.12 or np.ptp(delta @ normal) > 0.45 * size.min():
+                continue
+            pos = delta @ (axis if axis[0] >= 0 else -axis)
+            order = pos.argsort()
+            gaps = np.diff(pos[order])
+            if gaps.min() > 0.70 * gaps.max():
+                add("diagonal", order)
+    return patterns
+
+
 def _native_word(layer, word, scale):
     sx, sy = scale
     x, _y, r, _b = word["box"]
@@ -87,6 +145,9 @@ def assemble(state):
     items, layers = {}, {}
     arrows, captions = [], []
     sx, sy = state.scale
+    titles = {}
+    for word in state.labels:
+        titles.setdefault(word["layer_id"], []).append(word["text"])
     ops = draw_page(scene, state)
     marks = int(bool(state.paper))
     cost = 0
@@ -103,7 +164,13 @@ def assemble(state):
         box = state.input_box(part.box)
         kind, arrow = ("group", None) if part.method == "merge" else describe(mask)
         layer_id = part_id(key)
-        name = part.name or f"{kind.capitalize()} {key:03d}"
+        texts = titles.get(layer_id, [])
+        if part.name:
+            name, basis = part.name, "manual"
+        elif len(texts) == 1:
+            name, basis = texts[0][:100], "label"
+        else:
+            name, basis = f"{kind.capitalize()} {key:03d}", "geometry"
         role = "node"
         refs = {}
         if arrow:
@@ -145,6 +212,7 @@ def assemble(state):
         confidence = {
             "paint": 0.73,
             "neck": 0.59,
+            "frame": 0.75,
             "split": 0.7,
             "color": 0.68,
             "merge": 1.0,
@@ -154,6 +222,7 @@ def assemble(state):
             role=role,
             geometry=kind,
             name=name,
+            name_basis=basis,
             method=part.method,
             ink_box=box,
             box=box.copy(),
@@ -174,6 +243,7 @@ def assemble(state):
             items[ref] = {
                 "id": ref,
                 "name": name,
+                "name_basis": "manual" if "name" in word else "label",
                 "role": "label",
                 "geometry": "text",
                 "color": word["fill"],
@@ -207,8 +277,10 @@ def assemble(state):
         item["confidence"] = min(item["confidence"], word["confidence"])
         if word["method"] == "ocr":
             item["reasons"].append("verify OCR, symbols and indices")
-        if word["association"] in ("aligned", "inside"):
+        if word["association"] in ("aligned", "inside", "leader"):
             item["reasons"].append("check geometric label association")
+        if word["association"] == "leader":
+            items[word["leader_id"]]["reasons"].append("check label leader")
         captions.append(
             {
                 "id": word["id"],
@@ -221,6 +293,11 @@ def assemble(state):
                 "color": word["fill"],
                 "needs_review": word["method"] == "ocr",
                 "raw_text": word.get("raw_text", word["text"]),
+                **(
+                    {"leader_id": word["leader_id"]}
+                    if word["association"] == "leader"
+                    else {}
+                ),
             }
         )
     gaps = []
@@ -251,6 +328,7 @@ def assemble(state):
     warnings = state.warnings.copy()
     if not captions:
         warnings.append("No live text. Visible lettering is geometry.")
+    families = _families(items.values())
     report = {
         "source": state.source,
         "source_sha256": state.sha256,
@@ -261,7 +339,8 @@ def assemble(state):
         "ocr": state.ocr,
         "coordinates": "EXIF-oriented input pixels, xyxy, right and bottom excluded",
         "objects": list(items.values()),
-        "families": _families(items.values()),
+        "families": families,
+        "patterns": _patterns(families, items),
         "arrows": arrows,
         "occlusions": gaps,
         "labels": captions,

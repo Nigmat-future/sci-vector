@@ -7,12 +7,14 @@ from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 
+import cv2
 import labels
 import numpy as np
 from harness.scene import font_for
 from PIL import Image, ImageOps, UnidentifiedImageError
 from scipy.ndimage import find_objects
 
+from .geometry import arrow, dot_leader, endpoints, straight_line
 from .lettering import fit_latin
 from .model import (
     MAX_BYTES,
@@ -86,6 +88,8 @@ def lettering(original, enabled, warnings):
     if not enabled:
         return original, [], [], "off"
     try:
+        from .recognition import refine
+
         detected, rejected = labels.detect(original, 0.85)
     except (ImportError, OSError, RuntimeError, ValueError) as exc:
         warnings.append(
@@ -94,12 +98,17 @@ def lettering(original, enabled, warnings):
         return original, [], [], "unavailable"
     if len(detected) + len(rejected) > 2 * MAX_LABELS:
         raise ValueError("Too many text candidates. Crop a single schematic panel.")
+    detected, rejected = refine(original, detected, rejected)
+    if len(detected) + len(rejected) > 2 * MAX_LABELS:
+        raise ValueError("Too many text candidates. Crop a single schematic panel.")
     clean = original.copy()
     accepted = []
     for item in detected:
         try:
             value = "".join(item["text"].split())
-            if value in ("O", "0", "o", "l", "I", "1"):
+            if value in ("O", "0", "o", "l", "I", "1") and not item.get(
+                "verified_glyph"
+            ):
                 raise ValueError("Ambiguous isolated shape or letter.")
             if len(value) >= 3 and len(set(value)) == 1:
                 raise ValueError(
@@ -122,21 +131,120 @@ def lettering(original, enabled, warnings):
     return clean, accepted, rejected, "rapidocr"
 
 
+def _leaders(state, regions):
+    """Follow a detached stroke from a label to a unique hit in the ownership map."""
+    matches = {}
+    for key, roi in enumerate(regions, 1):
+        if roi is None or state.parts[key].method == "merge":
+            continue
+        mask = state.index[roi] == key
+        offset = np.array([roi[1].start, roi[0].start])
+        segment = straight_line(mask)
+        if segment:
+            tail, tip, width = segment
+            route = {"tail": tail, "tip": tip, "side": [width, 0]}
+            a, b = endpoints(state.index, key, route, offset)
+        elif callout := dot_leader(mask):
+            tail, tip, radius, _ = callout
+            # Take a narrow sample around the dot. A nearby patch of paint
+            # must dominate this neighbourhood before it may own the text.
+            x, y = np.floor(tip + offset).astype(int)
+            r = round(radius + 3)
+            around = state.index[max(0, y - r) : y + r + 1, max(0, x - r) : x + r + 1]
+            counts = np.bincount(around.ravel())
+            counts[key] = 0
+            a, b = None, int(counts.argmax())
+            if counts[b] < counts.sum() * 0.55:
+                continue
+        elif route := arrow(mask):
+            tail, tip = route["tail"], route["tip"]
+            a, b = endpoints(state.index, key, route, offset)
+        else:
+            continue
+        if bool(a) == bool(b) or (a and not segment):
+            continue
+        if a:
+            tail, tip = tip, tail
+        direction = (tail - tip) / np.linalg.norm(tail - tip)
+        candidates = []
+        for word in state.labels:
+            x, y, r, bottom = word["box"]
+            # A leader may approach a label at a corner. Require its
+            # continuation to enter the box, not merely pass nearby.
+            reach = min(28, max(6, (bottom - y) * 0.85))
+            ray = tail + offset + np.arange(0, reach + 1)[:, None] * direction
+            u, v = ray.T
+            if ((x - 2 <= u) & (u <= r + 2) & (y - 2 <= v) & (v <= bottom + 2)).any():
+                candidates.append(word["id"])
+        if len(candidates) == 1:
+            matches.setdefault(candidates[0], []).append((a or b, key))
+    return matches
+
+
+def _enclosing_shape(index, regions, box, outlines):
+    """Choose the innermost closed outline around a central label on paper."""
+    x, y, r, b = box
+    cx, cy = (x + r) / 2, (y + b) / 2
+    candidates = []
+    for key, roi in enumerate(regions, 1):
+        if roi is None:
+            continue
+        rows, cols = roi
+        if not (cols.start <= x < r <= cols.stop and rows.start <= y < b <= rows.stop):
+            continue
+        w, h = cols.stop - cols.start, rows.stop - rows.start
+        if (
+            abs(cx - cols.start - w / 2) > 0.30 * w
+            or abs(cy - rows.start - h / 2) > 0.30 * h
+            or (h > 7 * (b - y) and abs(cy - rows.start - h / 2) > h * 0.10)
+            or h > 15 * (b - y)
+        ):
+            continue
+        if key not in outlines:
+            contours, hierarchy = cv2.findContours(
+                (index[roi] == key).astype(np.uint8),
+                cv2.RETR_CCOMP,
+                cv2.CHAIN_APPROX_SIMPLE,
+            )
+            outlines[key] = [
+                contour for contour, rel in zip(contours, hierarchy[0]) if rel[3] >= 0
+            ]
+        point = (cx - cols.start, cy - rows.start)
+        if any(
+            cv2.pointPolygonTest(contour, point, False) > 0 for contour in outlines[key]
+        ):
+            candidates.append((w * h, key))
+    return min(candidates)[1] if candidates else None
+
+
 def attach_labels(state):
-    """Group a label only with a clear enclosing or uniquely aligned nearby shape."""
+    """Prefer a visible enclosure or single leader over nearest-box alignment."""
     if not state.labels:
         return
     regions = find_objects(state.index)
+    areas = np.bincount(state.index.ravel())
+    outlines = {}
+    leaders = _leaders(state, regions)
     valid_layers = {part_id(k) for k in state.parts} | {w["id"] for w in state.labels}
     for word in state.labels:
         if word.get("association") == "manual" and word["layer_id"] in valid_layers:
             continue
         x, y, r, b = word["box"]
+        word.pop("leader_id", None)
         word.update(layer_id=word["id"], association="standalone")
         tile = state.index[y:b, x:r]
         key = int(np.bincount(tile.ravel()).argmax())
-        if key and (tile == key).mean() > 0.65:
+        if not key or (tile == key).mean() <= 0.65:
+            key = _enclosing_shape(state.index, regions, word["box"], outlines)
+        if key:
             word.update(layer_id=part_id(key), association="inside")
+            continue
+        if leader := leaders.get(word["id"]):
+            if len(leader) == 1:
+                key, line = leader[0]
+                word.update(
+                    layer_id=part_id(key), leader_id=part_id(line), association="leader"
+                )
             continue
         choices = []
         for key, roi in enumerate(regions, 1):
@@ -145,16 +253,27 @@ def attach_labels(state):
             rows, cols = roi
             width = cols.stop - cols.start
             height = rows.stop - rows.start
-            if min(width, height) < 0.70 * (b - y):
+            if min(width, height) < 0.58 * (b - y):
                 continue
             gap = max(rows.start - b, y - rows.stop)
             dx = abs(x + r - cols.start - cols.stop) / 2
+            dy = abs(y + b - rows.start - rows.stop) / 2
+            side = max(x - cols.stop, cols.start - r)
+            if width * height > 6 * tile.size and areas[key] < 0.06 * width * height:
+                continue
             if (
                 0 <= gap <= (b - y) * 1.25
                 and dx < max(width, r - x) * 0.24
                 and 0.22 * (r - x) <= width <= 4.5 * (r - x)
             ):
                 choices.append((gap + 0.4 * dx, key))
+            elif (
+                0 <= side <= (b - y) * 1.1
+                and dy < 0.35 * max(b - y, height)
+                and height <= 4.5 * (b - y)
+                and width <= max(3 * height, 2 * (r - x))
+            ):
+                choices.append((side + 0.6 * dy, key))
         choices.sort()
         if choices and (
             len(choices) == 1 or choices[1][0] - choices[0][0] > (b - y) * 0.5

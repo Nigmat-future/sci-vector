@@ -8,8 +8,10 @@ from labels import hexcolor
 from scipy.ndimage import find_objects
 from segments import components
 
+from .frames import group_fills, measure_frames
 from .geometry import arrow, endpoints
 from .model import MAX_OBJECTS, Part
+from .strokes import callouts, pointers
 
 CROSS = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
 DENSE = "Too many small contours for a diagram. Crop a schematic panel."
@@ -122,14 +124,14 @@ def nearest(seeds):
 def necks(mask):
     """Look for comparable compact lobes separated by a constriction in solid paint."""
     h, w = mask.shape
-    if min(w, h) < 7 or mask.mean() > 0.88:
+    if min(w, h) < 7 or mask.mean() > 0.94:
         return None
     # A pinhole left by antialiasing can create two distance maxima in a
     # convex disk. A physical neck also has to indent the outer silhouette.
     outer, _ = cv2.findContours(
         mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
     )
-    if len(outer) != 1 or cv2.contourArea(outer[0]) >= 0.95 * cv2.contourArea(
+    if len(outer) != 1 or cv2.contourArea(outer[0]) >= 0.965 * cv2.contourArea(
         cv2.convexHull(outer[0])
     ):
         return None
@@ -142,24 +144,40 @@ def necks(mask):
     # At a high threshold a smaller neighbour can have only one pixel of
     # support. Try wider cores, keeping the most well-separated valid cut.
     area = mask.sum()
-    for level in (0.76, 0.60, 0.52):
-        n, zones, stats, _ = cv2.connectedComponentsWithStats(
+    for level in (0.87, 0.76, 0.60, 0.52):
+        n, zones, stats, centers = cv2.connectedComponentsWithStats(
             (dist >= peak * level).astype(np.uint8)
         )
-        if n < 3:
-            break
-        if n > 65:
+        if not 3 <= n <= 65:
             continue
         # Rings, lettering and branched strokes also have multiple maxima.
         # Require plausible lobe sizes and shapes at the same scale.
         areas = stats[1:, cv2.CC_STAT_AREA]
         widths = stats[1:, 2:4]
-        if (
+        plausible = (
             areas.min() >= max(2, areas.max() * 0.20)
             and (widths.max(1) <= widths.min(1) * 2.45).all()
             and 0.60 <= area / ((n - 1) * np.pi * peak**2) <= 1.70
-        ):
+        )
+        if level <= 0.76 and plausible:
             return zones.astype(np.uint16)
+        # A shallow constriction or an elongated ellipse can leave only a
+        # narrow high core. Require separated, comparable peaks. An elongated
+        # high core needs repeated spacing as additional evidence.
+        if (
+            level > 0.76
+            and peak >= 6
+            and areas.min() >= max(3, areas.max() * 0.50)
+            and 0.65 <= area / ((n - 1) * np.pi * peak**2) <= 2.1
+        ):
+            pts = centers[1:]
+            gaps = np.linalg.norm(pts[:, None] - pts, axis=2)
+            np.fill_diagonal(gaps, np.inf)
+            spacing = gaps.min(1)
+            if spacing.min() > 1.12 * peak and (
+                plausible or (n >= 4 and spacing.max() < 1.20 * spacing.min())
+            ):
+                return zones.astype(np.uint16)
     return None
 
 
@@ -167,7 +185,9 @@ def _rings(mask):
     """A chain of touching hollow outlines can still have separate round holes."""
     if mask.mean() > 0.4 or min(mask.shape) < 10:
         return None
-    n, holes, stats, _ = cv2.connectedComponentsWithStats((~mask).astype(np.uint8))
+    n, holes, stats, centers = cv2.connectedComponentsWithStats(
+        (~mask).astype(np.uint8)
+    )
     if not 4 <= n <= 200:
         return None
     h, w = mask.shape
@@ -177,13 +197,18 @@ def _rings(mask):
     if (
         not 3 <= len(selected) <= 64
         or area[inside].min() < 0.48 * area[inside].max()
-        or area[inside].sum() < 0.28 * mask.size
+        or area[inside].sum() < mask.sum()
     ):
         return None
     width, height = dx[inside], dy[inside]
     if (np.maximum(width, height) > 1.4 * np.minimum(width, height)).any() or (
         abs(area[inside] / (width * height) - np.pi / 4) > 0.09
     ).any():
+        return None
+    pts = centers[inside]
+    gaps = np.linalg.norm(pts[:, None] - pts, axis=2)
+    np.fill_diagonal(gaps, np.inf)
+    if (gaps.min(1) > 1.35 * np.maximum(width, height)).any():
         return None
     lut = np.zeros(n, np.uint16)
     lut[selected] = np.arange(1, len(selected) + 1)
@@ -354,14 +379,33 @@ def instances(mask):
     return rings if rings is not None else mask.astype(np.uint16)
 
 
-def split_component(mask, smooth):
+def split_component(mask, smooth, rgb=None, *, frames=True):
+    if frames and (rings := _rings(mask)) is not None:
+        return rings, "neck"
+    if frames and (found := measure_frames(mask)) is not None:
+        zones, remaining = found
+        # Split only substantial residual strokes. A stray fringe or a
+        # tiny self-contact stays with its measured rim.
+        _, bits, stats, _ = cv2.connectedComponentsWithStats(remaining.astype(np.uint8))
+        key = int(zones.max())
+        budget = 0
+        for i in np.flatnonzero(stats[1:, 4] >= 10) + 1:
+            x, y, w, h, _ = map(int, stats[i])
+            budget += w * h
+            if budget > 8 * mask.size or key >= MAX_OBJECTS:
+                raise ValueError(DENSE)
+            roi = np.s_[y : y + h, x : x + w]
+            piece = bits[roi] == i
+            current, _ = split_component(
+                piece, smooth[roi], None if rgb is None else rgb[roi], frames=False
+            )
+            zones[roi][piece] = current[piece] + key
+            key += int(current.max())
+        return zones, "frame" if key > 1 else "component"
     # A narrow, continuous shaft can break into several paint markers after
     # compression. Preserve it when the complete outer geometry is decisive.
     found = None if arrow(mask) is not None else _cores(mask, smooth)
     if found is None:
-        rings = _rings(mask)
-        if rings is not None:
-            return rings, "neck"
         return mask.astype(np.uint16), "component"
     seeds, cut = found
     zones = nearest(seeds)
@@ -370,7 +414,37 @@ def split_component(mask, smooth):
         zones = grow_points(seeds)
     zones[~mask] = 0
     _bridges(mask, zones)
+    zones = group_fills(mask, rgb, zones)
+    if zones.max() == 1:
+        return zones, "component"
     return zones, "neck" if cut else "paint"
+
+
+def _separate_pointers(mask, rgb, zones, method):
+    if method in ("frame", "neck") or (
+        method == "component" and arrow(mask) is not None
+    ):
+        return zones, method
+    sizes = np.bincount(zones.ravel())
+    key = len(sizes) - 1
+    for roi, hit in pointers(mask, rgb):
+        owners, counts = np.unique(zones[roi][hit], return_counts=True)
+        dedicated = owners[counts * 2 > sizes[owners]]
+        if len(dedicated) > 1:
+            continue
+        if len(dedicated) and len(owners) > 1:
+            target = int(dedicated[0])
+        elif len(owners) == 1 and counts[0] >= 0.80 * sizes[owners[0]]:
+            continue
+        else:
+            key += 1
+            target = key
+        zones[roi][hit] = target
+        sizes[owners] -= counts
+        if target < len(sizes):
+            sizes[target] += counts.sum()
+        method = "paint"
+    return zones, method
 
 
 def partition(rgb, visible, jpeg, detail, warnings):
@@ -397,7 +471,9 @@ def partition(rgb, visible, jpeg, detail, warnings):
         if budget > 10 * ink.size:
             raise ValueError(DENSE)
         mask = labels[roi] == i
-        zones, method = split_component(mask, smooth[roi])
+        zones, method = split_component(mask, smooth[roi], rgb[roi])
+        zones, method = _separate_pointers(mask, rgb[roi], zones, method)
+        zones = callouts(mask, rgb[roi], zones)
         count = int(zones.max())
         if len(parts) + count > MAX_OBJECTS:
             raise ValueError(DENSE)

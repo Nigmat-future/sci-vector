@@ -6,13 +6,13 @@ from math import sqrt
 
 import cv2
 import numpy as np
-from harness.scene import Box, line_ops, read_path
+from harness.scene import Box, ellipse_ops, line_ops, read_path
 from labels import hexcolor
 from relief import polygons, tones
 from vector import trace
 
 from .geometry import arrow as fit_arrow
-from .geometry import simple
+from .geometry import corner_radius, dot_leader, simple, straight_line
 from .model import MAX_OPS
 
 COMPLEX = "Contour budget exceeded. Crop one schematic panel or disable detail."
@@ -26,7 +26,7 @@ def dominant(samples):
     return np.median(data[codes == mode], axis=0).astype(np.int16)
 
 
-def _antialiased_arrow(mask, samples, color, paper):
+def _half_ink(mask, samples, color, paper):
     """One pigment on flat paper projects to one line in RGB space."""
     background = np.array(list(bytes.fromhex(paper)), np.float32)
     direction = background - color
@@ -35,11 +35,100 @@ def _antialiased_arrow(mask, samples, color, paper):
     delta = samples.astype(np.float32) - color
     coverage = 1 - delta @ direction / (direction @ direction)
     residual = np.max(abs(delta - (1 - coverage[:, None]) * direction), axis=1)
-    if (coverage > 0.84).mean() < 0.5 or (residual > 14).mean() > 0.02:
+    if (coverage > 0.84).mean() < 0.5 or (
+        (residual > 14) | (coverage > 1.12)
+    ).mean() > 0.02:
         return None
     half_ink = mask.copy()
     half_ink[mask] = coverage > 0.5
-    return fit_arrow(half_ink)
+    return half_ink
+
+
+def _rounded(w, h, r):
+    """Straight sides and four tangent quarter circles in local coordinates."""
+    t = r * (1 - 0.55228474983)
+    return [
+        ("M", (r, 0)),
+        ("L", (w - r, 0)),
+        ("C", (w - t, 0), (w, t), (w, r)),
+        ("L", (w, h - r)),
+        ("C", (w, h - t), (w - t, h), (w - r, h)),
+        ("L", (r, h)),
+        ("C", (t, h), (0, h - t), (0, h - r)),
+        ("L", (0, r)),
+        ("C", (0, t), (t, 0), (r, 0)),
+        ("Z",),
+    ]
+
+
+def _regular(mask, reverse=False):
+    """Fit only complete, axis-aligned silhouettes. Return local path coordinates."""
+    x, y, w, h = cv2.boundingRect(mask.astype(np.uint8))
+    if min(w, h) < 5:
+        return None
+    cropped = mask[y : y + h, x : x + w]
+    kind = simple(cropped)
+    if kind in ("circle", "ellipse"):
+        ops = ellipse_ops(w / 2, h / 2, w / 2, h / 2)
+    elif kind == "rectangle":
+        ops = line_ops([(0, 0), (w, 0), (w, h), (0, h)], closed=True)
+    elif kind == "rounded rectangle":
+        ops = _rounded(w, h, corner_radius(cropped))
+    else:
+        return None
+    # Reflect the symmetric hole to reverse winding for nonzero-fill renderers.
+    return [
+        (op, *((x + (w - u if reverse else u), y + v) for u, v in points))
+        for op, *points in ops
+    ]
+
+
+def _ring(mask):
+    """Retain both contours of a hollow shape, including a transparent centre."""
+    h, w = mask.shape
+    _, holes, stats, _ = cv2.connectedComponentsWithStats((~mask).astype(np.uint8))
+    x, y, dx, dy, _ = stats.T
+    inside = np.flatnonzero((x > 0) & (y > 0) & (x + dx < w) & (y + dy < h))
+    inside = inside[inside > 0]
+    if len(inside) != 1:
+        return None
+    opening = holes == inside[0]
+    outer = _regular(mask | opening)
+    inner = _regular(opening, reverse=True)
+    return outer + inner if outer and inner else None
+
+
+def _outlined(mask, rgb, color, variation, paper):
+    """Separate two observed flat paints with a uniform inset boundary."""
+    if min(mask.shape) < 15 or not 0.03 < (variation > 32).mean() < 0.48:
+        return None
+    samples = rgb[mask]
+    edge = dominant(samples[variation > 32])
+    background = np.array(list(bytes.fromhex(paper)), np.int16)
+    if np.max(abs(edge - background)) < 40:
+        return None
+    stroke = np.max(abs(samples.astype(np.int16) - edge), axis=1)
+    ground = np.max(abs(samples.astype(np.int16) - background), axis=1)
+    centre = mask.copy()
+    centre[mask] = (variation < stroke) & (variation < 35)
+    # Ignore isolated edge pixels that resemble the fill, but require one
+    # intact inner silhouette and measured stroke pigment all around it.
+    n, patches, stats, _ = cv2.connectedComponentsWithStats(centre.astype(np.uint8))
+    if n < 2 or n > 256:
+        return None
+    centre = patches == 1 + stats[1:, 4].argmax()
+    outside = mask.copy()
+    outside[mask] = (stroke < ground) | centre[mask]
+    x, y, w, h = cv2.boundingRect(centre.astype(np.uint8))
+    l, t, dx, dy = cv2.boundingRect(outside.astype(np.uint8))
+    margins = [x - l, y - t, l + dx - x - w, t + dy - y - h]
+    if min(margins) < 1 or np.ptp(margins) > 2:
+        return None
+    fill = _regular(centre)
+    rim = _regular(outside)
+    if not fill or not rim:
+        return None
+    return [(rim, hexcolor(edge)[1:]), (fill, hexcolor(color)[1:])]
 
 
 def _bezier(mask, detail):
@@ -80,6 +169,15 @@ def _draw_mask(layer, mask, offset, scale, fill, alpha, detail, base, smooth=Fal
     if kind in ("ellipse", "circle"):
         layer.oval(
             *point(w / 2, h / 2), w * sx / 2, h * sy / 2, fill, opacity=alpha, name=name
+        )
+        return
+    if kind == "rounded rectangle":
+        fitted = _rounded(w, h, corner_radius(mask))
+        layer.path(
+            name,
+            [(op, *(point(*p) for p in pts)) for op, *pts in fitted],
+            fill,
+            opacity=alpha,
         )
         return
     if smooth:
@@ -157,15 +255,76 @@ def draw(layer, state, roi, mask, kind, arrow):
         if core.sum() > 0.25 * len(samples):
             residual = np.max(abs(rgb[core].astype(np.int16) - color), axis=1)
             solid = (residual > 14).mean() < 0.005 and (variation > 20).mean() < 0.18
-    if arrow and not solid and state.paper:
-        fitted = _antialiased_arrow(mask, samples, color, state.paper)
-        if fitted:
+
+    def point(v):
+        return float((v[0] + offset[0]) * sx), float((v[1] + offset[1]) * sy)
+
+    half = None
+    regular = kind in ("circle", "ellipse", "rectangle", "rounded rectangle")
+    # A grey keyline around black paint also lies on the RGB segment to
+    # white paper. A measured inset takes precedence over antialiasing.
+    if regular and not solid and state.paper:
+        paints = _outlined(mask, rgb, color, variation, state.paper)
+        if paints:
+            for index, (ops, tone) in enumerate(paints):
+                layer.path(
+                    "Fill" if index else "Outline",
+                    [(op, *(point(p) for p in pts)) for op, *pts in ops],
+                    tone,
+                )
+            return "#" + paint
+    if state.paper and (regular or kind in ("ring", "line") or arrow):
+        if (variation > 20).any():
+            half = _half_ink(mask, samples, color, state.paper)
+        if arrow and not solid and half is not None and (fitted := fit_arrow(half)):
             arrow, solid = fitted, True
+    measured = mask if half is None else half
+    if kind == "dot leader" and (segment := dot_leader(mask)):
+        start, center, radius, width = segment
+        if (variation < 42).mean() > 0.80:
+            layer.line(
+                [point(start), point(center)],
+                paint,
+                width * (sx + sy) / 2,
+                alpha,
+                name="Leader",
+            )
+            layer.oval(
+                *point(center),
+                radius * sx,
+                radius * sy,
+                paint,
+                opacity=alpha,
+                name="Dot",
+            )
+            return "#" + paint
+    if solid or half is not None:
+        if kind == "line" and (segment := straight_line(measured)):
+            start, end, width = segment
+            along = (end - start) / np.linalg.norm(end - start)
+            layer.line(
+                [point(start + width * 0.5 * along), point(end - width * 0.5 * along)],
+                paint,
+                width * (sx + sy) / 2,
+                alpha,
+                name="Line",
+            )
+            return "#" + paint
+        if kind == "ring":
+            fitted = _ring(measured)
+        elif regular:
+            fitted = _regular(measured)
+        else:
+            fitted = None
+        if fitted:
+            layer.path(
+                "Outline",
+                [(op, *(point(p) for p in pts)) for op, *pts in fitted],
+                paint,
+                opacity=alpha,
+            )
+            return "#" + paint
     if arrow and solid:
-
-        def point(v):
-            return float((v[0] + offset[0]) * sx), float((v[1] + offset[1]) * sy)
-
         tip, base, side = arrow["tip"], arrow["base"], arrow["side"]
         along = tip - arrow["tail"]
         tail = arrow["tail"] + along * (arrow["width"] * 0.5 / np.linalg.norm(along))

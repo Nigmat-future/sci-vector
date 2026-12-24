@@ -54,6 +54,20 @@ def arrow(mask):
     shoulder = v[head] - midline
     if shoulder.min() > -0.7 * right or shoulder.max() < 0.7 * right:
         return None
+    # A tip touching an outline can look blunt after the frame is removed.
+    # Only reject a short head as a dot when the disk and stem both fit.
+    if depth < 1.7 * right and dot_leader(mask) is not None:
+        return None
+    # A wire ending in a hollow terminal can have the same width profile
+    # as an arrow. Its head is open and must stay a contour.
+    contours, hierarchy = cv2.findContours(
+        mask.astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE
+    )
+    if any(
+        row[3] >= 0 and cv2.contourArea(c) > max(6, right * depth * 0.08)
+        for c, row in zip(contours, hierarchy[0])
+    ):
+        return None
     center = np.array([cx + 0.5, cy + 0.5]) + midline * across
     tail = center + (u.min() - 0.5) * along
     base = center + basal * along
@@ -83,6 +97,70 @@ def endpoints(index, key, shape, offset):
 
     a, b = probe(tail, -along), probe(tip, along)
     return (a, b) if a != b else (None, None)
+
+
+def straight_line(mask):
+    """Return the ends and width of an unbranched narrow stroke, in pixel units."""
+    if max(mask.shape) < 16 or not 8 <= mask.sum() <= 32000:
+        return None
+    y, x = np.nonzero(mask)
+    points = np.column_stack((x, y)).astype(np.float32)
+    vx, vy, cx, cy = cv2.fitLine(points, cv2.DIST_L2, 0, 0.01, 0.01).ravel()
+    center = np.array([cx, cy]) + 0.5
+    along = np.array([vx, vy])
+    projected, cross = ((points + 0.5 - center) @ [[vx, -vy], [vy, vx]]).T
+    length = float(np.ptp(projected)) + 1
+    width = len(points) / length
+    if (
+        length < max(16, 6 * width)
+        or width > 12
+        or np.max(abs(cross)) > 0.65 * width + 0.75
+    ):
+        return None
+    occupied = np.bincount((projected - projected.min()).astype(int)) > 0
+    if np.any(~occupied[1:] & ~occupied[:-1]):
+        return None
+    return (
+        center + along * (projected.min() - 0.5),
+        center + along * (projected.max() + 0.5),
+        width,
+    )
+
+
+def dot_leader(mask):
+    """Detect a straight callout with one solid round end, without a direction."""
+    if max(mask.shape) < 28 or min(mask.shape) < 6 or not 45 <= mask.sum() < 15000:
+        return None
+    depth = cv2.distanceTransform(np.pad(mask.astype(np.uint8), 1), cv2.DIST_L2, 5)[
+        1:-1, 1:-1
+    ]
+    radius = float(depth.max())
+    if not 2.8 <= radius <= min(16, max(mask.shape) / 4):
+        return None
+    y, x = np.nonzero(depth >= radius * 0.87)
+    if np.ptp(y) > radius or np.ptp(x) > radius:
+        return None
+    center = np.array([x.mean(), y.mean()]) + 0.5
+    v, u = np.ogrid[: mask.shape[0], : mask.shape[1]]
+    radial = np.hypot(u + 0.5 - center[0], v + 0.5 - center[1])
+    line = straight_line(mask & (radial > radius + 1.1))
+    if line is None:
+        return None
+    p, q, width = line
+    if np.linalg.norm(p - center) < np.linalg.norm(q - center):
+        p, q = q, p
+    axis = (q - p) / np.linalg.norm(q - p)
+    gap = abs((center - q) @ [-axis[1], axis[0]])
+    edge = (radial <= radius + 1.1) & (radial > radius)
+    if (
+        abs(np.linalg.norm(q - center) - radius) > 2.3
+        or gap > 1.5
+        or width > radius * 0.85
+        or not edge.any()
+        or mask[edge].mean() > 0.70
+    ):
+        return None
+    return p, center, radius, width
 
 
 def occlusions(index, parts):
@@ -120,18 +198,50 @@ def occlusions(index, parts):
                     break
 
 
+def corner_radius(mask):
+    """Fit a rounded box to the visible corners, rejecting holes and cut sides."""
+    h, w = mask.shape
+    missing = mask.size - int(mask.sum())
+    if min(h, w) < 12 or missing < 8 or missing > (min(w, h) ** 2) * 0.23:
+        return None
+    # Four square corners minus a disk. The area determines a candidate,
+    # but every non-corner pixel and all four arcs must support the fit.
+    radius = min(min(h, w) / 2, np.sqrt(missing / (4 - np.pi)))
+    margin = min(int(np.ceil(radius)), min(w, h) // 2)
+    if not mask[margin : h - margin].all() or not mask[:, margin : w - margin].all():
+        return None
+    side = np.maximum(0, radius - np.arange(margin) - 0.5)
+    dist = np.hypot(side[:, None], side[None, :])
+    for corner in (mask, mask[::-1], mask[:, ::-1], mask[::-1, ::-1]):
+        measured = corner[:margin, :margin]
+        mismatch = (dist <= radius) ^ measured
+        if mismatch.sum() > radius or np.any(mismatch & (abs(dist - radius) > 1.2)):
+            return None
+    return float(radius)
+
+
 def simple(mask):
     """A hole or clipped side rules out a complete oval."""
     h, w = mask.shape
     if mask.all():
         return "rectangle" if min(w, h) > 3 else "line"
+    if (
+        min(w, h) >= 12
+        and mask.size - int(mask.sum()) <= min(w, h) * 0.10
+        and mask[1:-1, 1:-1].all()
+    ):
+        return "rectangle"
+    if mask.mean() > 0.82 and corner_radius(mask) is not None:
+        return "rounded rectangle"
     if min(h, w) < 5 or not 0.70 < mask.mean() < 0.86:
         return None
     y, x = np.ogrid[:h, :w]
     expect = ((2 * x + 1) / w - 1) ** 2 + ((2 * y + 1) / h - 1) ** 2
     if np.any((expect < 0.80) & ~mask):
         return None
-    if np.count_nonzero((expect <= 1) ^ mask) < max(4, 0.035 * mask.size):
+    if np.count_nonzero((expect <= 1) ^ mask) < max(
+        4, 0.5 * (w + h), 0.035 * mask.size
+    ):
         return "circle" if abs(w - h) < 0.065 * max(w, h) else "ellipse"
     return None
 
@@ -140,6 +250,8 @@ def describe(mask):
     kind = simple(mask)
     if kind:
         return kind, None
+    if dot_leader(mask) is not None:
+        return "dot leader", None
     candidate = arrow(mask)
     if candidate is not None:
         return "arrow candidate", candidate

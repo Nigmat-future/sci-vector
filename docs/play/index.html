@@ -10,7 +10,7 @@
     />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <title>Vesicle in section · Sci Vector</title>
@@ -34,6 +34,7 @@
     />
     <link rel="preload" href="./vesicle.svz" as="fetch" crossorigin />
     <link rel="stylesheet" href="play.css" />
+    <link rel="stylesheet" href="assistant.css" />
     <script src="play.js" type="module"></script>
   </head>
   <body>
@@ -48,6 +49,7 @@
       <nav aria-label="Drawing">
         <a href="studies.html" class="study-link" aria-label="PNG studies">PNG<span> studies</span></a>
         <button id="help">Guide</button>
+        <button id="ai-edit" aria-haspopup="dialog" disabled>AI edit</button>
         <a
           class="get"
           href="https://github.com/Nigmat-future/sci-vector/releases/latest"
@@ -179,8 +181,10 @@
         <button>Enlarge all receptors by 15%.</button>
       </div>
       <p class="fine">
-        This edition uses a small set of English commands. Edits stay in this tab when session storage is
-        available. Export before closing it.
+          <b>Preview</b> uses a small set of English commands in this tab. For a freeform request, choose
+          <b>AI edit</b> and <a href="https://github.com/Nigmat-future/sci-vector/blob/main/docs/connections.md"
+            target="_blank" rel="noopener">connect your own model</a>. Review what you share first.
+          Export before closing the tab.
         <a
           href="https://github.com/Nigmat-future/sci-vector/releases/latest"
           target="_blank"

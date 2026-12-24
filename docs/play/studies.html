@@ -10,7 +10,7 @@
     />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <title>PNG studies · Sci Vector</title>
@@ -21,6 +21,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="sign.svg" />
     <link rel="stylesheet" href="play.css" />
+    <link rel="stylesheet" href="assistant.css" />
     <link rel="stylesheet" href="studies.css" />
     <script type="module" src="studies.js"></script>
   </head>
@@ -30,6 +31,7 @@
       <nav aria-label="Drawing">
         <a href="./" class="study-link">Vesicle</a>
         <button id="about">Guide</button>
+        <button id="ai-edit" aria-haspopup="dialog" disabled>AI edit</button>
         <a
           class="get"
           href="https://github.com/Nigmat-future/sci-vector/releases/latest"
@@ -72,7 +74,7 @@
           <div id="words"></div>
           <div class="line" id="paints"></div>
           <div class="heading reset-row">
-            <span id="id"></span><button id="reset">Restore object</button>
+            <span id="id"></span><button id="undo-ai" hidden>Undo AI edit</button><button id="reset">Restore object</button>
           </div>
         </div>
         <p class="fine" id="status" role="status">Select a shape or label to edit it.</p>
@@ -103,7 +105,9 @@
         reuse. Some details can be lost or grouped incorrectly.
       </p>
       <p class="fine">
-        Edits stay in this tab when session storage is available. Export before closing it. For your own
+          With <b>AI edit</b>, you can <a href="https://github.com/Nigmat-future/sci-vector/blob/main/docs/connections.md"
+            target="_blank" rel="noopener">use your own model</a> to change colours and labels.
+          Review what you share first. Export before closing the tab. For your own
         PNGs, open
         <a
           href="https://github.com/Nigmat-future/sci-vector/releases/latest"

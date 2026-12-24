@@ -2,7 +2,9 @@
 
 [Open the vesicle](https://nigmat-future.github.io/sci-vector/) · [Open six PNG studies](https://nigmat-future.github.io/sci-vector/studies.html)
 
-The browser edition has two pages of prepared artwork. It requires a current browser with JavaScript, SVG and the Compression Streams API. No account, Office installation or model is needed. The pages load static files from GitHub Pages. Your edits and exported drawings are processed in the tab. Session storage keeps changes between pages when available. Export your work before closing the tab.
+The browser edition has two pages of prepared artwork. It requires a current browser with JavaScript, SVG and the Compression Streams API. The pages load static files from GitHub Pages. Manual edits, the built-in **Preview** command and exports run in the tab without an account, Office or a model. Session storage keeps changes between pages when available. Export your work before closing the tab.
+
+**AI edit** is optional. [Use your own API key, Base URL and model, or link a signed-in Codex or Claude Code client](connections.md). Check **Inspect shared data** before sending a request. By default only the selected layer and basic drawing details accompany your instruction. Review the proposed figure before choosing **Apply changes**. Your provider or client controls usage and billing.
 
 ## Take apart a receptor
 
@@ -35,4 +37,4 @@ python tools/build_studies.py
 
 The `.svz` files are gzip-compressed JSON. The vesicle stores path coordinates to 0.01 drawing unit. Its detail layout comes from the same Studio routine used to generate the animation. The six studies keep the reconstruction graphs and source links. Different OCR or font environments can produce different results.
 
-Use `python -m pytest tests/test_play_pptx.py` with Node.js 18+ to exercise the PowerPoint writer. For browser checks, install Playwright for Python and set `SCI_VECTOR_BROWSER=chrome` with Chrome installed, then run `python -m pytest tests/test_play.py`. Those tests serve files through intercepted requests without opening a network listener.
+Use `python -m pytest tests/test_play_pptx.py` with Node.js 18+ to exercise the PowerPoint writer. For browser checks, install Playwright for Python and set `SCI_VECTOR_BROWSER=chrome` with Chrome installed, then run `python -m pytest tests/test_play.py`. The tests intercept static files and API responses. The MCP test starts the connector on loopback and uses a test client. No personal credentials are required.

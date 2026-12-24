@@ -8,6 +8,8 @@
 
 Choose **Unfold**. Pick one stroke and change its colour. Choose **Export → Detail as shown → PowerPoint**. The 475 shapes stay editable on the slide. The [browser edition](docs/browser.md) builds the file in your tab.
 
+For an edit in your own words, choose **AI edit**. [Connect your own API key, Base URL and model, or use Codex or Claude Code](docs/connections.md) through your signed-in client. Inspect the proposed changes before applying them. Manual editing and export work without an account.
+
 <div align="center">
   <a href="docs/media/receptor-parts.pptx?raw=true"><img src="docs/media/receptor-parts.gif" width="396" alt="The blue receptor opens into 19 columns and 25 rows of its own shapes. The individual pieces still suggest its silhouette."></a>
 </div>

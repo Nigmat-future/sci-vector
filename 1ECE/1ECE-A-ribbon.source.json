@@ -1,0 +1,50 @@
+{
+  "pdb": "1ECE",
+  "title": "ACIDOTHERMUS CELLULOLYTICUS ENDOCELLULASE E1 CATALYTIC DOMAIN IN COMPLEX WITH A CELLOTETRAOSE",
+  "doi": "10.1021/bi9604439",
+  "source": "https://files.rcsb.org/download/1ECE.cif",
+  "look": "ribbon",
+  "assembly": "1",
+  "drawn": [
+    "Endocellulase E1"
+  ],
+  "note": "Protein chain A only, residues 1–358 of the endocellulase E1 catalytic domain from Acidothermus cellulolyticus. Neither the second protein copy (B), cellotetraose (C and D) nor water is drawn. Both views use the same scale. The view on the right is rotated 90° about the horizontal axis.",
+  "surface": "Backbone ribbons from deposited Cα coordinates and secondary structure assignments. Short turns are drawn as loops.",
+  "selection": {
+    "label_asym_id": "A",
+    "auth_asym_id": "A",
+    "auth_seq_id": [
+      1,
+      358
+    ],
+    "heavy_atoms": 2851
+  },
+  "views": {
+    "cleft": {
+      "caption": "Facing the binding cleft",
+      "rotation_xyzw": [
+        -0.69747258,
+        -0.4464178,
+        -0.41842617,
+        0.37304515
+      ],
+      "drawn": [
+        "Endocellulase E1, chain A"
+      ]
+    },
+    "side": {
+      "caption": "Rotated 90°",
+      "rotation_xyzw": [
+        -0.75697035,
+        -0.61153703,
+        0.01979307,
+        -0.22940484
+      ],
+      "drawn": [
+        "Endocellulase E1, chain A"
+      ]
+    }
+  },
+  "method": "X-ray diffraction",
+  "resolution_angstrom": 2.4
+}

@@ -1,0 +1,189 @@
+{
+  "pdb": "1ECE",
+  "title": "ACIDOTHERMUS CELLULOLYTICUS ENDOCELLULASE E1 CATALYTIC DOMAIN IN COMPLEX WITH A CELLOTETRAOSE",
+  "doi": "10.1021/bi9604439",
+  "source": "https://files.rcsb.org/download/1ECE.cif",
+  "look": "darkfield",
+  "assembly": "1",
+  "drawn": [
+    "Other residues",
+    "Residues within 4 Å of cellotetraose"
+  ],
+  "note": "Protein chain A only, residues 1–358 of the endocellulase E1 catalytic domain from Acidothermus cellulolyticus. Neither the second protein copy (B), cellotetraose (C and D) nor water is drawn. Both views use the same scale. The view on the right is rotated 90° about the horizontal axis.",
+  "surface": "Gaussian envelope of deposited heavy atoms. Schematic, not to be measured.",
+  "selection": {
+    "label_asym_id": "A",
+    "auth_asym_id": "A",
+    "auth_seq_id": [
+      1,
+      358
+    ],
+    "heavy_atoms": 2851
+  },
+  "views": {
+    "cleft": {
+      "caption": "Facing the binding cleft",
+      "rotation_xyzw": [
+        -0.69747258,
+        -0.4464178,
+        -0.41842617,
+        0.37304515
+      ],
+      "drawn": [
+        "Other residues",
+        "Residues within 4 Å of cellotetraose"
+      ]
+    },
+    "side": {
+      "caption": "Rotated 90°",
+      "rotation_xyzw": [
+        -0.75697035,
+        -0.61153703,
+        0.01979307,
+        -0.22940484
+      ],
+      "drawn": [
+        "Other residues",
+        "Residues within 4 Å of cellotetraose"
+      ]
+    }
+  },
+  "method": "X-ray diffraction",
+  "resolution_angstrom": 2.4,
+  "highlight": "All atoms of each chain A residue with at least one heavy atom within 4.0 Å of a heavy atom of cellotetraose (chain C in assembly 1). Distance is computed from deposited coordinates before smoothing. The cut-off is a drawing choice. Only the visible parts of selected residues are shown.",
+  "contacts": [
+    {
+      "residue": "Phe29",
+      "atom": "CD1",
+      "sugar_residue": "BGC4",
+      "sugar_atom": "C6",
+      "distance_A": 3.681
+    },
+    {
+      "residue": "Glu32",
+      "atom": "OE2",
+      "sugar_residue": "BGC4",
+      "sugar_atom": "O6",
+      "distance_A": 2.672
+    },
+    {
+      "residue": "His116",
+      "atom": "NE2",
+      "sugar_residue": "BGC3",
+      "sugar_atom": "O3",
+      "distance_A": 2.961
+    },
+    {
+      "residue": "Arg117",
+      "atom": "NH2",
+      "sugar_residue": "BGC4",
+      "sugar_atom": "O6",
+      "distance_A": 3.393
+    },
+    {
+      "residue": "Gln123",
+      "atom": "OE1",
+      "sugar_residue": "BGC3",
+      "sugar_atom": "C2",
+      "distance_A": 3.094
+    },
+    {
+      "residue": "Asn161",
+      "atom": "ND2",
+      "sugar_residue": "BGC3",
+      "sugar_atom": "O2",
+      "distance_A": 3.323
+    },
+    {
+      "residue": "Glu162",
+      "atom": "OE1",
+      "sugar_residue": "BGC2",
+      "sugar_atom": "O4",
+      "distance_A": 2.52
+    },
+    {
+      "residue": "Tyr211",
+      "atom": "O",
+      "sugar_residue": "BGC1",
+      "sugar_atom": "O2",
+      "distance_A": 3.687
+    },
+    {
+      "residue": "Trp212",
+      "atom": "CE3",
+      "sugar_residue": "BGC1",
+      "sugar_atom": "O3",
+      "distance_A": 3.249
+    },
+    {
+      "residue": "Trp213",
+      "atom": "N",
+      "sugar_residue": "BGC2",
+      "sugar_atom": "O6",
+      "distance_A": 3.025
+    },
+    {
+      "residue": "Tyr240",
+      "atom": "CD2",
+      "sugar_residue": "BGC2",
+      "sugar_atom": "C6",
+      "distance_A": 3.739
+    },
+    {
+      "residue": "Tyr245",
+      "atom": "CD1",
+      "sugar_residue": "BGC1",
+      "sugar_atom": "C5",
+      "distance_A": 3.879
+    },
+    {
+      "residue": "Gln247",
+      "atom": "NE2",
+      "sugar_residue": "BGC1",
+      "sugar_atom": "O2",
+      "distance_A": 2.994
+    },
+    {
+      "residue": "Glu282",
+      "atom": "OE1",
+      "sugar_residue": "BGC3",
+      "sugar_atom": "O2",
+      "distance_A": 2.989
+    },
+    {
+      "residue": "Trp319",
+      "atom": "CZ2",
+      "sugar_residue": "BGC4",
+      "sugar_atom": "O5",
+      "distance_A": 3.502
+    },
+    {
+      "residue": "Asp324",
+      "atom": "O",
+      "sugar_residue": "BGC4",
+      "sugar_atom": "O3",
+      "distance_A": 3.662
+    },
+    {
+      "residue": "Ser325",
+      "atom": "OG",
+      "sugar_residue": "BGC4",
+      "sugar_atom": "C2",
+      "distance_A": 3.738
+    },
+    {
+      "residue": "Gly326",
+      "atom": "N",
+      "sugar_residue": "BGC4",
+      "sugar_atom": "O3",
+      "distance_A": 3.33
+    },
+    {
+      "residue": "Asp327",
+      "atom": "OD1",
+      "sugar_residue": "BGC3",
+      "sugar_atom": "O6",
+      "distance_A": 2.769
+    }
+  ]
+}

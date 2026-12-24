@@ -1,0 +1,165 @@
+{
+  "pdb": "6EZ8",
+  "title": "Human Huntingtin-HAP40 complex structure",
+  "doi": "10.1038/nature25502",
+  "source": "https://files.rcsb.org/download/6EZ8.cif",
+  "look": "darkfield",
+  "assembly": "1",
+  "drawn": [
+    "N-HEAT, chain A",
+    "Bridge, chain A",
+    "C-HEAT, chain A",
+    "HAP40, chain B"
+  ],
+  "note": "Human huntingtin (HTT, chain A) bound to HAP40 (chain B). The HTT construct contained 17 glutamines in its polyQ tract. Residues 1–90, including this tract, have no coordinates. Both drawings show only the modelled regions of biological assembly 1. The right view is rotated 180° about the vertical axis at the same scale. The greater part of HAP40 is hidden behind HTT from this side.",
+  "surface": "Gaussian envelope of deposited heavy atoms. Schematic, not to be measured.",
+  "method": "Cryo-electron microscopy",
+  "resolution_angstrom": 4.0,
+  "emdb": "EMD-3984",
+  "views": {
+    "cleft": {
+      "caption": "Facing the HAP40 binding cleft",
+      "rotation_xyzw": [
+        0.671456152,
+        0.173062953,
+        0.144935463,
+        0.705825447
+      ],
+      "visible_layers": [
+        "N-HEAT",
+        "C-HEAT and N-HEAT",
+        "HAP40",
+        "Bridge and C-HEAT and N-HEAT",
+        "C-HEAT"
+      ]
+    },
+    "reverse": {
+      "caption": "Rotated 180°",
+      "rotation_xyzw": [
+        0.144935463,
+        0.705825447,
+        -0.671456152,
+        -0.173062953
+      ],
+      "visible_layers": [
+        "C-HEAT",
+        "Bridge and C-HEAT and N-HEAT",
+        "HAP40",
+        "C-HEAT and N-HEAT",
+        "N-HEAT"
+      ]
+    }
+  },
+  "protein_author_residue_ranges": {
+    "A": [
+      [
+        91,
+        322
+      ],
+      [
+        343,
+        402
+      ],
+      [
+        661,
+        959
+      ],
+      [
+        978,
+        1048
+      ],
+      [
+        1058,
+        1102
+      ],
+      [
+        1121,
+        1157
+      ],
+      [
+        1223,
+        1318
+      ],
+      [
+        1348,
+        1371
+      ],
+      [
+        1419,
+        1503
+      ],
+      [
+        1511,
+        1548
+      ],
+      [
+        1557,
+        1713
+      ],
+      [
+        1729,
+        1854
+      ],
+      [
+        1882,
+        2062
+      ],
+      [
+        2092,
+        2324
+      ],
+      [
+        2348,
+        2471
+      ],
+      [
+        2491,
+        2579
+      ],
+      [
+        2583,
+        2626
+      ],
+      [
+        2661,
+        2680
+      ],
+      [
+        2688,
+        2925
+      ],
+      [
+        2945,
+        3098
+      ]
+    ],
+    "B": [
+      [
+        42,
+        216
+      ],
+      [
+        258,
+        299
+      ],
+      [
+        314,
+        364
+      ]
+    ]
+  },
+  "HTT_domains_chain_A": {
+    "N-HEAT": [
+      91,
+      1684
+    ],
+    "Bridge": [
+      1685,
+      2091
+    ],
+    "C-HEAT": [
+      2092,
+      3098
+    ]
+  }
+}

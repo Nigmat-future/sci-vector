@@ -1,14 +1,14 @@
 # Sci Vector
 
-**The blue receptor is made of 475 shapes.**
+The blue receptor below is made of **475 shapes**. You can edit each one in PowerPoint.
 
-[Take it apart in your browser](https://nigmat-future.github.io/sci-vector/) · [Edit a reconstructed PNG](https://nigmat-future.github.io/sci-vector/studies.html) · [Download Studio for Windows](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/Sci-Vector-Windows.zip) · [Codex skill](#use-it-in-codex)
+**[Open the drawing](https://nigmat-future.github.io/sci-vector/)** · [PNG studies](https://nigmat-future.github.io/sci-vector/studies.html) · [AI edit](#edit-with-your-own-model) · [Download Studio for Windows](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/Sci-Vector-Windows.zip) · [Codex skill](#use-it-in-codex)
 
 [![A vesicle in section, with the blue membrane receptor enlarged at the right. Open the interactive drawing.](docs/media/browser.png)](https://nigmat-future.github.io/sci-vector/)
 
-Choose **Unfold**. Pick one stroke and change its colour. Choose **Export → Detail as shown → PowerPoint**. The 475 shapes stay editable on the slide. The [browser edition](docs/browser.md) builds the file in your tab.
+Choose **Unfold** beneath the enlarged receptor. Pick a stroke, change its colour and choose **Export → Detail as shown → PowerPoint**. The [browser edition](docs/browser.md) builds the slide in your tab. Manual edits and exports need no account or API key.
 
-For an edit in your own words, choose **AI edit**. [Connect your own API key, Base URL and model, or use Codex or Claude Code](docs/connections.md) through your signed-in client. Inspect the proposed changes before applying them. Manual editing and export work without an account.
+The browser includes this vesicle and [six reconstructed diagrams](https://nigmat-future.github.io/sci-vector/studies.html). For **your own images, slides or manuscripts**, [use Studio](#try-studio).
 
 <div align="center">
   <a href="docs/media/receptor-parts.pptx?raw=true"><img src="docs/media/receptor-parts.gif" width="396" alt="The blue receptor opens into 19 columns and 25 rows of its own shapes. The individual pieces still suggest its silhouette."></a>
@@ -18,7 +18,26 @@ For an edit in your own words, choose **AI edit**. [Connect your own API key, Ba
 
 Pause on slide two. Pick any one of the 475 shapes, move it or change its fill. The grid shows how the illustration was drawn. It has no biological meaning.
 
-Sci Vector Studio is a local editor for scientific figures. Bring a diagram, a manuscript or a PowerPoint slide. Describe an edit in English or Chinese, check the proposed changes and save them as one revision.
+## Edit with your own model
+
+Open **AI edit** with the blue receptor selected. Try this request.
+
+> Give the selected receptor a teal tint (#008577) and move it up by 12 pixels.
+
+- **[Use an API key](https://nigmat-future.github.io/sci-vector/#ai-edit)** with Chat Completions, OpenAI Responses or Anthropic Messages. Enter your **Base URL**, **Model** ID and a restricted key. Check the destination, then choose **Request preview**.
+- **[Connect Codex](https://nigmat-future.github.io/sci-vector/#codex) or [Claude Code](https://nigmat-future.github.io/sci-vector/#claude-code)** through the local MCP connector. Follow **Set up once** with Node.js 18+, pair the tab and choose **Share request**. Ask your signed-in client to propose the edit. You can also [copy and paste](docs/connections.md#copy-and-paste) without installing the connector.
+
+<p align="center">
+  <a href="https://nigmat-future.github.io/sci-vector/#ai-edit"><img src="docs/media/ai-edit.png" width="680" alt="The review window shows Receptor 2 in teal, 12 pixels higher. The other four receptors remain red."></a>
+</p>
+
+*The browser preview above uses a suggestion from Qwen3-VL-2B-Instruct running locally.* Choose **Show original** to compare. The drawing changes only when you choose **Apply changes**.
+
+Open **Inspect shared data** before sending. By default, the request includes your instruction, basic drawing details and the selected layer. The optional image preview includes the whole figure.
+
+API requests go directly to your provider, which must allow browser requests (CORS). The page keeps the key in memory only. **API billing is separate from chat subscriptions.** To use an eligible subscription, sign in through Codex or Claude Code and check the active account there.
+
+[Setup commands, pairing and troubleshooting](docs/connections.md)
 
 ## From a flat PNG to editable text
 
@@ -27,6 +46,8 @@ Open the [binary search tree](https://nigmat-future.github.io/sci-vector/studies
 [How the diagrams were measured](docs/reconstruction-external.md) · [Download 22 example decks and their companion files](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/Sci-Vector-Examples.zip)
 
 ## Try Studio
+
+Sci Vector Studio is a local editor for scientific figures. Bring a diagram, a manuscript or a PowerPoint slide. Describe an edit in English or Chinese, check the proposed changes and save them as one revision.
 
 On Windows x64, extract the entire [Studio ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/Sci-Vector-Windows.zip) and open `Sci Vector.exe`. The portable build is unsigned. [Release notes and checksums](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.0.0)
 
@@ -164,6 +185,8 @@ python sci-vector/scripts/sci_vector.py compose --paper examples/illustration.tx
 The local parser recognizes tissue, membrane, antibody and vesicle scenes. It can pair an illustration with an excerpt from a DOCX, searchable PDF, Markdown or text file. It uses a small vocabulary and explicit rules. Review the excerpt and the proposed scene before presenting a scientific claim. Check the speaker notes and scene files for private text before sharing.
 
 ## Use it in Codex
+
+The Codex skill works with local files. For the [browser examples](https://nigmat-future.github.io/sci-vector/#codex), [pair the browser](docs/connections.md#use-codex-or-claude-code) without installing the skill.
 
 Extract the [v1.0.0 skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/sci-vector.zip) under `~/.codex/skills/` so that `~/.codex/skills/sci-vector/SKILL.md` exists. Install its requirements in the Python environment Codex uses. For the drawing workflow alone, use [Paper Harness for Codex](https://github.com/Nigmat-future/PaperHarness/tree/codex-native).
 

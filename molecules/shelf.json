@@ -1,0 +1,62 @@
+{
+ "shelf": [
+  {
+   "id": "1AOI",
+   "name": "Nucleosome",
+   "look": "engraving"
+  },
+  {
+   "id": "1IGT",
+   "name": "Antibody",
+   "look": "cutout"
+  },
+  {
+   "id": "1BL8",
+   "name": "Ion channel",
+   "look": "darkfield"
+  },
+  {
+   "id": "6VXX",
+   "name": "Spike",
+   "look": "engraving"
+  },
+  {
+   "id": "1A3N",
+   "name": "Hemoglobin",
+   "look": "cutout"
+  },
+  {
+   "id": "1EHZ",
+   "name": "Transfer RNA",
+   "look": "cutout"
+  },
+  {
+   "id": "1EMA",
+   "name": "GFP",
+   "look": "ribbon"
+  },
+  {
+   "id": "1UBQ",
+   "name": "Ubiquitin",
+   "look": "ribbon"
+  }
+ ],
+ "looks": [
+  [
+   "ribbon",
+   "Ribbon"
+  ],
+  [
+   "cutout",
+   "Cutout"
+  ],
+  [
+   "engraving",
+   "Engraving"
+  ],
+  [
+   "darkfield",
+   "Darkfield"
+  ]
+ ]
+}

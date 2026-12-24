@@ -1,0 +1,250 @@
+#molecules .caption {
+  min-height: 2.6rem;
+}
+#title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#code {
+  flex: none;
+}
+#plate {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 14px 0 18px;
+  background: var(--ground, #f7f4ee);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.35s;
+}
+#plate.held {
+  cursor: grabbing;
+}
+#plate.dark {
+  color: #dbe4f2;
+}
+#art,
+#art > svg,
+#backbone {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#art {
+  transition: opacity 0.18s;
+}
+#art path {
+  cursor: pointer;
+}
+#plate:is(.turning, .waiting) #art {
+  opacity: 0;
+}
+#art.faint path:not(.chosen) {
+  opacity: 0.16;
+}
+#hint {
+  position: absolute;
+  left: 18px;
+  bottom: 13px;
+  font: italic 500 1.05rem var(--serif);
+  opacity: 0.72;
+  pointer-events: none;
+}
+#redraw {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+}
+#shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: clamp(6px, 1vw, 16px);
+}
+#shelf button {
+  min-width: 0;
+  color: var(--soft);
+  font-size: clamp(0.76rem, 0.95vw, 0.9rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#shelf img {
+  display: block;
+  width: 100%;
+  height: clamp(48px, 9vh, 92px);
+  object-fit: cover;
+  margin-bottom: 7px;
+}
+#shelf button[aria-pressed='true'] {
+  color: var(--blue);
+}
+#shelf button[aria-pressed='true'] img {
+  outline: 1.5px solid var(--blue);
+  outline-offset: 3px;
+}
+#ask {
+  border-top: var(--rule);
+}
+#entry {
+  font: 530 clamp(1.4rem, 1.9vw, 1.9rem) / 1.3 var(--serif);
+  letter-spacing: -0.02em;
+}
+#entry::placeholder {
+  font-style: italic;
+  font-weight: 420;
+  opacity: 0.75;
+}
+#draw {
+  color: var(--blue);
+}
+#molecules #status {
+  height: 60px;
+  padding: 11px 0 0;
+}
+#progress {
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  border: 0;
+  margin-bottom: 10px;
+  background: var(--pale);
+}
+#progress::-webkit-progress-bar {
+  background: var(--pale);
+}
+#progress::-webkit-progress-value {
+  background: var(--blue);
+}
+#progress::-moz-progress-bar {
+  background: var(--blue);
+}
+#progress:indeterminate {
+  background: linear-gradient(90deg, var(--pale) 35%, var(--blue) 50%, var(--pale) 65%) 0 0 / 300% 100%;
+  animation: sweep 1.6s linear infinite;
+}
+#progress:indeterminate::-webkit-progress-bar {
+  background: none;
+}
+@keyframes sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+#looks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  border-block: var(--hair);
+  padding: 6px 0;
+}
+#looks button {
+  color: var(--soft);
+}
+#looks [aria-pressed='true'] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--blue);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
+}
+#parts {
+  flex: 1;
+  min-height: 90px;
+  overflow: auto;
+  padding: 6px 0;
+  scrollbar-width: thin;
+}
+#parts button {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  min-height: 38px;
+  text-align: left;
+  font: 480 1.18rem/1.25 var(--serif);
+  letter-spacing: -0.012em;
+}
+#parts i {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--tone);
+  transform: translateY(1px);
+}
+#parts small {
+  margin-left: auto;
+  color: var(--soft);
+  font: 400 0.82rem var(--sans);
+  white-space: nowrap;
+}
+#parts [aria-pressed='true'] {
+  color: var(--blue);
+}
+#colours {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: var(--rule);
+}
+#colours #reset {
+  font-size: 0.875rem;
+  color: var(--soft);
+}
+#source {
+  overflow-wrap: anywhere;
+}
+#source a {
+  color: var(--ink);
+}
+@media (max-width: 800px) {
+  #plate {
+    flex: none;
+    height: min(92vw, 62svh);
+    margin: 8px 0 14px;
+  }
+  #shelf {
+    display: flex;
+    overflow-x: auto;
+    padding: 4px 4px 8px;
+  }
+  #shelf button {
+    flex: 0 0 104px;
+  }
+  #shelf img {
+    height: 72px;
+  }
+  #molecules .detail {
+    display: flex;
+  }
+  #parts {
+    max-height: 260px;
+  }
+}
+@media (max-width: 540px) {
+  #molecules h1 {
+    font-size: 1.25rem;
+  }
+  nav .study-link[href='./'] {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #plate,
+  #art {
+    transition: none;
+  }
+  #progress:indeterminate {
+    animation: none;
+  }
+}

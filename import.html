@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fcfcf8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Open a figure graph · Sci Vector</title>
+    <link rel="icon" href="sign.svg" />
+    <link rel="stylesheet" href="play.css" />
+    <link rel="stylesheet" href="import.css" />
+    <script type="module" src="import.js"></script>
+  </head>
+  <body>
+    <header class="library">
+      <a class="identity" href="./"><img src="sign.svg" alt="" width="36" height="36" />Sci Vector</a>
+      <div class="collection">
+        <a href="./">Vesicle</a>
+        <a href="studies.html">PNG studies</a>
+        <a href="molecules.html">Molecules</a>
+      </div>
+      <nav aria-label="Drawing">
+        <button id="open" disabled>Open graph</button>
+        <button id="export" class="solid" disabled>
+          Export <svg viewBox="0 0 24 24"><path d="M12 2v14m-5-5 5 5 5-5M4 16v5h16v-5" /></svg>
+        </button>
+      </nav>
+    </header>
+    <input type="file" id="file" accept=".json,application/json" aria-label="Figure graph" hidden disabled />
+    <main id="graph" translate="no">
+      <section id="welcome">
+        <em>Local file</em>
+        <h1>Edit a figure graph</h1>
+        <p>Open a graph.json saved by Sci Vector or Studio. Move layers, adjust colours and edit live text.</p>
+        <button id="choose" class="solid" disabled>Choose graph.json</button>
+        <p id="notice" class="fine" role="status">Or drop a JSON file here · Up to 32 MiB</p>
+      </section>
+      <section id="picture" class="picture" aria-labelledby="title" hidden>
+        <div class="line history">
+          <div class="caption">
+            <em>Local</em>
+            <h1 id="title"></h1>
+          </div>
+          <div class="line">
+            <button id="undo" aria-label="Undo" title="Undo (Ctrl Z)" disabled>
+              <svg viewBox="0 0 24 24"><path d="m9 5-6 6 6 6M4 11h10q7 0 7 8" /></svg>
+            </button>
+            <button id="redo" aria-label="Redo" title="Redo (Ctrl Shift Z)" disabled>
+              <svg viewBox="0 0 24 24"><path d="m15 5 6 6-6 6m5-6H10q-7 0-7 8" /></svg>
+            </button>
+          </div>
+        </div>
+        <div id="art" tabindex="0" role="group" aria-label="Drawing. Drag a layer or use the arrow keys."></div>
+        <p id="status" role="status"></p>
+      </section>
+      <section id="inspector" class="detail" aria-label="Edit a layer" hidden>
+        <div class="line eyebrow">
+          <em>Layer</em>
+          <span id="count" class="fine"></span>
+          <button id="prev" aria-label="Previous layer">←</button>
+          <button id="next" aria-label="Next layer">→</button>
+        </div>
+        <div class="switch">
+          <select id="subject" aria-label="Selected layer"></select>
+          <svg viewBox="0 0 24 24"><path d="m4 8 8 8 8-8" /></svg>
+        </div>
+        <div id="detail" aria-label="Selected layer. Choose a mark to edit its colour."></div>
+        <div id="fields">
+          <label class="line">Layer name
+            <input id="name" type="text" maxlength="65536" autocomplete="off" spellcheck="false" />
+          </label>
+          <div id="words" class="line">
+            <div>
+              <label for="text">Live text</label>
+              <select id="which" aria-label="Text in layer"></select>
+            </div>
+            <textarea id="text" rows="2" maxlength="65536" autocomplete="off" spellcheck="false"></textarea>
+          </div>
+          <div class="line tools">
+            <select id="part" aria-label="Recolour all shapes or an individual mark"></select>
+            <select id="channel" aria-label="Paint to edit">
+              <option value="fill">Fill</option>
+              <option value="stroke">Stroke</option>
+            </select>
+          </div>
+          <div id="inks" class="line" role="group" aria-label="Ink colour">
+            <label class="mix" title="Choose a custom colour">
+              <input id="custom" aria-label="Custom colour" type="color" /><span aria-hidden="true">+</span>
+            </label>
+          </div>
+          <div class="line restore">
+            <span id="position" class="fine"></span>
+            <button id="reset" disabled>Restore layer</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <span>Your graph stays in this tab. No uploads or autosave.</span>
+      <span>Export before leaving.</span>
+    </footer>
+    <dialog id="download" aria-labelledby="export-title">
+      <form method="dialog"><button aria-label="Close export" class="exit">×</button></form>
+      <h2 id="export-title">Export drawing</h2>
+      <div id="choices">
+        <button data-format="json">Studio <span>Figure graph · JSON</span></button>
+        <button data-format="pptx">PowerPoint <span>Editable shapes</span></button>
+        <button data-format="svg">SVG <span>Vector drawing</span></button>
+        <button data-format="png">PNG <span>Double resolution</span></button>
+      </div>
+      <p class="fine" id="saving" role="status">Save a Studio graph to edit this drawing again.</p>
+    </dialog>
+    <noscript>Enable JavaScript to open a Sci Vector graph.</noscript>
+  </body>
+</html>

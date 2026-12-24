@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fcfcf8" />
+    <meta
+      name="description"
+      content="Type a PDB ID or a UniProt accession and get an illustration made of native PowerPoint shapes. It is drawn in your browser from the deposited coordinates."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self' https:; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Draw a molecule · Sci Vector</title>
+    <link rel="canonical" href="https://nigmat-future.github.io/sci-vector/molecules.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Draw a molecule · Sci Vector" />
+    <meta property="og:description" content="Type a PDB ID. Turn it, choose a style and take it into PowerPoint as editable shapes." />
+    <meta property="og:url" content="https://nigmat-future.github.io/sci-vector/molecules.html" />
+    <meta property="og:image" content="https://nigmat-future.github.io/sci-vector/molecules/1ema.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="sign.svg" />
+    <link rel="stylesheet" href="play.css" />
+    <link rel="stylesheet" href="molecules.css" />
+    <script type="module" src="molecules.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="identity" href="./"><img src="sign.svg" alt="" width="36" height="36" />Sci Vector</a>
+      <nav aria-label="Drawing">
+        <a href="./" class="study-link">Vesicle</a>
+        <a href="studies.html" class="study-link" aria-label="PNG studies">PNG<span> studies</span></a>
+        <button id="about">Guide</button>
+        <a
+          class="get"
+          href="https://github.com/Nigmat-future/sci-vector/releases/latest"
+          target="_blank"
+          rel="noopener"
+          >Get Studio ↗</a
+        >
+        <button id="export" class="solid" disabled>
+          Export <svg viewBox="0 0 24 24"><path d="M12 2v14m-5-5 5 5 5-5M4 16v5h16v-5" /></svg>
+        </button>
+      </nav>
+    </header>
+    <main id="molecules">
+      <section class="picture">
+        <div class="caption">
+          <em id="code"></em>
+          <h1 id="title">Draw a molecule</h1>
+        </div>
+        <div id="plate" tabindex="0" aria-describedby="hint">
+          <div id="art"></div>
+          <canvas id="backbone" hidden></canvas>
+          <p id="hint">Drag to turn</p>
+          <button id="redraw" class="solid" hidden>Draw this view</button>
+        </div>
+        <div id="shelf" role="group" aria-label="Choose a specimen"></div>
+      </section>
+      <section class="detail" aria-label="Draw and edit">
+        <form id="ask" class="write">
+          <input
+            id="entry"
+            aria-label="PDB ID or UniProt accession"
+            placeholder="Type a PDB ID"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="16"
+          />
+          <button id="draw" class="action">Draw</button>
+        </form>
+        <p id="status" role="status"></p>
+        <progress id="progress" max="1" hidden></progress>
+        <div id="looks" role="group" aria-label="Style"></div>
+        <div id="parts" role="group" aria-label="Parts of the drawing"></div>
+        <div id="colours">
+          <div class="line" id="inks" role="group" aria-label="Colour of the selected part"></div>
+          <button id="reset">Reset</button>
+        </div>
+        <p class="fine" id="source"></p>
+      </section>
+    </main>
+    <footer>
+      <span>Schematic views of molecular coordinates. Not for measurement.</span
+      ><a
+        href="https://github.com/Nigmat-future/sci-vector/blob/main/docs/structures.md"
+        target="_blank"
+        rel="noopener"
+        >Method &amp; credits ↗</a
+      >
+    </footer>
+    <dialog id="guide" aria-labelledby="info">
+      <form method="dialog"><button aria-label="Close guide" class="exit">×</button></form>
+      <h2 id="info">Draw a structure</h2>
+      <p>
+        Type a four-character <b>PDB ID</b> for a solved structure, or a <b>UniProt accession</b> such as
+        P42212 for its AlphaFold prediction. Large assemblies may need the desktop command.
+      </p>
+      <p>
+        <b>Drag</b> the drawing to turn it, or focus it and use the arrow keys. Release to draw the new view.
+        Select a part to change its colour.
+      </p>
+      <p>
+        <b>Export</b> gives you native PowerPoint shapes, SVG, PNG or a Studio file. The address of this page
+        leads back to the same entry, style and view. Colour edits stay in your export.
+      </p>
+      <p class="fine">
+        Your first own drawing downloads the engine once, about <span id="weight">40</span> MB from jsDelivr.
+        Coordinates come from RCSB PDB or AlphaFold DB, so they see the entry you ask for. Everything else
+        stays in this tab. Cite the structure you use. Its reference is below the parts list.
+      </p>
+    </dialog>
+    <dialog id="download" aria-labelledby="export-title">
+      <form method="dialog"><button aria-label="Close export" class="exit">×</button></form>
+      <h2 id="export-title">Export drawing</h2>
+      <div id="choices">
+        <button data-format="pptx">PowerPoint <span>Editable shapes</span></button>
+        <button data-format="svg">SVG <span>Vector drawing</span></button>
+        <button data-format="png">PNG <span>Double resolution</span></button>
+        <button data-format="json">Studio <span>Figure graph · JSON</span></button>
+      </div>
+      <p class="fine" id="saving" role="status">Files are built in this browser.</p>
+    </dialog>
+  </body>
+</html>

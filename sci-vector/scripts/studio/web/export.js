@@ -17,8 +17,6 @@ export function deliver(result,options){
     result.scrollIntoView({block:'nearest'});
   });
 }
-const titles={single:'Single column',double:'Double column','nature-single':'Nature · Single column','nature-double':'Nature · Double column',
-  'plos-column':'PLOS ONE · Text column','plos-page':'PLOS ONE · Full page'};
 function findings(container,data){
   const dim=data.dimensions;
   const states={pass:'No preset warnings',review:'Review findings ('+data.issues.length+')',blocked:'Resolve errors before export'};
@@ -40,7 +38,7 @@ function findings(container,data){
 }
 function settings(area,files){
   const presets=S.catalog.profiles;
-  const preset=select(presets.map(p=>[p.id,titles[p.id]||p.label]));
+  const preset=select(presets.map(p=>[p.id,p.label.replace(', ',' · ')]));
   preset.id='profile';
   const width=input('number','',{min:25.4,max:1422.4,step:.1});
   const dpi=input('number','',{min:72,max:2400,step:1});

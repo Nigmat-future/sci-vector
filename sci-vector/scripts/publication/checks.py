@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import math
 import re
+from collections import Counter
 from typing import Final
 
 from harness.scene import Box, Scene
+from pydantic import JsonValue
 
 from .colour import palette_check
-from .profile import PRESETS, Profile, PublicationError
+from .profile import PRESETS, Profile, PublicationError, journal
 from .raster import Press, color_info, dimensions, press_profile
 from .report import Report, draft, flag, versions
 from .typography import check_text
@@ -88,43 +90,52 @@ def _rules(profile: Profile, report: Report) -> None:
             "unmanaged_cmyk",
             "CMYK is an unprofiled approximation. Request a press ICC profile and proof the TIFF.",
         )
-    if profile.id.startswith(("nature-", "plos-")):
-        if profile.color_mode != "RGB":
-            flag(report, "journal_rgb", "Use RGB for this journal preset.")
-        if profile.width_mm != PRESETS[profile.id]["width_mm"]:
-            flag(
-                report,
-                "width_override",
-                "The selected width differs from the journal preset.",
-            )
-        changed = [
-            field
-            for field in ("max_height_mm", "min_font_pt", "max_font_pt")
-            if report["profile"][field] != PRESETS[profile.id][field]
-        ]
-        if changed:
-            flag(
-                report,
-                "journal_override",
-                "Verify overridden journal settings for " + ", ".join(changed) + ".",
-            )
-    if profile.id.startswith("nature-"):
-        report["notes"].append(
-            "Nature main figures use 89 or 183 mm width and at most 170 mm height. "
-            "Check 5–7 pt text and 8 pt bold lowercase panel letters manually. "
-            "Supply editable vector artwork. The 450 DPI setting is for raster copies."
+    rules = journal(profile.id)
+    if rules is None:
+        return
+    if profile.color_mode != "RGB":
+        flag(report, "journal_rgb", "Use RGB for this journal preset.")
+    if profile.width_mm != PRESETS[profile.id]["width_mm"]:
+        flag(report, "width_override", "The selected width differs from the journal preset.")
+    changed = [
+        field
+        for field in ("max_height_mm", "min_font_pt", "max_font_pt", "min_line_pt")
+        if field in PRESETS[profile.id] and report["profile"][field] != PRESETS[profile.id][field]
+    ]
+    if changed:
+        flag(
+            report,
+            "journal_override",
+            "Verify overridden journal settings for " + ", ".join(changed) + ".",
         )
-    if profile.id.startswith("plos-"):
-        if not 300 <= profile.dpi <= 600:
-            flag(report, "journal_dpi", "PLOS ONE specifies 300–600 DPI for TIFF.")
-        if not 66.8 <= profile.width_mm <= 190.5:
-            flag(
-                report, "journal_width", "PLOS ONE specifies a width of 66.8–190.5 mm."
-            )
-        report["notes"].append(
-            "PLOS ONE TIFF checks use the canvas including whitespace. Verify cropped content, "
-            "8–12 pt Arial, Times or Symbol, figure naming (Fig1.tif etc.) and manuscript captions."
+    low, high = rules.dpi
+    if profile.dpi < low or (high and profile.dpi > high):
+        limit = f"{low}–{high} DPI" if high else f"at least {low} DPI"
+        flag(report, "journal_dpi", f"{rules.name} specifies {limit} for raster art.")
+    if profile.id.startswith("plos-") and not 66.8 <= profile.width_mm <= 190.5:
+        flag(report, "journal_width", "PLOS ONE specifies a width of 66.8–190.5 mm.")
+    report["notes"].append(rules.note)
+
+
+def compare(scene: Scene) -> list[dict[str, JsonValue]]:
+    """Show which presets the same artwork already meets."""
+    rows = []
+    for key, preset in PRESETS.items():
+        report = inspect(scene, Profile(id=key))
+        codes = Counter(i["code"] for i in report["issues"])
+        rows.append(
+            {
+                "id": key,
+                "label": preset["label"],
+                "width_mm": preset["width_mm"],
+                "height_mm": round(report["dimensions"]["height_mm"], 1),
+                "status": report["status"],
+                "smallest_font_pt": report["metrics"]["smallest_font_pt"],
+                "smallest_line_pt": report["metrics"]["smallest_line_pt"],
+                "findings": dict(codes),
+            }
         )
+    return rows
 
 
 def inspect(scene: Scene, profile: Profile, *, press: Press | None = None) -> Report:

@@ -22,6 +22,9 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     mode.add_argument(
         "--preflight-only", action="store_true", help="Print checks without writing"
     )
+    mode.add_argument(
+        "--compare", action="store_true", help="Check this figure against every preset"
+    )
     parser.add_argument(
         "--profile", default="single", help="Preset id from --list-profiles"
     )
@@ -54,8 +57,16 @@ def run(args: argparse.Namespace) -> int:
         return 0
     if not args.input:
         raise PublicationError("Supply a scene graph or Studio project.")
-    if args.preflight_only and args.out:
-        raise PublicationError("--preflight-only writes to stdout. Omit --out.")
+    if (args.preflight_only or args.compare) and args.out:
+        raise PublicationError("This check writes to stdout. Omit --out.")
+    if args.compare:
+        from studio.document import load_scene
+
+        from .checks import compare
+
+        rows = compare(load_scene(args.input))
+        print(json.dumps(rows, ensure_ascii=False, indent=2, allow_nan=False))
+        return 0
     if not args.preflight_only and not args.out:
         raise PublicationError("Supply a new output folder with --out.")
     from studio.document import load_scene

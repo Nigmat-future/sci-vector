@@ -13,16 +13,29 @@ The example at 89 mm has 6.31 pt labels. At 190.5 mm they grow to 13.5 pt, above
 
 ## Presets
 
-| Profile | Width | Raster DPI | Text | Height limit |
-| --- | ---: | ---: | ---: | ---: |
-| `single` / `double` | 85 / 180 mm | 300 | ≥ 7 pt | — |
-| `nature-single` / `nature-double` | 89 / 183 mm | 450 | 5–7 pt | 170 mm |
-| `plos-column` / `plos-page` | 132 / 190.5 mm | 600 | 8–12 pt | 222.3 mm |
+`--compare` measures one figure against every preset and prints the smallest type, the thinnest line and the findings at each width. It writes no files.
 
-The generic values are starting points. Verify the current instructions for the target journal, article type and figure category. Sources checked on 23 December 2026 follow.
+```bash
+python sci-vector/scripts/sci_vector.py publish examples/publication/graph.json --compare
+```
 
-- Nature's [panel guide](https://research-figure-guide.nature.com/figures/building-and-exporting-figure-panels/) and [artwork specifications](https://research-figure-guide.nature.com/figures/preparing-figures-our-specifications/) cover main figures, editable vector artwork, RGB, dimensions and fonts. Check panel lettering separately. The screen allows 8 pt bold single lowercase letters. The 450 DPI setting applies to raster copies.
-- [PLOS ONE figure instructions](https://journals.plos.org/plosone/s/figures) specify RGB or grayscale, 300–600 DPI, 66.8–190.5 mm width, 8–12 pt Arial, Times or Symbol and a flattened, single-page LZW TIFF without alpha. Check whitespace, the 10 MB size limit, manuscript caption and filename such as `Fig1.tif` before submission. The text-column width is a recommendation. This tool measures the whole canvas.
+| Profile | Width (mm) | Raster DPI | Text | Lines | Height limit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `single` / `double` | 85 / 180 | 300 | ≥ 7 pt | — | — |
+| `nature-single` / `-double` | 89 / 183 | 450 | 5–7 pt | — | 170 mm |
+| `cell-single` / `-middle` / `-double` | 85 / 114 / 174 | 300 | 6–8 pt | ≥ 0.5 pt | 200 mm |
+| `science-advances-single` / `-double` | 90 / 184 | 300 | ≥ 6 pt | — | — |
+| `pnas-single` / `-middle` / `-double` | 87 / 114 / 178 | 300 | 6–12 pt | — | 225 mm |
+| `acs-single` / `-double` | 84.6 / 177.8 | 600 | ≥ 4.5 pt | ≥ 0.5 pt | 232.8 mm |
+| `elsevier-single` / `-middle` / `-double` | 90 / 140 / 190 | 500 | ≥ 7 pt | — | — |
+| `elife-column` / `-page` | 100 / 200 | 300 | ≥ 7 pt (ours) | — | — |
+| `frontiers-single` / `-double` | 85 / 180 | 300 | ≥ 8 pt | ≥ 2 pt | — |
+| `jcb-page` | 175 | 600 | ≥ 5 pt | ≥ 0.5 pt | 228 mm |
+| `plos-column` / `-page` | 132 / 190.5 | 600 | 8–12 pt | — | 222.3 mm |
+
+A dash means the publisher's page gives no value. The general checks below still apply. Every report repeats the source link and the rules a program cannot check, such as line art resolution or panel lettering. Rules change, so read the current instructions for your journal, article type and figure category before you submit.
+
+The generic values are starting points. Nature and PLOS ONE were checked on 23 December 2026. ACS (guide dated 18 December 2026), Elsevier, Frontiers, eLife and JCB were read on 24 December 2026. The sites of Cell Press, PNAS and Science Advances block automated reading, so those numbers come from search extracts of the linked official pages. Compare them with the page itself. *Science* is missing because two of its published guides give different column widths.
 
 ## Review and handoff
 

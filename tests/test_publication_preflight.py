@@ -191,3 +191,31 @@ def test_cli_registration_and_profile_listing(
     args = parser.parse_args(["publish", "--list-profiles"])
     assert run(args) == 0
     assert json.loads(capsys.readouterr().out) == profiles()
+
+
+def test_every_journal_preset_has_a_source_and_its_own_limits() -> None:
+    from publication import Profile, preflight
+    from publication.profile import JOURNALS, PRESETS, journal
+
+    assert {"cell-double", "pnas-single", "acs-double", "elsevier-middle", "jcb-page"} <= PRESETS.keys()
+    for key in PRESETS:
+        rules = journal(key)
+        assert (rules is None) == (key in ("single", "double"))
+        if rules:
+            assert all(u.startswith("https://") for u in PRESETS[key]["sources"])
+            assert rules.note in preflight(panel(), Profile(id=key))["notes"]
+    assert len({j.name for j in JOURNALS.values()}) == len(JOURNALS)
+    thin = preflight(panel(), Profile(id="frontiers-double"))
+    assert "line_too_thin" in {i["code"] for i in thin["issues"]}
+    coarse = preflight(panel(), Profile(id="elsevier-double", dpi=150))
+    assert "journal_dpi" in {i["code"] for i in coarse["issues"]}
+
+
+def test_comparison_measures_the_same_artwork_at_each_width() -> None:
+    from publication.checks import compare
+    from publication.profile import PRESETS
+
+    rows = {r["id"]: r for r in compare(panel())}
+    assert rows.keys() == PRESETS.keys()
+    ratio = rows["nature-double"]["smallest_font_pt"] / rows["nature-single"]["smallest_font_pt"]
+    assert ratio == pytest.approx(183 / 89, rel=1e-6)

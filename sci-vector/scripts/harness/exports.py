@@ -9,10 +9,6 @@ from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape, quoteattr
 from zipfile import ZIP_DEFLATED, ZipFile
 
-import resvg_py
-from pptx import Presentation
-from pptx.util import Emu, Pt
-
 from .scene import Box, Scene, coord, d_path, typeface, union
 
 SVG = "http://www.w3.org/2000/svg"
@@ -84,6 +80,8 @@ def svg_text(scene: Scene, *, width_mm: float | None = None) -> str:
 
 
 def render_png(svg: str, width: int) -> bytes:
+    import resvg_py  # Native code. The browser build draws SVG without it.
+
     return resvg_py.svg_to_bytes(svg_string=svg, width=width)
 
 
@@ -140,6 +138,9 @@ def _text(m, scale):
 
 def write_powerpoint(scene: Scene, path: Path, *, width_mm: float | None = None):
     w, h, scale = points_size(scene, width_mm=width_mm)
+    from pptx import Presentation
+    from pptx.util import Emu, Pt
+
     ppt = Presentation()
     if width_mm is None:
         ppt.slide_width, ppt.slide_height = Pt(w), Pt(h)

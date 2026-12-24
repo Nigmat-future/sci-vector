@@ -61,6 +61,7 @@ def run(args) -> int:
     from .mix import split_workflow
     from .proof import board
     from .report import review_html
+    from .review import to_check
 
     if args.source and args.idea is not None:
         raise ValueError("Use either an existing source index or --paper/--idea.")
@@ -82,6 +83,7 @@ def run(args) -> int:
     )
     if source is None and args.source:
         raise ValueError("Invalid source index. Use harness read.")
+    changes: list[str] = []
     mix = parse_mix(args.mix) if args.mix else {}
     layout = args.layout or mix.get("layout_name", "all")
     style = args.style or mix.get("style")
@@ -92,7 +94,7 @@ def run(args) -> int:
         reply = task.resolve(plan_task(source), args)
         if reply is None:
             return 0
-        spec = apply_plan(source, reply)
+        spec, changes = apply_plan(source, reply)
     elif args.spec:
         spec = load_spec(args.spec)
     elif source is not None:
@@ -103,7 +105,7 @@ def run(args) -> int:
     if workflow and not steps:
         raise ValueError("No cited workflow is available. Supply methods in the plan.")
     visible = spec if workflow else main
-    report = audit(spec, source)
+    report = audit(spec, source) | {"changes": changes}
     scenes, checks = {}, {}
     keys = LAYOUTS if layout == "all" else (layout,)
     # No empirical plot leaves this command without its quoted observations.
@@ -160,11 +162,16 @@ def run(args) -> int:
         "relations": len(spec.relations),
         "workflow": workflow,
         "issues": report["summary"],
+        "changes": changes,
+        "arrows_to_check": to_check(report),
         "plots_withheld": disputed and not args.audit_only,
         "geometry": {k: v["status"] for k, v in checks.items()},
         "graphs": {k: str(dest / "versions" / k / "graph.json") for k in scenes},
     }
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    if report["summary"]["high"] or any(c["status"] != "pass" for c in checks.values()):
+    # A new draft with marked arrows is a result to correct. Only an explicit check of
+    # a plan, or artwork that did not come out right, asks the caller to stop.
+    checking = args.spec or args.audit_only
+    if checking and report["summary"]["high"]:
         return 3
-    return 0
+    return 3 if any(c["status"] != "pass" for c in checks.values()) else 0

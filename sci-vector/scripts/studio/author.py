@@ -11,6 +11,7 @@ from harness.motifs import Style, catalog, draw
 from harness.scene import Box, Layer, Scene
 from pydantic import Field, JsonValue
 
+from ._assembly import link_kind
 from .edit import Result
 from .pigment import primary
 from .state import EditError, Sheet
@@ -131,6 +132,7 @@ def describe(sheet: Sheet) -> list[dict[str, JsonValue]]:
                 "revised": obj.id in sheet.revised,
                 "source": obj.source,
                 "target": obj.target,
+                "link": link_kind(obj) or "",
                 "text": [
                     {"mark": i, "value": m.text}
                     for i, m in enumerate(obj.marks)

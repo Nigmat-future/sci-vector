@@ -175,10 +175,18 @@ export function properties(){
   if(chosen.length===1){
     const rename=input('text',o.label,{maxLength:112});
     panel.append(field('Layer name',rename),button('Rename',()=>step('rename',{text:rename.value}),'quiet'));
-    for(const m of o.text){
+    const whole=o.text.length>1&&o.text.map(m=>m.value).join(' ')===o.label;
+    for(const m of whole?[{value:o.label}]:o.text){
       const value=input('text',m.value,{maxLength:1024});
       panel.append(field('Text',value),button('Replace text',()=>step('text',{text:value.value,mark:m.mark}),'quiet'));
     }
+  }
+  if(chosen.length===1&&o.link&&!S.doc.native){
+    const connect=(ids,link)=>step('connect',{link},ids),bar=o.link==='inhibition';
+    const turn=button('Reverse direction',()=>connect([o.target,o.source],o.link),'quiet');
+    turn.hidden=o.link==='line';
+    panel.append(row(turn,button(bar||o.link==='line'?'Use an arrow':'Use an inhibition bar',
+      ()=>connect([o.source,o.target],bar||o.link==='line'?'arrow':'inhibition'),'quiet')));
   }
   const x=input('number',0,{step:1}),y=input('number',0,{step:1});
   const size=input('number',100,{min:2,max:2500});

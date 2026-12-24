@@ -12,10 +12,16 @@ from harness.glyphs import THEMES
 from harness.graph import Identifier, Record, load_graph, save_scene
 from harness.motifs import Style
 from harness.sources import extract, read_json, save_json
-from harness.spec import FigureSpec
+from harness.spec import FigureSpec, Relation
 from narratives import Plan, apply_plan, audit, outline, plan_task, variations
 from narratives.mix import split_workflow
-from narratives.plan import Arrow, Subject, passages
+from narratives.plan import (
+    MOST_RELATIONS,
+    MOST_SUBJECTS,
+    Arrow,
+    Subject,
+    passages,
+)
 from narratives.selection import complete_sentences
 from pydantic import Field
 from semantics import lexicon
@@ -33,8 +39,18 @@ class Settings(Record):
     workflow: bool = False
 
 
+class Fix(Record):
+    """A correction to one arrow of the draft. Anything left out stays as it is."""
+
+    id: Identifier
+    verb: str | None = Field(default=None, min_length=1, max_length=120)
+    reverse: bool = Field(default=False, strict=True)
+    optional: bool | None = Field(default=None, strict=True)
+
+
 class Redraw(Settings):
     omit: tuple[Identifier, ...] = Field(default=(), max_length=100)
+    fixes: tuple[Fix, ...] = Field(default=(), max_length=100)
 
 
 class Replan(Settings):
@@ -44,9 +60,9 @@ class Replan(Settings):
 class Citation(Settings):
     ref: str = Field(min_length=1, max_length=32)
     quote: str = Field(min_length=1, max_length=600)
-    subject: str = Field(min_length=1, max_length=50)
-    verb: str = Field(min_length=1, max_length=36)
-    target: str = Field(min_length=1, max_length=50)
+    subject: str = Field(min_length=1, max_length=120)
+    verb: str = Field(min_length=1, max_length=120)
+    target: str = Field(min_length=1, max_length=120)
     optional: bool = Field(default=False, strict=True)
 
 
@@ -78,7 +94,11 @@ def draft(
 
 
 def _render(
-    root: Path, spec: FigureSpec, source: dict | None, options: Settings
+    root: Path,
+    spec: FigureSpec,
+    source: dict | None,
+    options: Settings,
+    changes: list[str] | None = None,
 ) -> Payload:
     if options.theme not in THEMES:
         raise EditError("Unknown palette.")
@@ -86,7 +106,7 @@ def _render(
     target = inside(root, "drafts", key)
     main, methods = split_workflow(spec)
     workflow = bool(options.workflow and methods)
-    review = audit(spec if workflow else main, source)
+    review = audit(spec if workflow else main, source) | {"changes": changes or []}
     objects = review["objects"]
     if any(
         o["role"] == "point" and any(i["severity"] == "high" for i in o["issues"])
@@ -117,12 +137,14 @@ def _render(
                     "quote": edge.get("quote", ""),
                     "refs": edge["refs"],
                     "issues": [x["message"] for x in edge["issues"]],
+                    "check": any(x["severity"] != "info" for x in edge["issues"]),
                 }
             )
     return {
         "key": key,
         "layouts": list(layouts),
         "summary": review["summary"],
+        "changes": review["changes"],
         "title": spec.title,
         "source": source is not None,
         "sentences": [
@@ -154,11 +176,12 @@ def replan(root: Path, key: Key, body: Replan) -> Payload:
     if source is None:
         raise EditError("No manuscript is attached to this figure.")
     reply = body.suggestion.resolve(plan_task(source))
-    return _render(root, apply_plan(source, reply), source, body)
+    spec, changes = apply_plan(source, reply)
+    return _render(root, spec, source, body, changes)
 
 
 def cite(root: Path, key: Key, body: Citation) -> Payload:
-    """Build a new draft from a checked sentence, retaining any earlier arrows."""
+    """Add an arrow of the user's own. It is checked and marked like any other."""
     source = _source(root, key)
     if source is None:
         raise EditError("Start with a manuscript or brief to cite a sentence.")
@@ -195,7 +218,7 @@ def cite(root: Path, key: Key, body: Citation) -> Payload:
     )
     if any((e.source, e.target) == (edge.source, edge.target) for e in old.relations):
         raise EditError(
-            "These subjects already have an arrow. Remove it before replacing it."
+            "These subjects already have an arrow. Correct that one, or remove it first."
         )
     plan = Plan(
         title="Relationships in the source",
@@ -203,11 +226,12 @@ def cite(root: Path, key: Key, body: Citation) -> Payload:
         subjects=subjects,
         relations=[edge],
     )
-    added = apply_plan(source, plan)
+    added, _ = apply_plan(source, plan)
     if old.relations:
-        if len(used) > 8 or len(old.relations) >= 10:
+        if len(used) > MOST_SUBJECTS or len(old.relations) >= MOST_RELATIONS:
             raise EditError(
-                "Keep at most eight subjects and ten arrows in a composition."
+                f"Keep at most {MOST_SUBJECTS} subjects and {MOST_RELATIONS} arrows"
+                " in a composition."
             )
         existing = {c.id for c in nodes}
         old.components.extend(c for c in added.components if c.id not in existing)
@@ -217,15 +241,38 @@ def cite(root: Path, key: Key, body: Citation) -> Payload:
     return _render(root, FigureSpec.model_validate(added.model_dump()), source, body)
 
 
+def _fixed(edge: Relation, fix: Fix | None) -> Relation:
+    if fix is None:
+        return edge
+    ends = (edge.target, edge.source) if fix.reverse else (edge.source, edge.target)
+    kind = edge.kind
+    if fix.optional is not None and fix.optional != (kind == "optional"):
+        kind = "optional" if fix.optional else "flow"
+    record = edge.model_dump() | {
+        "source": ends[0],
+        "target": ends[1],
+        "label": edge.label if fix.verb is None else fix.verb,
+        "kind": kind,
+    }
+    return Relation.model_validate(record)
+
+
 def redraw(root: Path, key: Key, body: Redraw) -> Payload:
-    """Filter before composing so the four layouts and their evidence agree."""
+    """Correct the plan, so the four layouts and their evidence agree."""
     path = inside(root, "drafts", key, "spec.json")
     spec = FigureSpec.model_validate_json(path.read_bytes())
     edges = {f"edge-{n}": edge for n, edge in enumerate(spec.relations, 1)}
     if set(body.omit) - edges.keys() or len(set(body.omit)) != len(body.omit):
         raise EditError("Choose each arrow once from this draft.")
-    kept = [edge for name, edge in edges.items() if name not in body.omit]
-    spec = spec.model_copy(update={"relations": kept})
+    fixes = {fix.id: fix for fix in body.fixes}
+    if fixes.keys() - edges.keys() or len(fixes) != len(body.fixes):
+        raise EditError("Correct each arrow once from this draft.")
+    kept = [
+        _fixed(edge, fixes.get(name))
+        for name, edge in edges.items()
+        if name not in body.omit
+    ]
+    spec = FigureSpec.model_validate(spec.model_dump() | {"relations": kept})
     return _render(root, spec, _source(root, key), body)
 
 

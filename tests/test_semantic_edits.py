@@ -1,10 +1,12 @@
 """Semantic names, relationships, atomic operations and inert agent proposals."""
 
 import argparse
+import itertools
 import json
 
 import pytest
 from harness.graph import Graph
+from harness.routing import arrow
 from harness.scene import Box, Scene
 from semantics import task
 from studio import cli
@@ -178,6 +180,81 @@ def test_structural_edits_are_atomic_and_undoable(drawing, tmp_path):
     assert active(path) == second
     restore(path, "undo", expected=2)
     assert active(path) == drawing
+
+
+def test_a_wrong_arrow_is_corrected_in_place(drawing):
+    """Direction, kind and wording each take one command, and nothing else moves."""
+    sheet = apply(drawing, parse(drawing, "Connect d to e with an arrow")).sheet
+    edge = sheet.objects["link-1"]
+    route = next(m for m in edge.marks if m.name == "Route").ops
+    tip = next(m for m in edge.marks if m.name == "Arrowhead").ops[0][1]
+    for prompt in (
+        "Reverse the arrow from d to e",
+        "Flip link-1",
+        "把d到e的箭头反过来",
+        "把从d到e的箭头反向",
+        "Connect e to d",
+    ):
+        result = apply(sheet, parse(sheet, prompt))
+        new = result.sheet.objects["link-1"]
+        assert (new.source, new.target) == ("e", "d"), prompt
+        assert result.changed == ("link-1",)
+        assert next(m for m in new.marks if m.name == "Route").ops[0][1] == tip
+        assert (
+            next(m for m in new.marks if m.name == "Arrowhead").ops[0][1]
+            == (route[0][1])
+        )
+        assert "link-1" in result.sheet.review & result.sheet.revised
+        again = apply(result.sheet, parse(result.sheet, "Reverse link-1")).sheet
+        assert again.objects["link-1"] == edge
+    for prompt in (
+        "Turn the arrow from d to e into an inhibition bar",
+        "Make link-1 an inhibition bar",
+        "把d到e的箭头改成抑制线",
+    ):
+        bar = apply(sheet, parse(sheet, prompt)).sheet
+        new = bar.objects["link-1"]
+        assert (new.source, new.target) == ("d", "e"), prompt
+        assert any(m.name == "Terminal stem" for m in new.marks)
+        back = apply(bar, parse(bar, "把d到e的箭头改成箭头")).sheet
+        assert back.objects["link-1"].marks == edge.marks
+    assert parse(sheet, "反向", ("link-1",)) == parse(sheet, "Reverse link-1")
+    with pytest.raises(EditError, match="already connected"):
+        apply(sheet, parse(sheet, "Connect d to e with an arrow"))
+    with pytest.raises(EditError, match="Unlock"):
+        locked = apply(sheet, [Step(op="lock", ids=("link-1",))]).sheet
+        apply(locked, parse(locked, "Reverse link-1"))
+    with pytest.raises(EditError):
+        parse(sheet, "Reverse d")
+
+
+def test_a_wrapped_caption_is_replaced_and_moved_as_one():
+    scene = Scene(500, 300, "Caption")
+    for key, x in (("a", 60), ("b", 440)):
+        scene.layer(key, "node", key).oval(x, 150, 30, 30, "AA4433")
+    layer = scene.layer("edge-1", "edge", "binds and then strongly activates")
+    layer.source, layer.target = "a", "b"
+    arrow(layer, [(96, 150), (404, 150)], "223344", 3, 1)
+    layer.paragraph(["binds and then", "strongly activates"], 250, 100, 16, "223344")
+    layer.frame = layer.bounds
+    sheet = Sheet(graph=Graph.model_validate(scene))
+    turned = apply(sheet, parse(sheet, "Reverse edge-1")).sheet.objects["edge-1"]
+    assert [m for m in turned.marks if m.text] == [
+        m for m in sheet.objects["edge-1"].marks if m.text
+    ]
+    text = "blocks the activity of its nearest partner"
+    sheet = apply(sheet, [Step(op="text", ids=("edge-1",), text=text)]).sheet
+    edge = sheet.objects["edge-1"]
+    lines = [m for m in edge.marks if m.text]
+    assert edge.label == " ".join(m.text for m in lines) == text and len(lines) > 1
+    moved = apply(sheet, [Step(op="move", ids=("b",), dy=-90)]).sheet.objects["edge-1"]
+    lines = [m.box.box() for m in moved.marks if m.text]
+    assert all(b.y - a.y > 12 for a, b in itertools.pairwise(lines))
+    points = [c[1] for c in next(m for m in moved.marks if m.name == "Route").ops]
+    (x, y), (u, v) = points[0], points[-1]
+    for box in lines:
+        for corner in (box.x, box.right):
+            assert box.bottom < y + (v - y) * (corner - x) / (u - x)
 
 
 def test_swap_both_centres_and_refuse_native_structure(drawing):

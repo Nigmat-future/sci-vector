@@ -9,7 +9,7 @@ from typing import Any
 from harness.sources import normalize
 from harness.spec import FigureSpec
 
-from .arrows import qualifiers, relation, split_clauses
+from .arrows import qualifiers, relation, split_clauses, wording_doubts
 from .claims import predicates
 from .language import (
     ASSOCIATION,
@@ -28,7 +28,7 @@ from .language import (
     sign,
 )
 from .names import Names, split_label
-from .selection import complete_sentences
+from .selection import complete_sentences, own_text
 
 # Keep the value paired with its unit. Presence of both somewhere in a
 # multi-paragraph citation is insufficient. SI prefixes are case sensitive.
@@ -158,13 +158,31 @@ def _matches(quote: str, passages) -> list[dict]:
     ]
 
 
+def to_check(report: dict[str, Any]) -> list[dict[str, Any]]:
+    """Each doubtful arrow in words, with what to look at."""
+    objects = report["objects"]
+    return [
+        {
+            "id": key,
+            "arrow": " ".join(
+                (
+                    objects[o["source"]]["label"],
+                    o["label"],
+                    objects[o["target"]]["label"],
+                )
+            ),
+            "questions": [i["message"] for i in o["issues"] if i["severity"] != "info"],
+        }
+        for key, o in objects.items()
+        if o["role"] == "edge" and any(i["severity"] != "info" for i in o["issues"])
+    ]
+
+
 def audit(spec: FigureSpec, source: dict[str, Any] | None) -> dict[str, Any]:
     """Return JSON-safe passages and bilingual questions keyed by stable object ID."""
     table = entries(source) if source is not None else {}
     objects, issues = {}, []
-    names = Names(
-        row["text"] for ref, row in table.items() if ref != "idea" or len(table) == 1
-    )
+    names = Names(own_text(table))
     groups = {g.id: g.label for g in spec.groups}
     labels = {**groups, **{c.id: c.label for c in spec.components}}
 
@@ -428,9 +446,15 @@ def audit(spec: FigureSpec, source: dict[str, Any] | None) -> dict[str, Any]:
             _numbers(
                 edge.label, edge.quote or "; ".join(p["text"] for p in passages), flag
             )
-            relation(
-                edge, labels[edge.source], labels[edge.target], passages, names, flag
-            )
+            ends = labels[edge.source], labels[edge.target]
+            longer = [
+                name
+                for name in labels.values()
+                if any(end != name and end.lower() in name.lower() for end in ends)
+            ]
+            relation(edge, *ends, passages, names, flag, longer)
+            if edge.quote and all(i["severity"] == "info" for i in item["issues"]):
+                wording_doubts(edge, *ends, names, flag)
     counts = Counter(i["severity"] for i in issues)
     return {
         "format": "sci-vector.audit/1",

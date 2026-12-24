@@ -253,6 +253,16 @@ def split_label(label: str) -> tuple[tuple[str, ...], int]:
     return tuple(core or words or fold(label).split()), change if named else 0
 
 
+def lowers(text: str) -> bool:
+    """Whether the words after a verb name a loss, as in "promotes degradation"."""
+    return bool(re.search(rf"{_EDGE}(?:{_LESS_NOUN})(?![^\W_])", text, re.IGNORECASE))
+
+
+def neutral(word: str) -> bool:
+    """Words such as "expression" that say which form of a subject is meant."""
+    return bool(re.fullmatch(_NEUTRAL, word, re.IGNORECASE))
+
+
 def _atom(word: str) -> re.Pattern[str]:
     pieces = [re.escape(p) for p in re.split(r"[-\s]+", word) if p]
     body = r"[-\s]?".join(pieces)

@@ -8,39 +8,20 @@ from typing import Any
 from harness.glyphs import GLYPHS
 from harness.spec import Component, FigureSpec, Group, Relation, Strict
 from pydantic import Field
+from semantics import lexicon
 from semantics.task import Task
 
-from .claims import predicates, wording
-from .language import CHINESE, fold, literal
+from .language import CHINESE, fold
 from .names import Names
-from .selection import complete_sentences, select
+from .selection import select, sentence_spans
 
 PAPER_LIMIT = 16_000
+MOST_SUBJECTS = 12
+MOST_RELATIONS = 18
+MOST_METHODS = 4
+LONGEST_QUOTE = 600
 GLYPH_IDS = tuple(g for g in GLYPHS if g != "custom")
 METHOD_PREFIX = "node-method-"
-_AUXILIARIES = frozenset(
-    [
-        "to",
-        "by",
-        "is",
-        "was",
-        "were",
-        "are",
-        "be",
-        "does",
-        "did",
-        "do",
-        "may",
-        "can",
-        "might",
-        "could",
-        "possibly",
-        "not",
-        "no",
-        "with",
-        "on",
-    ]
-)
 _RULES = """
 Choose up to eight subjects for one mechanism. Use only the supplied passages.
 Copy each subject name from its ref or use an abbreviation defined in the paper.
@@ -57,8 +38,13 @@ Omit unsupported relations. If no mechanism is stated, leave relations empty.
 """
 
 
+def _asked(limit: int, accepted: int, key: str = "maxLength", **options: Any) -> Any:
+    """Ask the model for short copy, but do not refuse a reply that runs over."""
+    return Field(max_length=accepted, json_schema_extra={key: limit}, **options)
+
+
 class Method(Strict):
-    label: str = Field(min_length=1, max_length=50)
+    label: str = _asked(50, 120, min_length=1)
     glyph: str
     ref: str = Field(min_length=1)
 
@@ -70,19 +56,19 @@ class Subject(Method):
 
 
 class Arrow(Relation):
-    quote: str = Field(min_length=1, max_length=600)
-    label: str = Field(min_length=1, max_length=36)
+    quote: str = _asked(LONGEST_QUOTE, 4000, min_length=1)
+    label: str = _asked(36, 120, min_length=1)
 
 
 class Plan(Strict):
     """The model selects library drawings and states the evidence for each arrow."""
 
-    title: str = Field(min_length=1, max_length=85)
+    title: str = _asked(85, 200, min_length=1)
     title_ref: str = Field(min_length=1)
-    subjects: list[Subject] = Field(min_length=1, max_length=8)
-    groups: list[Group] = Field(default_factory=list, max_length=4)
-    relations: list[Arrow] = Field(default_factory=list, max_length=10)
-    workflow: list[Method] = Field(default_factory=list, max_length=4)
+    subjects: list[Subject] = _asked(8, 60, "maxItems", min_length=1)
+    groups: list[Group] = _asked(4, 20, "maxItems", default_factory=list)
+    relations: list[Arrow] = _asked(10, 60, "maxItems", default_factory=list)
+    workflow: list[Method] = _asked(4, 20, "maxItems", default_factory=list)
 
 
 def passages(source: dict[str, Any]) -> dict[str, str]:
@@ -127,47 +113,6 @@ def _named(name: str, text: str, names: Names) -> bool:
     return matches(name, text) or matches(names.short(name), names.short(text))
 
 
-def _supported_verb(edge: Arrow) -> bool:
-    """Reject an invented operation or modifier even if its sign would fit."""
-    label, quote = fold(edge.label), fold(edge.quote)
-    if CHINESE.search(label):
-        return label in quote
-    claim = wording(label)
-    verbs = predicates(label)
-    if (
-        not claim.kind
-        or not verbs
-        or len([v for v in verbs if v.kind in ("acts", "affects", "needs")]) > 1
-    ):
-        return False
-    # An extra prepositional phrase can smuggle a third, uncited subject
-    # into an otherwise supported arrow, e.g. "activates via X".
-    extra = label
-    for v in reversed(verbs):
-        extra = extra[: v.start] + " " + extra[v.end :]
-    for word in re.findall(r"[\w-]+", extra):
-        if word.lower() not in _AUXILIARIES and not literal(word).search(quote):
-            return False
-    if claim.kind not in ("affects", "acts"):
-        return True
-    # A generic effect may paraphrase a directional statement. Specific
-    # verbs (e.g. "secretes" and "phosphorylates") are not synonyms.
-    verb = verbs[-1].word.lower()
-    if claim.kind == "acts" and not re.match(
-        r"stabili[sz]|destabili[sz]|degrad|recruit|generat|produc|synthesi[sz]|rescu|restor",
-        verb,
-    ):
-        return True
-    if re.fullmatch(
-        r"(?:affect|influence|regulate|modulate)s?|acts? on|effects? on", verb
-    ):
-        return True
-    stem = re.sub(r"(?:ing|ed|es|s|e)$", "", verb)
-    return bool(
-        re.search(rf"\b{re.escape(stem)}(?:ing|ed|es|s|e)?\b", quote, re.IGNORECASE)
-    )
-
-
 def methods(items: list[Method]) -> list[Component]:
     return [
         Component(id=f"{METHOD_PREFIX}{i}", kind="operation", **m.model_dump())
@@ -175,73 +120,140 @@ def methods(items: list[Method]) -> list[Component]:
     ]
 
 
-def apply_plan(source: dict[str, Any], plan: Plan) -> FigureSpec:
-    """Reject unsupported names or quotations before making an editable plan."""
-    from .review import audit
+def _plain(text: str) -> str:
+    """Keep the words of a label that carries TeX delimiters or control characters."""
+    return " ".join(re.sub(r"[\x00-\x1f$]", " ", text).split())
 
+
+def _cited(
+    edge: Arrow, ends: tuple[str, str], table: dict[str, str], names: Names
+) -> tuple[str, str]:
+    """Find the quotation in the paper and give back its complete sentence.
+
+    A quotation that is nowhere in the paper is returned as it came, and the
+    audit marks the arrow.
+    """
+    words = fold(edge.quote).rstrip(" .").split()
+    pattern = re.compile(r"\s+".join(map(re.escape, words)), re.IGNORECASE)
+    for ref in dict.fromkeys([edge.ref, *table]):
+        text = table.get(ref, "")
+        if not words or not (found := pattern.search(fold(text))):
+            continue
+        spans = [
+            (a, b)
+            for a, b in sentence_spans(text)
+            if a < found.end() and found.start() < b
+        ]
+        both = [
+            (a, b)
+            for a, b in spans
+            if all(names.find(name, fold(text[a:b])) for name in ends)
+        ]
+        start, stop = both[0] if both else (spans[0][0], spans[-1][1])
+        if stop - start > LONGEST_QUOTE:
+            start, stop = found.span()
+        return ref, text[start:stop][:LONGEST_QUOTE]
+    return edge.ref, edge.quote[:LONGEST_QUOTE]
+
+
+def apply_plan(source: dict[str, Any], plan: Plan) -> tuple[FigureSpec, list[str]]:
+    """Draw what the reply proposes, and say what was left out or replaced.
+
+    A doubtful arrow stays in the drawing, where it can be corrected. `audit`
+    compares each one with its sentence and marks those to check. Only an arrow
+    that has no two ends to join is left out.
+    """
     table = passages(source)
     names = Names(table.values())
+    changes: list[str] = []
 
-    def passage(ref: str) -> str:
-        if ref not in table:
-            raise ValueError(f"Unknown passage {ref!r}. Use one ref from this task.")
-        return table[ref]
+    def cite(label: str, ref: str) -> str:
+        """Prefer a passage that names the subject over a wrong or missing one."""
+        if ref in table and _named(label, table[ref], names):
+            return ref
+        return next((k for k, v in table.items() if _named(label, v, names)), ref)
 
-    passage(plan.title_ref)
-    for group in plan.groups:
-        if not _named(group.label, passage(group.ref), names):
-            raise ValueError(f"{group.id}: group name is absent from {group.ref}.")
-    for item in [*plan.subjects, *plan.workflow]:
-        if item.glyph not in GLYPH_IDS:
-            raise ValueError(f"Unknown library glyph {item.glyph!r}.")
-        if not _named(item.label, passage(item.ref), names):
-            raise ValueError(
-                f"{item.label!r} is absent from {item.ref} and has no matching definition."
-            )
-    subjects = {s.id: s for s in plan.subjects}
-    if any(k.startswith(METHOD_PREFIX) for k in subjects):
-        raise ValueError(f"Reserve {METHOD_PREFIX} ids for the workflow.")
-    if sum(s.emphasis for s in plan.subjects) > 1:
-        raise ValueError("Choose at most one focal subject.")
-    for i, edge in enumerate(plan.relations, 1):
-        if edge.quote not in passage(edge.ref):
-            raise ValueError(f"edge-{i}: quote is not verbatim in {edge.ref}.")
-        for key in (edge.source, edge.target):
-            if key not in subjects:
-                raise ValueError(f"edge-{i}: unknown subject {key!r}.")
-            name = subjects[key].label
-            if not _named(name, edge.quote, names):
-                raise ValueError(f"edge-{i}: quote does not name {name!r}.")
-        if edge.quote not in complete_sentences(passage(edge.ref)):
-            raise ValueError(f"edge-{i}: copy one complete sentence from {edge.ref}.")
+    def drawing(item: Method) -> dict[str, Any]:
+        label = _plain(item.label) or "Unnamed"
+        glyph = item.glyph
+        if glyph not in GLYPH_IDS:
+            glyph = lexicon.glyph(label) or "none"
+            changes.append(f"{label}: replaced the unknown drawing {item.glyph!r}.")
+        return {"label": label, "glyph": glyph, "ref": cite(label, item.ref)}
+
+    groups = {g.id: g for g in reversed(plan.groups)}
+    subjects: dict[str, Subject] = {}
+    known: dict[str, str] = {}
+    for item in plan.subjects:
+        fields = drawing(item)
+        name = fields["label"]
+        if len(subjects) == MOST_SUBJECTS:
+            changes.append(f"{name}: left out after the first {MOST_SUBJECTS}.")
+            continue
+        key, n = item.id, len(subjects)
+        while key in subjects or key.startswith(METHOD_PREFIX):
+            n += 1
+            key = f"node-subject-{n}"
+        if item.group and item.group not in groups:
+            changes.append(f"{name}: removed from the unknown group {item.group!r}.")
+        subjects[key] = Subject(
+            id=key,
+            group=item.group if item.group in groups else None,
+            emphasis=item.emphasis and not any(s.emphasis for s in subjects.values()),
+            **fields,
+        )
+        known.setdefault(item.id, key)
+        known.setdefault(name.casefold(), key)
+
+    relations: list[Relation] = []
+    for edge in plan.relations:
+        ends = [
+            known.get(k) or known.get(k.casefold()) for k in (edge.source, edge.target)
+        ]
+        left, right = (
+            subjects[k].label if k else name
+            for k, name in zip(ends, (edge.source, edge.target), strict=True)
+        )
+        arrow = f"{left} {edge.label} {right}"
+        if None in ends or ends[0] == ends[1]:
+            changes.append(f"{arrow}: left out, because it does not join two subjects.")
+            continue
+        ref, quote = _cited(edge, (left, right), table, names)
+        relation = Relation(
+            source=ends[0],
+            target=ends[1],
+            label=_plain(edge.label),
+            kind=edge.kind,
+            ref=ref,
+            quote=quote,
+        )
+        if relation in relations:
+            continue
+        if len(relations) == MOST_RELATIONS:
+            changes.append(f"{arrow}: left out after the first {MOST_RELATIONS}.")
+            continue
+        relations.append(relation)
+    changes += [
+        f"{m.label}: left out after the first {MOST_METHODS} methods."
+        for m in plan.workflow[MOST_METHODS:]
+    ]
     spec = FigureSpec(
-        title=plan.title,
-        title_ref=plan.title_ref,
+        title=_plain(plan.title) or "Relationships in the source",
+        title_ref=plan.title_ref if plan.title_ref in table else next(iter(table)),
         kicker="MANUSCRIPT DRAFT FOR REVIEW"
         if "idea" not in table
         else "AUTHOR BRIEF FOR REVIEW",
         footer="Schematic. Check each relation against the cited text.",
         reading_direction="left-to-right",
         aspect_ratio=16 / 9,
-        components=[Component(**s.model_dump()) for s in plan.subjects]
-        + methods(plan.workflow),
-        groups=plan.groups,
-        relations=[Relation(**edge.model_dump()) for edge in plan.relations],
-    )
-    # Unsent passages (including the brief) must not supply a missing alias.
-    sent = {
-        ref: {**source["entries"][ref], "text": text} for ref, text in table.items()
-    }
-    for issue in audit(spec, {**source, "entries": sent})["issues"]:
-        # A question can stay on an authored drawing. Model-generated arrows
-        # need affirmative support before they enter an editable spec.
-        if issue["severity"] == "high" or (
-            issue["id"].startswith("edge-") and issue["severity"] == "review"
-        ):
-            raise ValueError(f"{issue['id']}: {issue['code']}. {issue['message']}")
-    for i, edge in enumerate(plan.relations, 1):
-        if not _supported_verb(edge):
-            raise ValueError(
-                f"edge-{i}: relation_unverified. Use the verb in the quote."
+        components=[Component(**s.model_dump()) for s in subjects.values()]
+        + methods([Method(**drawing(m)) for m in plan.workflow[:MOST_METHODS]]),
+        groups=[
+            g.model_copy(
+                update={"label": _plain(g.label) or g.id, "ref": cite(g.label, g.ref)}
             )
-    return spec
+            for g in reversed(groups.values())
+        ],
+        relations=relations,
+    )
+    return spec, changes

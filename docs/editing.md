@@ -62,6 +62,8 @@ The parser uses bilingual names and a figure vocabulary. “All cells” can inc
 | `Make receptor-2 the same colour as the RNA` | Transfer the main colour. |
 | `Make A the same size as B` | Scale A uniformly to match the approximate enclosed area of B. Use “width” or “height” to match one dimension. |
 | `Connect A to B with an inhibition bar` | Add an attached connector. “Arrow” and “line” also work. |
+| `Reverse the arrow from A to B` | Turn a connector round. Its route and wording stay. |
+| `Turn the arrow from A to B into an inhibition bar` | Change what the end of the connector shows. Its wording stays. |
 | `Group A and B as "Pair"` | Join their marks and intervening internal connectors under the first ID. |
 | `Extract each T cell receptor as its own group` | Group touching, identically named reconstruction fragments separately. Already independent layers need no edit. |
 

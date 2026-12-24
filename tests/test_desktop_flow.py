@@ -212,6 +212,21 @@ def test_review_source_before_choosing_a_composition(page):
     expect(proposals).to_have_count(total - 1, timeout=25000)
     page.get_by_role("button", name="Restore previous draft").click()
     expect(proposals).to_have_count(total, timeout=25000)
+    # Correct an arrow in place, see the check, and put it back.
+    first = page.locator(".source-arrows > details").first
+    if first.get_attribute("open") is None:
+        first.locator("summary").click()
+    before = proposals.first.inner_text()
+    first.get_by_role("button", name="Reverse direction").click()
+    expect(proposals.first).not_to_have_text(before)
+    page.get_by_role("button", name="Redraw four compositions").click()
+    expect(first.locator("summary")).to_contain_text("Check this arrow", timeout=25000)
+    first.get_by_role("button", name="Reverse direction").click()
+    expect(proposals.first).to_have_text(before)
+    page.get_by_role("button", name="Redraw four compositions").click()
+    expect(first.locator("summary")).not_to_contain_text(
+        "Check this arrow", timeout=25000
+    )
     proposals.first.locator("input").uncheck()
     page.get_by_role("button", name="Redraw four compositions").click()
     expect(proposals).to_have_count(total - 1, timeout=25000)

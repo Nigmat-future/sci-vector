@@ -44,7 +44,7 @@ For a photo or schematic, keep the original with `studio open input.png -o drawi
 
 ## Read a figure or paper with a coding agent
 
-In Studio, choose **Review → Read objects and labels** for a schematic or **Read the source again** below the four manuscript views. Unzip the downloaded question and fill only `reply` in the supplied JSON template. Keep its digest for **Open reply**. The CLI folder exchange below uses a bare reply object. Inspect outlines on the original and apply only the intended changes. For a paper, inspect every quoted sentence, remove unsupported arrows and redraw. **Cite a sentence** lets the user add a supported relationship even if none were extracted. **Restore previous draft** returns to an earlier set of views.
+In Studio, choose **Review → Read objects and labels** for a schematic or **Read the source again** below the four manuscript views. Unzip the downloaded question and fill only `reply` in the supplied JSON template. Keep its digest for **Open reply**. The CLI folder exchange below uses a bare reply object. Inspect outlines on the original and apply only the intended changes. For a paper, inspect every quoted sentence, correct or remove the marked arrows and redraw. **Cite a sentence** lets the user add a supported relationship even if none were extracted. **Restore previous draft** returns to an earlier set of views.
 
 Use `--ask question` to write the task locally. Read `question/task.json` and inspect all referenced pictures. Write a single object matching the supplied schema to `question/reply.json`. Repeat the same command with `--reply question` in place of `--ask question`. Keep the input unchanged between runs. Do not send unpublished material to an external provider without authorization.
 
@@ -57,7 +57,7 @@ python scripts/sci_vector.py animate study --say "Highlight the first receptor" 
 python scripts/sci_vector.py publish study --compare
 ```
 
-Treat a rough outline as a proposal to gather actual shapes. Check retained and omitted regions against the original. For a paper, quote the passage behind each relation verbatim and check its direction, negation and uncertainty. A matching quote alone does not prove the proposed relation.
+Treat a rough outline as a proposal to gather actual shapes. Check retained and omitted regions against the original. For a paper, quote the passage behind each relation verbatim and check its direction, negation and uncertainty. Doubtful arrows are drawn and listed under `arrows_to_check` in the command output. Read each one against its sentence, then correct `figure_spec.json` and run `narratives` again with `--source` and `--spec`, or tell the user which arrows remain open. A matching quote alone does not prove the proposed relation.
 
 For precise control, write a UTF-8 JSON array and pass it with `studio edit study --steps changes.json --expected 2 --preview`. Remove `--preview` only after checking the scope. This example changes two groups in a single revision.
 

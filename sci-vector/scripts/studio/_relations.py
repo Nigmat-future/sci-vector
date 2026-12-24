@@ -53,6 +53,10 @@ _ZH: Final = {
 }
 _CHINESE = re.compile("|".join(f"(?P<{k}>{v})" for k, v in _ZH.items()))
 _LINKED = [
+    (
+        "from-to",
+        re.compile(r"(?!从)(.+?)(?:指向|连接到|连到|到)(.+?)的(箭头|连线|抑制线|线)"),
+    ),
     ("from-to", re.compile(r"从(.+?)(?:指向|连到|连接到|到)(.+?)的(.+)")),
     ("between", re.compile(rf"(?:在|位于)?(.+?){AND}(.+?)之间的?(.+)")),
     ("connected", re.compile(rf"{AND}(.+?)(?:相连接?|连接|相接|连着)的?(.+)")),

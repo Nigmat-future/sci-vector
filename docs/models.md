@@ -5,7 +5,7 @@ Every command works without a model. A model can add one thing the local rules l
 | Command | The model reads | It returns | The engine then |
 | --- | --- | --- | --- |
 | `reconstruct` | The page and enlarged tiles, recognized text | Names with rough outlines | Collects whole objects from the real shapes |
-| `narratives --paper` | The parts of the paper that matter | Subjects, relations and the sentence behind each | Rejects a relation whose quote is not in the paper |
+| `narratives --paper` | The parts of the paper that matter | Subjects, relations and the sentence behind each | Draws every arrow and marks those that differ from their sentence |
 | `studio edit` | Object names, kinds and boxes | Targets and operations | Previews the same steps a typed command would make |
 | `animate` | Object names, kinds and boxes | An ordered list of actions | Compiles a timeline |
 

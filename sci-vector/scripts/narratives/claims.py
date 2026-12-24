@@ -8,11 +8,12 @@ fits, it says that it found no statement.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from functools import lru_cache
 
 from .language import SENTENCE, fold
-from .names import Mention, Names
+from .names import Mention, Names, lowers
 
 
 def _verbs(words: str) -> str:
@@ -49,7 +50,7 @@ _LOWERS = (
         "inhibit inactivate block suppress repress reduce decrease attenuate down-regulate lower impair hamper "
         "compromise abolish abrogate blunt diminish prevent limit disrupt ameliorate alleviate mitigate antagonize "
         "antagonise counteract oppose reverse weaken silence eliminate deplete degrade delay slow restrict curb "
-        "dampen hinder destabilize destabilise arrest shorten relieve"
+        "dampen hinder restrain destabilize destabilise arrest shorten relieve"
     )
     + r"|protect(?:s|ed|ing)? against|interfer(?:e|es|ed|ing) with"
 )
@@ -118,7 +119,10 @@ _STRONG = re.compile(
     r"whether|perhaps|likely|unproven)(?![^\W_])|\?",
     re.IGNORECASE,
 )
-_WEAK = re.compile(r"(?<![^\W_])(?:can|potential(?:ly)?)(?![^\W_])", re.IGNORECASE)
+# Calcineurin is CaN.
+_WEAK = re.compile(
+    r"(?<![^\W_])(?:(?-i:[Cc]an)|potential(?:ly)?)(?![^\W_])", re.IGNORECASE
+)
 # A reported doubt covers the whole statement after "that", past any comma.
 _REPORTED = re.compile(
     r"(?<![^\W_])(?:suggest\w*|hypothes\w*|speculat\w*|propos\w*|possib\w*|likely|unclear|unknown|uncertain|presum\w*|"
@@ -218,6 +222,7 @@ class Reading:
     clipped: bool = False
     distance: int = 0
     span: tuple[int, int] = (0, 0)
+    restored: bool = False  # "rescued the loss of B" is good news for B
 
 
 def quiet(text: str) -> str:
@@ -290,10 +295,15 @@ def _relate(text: str, first: Mention, second: Mention) -> Link:
         if passive.participle and _BY.match(gap[passive.end :]):
             # "B is inhibited by A and promotes C": the agent of the first
             # predicate does not reverse the later one.
+            # In "A encoded by B blocks C" the participle describes A as well.
             if (
                 last
                 and last.start > passive.end
-                and _JOINT.search(gap, passive.end, last.start)
+                and (
+                    _JOINT.search(gap, passive.end, last.start)
+                    or not _BE.search(gap[: passive.start])
+                    and re.search(r"[^s]s$", last.word)
+                )
             ):
                 continue
             return Link(
@@ -443,10 +453,28 @@ def read(
     left: str,
     right: str,
     within: tuple[int, int] | None = None,
+    others: Iterable[str] = (),
 ) -> list[Reading]:
-    """Readings of one sentence, best first. `within` limits the names to a quotation."""
+    """Readings of one sentence, best first. `within` limits the names to a quotation.
+
+    `others` are longer subjects of the same figure. "The B complex" is not B.
+    """
     text = quiet(sentence)
-    lefts, rights = ([m for m in names.find(k, text)] for k in (left, right))
+    longer = [m.core for k in others for m in names.find(k, text)]
+
+    def places(label: str) -> list[Mention]:
+        found = names.find(label, text)
+        own = [
+            m
+            for m in found
+            if not any(
+                a <= m.core[0] and m.core[1] <= b and b - a > m.core[1] - m.core[0]
+                for a, b in longer
+            )
+        ]
+        return own or found
+
+    lefts, rights = places(left), places(right)
     if within:
         a, b = within
         lefts, rights = (
@@ -518,6 +546,7 @@ def read(
                     and any(not within[0] <= p < within[1] for p in outside),
                     distance=second.start - first.end,
                     span=(first.start, second.end),
+                    restored=link.rule == "restores" and target.change < 0,
                 )
             )
     return sorted(
@@ -537,7 +566,7 @@ class Wording:
 
 
 def wording(label: str) -> Wording:
-    text = fold(label)
+    text = re.sub(r"\breducing (?=agents?|conditions?)", "", fold(label))
     items = predicates(text)
     last = _last(
         items, ("acts", "needs", "affects", "linked", "binds", "compared")
@@ -555,6 +584,9 @@ def wording(label: str) -> Wording:
         }.get(kind, kind)
         if kind == "compared":
             sign = 0
+        # "leads to degradation of" lowers its object, as "degrades" does.
+        elif kind == "acts" and lowers(text[last.end :]):
+            sign = -sign
     return Wording(
         kind,
         sign,

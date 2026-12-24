@@ -123,6 +123,9 @@ def apply(sheet: Sheet, steps: Sequence[Step]) -> Result:
                     review.add(new_id)
             case "connect":
                 edge = connector(sheet, objects, step)
+                if edge.id in objects:
+                    _check(locked, {edge.id})
+                    revised.add(edge.id)
                 objects[edge.id] = edge
                 review.add(edge.id)
             case "group":

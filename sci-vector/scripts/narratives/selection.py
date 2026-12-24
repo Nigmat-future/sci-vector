@@ -54,15 +54,32 @@ def informative(text: str) -> bool:
     )
 
 
-def complete_sentences(text: str) -> Iterator[str]:
+def sentence_spans(text: str) -> Iterator[tuple[int, int]]:
     """Preserve semicolons. The clause reader splits there for a different purpose."""
     start = 0
     for _, stop in SENTENCE.spans(text):
         if text[stop : stop + 1] in (";", "；"):
             continue
         if sentence := text[start:stop].strip():
-            yield sentence
+            at = text.index(sentence, start)
+            yield at, at + len(sentence)
         start = stop
+
+
+def complete_sentences(text: str) -> Iterator[str]:
+    for start, stop in sentence_spans(text):
+        yield text[start:stop]
+
+
+def own_text(rows: dict[str, dict[str, str]]) -> Iterator[str]:
+    """The study's own words. A title in its reference list may define a name otherwise."""
+    for ref, row in rows.items():
+        if ref == "idea" and len(rows) > 1:
+            continue
+        heading = _HEADING.fullmatch(row["text"].strip())
+        if ref != "idea" and heading and heading["end"]:
+            return
+        yield row["text"]
 
 
 @dataclass(frozen=True)

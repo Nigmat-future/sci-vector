@@ -130,27 +130,39 @@ class PaperPlans(unittest.TestCase):
         self.assertNotIn("Wrong paper.", texts.values())
         self.assertNotIn("idea", texts)
 
-    def test_missing_names_unverifiable_claims_and_invalid_glyphs_are_rejected(self):
+    def test_missing_names_and_unverifiable_claims_are_drawn_and_marked(self):
         src = extract(PAPER)
         task = plan_task(src)
+        intact, _ = apply_plan(src, task.read(REPLY.read_bytes()))
         for section, key, value, reason in (
-            ("subjects", "label", "Unsupported subject", "absent"),
-            ("subjects", "glyph", "custom", "glyph"),
-            ("relations", "quote", "Pitstop 2 activates CLTA.", "verbatim"),
+            ("subjects", "label", "Unsupported subject", "label_unverified"),
+            ("relations", "quote", "Pitstop 2 activates CLTA.", "quote_mismatch"),
             (
                 "relations",
                 "quote",
                 src["entries"]["s0003"]["text"].split(". ")[0],
-                "does not name",
+                "endpoints_unverified",
             ),
-            ("relations", "ref", "s9999", "Unknown passage"),
             ("relations", "label", "activates", "polarity_mismatch"),
         ):
             with self.subTest(field=key, value=value):
                 reply = task.read(REPLY.read_bytes())
-                setattr(getattr(reply, section)[0], key, value)
-                with self.assertRaisesRegex(ValueError, reason):
-                    apply_plan(src, reply)
+                item = getattr(reply, section)[0]
+                setattr(item, key, value)
+                spec, changes = apply_plan(src, reply)
+                self.assertEqual(changes, [])
+                self.assertEqual(len(spec.relations), len(intact.relations))
+                key = item.id if section == "subjects" else "edge-1"
+                issues = audit(spec, src)["objects"][key]["issues"]
+                self.assertIn(reason, {i["code"] for i in issues})
+        # A wrong passage ID or drawing is put right, because the paper settles it.
+        reply = task.read(REPLY.read_bytes())
+        reply.subjects[0].glyph = "custom"
+        reply.relations[0].ref = "s9999"
+        spec, changes = apply_plan(src, reply)
+        self.assertEqual(spec.relations, intact.relations)
+        self.assertEqual(len(changes), 1)
+        self.assertIn("custom", changes[0])
         wrong = json.loads(REPLY.read_bytes())
         del wrong["relations"][0]["quote"]
         with self.assertRaisesRegex(ModelError, "quote"):
@@ -160,7 +172,10 @@ class PaperPlans(unittest.TestCase):
         for path in sorted(REPLIES.glob("PMC*.reply.json")):
             with self.subTest(path=path):
                 source = extract(ARTICLES / (path.name.split(".")[0] + ".txt"))
-                spec = apply_plan(source, plan_task(source).read(path.read_bytes()))
+                spec, changes = apply_plan(
+                    source, plan_task(source).read(path.read_bytes())
+                )
+                self.assertEqual(changes, [])
                 original = spec.model_dump_json()
                 self.assertGreaterEqual(len(spec.relations), 2)
                 self.assertEqual(audit(spec, source)["summary"]["high"], 0)
@@ -199,7 +214,7 @@ class PaperPlans(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_mix("Use ink or wash")
         src = extract(PAPER)
-        spec = apply_plan(src, plan_task(src).read(REPLY.read_bytes()))
+        spec, _ = apply_plan(src, plan_task(src).read(REPLY.read_bytes()))
         plain = compose(spec, "focus")
         self.assertFalse(any(g.id.startswith("node-method-") for g in plain.layers))
         scene = compose(spec, **expected)

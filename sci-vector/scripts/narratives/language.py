@@ -98,7 +98,7 @@ REVERSE = cue(
 HEDGE = cue(
     r"may|might|could|possibly|possible|likely|presumably|putative|propos\w*|"
     r"seems?|appears?|potential\w*|suggest\w*|hypothes\w*|speculat\w*|"
-    r"predicted|tentative\w*|uncertain\w*|inconclusive|unclear|whether|can",
+    r"predicted|tentative\w*|uncertain\w*|inconclusive|unclear|whether|(?-i:[Cc]an)",
     r"可能|或许|或可|也许|推测|假说|假设|提示|尚待|尚不清楚|有待|未证实|"
     r"或将|不确定|预测|似乎|或能|是否|疑似|推断|[?？]",
 )

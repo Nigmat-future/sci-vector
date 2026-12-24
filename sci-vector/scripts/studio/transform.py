@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import itertools
-from math import cos, radians, sin
+from math import cos, dist, radians, sin
 from typing import assert_never
 
 from harness.graph import ObjectLayer
 from harness.routing import arrow, route
-from harness.scene import Box, Layer, _box_for, union
+from harness.scene import Box, Layer, _box_for, measure, union
 
 from .pigment import dye, primary
 from .state import EditError, Step
@@ -38,7 +38,48 @@ def _geometry(layer: Layer, step: Step) -> None:
     layer.frame = layer.bounds
 
 
+def _wrapped(layer: Layer, step: Step) -> bool:
+    """Replace a caption that was set on several lines, keeping its place and width."""
+    lines = [m for m in layer.marks if m.text]
+    if step.mark is not None or len(lines) < 2:
+        return False
+    if " ".join(m.text for m in lines) != layer.label:
+        return False
+    first, block = lines[0], union(m.box for m in lines)
+    rows: list[str] = []
+    for word in step.text.split():
+        longer = f"{rows[-1]} {word}" if rows else word
+        if rows and measure(longer, first.size, first.family, first.bold) <= block.w:
+            rows[-1] = longer
+        else:
+            rows.append(word)
+    left = all(abs(m.box.x - block.x) < 0.5 for m in lines)
+    at = layer.marks.index(first)
+    layer.marks = [m for m in layer.marks if not m.text]
+    rest = layer.marks[at:]
+    del layer.marks[at:]
+    layer.paragraph(
+        rows,
+        block.x if left else block.cx,
+        block.cy - first.size * 0.58 * len(rows),
+        first.size,
+        first.fill,
+        first.bold,
+        first.family,
+        "left" if left else "center",
+        first.name,
+    )
+    for m in layer.marks[at:]:
+        m.opacity, m.owner = first.opacity, first.owner
+    layer.marks += rest
+    layer.label = step.text
+    layer.frame = layer.bounds
+    return True
+
+
 def _text(layer: Layer, step: Step) -> None:
+    if _wrapped(layer, step):
+        return
     choices = [
         (i, m)
         for i, m in enumerate(layer.marks)
@@ -205,31 +246,34 @@ def reconnect(
         from narratives import restore_terminal
 
         restore_terminal(new, edge)
-    for old in edge.marks:
-        if old.text:
-            p, q = max(
-                itertools.pairwise(pts),
-                key=lambda pair: (
-                    (pair[1][0] - pair[0][0]) ** 2 + (pair[1][1] - pair[0][1]) ** 2
-                ),
-            )
-            new.text(
-                old.text,
-                (p[0] + q[0]) / 2,
-                (p[1] + q[1]) / 2 - old.size,
-                old.size,
-                old.fill,
-                old.bold,
-                old.family,
-                name=old.name,
-            )
+    carry_text(new, edge, pts)
     new.frame = new.bounds
     return ObjectLayer.model_validate(new)
 
 
+def carry_text(new: Layer, edge: ObjectLayer, pts: list[tuple[float, float]]) -> None:
+    """Set a caption beside the longest stretch of its new route, clear of the line."""
+    lines = [m.mark() for m in edge.marks if m.text]
+    if not lines:
+        return
+    p, q = max(itertools.pairwise(pts), key=lambda pair: dist(*pair))
+    block = union(m.box for m in lines)
+    size = lines[-1].size
+    run = dist(p, q) or 1
+    nx, ny = (q[1] - p[1]) / run, (p[0] - q[0]) / run
+    if ny > 0 or (ny == 0 and nx < 0):
+        nx, ny = -nx, -ny
+    gap = abs(nx) * block.w / 2 + abs(ny) * block.h / 2 + 0.46 * size
+    dx = (p[0] + q[0]) / 2 + nx * gap - block.cx
+    dy = (p[1] + q[1]) / 2 + ny * gap - block.cy
+    for m in lines:
+        m.box = Box(m.box.x + dx, m.box.y + dy, m.box.w, m.box.h)
+        new.marks.append(m)
+
+
 def _warp_relation(edge: ObjectLayer, objects: dict[str, ObjectLayer]) -> ObjectLayer:
     """Fit a custom straight edge between the two new bounds, preserving its symbol."""
-    from math import atan2, degrees, dist
+    from math import atan2, degrees
 
     a, b = (_outline(objects[i]) for i in (edge.source, edge.target))
     paths = [m for m in edge.marks if m.ops]

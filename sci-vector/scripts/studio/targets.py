@@ -109,6 +109,13 @@ def _flat(units: Sequence[Unit]) -> tuple[str, ...]:
     return tuple(dict.fromkeys(key for unit in units for key in unit))
 
 
+def _bare(target: str) -> str:
+    """The name without the words that introduce it."""
+    return re.sub(
+        r"^(?:the |of |把|请|将|只|给|让|使)+", "", target.strip().casefold()
+    ).strip()
+
+
 class References:
     """Resolve named objects against one snapshot, retaining only explicit context."""
 
@@ -259,9 +266,7 @@ class References:
         return ids
 
     def _find(self, target: str, deleting: bool) -> tuple[str, ...]:
-        text = re.sub(
-            r"^(?:the |of |把|请|将|只|给|让|使)+", "", target.strip().casefold()
-        ).strip()
+        text = _bare(target)
         many = bool(re.match(_MANY, text)) or bool(
             re.search(r".(?:全都|全部|都)$", text)
         )
@@ -327,7 +332,8 @@ class References:
             hits = [
                 (o.id,)
                 for o in self.known.values()
-                if o.label.casefold() == query and not (kind and kinds.lettering(o))
+                if o.label.casefold() == query
+                and not ((kind or self.evidence.traced) and kinds.lettering(o))
             ]
             if hits and not (many and kind):
                 return self._settle(target, hits, Filter("", many), deleting)
@@ -356,6 +362,12 @@ class References:
             return blocks(hits)
         if spec.name in GENERIC:
             return [(o.id,) for o in hits]
+        if self.evidence.traced and spec.name not in NAMES:
+            hits = [
+                o
+                for o in hits
+                if not (kinds.lettering(o) and o.label.casefold() == spec.name)
+            ]
         order = {k: i for i, k in enumerate(self.known)}
         ids = tuple(o.id for o in hits)
         return sorted(self._parts(ids), key=lambda u: order[u[0]]) if ids else []
@@ -421,8 +433,14 @@ class References:
 
     def _missing(self, target: str, spec: Filter) -> str:
         message = f"No matching object for “{self._show(target)}”."
-        if spec.kind and any(
-            kinds.lettering(o) and spec.kind in {k for _, _, k in mentions(o.label)}
+        printed = _bare(target) if self.evidence.traced else ""
+        if any(
+            kinds.lettering(o)
+            and (
+                o.label.casefold() == printed
+                or spec.kind
+                and spec.kind in {k for _, _, k in mentions(o.label)}
+            )
             for o in self.known.values()
         ):
             message += " Only the lettering uses that word. Quote it to edit the text."

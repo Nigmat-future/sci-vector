@@ -160,6 +160,21 @@ def test_all_refuses_when_only_some_like_shapes_are_named(tmp_path):
     assert set(step.ids) == {key, twin}
 
 
+def test_a_word_on_the_page_is_not_the_shape_it_describes(tmp_path):
+    image, words = _keyed()
+    draw = ImageDraw.Draw(image)
+    _word(draw, "Nucleoid", 580, 262, words)
+    sheet, facts = _sheet(_recover(tmp_path, image, words))
+    (caption,) = [o.id for o in sheet.objects.values() if o.label == "Nucleoid"]
+    for prompt in ("Make the nucleoid red", "把Nucleoid改成红色"):
+        with pytest.raises(EditError, match="Only the lettering uses that word"):
+            parse(sheet, prompt, evidence=facts)
+    for prompt in ('Make "Nucleoid" red', f"Make {caption} red"):
+        assert parse(sheet, prompt, evidence=facts)[0].ids == (caption,)
+    # A drawn figure has given names, so its words can be edited by name.
+    assert parse(sheet, "Make the nucleoid red")[0].ids == (caption,)
+
+
 def test_studio_reads_the_evidence_of_a_saved_picture(tmp_path):
     image, words = _keyed()
     source = tmp_path / "source.png"

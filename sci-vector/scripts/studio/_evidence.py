@@ -24,10 +24,15 @@ _PARTS = 4096
 
 @dataclass(frozen=True)
 class Evidence:
-    """Guessed names, and unnamed shapes that look like a named one."""
+    """Guessed names, and unnamed shapes that look like a named one.
+
+    A name printed on a `traced` picture means the thing drawn there, not the ink of
+    the word.
+    """
 
     guessed: frozenset[str] = frozenset()
     alike: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    traced: bool = False
 
 
 def _tone(item: Mapping[str, Any]) -> tuple[int, ...]:
@@ -88,7 +93,7 @@ def weigh(report: Mapping[str, Any], sheet: Sheet) -> Evidence:
             )
             if twins:
                 alike[item["id"]] = twins
-    return Evidence(frozenset(guessed), alike)
+    return Evidence(frozenset(guessed), alike, traced=True)
 
 
 def name_evidence(folder: Path, sheet: Sheet) -> Evidence:

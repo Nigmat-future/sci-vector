@@ -20,7 +20,7 @@ Use `--no-ocr` to keep lettering as visible paths. Use `--detail` to raise the w
 
 ## Read whole objects
 
-In a [held-out pilot with 12 biological diagrams](validation/biology-pilot.md), the offline reader selected and correctly named 6 of 101 objects. With independently supplied outlines it reached 36 of 101. Inspect each group and nearby arrows before reusing the drawing.
+In the [current evaluation on 12 biological diagrams](validation/readers.md), the offline reader selected and correctly named 4 of 101 objects. Independently supplied outlines and names raised this to 36 of 101. Half of the images were refused. Inspect each group and nearby arrows before reusing the drawing.
 
 The default command runs locally. It follows printed callouts and can group patches of paint at an unambiguous tip. A name from a leader is a suggestion. Check it against the original. A drawing with little text may still have many unnamed contours.
 
@@ -44,7 +44,9 @@ Between commands, inspect `out/question/task.json` and its PNGs. Write `out/ques
 
 Use the printed wording and number repeated instances. Omit uncertain parts. A reply accepts up to 64 parts and 64 optional text corrections. `report.json` records the applied count and gives a reason for each skipped item under `reading`. Only successful edits enter `corrections.json`. The question digest binds the reply folder to the exported task. Repeat the same input and settings, including any initial `--corrections`.
 
-An explicit `--model api`, `--model local`, `--model claude` or `--model codex` sends the question, including visible figure pixels, text and geometry, through that connection. Use only a connection approved for the figure. No provider is contacted by default. These three options are mutually exclusive.
+An explicit `--model api`, `--model claude` or `--model codex` sends visible figure pixels, recognized labels and geometry. The [local model](local-model.md) receives one view without rulers for up to 16 named boxes. Use only a connection approved for the figure. No provider is contacted by default. Choose one of `--ask`, `--reply` or `--model`.
+
+In [Studio](studio.md), import the source image and use **Review → Read objects and labels** to preview a reply against the original. The outlines are selection guides. The final boundaries come from the underlying paint. Check the resulting groups and use Undo to reverse the entire batch.
 
 For Python, use `reading_task(result)` from `reconstruction.reading` to build a question and parse the response with `reading_task(result).read(reply_bytes)`. Pass the result or a decoded reply dictionary to `reconstruction.apply(result, reply)`. Inspect `report["reading"]` and check all names and text before reusing the drawing.
 
@@ -129,7 +131,7 @@ Only combine those pieces after confirming the interpretation. The original visi
 
 ## Interpreting the report
 
-- `objects` lists IDs, roles, visible geometry, names, colours, methods and bounds. `ink_box` covers the graphical mask. `box` also includes grouped labels. With one associated line, a shape uses that line as its editable name, up to 100 characters. A manual name takes precedence. `name_basis` records `geometry`, `label` or `manual`. Names may repeat. Use IDs to edit a specific instance.
+- `objects` lists IDs, roles, visible geometry, names, colours, methods and bounds. `ink_box` covers the graphical mask. `box` also includes grouped labels. With one associated line, a shape uses that line as its editable name, up to 100 characters. An explicit correction takes precedence. `name_basis` records `geometry`, `label`, `manual` or `repeat`. For a repeated object, `name_source` points to a similar labelled instance. Check the association. Names may repeat. Use IDs to edit a specific instance.
 - `families` suggests similar shapes, sizes and paints. `patterns` lists regularly spaced candidates within a family. Each entry has `kind` (`row`, `column`, `diagonal` or `circular`), `geometry`, `color`, spatially ordered `ids` and `needs_review`. A grid can yield both rows and columns. These suggestions leave the objects independent.
 - `labels` records each line's own ID, owning `layer_id`, raw OCR text, current text and association. `inside` includes lettering in a closed hollow frame. `aligned` includes a nearby side label or legend key. For `leader`, the text belongs to the indicated shape and `leader_id` identifies the separately editable line or pointer. Competing leaders can leave a label standalone. Use `attach` or `detach` to override an association.
 - OCR checks the ink around each box and can retry a limited number of isolated glyphs locally. Check symbols, capitalisation, word spacing and indices. A pair of characters with a lowered index may become a single plain-text string. A missing font, weak OCR or an ambiguous repeated symbol can leave text as paths. `rejected` and `warnings` give the reasons.

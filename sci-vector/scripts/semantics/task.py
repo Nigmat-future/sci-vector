@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
@@ -18,6 +19,7 @@ from typing import Any, Generic, TypeVar
 from pydantic import BaseModel, ValidationError
 
 Reply = TypeVar("Reply", bound=BaseModel)
+Compact = TypeVar("Compact", bound=BaseModel)
 FORMAT = "sci-vector.task/1"
 MAX_REPLY = 512 * 1024
 PROVIDERS = ("api", "local", "claude", "codex")
@@ -46,6 +48,7 @@ class Task(Generic[Reply]):
     data: dict[str, Any]
     reply: type[Reply]
     pictures: tuple[Picture, ...] = ()
+    local_reader: Callable[[], Reply] | None = None
 
     @property
     def system(self) -> str:
@@ -135,7 +138,23 @@ def ask(task: Task[Reply], provider: str) -> Reply:
 
     if provider not in PROVIDERS:
         raise ModelError(f"Choose a model connection: {', '.join(PROVIDERS)}.")
+    if provider == "local" and task.local_reader is not None:
+        return task.local_reader()
     return task.read(send(task, provider))
+
+
+def ask_local(task: Task[Compact], full: type[Reply]) -> Compact | Reply:
+    """Accept older full replies too, without a second request or a looser schema."""
+    from .providers import send
+
+    raw = send(task, "local")
+    try:
+        return task.read(raw)
+    except ModelError as error:
+        try:
+            return Task(task.name, task.rules, task.data, full).read(raw)
+        except ModelError:
+            raise error from None
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:

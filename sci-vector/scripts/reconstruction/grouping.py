@@ -8,6 +8,7 @@ from scipy.ndimage import find_objects
 
 from .healing import heal
 from .model import MAX_OBJECTS, Part
+from .ownership import anchors, enclosed_groups, inside, protected_parts, shaded_groups
 
 
 def lift_pointers(state):
@@ -88,9 +89,8 @@ def _patch(hsv, point, radius, tolerance=20):
     return roi, cc == k
 
 
-def _callouts(state, owners, counts):
+def _callouts(state, owners, counts, hsv, points, locked):
     """Collect all fragments in a distinct patch pointed to by one printed label."""
-    hsv = cv2.cvtColor(state.rgb, cv2.COLOR_RGB2HSV)
     radius = min(240, max(64, round(max(owners.shape) * 0.16)))
     tips = [
         s.stroke.tips[0]
@@ -98,27 +98,25 @@ def _callouts(state, owners, counts):
         if s.stroke and len(s.stroke.tips) == 1
     ]
     for point in tips:
+        competing = False
         # Nearby objects can share a hue. Require separation from competing tips.
         for tolerance in (20, 13):
             region = _patch(hsv, point, radius, tolerance)
             if region is None:
                 continue
             roi, mask = region
-            a, b = roi
-            if not any(
-                (x, y) != point
-                and 0 <= int(x) - b.start < mask.shape[1]
-                and 0 <= int(y) - a.start < mask.shape[0]
-                and mask[int(y) - a.start, int(x) - b.start]
-                for x, y in tips
-            ):
+            if inside(points, roi, mask) == 1:
                 break
+            competing = True
         else:
             continue
         support = np.bincount(owners[roi][mask], minlength=len(counts))
-        keys = np.flatnonzero((support >= 0.60 * counts) & (support > 0))
-        keys = [int(k) for k in keys if k and not state.parts[k].lifted]
-        if len(keys) >= 2 and support[keys].sum() >= 0.73 * mask.sum():
+        # In a crowded patch keep large neighbours only when almost all of
+        # their paint agrees with the narrower range around the selected tip.
+        required = np.where(competing & (counts > mask.sum() * 0.2), 0.80, 0.60)
+        keys = np.flatnonzero((support >= required * counts) & (support > 0))
+        keys = [int(k) for k in keys if k and k not in locked]
+        if len(keys) >= 2 and support[keys].sum() >= 0.70 * mask.sum():
             yield keys, "callout"
 
 
@@ -189,27 +187,37 @@ def _slivers(state, owners, counts, regions):
 
 def group_paint(state):
     """Keep the fine partition for later correction and for native paint paths."""
-    if len(state.parts) < 32 and not any(p.stroke for p in state.parts.values()):
+    if len(state.parts) < 2:
         return
     owners = state.paint
     regions = find_objects(owners)
     counts = np.bincount(owners.ravel(), minlength=state.next_key)
     mapping = np.arange(len(counts), dtype=np.uint16)
-    for keys, method in (
-        *_callouts(state, owners, counts),
-        *_washes(state, owners, counts, regions),
-        *_slivers(state, owners, counts, regions),
-    ):
-        if any(
-            mapping[k] != k or state.parts[k].method in ("texture", "wash")
-            for k in keys
-        ):
+    points = anchors(state)
+    locked = protected_parts(state, owners, regions)
+
+    def proposals():
+        yield from enclosed_groups(state, owners, counts, regions, points)
+        if len(state.parts) >= 32 or any(p.stroke for p in state.parts.values()):
+            hsv = cv2.cvtColor(state.rgb, cv2.COLOR_RGB2HSV)
+            yield from _callouts(state, owners, counts, hsv, points, locked)
+            yield from shaded_groups(
+                hsv, owners, counts, regions, points, locked, _patch
+            )
+            yield from _washes(state, owners, counts, regions)
+            yield from _slivers(state, owners, counts, regions)
+
+    groups = list(proposals())
+    for keys, method in groups:
+        if locked.intersection(keys):
             continue
+        locked.update(keys)
         main = max(keys, key=counts.__getitem__)
         state.parts[main] = Part(method)
         mapping[keys] = main
         for key in keys:
             if key != main:
                 del state.parts[key]
-    state.index = mapping[state.index]
-    state.under = mapping[state.under]
+    if groups:
+        state.index = mapping[state.index]
+        state.under = mapping[state.under]

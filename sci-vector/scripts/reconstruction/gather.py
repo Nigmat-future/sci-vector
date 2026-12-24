@@ -41,6 +41,91 @@ def _boundary(rgb, mask, inside, band):
     return division
 
 
+def _trim_islands(selection, area):
+    """Exclude detached marginal marks only when a dominant body is evident.
+
+    Use proximity for measurement only. A hole in an outline can contain
+    disconnected detail, so keep islands enclosed by the body as well.
+    """
+    x, y, w, h = cv2.boundingRect(selection.astype(np.uint8))
+    if not w or min(w, h) < 12:
+        return
+    selected = selection[y : y + h, x : x + w]
+    reach = min(5, max(1, round(area**0.5 * 0.012)))
+    nearby = cv2.dilate(
+        selected.astype(np.uint8), np.ones((2 * reach + 1,) * 2, np.uint8)
+    )
+    n, groups = cv2.connectedComponents(nearby)
+    if not 3 <= n <= 4096:
+        return
+    counts = np.bincount(groups[selected], minlength=n)
+    main = int(counts.argmax())
+    if counts[main] < max(0.10 * area, 0.60 * counts.sum()):
+        return
+    windows = find_objects(groups)
+    rows, cols = windows[main - 1]
+    keep = np.ones(n, bool)
+    for key, (ys, xs) in enumerate(windows, 1):
+        if key == main or counts[key] >= 0.4 * counts[main]:
+            continue
+        cx, cy = (xs.start + xs.stop) / 2, (ys.start + ys.stop) / 2
+        if not (cols.start <= cx <= cols.stop and rows.start <= cy <= rows.stop):
+            keep[key] = False
+    selected &= keep[groups]
+
+
+def _crossings(rgb, outline, selection, radius):
+    """Keep narrow dark strokes that enter a fill from beyond the guide.
+
+    Segmentation can attach a bent shaft to adjacent paint. Only release
+    measured ink with a sustained run on both sides of the boundary.
+    """
+    x, y, w, h = cv2.boundingRect(outline.astype(np.uint8))
+    if min(w, h) < 16:
+        return
+    margin = radius * 2
+    roi = np.s_[
+        max(0, y - margin) : y + h + margin, max(0, x - margin) : x + w + margin
+    ]
+    dark = cv2.inRange(rgb[roi], (0, 0, 0), (95, 95, 95))
+    target = selection[roi]
+    if not np.any((dark != 0) & target):
+        return
+    n, ids = cv2.connectedComponents(dark)
+    if not 2 <= n <= 2048:
+        return
+    inside = outline[roi]
+    take = np.bincount(ids[target & inside], minlength=n)
+    outside = np.bincount(ids[~inside], minlength=n)
+    sizes = np.bincount(ids.ravel(), minlength=n)
+    windows = find_objects(ids)
+    protect = np.zeros(n, bool)
+    budget = 0
+    for key in np.flatnonzero((take[1:] >= 12) & (outside[1:] >= 6)) + 1:
+        window = windows[key - 1]
+        tile = ids[window]
+        length = max(tile.shape)
+        if length < max(32, 0.28 * min(w, h)) or sizes[key] > 8 * length:
+            continue
+        budget += tile.size
+        if budget > 3 * ids.size:
+            break
+        mask = tile == key
+        # A frame or a closed contour around the target is not a crossing.
+        contours, _ = cv2.findContours(
+            mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+        )
+        if cv2.contourArea(contours[0]) > 1.2 * sizes[key]:
+            continue
+        # A single thin path is long compared with its width. Reject compact
+        # patches, lettering and branching art with a large convex hull.
+        hull = cv2.convexHull(contours[0])
+        if cv2.contourArea(hull) <= 0.22 * length**2:
+            protect[key] = True
+    if protect.any():
+        target[protect[ids]] = False
+
+
 def _select(state, outline, area):
     """Measure coverage on the fine regions, even after an earlier gather."""
     paint = state.paint
@@ -69,21 +154,39 @@ def _select(state, outline, area):
         if budget > 12 * atoms.size:
             raise ValueError("Too many overlapping regions. Use a smaller outline.")
         mask = atoms[roi] == key
-        if take[key] and (
-            dot_leader(mask)
-            or straight_line(mask)
-            or (
-                arrow(mask) is not None
-                and state.parts[int(paint[roi][mask][0])].method != "callout"
-            )
-        ):
+        if dot_leader(mask) or straight_line(mask):
             selection[roi][mask] = False
             continue
+        if route := arrow(mask):
+            # A lobe cut from shaded paint can taper like a short arrow.
+            # Require that it be compact, almost enclosed, and visibly shaded.
+            length = np.linalg.norm(route["tip"] - route["tail"])
+            owner = state.parts[int(paint[roi][mask][0])]
+            fragment = (
+                owner.method in ("neck", "callout")
+                and length < 8 * route["width"]
+                and hits[key] >= 0.85 * size[key]
+                and size[key] < 0.12 * area
+            )
+            if fragment:
+                lo, hi = np.percentile(state.rgb[roi][mask], [10, 90], axis=0)
+                fragment = max(hi - lo) > 20
+            if not fragment:
+                selection[roi][mask] = False
+                continue
         if hits[key] < 5 or size[key] - hits[key] < 5:
             continue
         cut = _boundary(state.rgb[roi], mask, outline[roi], band[roi])
         if cut is not None:
             selection[roi][mask] = cut[mask]
+        elif take[key] and hits[key] < 0.86 * size[key]:
+            # A rough edge can graze the centre of an adjacent object. Do not
+            # pull that object across the guide unless its core is well inside.
+            central = mask & outline[roi] & ~band[roi]
+            if central.sum() < 0.5 * size[key]:
+                selection[roi][mask] = False
+    _crossings(state.rgb, outline, selection, radius)
+    _trim_islands(selection, area)
     return selection, paint
 
 

@@ -1,6 +1,7 @@
 import { $,S,el,svg,nodes,input,select,button,row,field,heading,root,request,note,current,count } from './ui.js';
 import { selectObjects,annotate,stopComparison } from './stage.js';
 import { suggestNames } from './plans.js';
+import { pictureReader } from './reader.js';
 
 function refButton(label,ids,extra=''){
   const b=button(label,e=>{
@@ -146,14 +147,17 @@ function correction(panel,data){
   const correct=(op,fields={})=>S.change('/correct',{change:{op,ids,...fields}},'review');
   panel.append(el('p','hint','Check the original first. Split or merge parts before moving or recoloring them. Shift-click to select more.'));
   outlineTool(panel);
+  pictureReader(panel,data);
   if(data.healed_pixels)panel.append(el('p','finding','Estimated paint under label lines · '+data.healed_pixels+' source pixels. Check against the original.'));
   if(ids.length){
     const title=selected.length===1?selected[0].name:ids.length+' objects selected';
     panel.append(el('h3','',title));
     if(selected.length===1){
       const o=selected[0];
-      const source={geometry:'Visible contour',label:'Associated text',manual:'Manual correction'}[o.name_basis];
+      const source={geometry:'Visible contour',label:'Associated text',manual:'Manual correction',repeat:'Similar to a labelled object'}[o.name_basis];
       if(source)panel.append(el('p','hint','Name source · '+source));
+      if(o.name_basis==='repeat'&&S.layers.has(o.name_source))
+        panel.append(refButton('Check the labelled original',[o.name_source],o.name_source));
       if(S.layers.get(o.id).label!==o.name)panel.append(el('p','hint','Current layer · '+S.layers.get(o.id).label));
     }
     for(const reason of new Set(selected.flatMap(o=>o.reasons)))panel.append(el('p','finding',reason));

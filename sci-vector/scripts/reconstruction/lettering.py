@@ -47,7 +47,10 @@ def _spaced(text, ink, font):
 def fit_latin(tile, word, *, auto):
     """Select a supported face and weight against the measured ink, keeping raw OCR."""
     text = word["text"]
-    if not text.isascii() or len(text) < 3:
+    if (
+        not all(ord(c) < 128 or "Α" <= c <= "ω" or c in "−µ±°" for c in text)
+        or len(text) < 3
+    ):
         return
     raw = tile.astype(np.int16)
     edge = np.concatenate((raw[0], raw[-1], raw[:, 0], raw[:, -1]))
@@ -82,7 +85,8 @@ def fit_latin(tile, word, *, auto):
                 fit = cv2.resize(glyphs, (w, h), interpolation=cv2.INTER_AREA)
                 error = float(np.mean(abs(ink - fit / 255)))
                 # With weak evidence retain both the original spaces and a sans face.
-                error += 0.025 * (spelling != text) + 0.012 * (family != "sans")
+                penalty = 0.025 if len(spelling.split()[0]) == 1 else 0.01
+                error += penalty * (spelling != text) + 0.012 * (family != "sans")
                 choices.append((error, family, bold, spelling, offset, bounds))
     if not choices:
         return
@@ -91,7 +95,7 @@ def fit_latin(tile, word, *, auto):
     if size <= 0 or size > tile.shape[0] * 2:
         return
     if spelling != text:
-        word["raw_text"] = text
+        word.setdefault("raw_text", text)
     word.update(
         text=spelling,
         family=family,

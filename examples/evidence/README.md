@@ -5,11 +5,15 @@ Each row pairs a reading of a published passage with a deliberately altered arro
 | Articles | Checker | Wrong arrows flagged | Misses | Correct arrows flagged |
 | --- | --- | ---: | ---: | ---: |
 | Four development articles, 40 pairs | [Earlier](tuning-baseline.json) | 21 | 19 | 3 |
-| [Development pairs](tuning.json) | [Current](tuning-results.json) | 39 | 1 | 0 |
+| [Development pairs](tuning.json) | [First check](tuning-results.json) | 39 | 1 | 0 |
+| Same 40 pairs | [Current](tuning-current.json) | 40 | 0 | 0 |
 | Three additional articles, 24 pairs | [Earlier](additional-baseline.json) | 16 | 8 | 8 |
-| [Additional pairs](additional.json) | [Current](additional-results.json) | 22 | 2 | 3 |
+| [Additional pairs](additional.json) | [First check](additional-results.json) | 22 | 2 | 3 |
+| Same 24 pairs | [Current](additional-current.json) | 23 | 1 | 0 |
 
-The earlier checker uses the review rules from `ff58632` and reads the whole passage. It was run with a compatible spec that accepts the quotation field. Each linked result includes every pair and flag. The current checker missed `hmgb1-5` in development. On the additional set it missed `phl-3` and `d2h-6`, and raised false alarms on `spd-6`, `phl-8` and `d2h-1`. A flag on both versions counts in both columns. These counts are specific to this constructed sample. They do not measure paper extraction, model quality or scientific validity.
+The earlier checker uses the review rules from `ff58632` and reads the whole passage. It was run with a compatible spec that accepts the quotation field. Each linked result includes every pair and flag. The first check missed `hmgb1-5` in development. On the additional set it missed `phl-3` and `d2h-6`, and raised false alarms on `spd-6`, `phl-8` and `d2h-1`. A flag on both versions counts in both columns.
+
+The current results are regression checks. Both sets were available during development, including the case about omitting a dysfunction. The one remaining miss, `d2h-6`, drops “can” from a claim. The checker raises a review question below the high-risk threshold. One correct development arrow also received a review question. These counts are specific to this constructed sample. See the [separate test of extraction from unfamiliar articles](../../docs/validation/readers.md).
 
 Run locally from the repository root.
 

@@ -12,10 +12,14 @@ from .frames import group_fills, measure_frames
 from .geometry import arrow, endpoints
 from .model import MAX_OBJECTS, Part
 from .strokes import callouts, pointers
+from .surface import CROSS, PHOTO, drawn_surface, paper_delta
 
-CROSS = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
 DENSE = "Too many small contours for a diagram. Crop a schematic panel."
 MAX_REGIONS = 4096  # fine paint markers before repeated texture is grouped
+
+
+class _Crowded(ValueError):
+    """Only marker exhaustion is recoverable, never an unbounded geometry cost."""
 
 
 def check_surface(rgb):
@@ -23,12 +27,13 @@ def check_surface(rgb):
     h, w = rgb.shape[:2]
     sample = rgb[:: max(1, h // 600), :: max(1, w // 600)]
     variation = cv2.morphologyEx(sample, cv2.MORPH_GRADIENT, CROSS).max(2)
-    if (variation > 24).mean() > 0.55 and (variation < 10).mean() < 0.18:
-        raise ValueError("Photographic or dense texture. Use only a schematic panel.")
     edge = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
     paper = np.median(edge, axis=0).astype(np.int16)
-    delta = np.max(abs(rgb.astype(np.int16) - paper), axis=2).astype(np.uint8)
-    check_axes((delta > 65).astype(np.uint8))
+    delta = paper_delta(rgb, paper)
+    drawn = drawn_surface(rgb, delta, screen=True)
+    if (variation > 24).mean() > 0.55 and (variation < 10).mean() < 0.18 and not drawn:
+        raise ValueError(PHOTO)
+    check_axes((delta > 65).astype(np.uint8), drawn=drawn)
     # JPEG pasted into a lossless file still has oscillating halos. Look only
     # beyond the antialiasing fringe, ignoring distant pale or tinted paper.
     strong = (delta >= 50).astype(np.uint8)
@@ -39,7 +44,7 @@ def check_surface(rgb):
     return noisy.sum() > max(70, 0.025 * halo.sum())
 
 
-def check_axes(ink):
+def check_axes(ink, *, drawn=False):
     """Reject a strong plot cue, two long perpendicular axes with exterior ticks."""
     h, w = ink.shape
     if min(w, h) < 80:
@@ -59,16 +64,20 @@ def check_axes(ink):
             runs = np.flatnonzero(np.diff(np.r_[False, strip.all(axis=0), False]))
             ticks = runs.reshape(-1, 2)
             if (ticks[:, 1] - ticks[:, 0] <= max(8, thickness * 3)).sum() >= 3:
-                yield x, y + thickness - 1, span
+                yield x, y + thickness - 1, span, strip.mean()
 
     horizontal = list(ticked_lines(ink))
     if horizontal:
-        for top, left, height in ticked_lines(np.flipud(ink.T)):
+        for top, left, height, outside in ticked_lines(np.flipud(ink.T)):
             # Recover the coordinate system after the transpose and reflection.
             left = w - 1 - left
             if any(
-                abs(x - left) <= 12 and abs(top + height - y) <= 12
-                for x, y, _ in horizontal
+                abs(x - left) <= 12
+                and abs(top + height - y) <= 12
+                # At a crossing inside a painted pattern the supposed gaps
+                # *outside both* axes are themselves mostly ink.
+                and not (drawn and min(below, outside) > 0.60)
+                for x, y, _, below in horizontal
             ):
                 raise ValueError(
                     "Likely quantitative plot with ticked axes. Use source data or crop a schematic."
@@ -91,6 +100,14 @@ def paper_and_ink(rgb, visible, jpeg, warnings):
         best = bins[counts.argmax()]
         same = (edge // 16 == best).all(axis=1)
         if same.mean() < 0.18:
+            if drawn_surface(rgb, paper_delta(rgb, paper)):
+                # A tight crop can contain art all the way to every edge.
+                # Without observed paper, keep every visible pixel as paint.
+                warnings.append(
+                    "No stable paper colour. All visible pixels retained as artwork."
+                )
+                _, labels = cv2.connectedComponents(visible.astype(np.uint8))
+                return visible, labels, None
             raise ValueError("No stable page colour. Crop a diagram on flat paper.")
         paper = np.median(edge[same], axis=0).astype(np.int16)
         warnings.append(
@@ -106,8 +123,6 @@ def paper_and_ink(rgb, visible, jpeg, warnings):
                 cv2.medianBlur(ink.astype(np.uint8), 3) > 0
             )
         _, labels = cv2.connectedComponents(ink.astype(np.uint8))
-    if int(labels.max()) > 20_000:
-        raise ValueError(DENSE)
     return ink, labels, None if clear else hexcolor(paper)[1:]
 
 
@@ -294,7 +309,7 @@ def _cores(mask, smooth):
     solid = mask & smooth
     n, cc, stats, _ = cv2.connectedComponentsWithStats(solid.astype(np.uint8))
     if n > 16_000:
-        raise ValueError(DENSE)
+        raise _Crowded(DENSE)
     seeds = np.zeros(mask.shape, np.uint16)
     min_area = max(7, min(26, int(mask.sum()) // 1200))
     count, cut = 0, False
@@ -352,7 +367,7 @@ def _cores(mask, smooth):
             count += int(lobes.max())
             cut = True
         if count > MAX_REGIONS:
-            raise ValueError(DENSE)
+            raise _Crowded(DENSE)
     if count < 2:
         lobes = necks(mask)
         if lobes is None:
@@ -393,8 +408,10 @@ def split_component(mask, smooth, rgb=None, *, frames=True):
         for i in np.flatnonzero(stats[1:, 4] >= 10) + 1:
             x, y, w, h, _ = map(int, stats[i])
             budget += w * h
-            if budget > 8 * mask.size or key >= MAX_OBJECTS:
+            if budget > 8 * mask.size:
                 raise ValueError(DENSE)
+            if key >= MAX_OBJECTS:
+                raise _Crowded(DENSE)
             roi = np.s_[y : y + h, x : x + w]
             piece = bits[roi] == i
             current, _ = split_component(
@@ -448,14 +465,28 @@ def _separate_pointers(mask, rgb, zones, method):
     return zones, method
 
 
-def _texture(index, parts):
+def _texture(index, parts=None, *, rgb=None):
     """Cluster small marks by neighbourhood inside a larger illustrated surface."""
     areas = np.bincount(index.ravel())
-    if areas[1:].max() < 500:
+    if len(areas) < 2 or areas[1:].max() < 500:
         raise ValueError(DENSE)
     # Keep the largest regions independent. Never cut a mark on a tile boundary.
     keep = set(np.argsort(-areas[1:])[:100] + 1)
     step = max(48, round(max(index.shape) / 13))
+    if rgb is not None:
+        # Separate the three commonest pigments before spatial pooling. With
+        # one residual bin, ten tiles per axis leave room for 100 large parts.
+        step = max(48, (max(index.shape) + 9) // 10)
+        pigments = np.zeros(len(areas), np.int32)
+        for channel in rgb.transpose(2, 0, 1):
+            total = np.bincount(index.ravel(), weights=channel.ravel())
+            pigments = pigments * 8 + (total / np.maximum(areas, 1) / 32).astype(
+                np.int32
+            )
+        common = np.argsort(-np.bincount(pigments[1:]), kind="stable")[:3]
+        bins = np.zeros(512, np.uint8)
+        bins[common] = np.arange(1, len(common) + 1)
+        pigments = bins[pigments]
     mapping = np.zeros(len(areas), np.uint16)
     groups, keys = {}, {}
     for k, roi in enumerate(find_objects(index), 1):
@@ -465,10 +496,11 @@ def _texture(index, parts):
         tile = (
             (row.start + row.stop) // (2 * step),
             (col.start + col.stop) // (2 * step),
+            0 if rgb is None else int(pigments[k]),
         )
         if k in keep:
             mapping[k] = len(groups) + 1
-            groups[int(mapping[k])] = parts[k]
+            groups[int(mapping[k])] = Part("paint") if parts is None else parts[k]
         else:
             if tile not in keys:
                 keys[tile] = len(groups) + 1
@@ -477,8 +509,62 @@ def _texture(index, parts):
     return mapping[index], groups
 
 
+def _bounded(ink, labels, areas, smooth, rgb, paper, min_area):
+    """Pool whole islands or flat cores before materialising any Part per mark."""
+    background = (
+        np.array(list(bytes.fromhex(paper)), dtype=np.int16)
+        if paper
+        else np.full(3, 255, np.int16)
+    )
+    if not drawn_surface(rgb, paper_delta(rgb, background)):
+        raise ValueError(DENSE)
+    keep = areas >= min_area
+    keep[0] = False
+    domain = keep[labels]
+    if keep.sum() > MAX_REGIONS:
+        # Every retained connected component gets exactly one owner. Compact
+        # after speck removal so gaps cannot consume the marker budget.
+        islands = np.cumsum(keep, dtype=np.uint16)[labels]
+        islands[~domain] = 0
+        index, parts = _texture(islands, rgb=rgb)
+    else:
+        # Inside a connected illustration a large smooth area can contain
+        # thousands of distinct enclosed fills. Pool their interiors first.
+        n, seeds = cv2.connectedComponents((smooth & domain).astype(np.uint8))
+        sizes = np.bincount(seeds.ravel(), minlength=n)
+        stable = sizes >= 5
+        stable[0] = False
+        if not 2 <= stable.sum() <= 20_000:
+            raise ValueError(DENSE)
+        cores = np.cumsum(stable, dtype=np.uint16)[seeds]
+        cores[~stable[seeds]] = 0
+        grouped, parts = _texture(cores, rgb=rgb)
+        # Never let a marker in another connected component own this one.
+        # A thin unseeded stroke remains an independent observed island.
+        index = np.zeros_like(grouped)
+        budget = 0
+        for k, roi in enumerate(find_objects(labels), 1):
+            if not keep[k]:
+                continue
+            budget += ink[roi].size
+            if budget > 10 * ink.size:
+                raise ValueError(DENSE)
+            mask = labels[roi] == k
+            local = np.where(mask, grouped[roi], np.uint16(0))
+            if local.any():
+                index[roi][mask] = nearest(local)[mask]
+            else:
+                if len(parts) >= MAX_OBJECTS - 32:
+                    raise ValueError(DENSE)
+                parts[len(parts) + 1] = Part("component")
+                index[roi][mask] = len(parts)
+    return index, parts, int(ink.sum() - domain.sum())
+
+
 def partition(rgb, visible, jpeg, detail, warnings):
     ink, labels, paper = paper_and_ink(rgb, visible, jpeg, warnings)
+    if int(labels.max()) > 20_000:
+        raise ValueError(DENSE)
     if not ink.any():
         return np.zeros(visible.shape, np.uint16), {}, paper, 0
     # A cross detects a change on either side of a shared contour even when
@@ -488,17 +574,42 @@ def partition(rgb, visible, jpeg, detail, warnings):
         21 if jpeg else 11
     )
     smooth &= cv2.erode(ink.astype(np.uint8), CROSS) > 0
-    result = np.zeros(labels.shape, np.uint16)
-    parts = {}
     min_area = max(3 if detail else 5, labels.size // (500_000 if detail else 220_000))
     areas = np.bincount(labels.ravel())
+    try:
+        if (areas[1:] >= min_area).sum() > MAX_REGIONS:
+            raise _Crowded(DENSE)
+        result, parts, dropped = _fine(labels, areas, min_area, smooth, rgb)
+    except _Crowded:
+        result, parts, dropped = _bounded(
+            ink, labels, areas, smooth, rgb, paper, min_area
+        )
+        warnings.append(
+            "Fine marker budget reached. Small marks grouped by location. Inspect the texture layers."
+        )
+    else:
+        if len(parts) > MAX_OBJECTS - 32:
+            result, parts = _texture(result, parts)
+            warnings.append(
+                "Small repeated marks grouped by location. Inspect the texture layers."
+            )
+    if dropped:
+        warnings.append(
+            f"Omitted {dropped} working pixels in isolated specks. Inspect fine marks."
+        )
+    return result, parts, paper, dropped
+
+
+def _fine(labels, areas, min_area, smooth, rgb):
+    result = np.zeros(labels.shape, np.uint16)
+    parts = {}
     dropped = budget = 0
     for i, roi in enumerate(find_objects(labels), 1):
         if areas[i] < min_area:
             dropped += int(areas[i])
             continue
         budget += labels[roi].size
-        if budget > 10 * ink.size:
+        if budget > 10 * labels.size:
             raise ValueError(DENSE)
         mask = labels[roi] == i
         zones, method = split_component(mask, smooth[roi], rgb[roi])
@@ -506,17 +617,8 @@ def partition(rgb, visible, jpeg, detail, warnings):
         zones = callouts(mask, rgb[roi], zones)
         count = int(zones.max())
         if len(parts) + count > MAX_REGIONS:
-            raise ValueError(DENSE)
+            raise _Crowded(DENSE)
         result[roi][mask] = zones[mask] + len(parts)
         for _ in range(count):
             parts[len(parts) + 1] = Part(method)
-    if len(parts) > MAX_OBJECTS - 32:
-        result, parts = _texture(result, parts)
-        warnings.append(
-            "Small repeated marks grouped by location. Inspect the texture layers."
-        )
-    if dropped:
-        warnings.append(
-            f"Omitted {dropped} working pixels in isolated specks. Inspect fine marks."
-        )
-    return result, parts, paper, dropped
+    return result, parts, dropped

@@ -10,7 +10,7 @@ from harness.sources import normalize
 from harness.spec import FigureSpec
 
 from .arrows import qualifiers, relation, split_clauses
-from .claims import wording
+from .claims import predicates
 from .language import (
     ASSOCIATION,
     CAUSE,
@@ -28,6 +28,7 @@ from .language import (
     sign,
 )
 from .names import Names, split_label
+from .selection import complete_sentences
 
 # Keep the value paired with its unit. Presence of both somewhere in a
 # multi-paragraph citation is insufficient. SI prefixes are case sensitive.
@@ -132,11 +133,38 @@ def _scope(passages, label, group=""):
     return "; ".join(scope)
 
 
+def _change_name(label: str) -> bool:
+    """Distinguish 'reduced X' and 'increases in X' from 'X reduces Y'."""
+    verbs = predicates(fold(label))
+    if not verbs:
+        return bool(split_label(label)[1])
+    if len(verbs) != 1:
+        return False
+    verb = verbs[0]
+    return bool(
+        (not verb.start and (verb.participle or verb.word.lower().endswith("ing")))
+        or re.match(
+            r"(?:further )?(?:increases?|decreases?) (?:in|of) ", label, re.IGNORECASE
+        )
+    )
+
+
+def _matches(quote: str, passages) -> list[dict]:
+    """Offsets are local to the indexed passage, in Unicode code points."""
+    return [
+        {"ref": p["id"], "start": m.start(), "end": m.end()}
+        for p in passages
+        for m in re.finditer(re.escape(quote), p["text"])
+    ]
+
+
 def audit(spec: FigureSpec, source: dict[str, Any] | None) -> dict[str, Any]:
     """Return JSON-safe passages and bilingual questions keyed by stable object ID."""
     table = entries(source) if source is not None else {}
     objects, issues = {}, []
-    names = Names(row["text"] for row in table.values())
+    names = Names(
+        row["text"] for ref, row in table.items() if ref != "idea" or len(table) == 1
+    )
     groups = {g.id: g.label for g in spec.groups}
     labels = {**groups, **{c.id: c.label for c in spec.components}}
 
@@ -210,6 +238,24 @@ def audit(spec: FigureSpec, source: dict[str, Any] | None) -> dict[str, Any]:
                     "high",
                 )
             return
+        if item["role"] == "node" and not group and not item["detail"]:
+            # A complete excerpt is its own scope. Surrounding clauses can
+            # have the opposite sign or belong to a different cohort.
+            if exact == [anchor] and any(
+                anchor in complete_sentences(p["text"]) for p in passages
+            ):
+                item["matches"] = _matches(anchor, passages)
+                return
+            if anchor in {
+                f"See passage {item['refs'][0]}",
+                f"原文详见 {item['refs'][0]}",
+            }:
+                flag(
+                    "passage_only",
+                    "The sentence is too long to display in full. Read the cited passage.",
+                    "该句不宜截取展示，请查阅所引段落。",
+                )
+                return
         scope = _scope(passages, anchor, group)
         _numbers(text, scope, flag)
         full = [normalize(p["text"]) for p in passages]
@@ -269,9 +315,9 @@ def audit(spec: FigureSpec, source: dict[str, Any] | None) -> dict[str, Any]:
         # every caveat in its source paragraph. "CAPG suppression" is a noun.
         if (
             named
-            and split_label(anchor)[1]
+            and not item.get("detail")
             and not CHINESE.search(text)
-            and wording(text).kind == ""
+            and _change_name(anchor)
         ):
             return
         if any(
@@ -377,6 +423,8 @@ def audit(spec: FigureSpec, source: dict[str, Any] | None) -> dict[str, Any]:
         )
         passages = item["passages"]
         if passages:
+            if edge.quote:
+                item["matches"] = _matches(edge.quote, passages)
             _numbers(
                 edge.label, edge.quote or "; ".join(p["text"] for p in passages), flag
             )

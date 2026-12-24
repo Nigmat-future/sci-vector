@@ -5,18 +5,20 @@ from __future__ import annotations
 import itertools
 import re
 
-from .claims import Reading, locate, read, sentences, wording
+from .claims import Reading, locate, predicates, read, sentences, wording
 from .language import (
     ASSOCIATION,
     CAUSE,
     CHINESE,
     CONTRAST,
+    DOWN,
     FORWARD,
     HEDGE,
     INHIBITION,
     NEGATED,
     REVERSE,
     SENTENCE,
+    UP,
     literal,
     sign,
 )
@@ -63,6 +65,10 @@ _MESSAGES = {
     "comparison_unverified": (
         "Check the comparison, reference group and endpoint.",
         "原文中未找到对应比较，请复核参照组和指标。",
+    ),
+    "relation_unverified": (
+        "Check the verb against the specific relation stated between these subjects.",
+        "请确认原句中这两个对象之间的具体关系与图中动词一致。",
     ),
     "endpoints_unverified": (
         "The cited clauses do not name both endpoints together.",
@@ -119,14 +125,14 @@ def _judge(edge, left: str, right: str, r: Reading) -> list[tuple[str, str]]:
     claims = label.kind in ("", "acts", "affects")
     if r.clipped:
         found.append(("quote_clipped", "review"))
+    if r.negated != label.negated:
+        found.append(("negation_mismatch", "high"))
     if not r.kind:
         return [*found, ("direction_unverified", "review")] + (
             [("uncertainty_lost", "high")]
             if r.hedge == "strong" and not qualified
             else []
         )
-    if r.negated != label.negated:
-        found.append(("negation_mismatch", "high"))
     if r.hedge and not (r.negated and label.negated):
         if qualified:
             found.append(("uncertainty", "info"))
@@ -135,19 +141,32 @@ def _judge(edge, left: str, right: str, r: Reading) -> list[tuple[str, str]]:
                 ("uncertainty_lost", "high" if r.hedge == "strong" else "review")
             )
     if r.negated or label.negated:
+        # A negated predicate reports no effect of that sign. Do not infer
+        # the opposite effect by multiplying the signs of the perturbations.
+        if (
+            r.negated
+            and label.negated
+            and r.kind in ("acts", "affects")
+            and r.forward == label.inverse
+        ):
+            found.append(("direction_reversed", "high"))
+        if r.negated and label.negated and not r.right and r.verb_sign * label.sign < 0:
+            found.append(("polarity_mismatch", "high"))
         return found
     if r.kind == "linked":
-        return found + ([("association_as_causation", "high")] if claims else [])
+        if claims:
+            return [*found, ("association_as_causation", "high")]
+        return found + (
+            [("relation_unverified", "review")] if label.kind != "linked" else []
+        )
     if r.kind == "compared" or label.kind == "compared":
         return found + (
             [("comparison_unverified", "review")] if r.kind != label.kind else []
         )
     if r.kind == "binds":
-        return found + (
-            [("causality_unverified", "review")] if label.kind == "acts" else []
-        )
+        return found + ([("causality_unverified", "review")] if claims else [])
     if not claims:
-        return found
+        return [*found, ("relation_unverified", "review")]
     if r.forward == label.inverse:
         return [*found, ("direction_reversed", "high")]
     a, b = (split_label(x)[1] or 1 for x in (left, right))
@@ -168,6 +187,35 @@ def _judge(edge, left: str, right: str, r: Reading) -> list[tuple[str, str]]:
     elif changed and (r.left == -1) != (a == -1):
         found.append(("inferred_effect", "review"))
     return found
+
+
+def _shared_object(
+    sentence: str, reading: Reading, left: str, right: str, names: Names
+) -> bool:
+    """In 'X raises A and lowers B', A is an object, not the agent of 'lowers'."""
+    start, end = reading.span
+    before = sentence[:start]
+    if not predicates(before) or not reading.forward:
+        return False
+    region = sentence[start:end]
+    first = names.find(left, region)
+    last = names.find(right, region)
+    if not first or not last or first[0].end > last[-1].start:
+        return False
+    gap = region[first[0].end : last[-1].start]
+    if not re.match(r"^\s*,?\s*(?:and|but|whereas|while|or)\b", gap, re.IGNORECASE):
+        return False
+    # Do not cross a full clause boundary before the first name.
+    previous = predicates(before)[-1]
+    return (
+        previous.kind in {"acts", "affects", "binds", "linked"}
+        and not re.search(
+            r"[,;:]|\b(?:and|but|while|whereas|which)\b",
+            before[previous.end :],
+            re.IGNORECASE,
+        )
+        and bool(predicates(gap))
+    )
 
 
 def relation(edge, left: str, right: str, passages, names: Names, flag) -> None:
@@ -194,8 +242,11 @@ def relation(edge, left: str, right: str, passages, names: Names, flag) -> None:
         span = p.get("span")
         for a, b in sentences(p["text"], span):
             inner = (max(a, span[0]) - a, min(b, span[1]) - a) if span else None
-            if found := read(p["text"][a:b], names, left, right, inner):
+            sentence = p["text"][a:b]
+            if found := read(sentence, names, left, right, inner):
                 codes = _judge(edge, left, right, found[0])
+                if quoted and _shared_object(sentence, found[0], left, right, names):
+                    codes.append(("endpoints_unverified", "review"))
                 # A sentence that merely mentions both names cannot overturn a statement.
                 verdicts.append(
                     (
@@ -232,6 +283,33 @@ def _by_clause(edge, left, right, passages, flag):
             if first[2] == last[2] or first[1] > last[0]:
                 continue
             gap = clause[first[1] : last[0]]
+            prefix = clause[: first[0]]
+            if CHINESE.search(gap):
+                # In 甲激活乙并抑制丙, both predicates belong to 甲.
+                parts = re.split(r"并且?|且", gap)
+                if (
+                    len(parts) > 1
+                    and (sign(prefix) or FORWARD.search(prefix))
+                    and not parts[0].strip()
+                ):
+                    continue
+                if len(parts) > 1 and (sign(parts[0]) or FORWARD.search(parts[0])):
+                    final = re.sub(
+                        r"^(?:显著|同时|明显|进一步|直接|也|还|可能|不|未)*",
+                        "",
+                        parts[-1],
+                    )
+                    if not any(
+                        cue.match(final)
+                        for cue in (UP, DOWN, INHIBITION, CAUSE, FORWARD)
+                    ):
+                        continue
+                    if not any(cue.search(gap) for cue in (HEDGE, NEGATED)):
+                        gap = parts[-1]
+                if first[2] and re.search(
+                    r"(?:敲除|敲低|敲减|沉默|阻断|抑制)\s*$", prefix
+                ):
+                    flag_as(flag, "perturbation_dropped", "high")
             if len(re.findall(r"(?:→|->|←|<-|⟶|⇒|⊣|⊢|┤)", gap)) > 1:
                 flag(
                     "indirect_relation",
@@ -251,7 +329,6 @@ def _by_clause(edge, left, right, passages, flag):
             # sentence around an unresolved relation or a Chinese passive.
             context = clause
             if known and not re.search(r"由|被|受", gap):
-                prefix = clause[: first[0]]
                 if FORWARD.search(prefix) or sign(prefix):
                     prefix = ""
                 context = prefix + " " + gap

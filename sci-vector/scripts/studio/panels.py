@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from secrets import token_hex
 from shutil import copyfile
@@ -9,14 +10,17 @@ from tempfile import TemporaryDirectory
 from typing import Literal
 
 from harness.graph import Graph, Record
-from harness.sources import save_json
+from harness.sources import read_json, save_json
 from PIL import Image, ImageOps
 from pydantic import Field
-from reconstruction import Correction, correct, reconstruct
+from reconstruction import Correction, Reconstruction, apply, correct, reconstruct
 from reconstruction.model import MAX_EDITS
+from reconstruction.reading import Reading, reading_task
+from semantics.task import Task
 
+from .advice import Suggestion
 from .edit import Result, difference
-from .history import active, fresh_folder, replace_sheet
+from .history import fresh_folder, index, read, replace_sheet
 from .library import Payload, Source, inside, install, snapshot
 from .state import EditError, Sheet
 
@@ -77,8 +81,11 @@ def open_picture(
     return snapshot(dest)
 
 
-def correct_picture(folder: Path, expected: int, change: Correction) -> Payload:
-    old = active(folder)
+def _replay(folder: Path, expected: int) -> tuple[Sheet, Recipe, Reconstruction]:
+    journal = index(folder)
+    if journal.head != expected:
+        raise EditError("The picture changed. Reload before reviewing it.")
+    old = read(folder, journal, expected)
     if old.native or not old.reference or not (folder / "original.png").is_file():
         raise EditError("Open a reconstructed picture first.")
     settings = inside(folder, old.reference, "recipe.json")
@@ -86,6 +93,9 @@ def correct_picture(folder: Path, expected: int, change: Correction) -> Payload:
     source = reconstruct(
         inside(folder, "input.bin"), ocr=options.ocr, detail=options.detail
     )
+    report = read_json(inside(folder, old.reference, "review.json"))
+    if report.get("source_sha256") != source.report["source_sha256"]:
+        raise EditError("The source image changed. Import it as a new project.")
     partition = source.report["initial_partition_sha256"]
     if options.partition and options.partition != partition:
         raise EditError(
@@ -93,8 +103,54 @@ def correct_picture(folder: Path, expected: int, change: Correction) -> Payload:
         )
     if options.edits:
         source = correct(source, list(options.edits))
+    return old, options, source
+
+
+def _question(source: Reconstruction) -> Task[Reading]:
+    task = reading_task(source)
+    return replace(
+        task,
+        data={**task.data, "previous_corrections": source.report["corrections"]},
+    )
+
+
+def picture_question(folder: Path, expected: int) -> Task[Reading]:
+    return _question(_replay(folder, expected)[2])
+
+
+def preview_picture(folder: Path, expected: int, answer: Suggestion) -> Payload:
+    """Run the real gather operation before showing viable choices, without writing."""
+    _, options, source = _replay(folder, expected)
+    task = _question(source)
+    result = apply(source, answer.resolve(task))
+    return {
+        "expected": expected,
+        "digest": task.digest,
+        "changes": result.report["corrections"][len(options.edits) :],
+        "skipped": result.report["reading"]["skipped"],
+    }
+
+
+def correct_picture(folder: Path, expected: int, change: Correction) -> Payload:
+    return correct_batch(folder, expected, (change,))
+
+
+def correct_batch(
+    folder: Path,
+    expected: int,
+    changes: tuple[Correction, ...],
+    digest: str | None = None,
+) -> Payload:
+    old, options, source = _replay(folder, expected)
+    if digest is not None:
+        if not changes or any(
+            c.op != "gather" and not (c.op == "text" and c.ids) for c in changes
+        ):
+            raise EditError("Choose a proposed object or transcription.")
+        if _question(source).digest != digest:
+            raise EditError("The picture changed. Review the outlines again.")
     initial = Sheet(graph=Graph.model_validate(source.scene))
-    result = correct(source, [change])
+    result = correct(source, list(changes))
     key = token_hex(8)
     rebuilt = Sheet(
         graph=Graph.model_validate(result.scene),
@@ -104,7 +160,7 @@ def correct_picture(folder: Path, expected: int, change: Correction) -> Payload:
     )
     affected = set(difference(initial, rebuilt))
     modified = set(difference(initial, old))
-    if unsafe := affected & (modified | old.locked):
+    if unsafe := affected & (modified | old.locked | old.hidden):
         raise EditError(
             "Undo edits to these parts before changing their boundaries: "
             + ", ".join(sorted(unsafe))
@@ -141,15 +197,15 @@ def correct_picture(folder: Path, expected: int, change: Correction) -> Payload:
     steps = Recipe(
         ocr=options.ocr,
         detail=options.detail,
-        partition=partition,
-        edits=(*options.edits, change),
+        partition=source.report["initial_partition_sha256"],
+        edits=(*options.edits, *changes),
     )
     _save(folder, key, result.report, steps)
     replace_sheet(
         folder,
         Result(updated, tuple(sorted(affected))),
         expected=expected,
-        title=f"Rebuild / {change.op}",
+        title="Review picture" if digest else f"Rebuild / {changes[0].op}",
     )
     return snapshot(folder)
 

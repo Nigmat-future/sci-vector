@@ -1,5 +1,7 @@
 # Can one click select a biological object?
 
+This page preserves the earlier run at `93fe79f`. See the [follow-up on the same frozen set](readers.md) for the current results.
+
 On 12 held-out biological diagrams, the offline v1.1 development build selected and correctly named **6 of 101** annotated objects. With names and rough outlines supplied by a separate visual agent, it selected and correctly named **36 of 101**. Half of the inputs were refused before any outlines could be applied.
 
 | Test | v1.0.0 offline | v1.1 offline | v1.1 with supplied outlines |

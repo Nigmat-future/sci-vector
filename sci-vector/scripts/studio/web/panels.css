@@ -71,6 +71,17 @@
 #margin :is(input,select,textarea){accent-color:var(--accent)}
 .check{display:flex;gap:9px;align-items:center;flex-direction:row-reverse;justify-content:flex-end;min-height:36px;cursor:pointer;font-size:.9rem}
 .check input{width:17px;height:17px;margin:0;cursor:pointer}
+.proposed-parts .check{border-top:var(--hairline);padding-block:6px}
+.proposed-parts .check :is(input){flex-shrink:0}
+.proposed-parts .check:has(input:checked):is(:hover,:focus-within){color:var(--accent)}
+.citation{margin:0;padding:0;min-width:0;border:0}
+.citation select{max-width:100%}
+#proof .reading-outlines polygon{fill:var(--accent);fill-opacity:.09;stroke:var(--accent);stroke-width:1.5}
+#proof .reading-outlines polygon.omitted{display:none}
+#proof .reading-outlines polygon.active{fill-opacity:.28;stroke-width:3}
+.source-arrows .passage{font-size:var(--small);max-height:185px}
+.source-arrows .check{border-top:var(--hairline);padding-top:7px}
+.source-arrows .check input{flex-shrink:0}
 .settings{margin:10px 0 14px;padding:5px 0;border-block:var(--hairline)}
 summary{font-size:.88rem;cursor:pointer;padding:7px 0;color:var(--ink)}
 summary:hover,details[open]>summary{color:var(--accent)}

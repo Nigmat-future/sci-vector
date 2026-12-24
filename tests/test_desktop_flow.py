@@ -152,6 +152,101 @@ def test_describe_preview_discard_and_save(page) -> None:
     expect(page.locator("#margin")).to_contain_text("1 layer track.")
 
 
+def test_reply_preview_and_filtered_revision(page):
+    import json
+
+    from playwright.sync_api import expect
+    from test_studio_readers import drawing, exchange, parts
+
+    page.locator("nav [data-panel=files]").click()
+    page.get_by_text("Slide and recognition settings").click()
+    page.get_by_role("checkbox", name="Recognize text (OCR)").uncheck()
+    page.locator("input[accept*='.png']").set_input_files(
+        {"name": "pair.png", "mimeType": "image/png", "buffer": drawing()}
+    )
+    expect(page.locator("#art #obj_002")).to_be_visible(timeout=18000)
+    page.locator("[data-panel=review]").click()
+    page.get_by_text("Read objects and labels", exact=True).click()
+    with page.expect_download() as event:
+        page.get_by_role("button", name="Download question").click()
+    envelope = exchange(event.value.path().read_bytes(), pictures=True)
+    envelope["reply"] = {"parts": parts()}
+    page.locator('#margin input[accept^=".json"]').set_input_files(
+        {
+            "name": "reply.json",
+            "mimeType": "application/json",
+            "buffer": json.dumps(envelope).encode(),
+        }
+    )
+    expect(page.locator("#proof polygon")).to_have_count(2)
+    page.get_by_role("checkbox", name="Right").uncheck()
+    expect(page.locator("#proof polygon:visible")).to_have_count(1)
+    page.get_by_role("button", name="Apply selected").click()
+    expect(page.locator("#proof")).to_be_hidden()
+    expect(page.locator("#margin .project-link").filter(has_text="Left")).to_have_count(
+        1
+    )
+    expect(
+        page.locator("#margin .project-link").filter(has_text="Right")
+    ).to_have_count(0)
+    page.locator("#undo").click()
+    expect(page.locator("#redo")).to_be_enabled()
+
+
+def test_review_source_before_choosing_a_composition(page):
+    from playwright.sync_api import expect
+    from test_studio_readers import ARTICLE
+
+    page.locator("nav [data-panel=files]").click()
+    page.get_by_role("button", name="Start with a manuscript").click()
+    page.locator('#margin input[accept*=".docx"]').set_input_files(ARTICLE)
+    proposals = page.locator(".source-arrows > label.check")
+    expect(proposals.first).to_be_visible(timeout=25000)
+    total = proposals.count()
+    assert total >= 2
+    page.locator(".source-arrows details summary").first.click()
+    expect(page.locator(".source-arrows .passage").first).to_be_visible()
+    proposals.first.locator("input").uncheck()
+    expect(page.locator("#contact button").first).to_be_disabled()
+    page.get_by_role("button", name="Redraw four compositions").click()
+    expect(proposals).to_have_count(total - 1, timeout=25000)
+    page.get_by_role("button", name="Restore previous draft").click()
+    expect(proposals).to_have_count(total, timeout=25000)
+    proposals.first.locator("input").uncheck()
+    page.get_by_role("button", name="Redraw four compositions").click()
+    expect(proposals).to_have_count(total - 1, timeout=25000)
+    expect(page.locator("#contact button").first).to_be_enabled()
+    page.locator("#contact button").first.click()
+    expect(page.locator("#art g[data-key^=edge-]")).to_have_count(total - 1)
+
+
+def test_cite_a_qualified_sentence_with_no_automatic_arrows(page):
+    from playwright.sync_api import expect
+
+    page.locator("nav [data-panel=files]").click()
+    page.get_by_role("button", name="Start with a manuscript").click()
+    page.locator('#margin input[accept*=".docx"]').set_input_files(
+        {
+            "name": "source.txt",
+            "mimeType": "text/plain",
+            "buffer": b"Overview. AA may activate BB.",
+        }
+    )
+    page.get_by_text("Cite a sentence", exact=True).click()
+    page.get_by_role("searchbox").fill("activate")
+    expect(page.locator(".citation .passage")).to_have_text("AA may activate BB.")
+    page.get_by_label("From subject").fill("AA")
+    page.get_by_label("Relation wording").fill("may activate")
+    page.get_by_label("To subject").fill("BB")
+    page.get_by_label("Qualified claim (dashed)").check()
+    page.get_by_role("button", name="Check and add arrow").click()
+    expect(page.locator(".source-arrows > label.check")).to_have_text(
+        "AA may activate BB", timeout=25000
+    )
+    page.locator("#contact button").first.click()
+    expect(page.locator("#art g[data-key^=edge-]")).to_have_count(1)
+
+
 def test_gather_by_outline_and_undo(page, tmp_path: Path) -> None:
     from PIL import Image, ImageDraw
     from playwright.sync_api import expect

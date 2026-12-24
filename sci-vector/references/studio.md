@@ -44,6 +44,8 @@ For a photo or schematic, keep the original with `studio open input.png -o drawi
 
 ## Read a figure or paper with a coding agent
 
+In Studio, choose **Review → Read objects and labels** for a schematic or **Read the source again** below the four manuscript views. Unzip the downloaded question and fill only `reply` in the supplied JSON template. Keep its digest for **Open reply**. The CLI folder exchange below uses a bare reply object. Inspect outlines on the original and apply only the intended changes. For a paper, inspect every quoted sentence, remove unsupported arrows and redraw. **Cite a sentence** lets the user add a supported relationship even if none were extracted. **Restore previous draft** returns to an earlier set of views.
+
 Use `--ask question` to write the task locally. Read `question/task.json` and inspect all referenced pictures. Write a single object matching the supplied schema to `question/reply.json`. Repeat the same command with `--reply question` in place of `--ask question`. Keep the input unchanged between runs. Do not send unpublished material to an external provider without authorization.
 
 ```bash

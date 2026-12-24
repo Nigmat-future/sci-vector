@@ -15,6 +15,11 @@ Choose Make a detail plate to set both views on one page.
 To extract the receptor, choose Export and check Selection only.
 
 Use File to open a slide, schematic, figure graph, mmCIF file or manuscript.
+For a schematic, use Review > Read objects and labels to preview proposals
+on the original image. Apply only the outlines and words you have checked.
+For a manuscript, inspect the sentence behind each proposed arrow. Use
+Cite a sentence to add a supported relationship, then choose one of the
+four views. Restore previous draft reverses a change before selection.
 Choose Motion to preview a sequence such as "Highlight the first receptor".
 Check reconstructed labels, subscripts and arrow directions against the
 source. Use Review to correct an object. Optional local model suggestions

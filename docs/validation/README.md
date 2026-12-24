@@ -1,6 +1,6 @@
 # What was checked
 
-See the [held-out biology pilot](biology-pilot.md) for selection, naming, OCR and arrow checks on unfamiliar diagrams. The [manuscript evidence study](../../examples/evidence/README.md) measures a separate task.
+See the [current diagram and manuscript evaluations](readers.md) and the [earlier biology pilot](biology-pilot.md) for selection, naming, OCR, arrow and extraction checks. The [manuscript evidence study](../../examples/evidence/README.md) measures review of supplied claims.
 
 The [release inventory](decks.json) lists each illustrated file, its SHA-256 digest, top-level count, native shape count and image fills. The release presentations were opened and exported with Windows desktop PowerPoint. The English object index was matched against both antibody decks.
 

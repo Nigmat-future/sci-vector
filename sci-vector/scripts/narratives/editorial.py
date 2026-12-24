@@ -2,8 +2,77 @@
 
 from __future__ import annotations
 
+import re
+from functools import lru_cache
+
 from harness.gate import ratio
-from harness.scene import Box, fit, measure, mix, union
+from harness.scene import CJK, Box, fit, measure, mix, union
+
+
+@lru_cache(maxsize=8192)
+def _advance(text, face, bold):
+    return measure(text, 1, face, bold)
+
+
+def balanced_lines(text, width, size, face="sans", bold=False):
+    """Find the narrowest measure that keeps the line count, without elision."""
+    limit = width / size
+
+    def advance(s):
+        return _advance(s, face, bold)
+
+    def paragraph(s):
+        if advance(s) <= limit:
+            return [s]
+        # Keep paired punctuation, short identifiers and numeric ranges together.
+        parts = []
+        start = 0
+        for i in range(1, len(s)):
+            a, b = s[i - 1], s[i]
+            if a in "（([【《" or b in "）)]】》，。；：、！？,.%":
+                continue
+            if a.isspace() or CJK.match(a) or CJK.match(b):
+                parts.append(s[start:i])
+                start = i
+        parts.append(s[start:])
+        tokens = []
+        for part in parts:
+            if advance(part.strip()) <= limit:
+                tokens.append(part)
+                continue
+            for word in re.split(r"(?<=[-/])", part):
+                # A single overlong identifier gets a soft visual break only.
+                if advance(word.strip()) > limit:
+                    tokens.extend(word)
+                else:
+                    tokens.append(word)
+
+        def wrap(room):
+            lines, line = [], ""
+            for token in tokens:
+                if line.strip() and advance((line + token).strip()) > room:
+                    lines.append(line.strip())
+                    line = ""
+                line += token
+            if line.strip():
+                lines.append(line.strip())
+            return lines
+
+        lines = wrap(limit)
+        low = max(advance(t.strip()) for t in tokens)
+        high = limit
+        for _ in range(7):
+            mid = (low + high) / 2
+            trial = wrap(mid)
+            if len(trial) <= len(lines):
+                lines, high = trial, mid
+            else:
+                low = mid
+        return lines
+
+    return [
+        line for s in text.splitlines() if s.strip() for line in paragraph(s.strip())
+    ]
 
 
 def _balanced(lines, size, width):
@@ -44,9 +113,14 @@ def heading(scene, spec, p, u):
     size = (88 if poster else 76) * u
     if spec.mode == "plate":
         size = 98 * u
+    elif not poster and "\n" not in spec.title:
+        single = width / max(1, measure(spec.title, 1, "serif"))
+        size = min(size, max(single, 56 * u))
     lines, fs = fit(
         spec.title, width, 2.24 * size, size, 0.53 * size, "serif", leading=1.1
     )
+    if len(lines) > 1 or any(measure(line, fs, "serif") > width for line in lines):
+        lines = balanced_lines(spec.title, width, fs, "serif")
     top = y
     y = title.paragraph(
         lines, margin, y, fs, p["ink"], False, "serif", "left", "Title", 1.1
@@ -153,37 +227,61 @@ def group_frames(scene, spec, members, p, u):
 
 
 def specimen(scene, c, slot, p, u, focal):
-    """Give a single illustrated subject its full drawing area and a single caption.
-
-    Multi-line copy, plots and posters continue to use the harness text fitter.
-    """
+    """Fit the complete name, then center the illustration and its live caption."""
     from harness.glyphs import auto_glyph, illustrate
 
-    if scene.poster or c.detail or c.plot or "\n" in c.label or auto_glyph(c) == "none":
+    if scene.poster or c.detail or c.plot:
         return None
     b = slot.cell
+    plain = auto_glyph(c) == "none"
+    if (
+        plain
+        and len(c.label) <= 12
+        and measure(c.label, 36 * u, bold=True) < b.w * 0.78
+    ):
+        return None
     face = "serif" if focal else "sans"
     size = (35 if focal else 26) * u
-    label_width = measure(c.label, size, face)
-    gap = (16 if focal else 14) * u
-    if slot.side:
-        side = min(b.w * 0.46, b.h * 0.91, b.w - label_width - gap)
-        if side < 0.33 * min(b.w, b.h):
-            return None
-        ax, ay = b.x + side / 2, b.cy
-        x, cy, align = b.x + side + gap, ay, "left"
+    if plain:
+        size = (39 if focal else 30) * u
+    gap = min((16 if focal else 14) * u, b.h * 0.08)
+    side = 0
+    if plain:
+        room, height = b.w * 0.85, b.h * 0.76
+    elif slot.side:
+        side = min(b.w * 0.36, b.h * 0.83)
+        room, height = b.w - side - gap, b.h * 0.86
     else:
-        if label_width > b.w * 0.96:
-            return None
-        avail = b.h - size * 1.14 - gap
+        room, height = b.w * 0.94, min(b.h * 0.47, size * 3.6)
+    # Prefer a modest size adjustment to splitting an intact English word.
+    longest = max(
+        (_advance(s, face, plain) for s in re.findall(r"[A-Za-z0-9-]+", c.label)),
+        default=0,
+    )
+    minimum = min(size, 18 * u)
+    if longest:
+        size = min(size, max(minimum, room / longest))
+    while True:
+        lines = balanced_lines(c.label, room, size, face, plain)
+        total = size * 1.18 * len(lines)
+        if total <= height or size <= minimum:
+            break
+        size = max(minimum, size - u)
+    x, y, align = b.cx, b.cy - total / 2, "center"
+    if not plain and slot.side:
+        ax, ay = b.x + side / 2, b.cy
+        x, align = b.x + side + gap, "left"
+    elif not plain:
+        avail = b.h - total - gap
         side = min(b.w * (0.95 if focal else 0.77), avail * (0.96 if focal else 0.87))
-        ax, ay = b.cx, b.cy - (size * 1.14 + gap) / 2
-        x, cy, align = ax, ay + side / 2 + gap + size * 0.57, "center"
-    if side < 36 * u:
+        ax, ay = b.cx, b.cy - (total + gap) / 2
+        y = ay + side / 2 + gap
+    if not plain and side < 30 * u:
         return None
     node = scene.layer(c.id, "node", c.label, b, owner=c.group or "")
-    illustrate(c, node, Box(ax - side / 2, ay - side / 2, side, side), p)
-    art = node.bounds
-    node.text(c.label, x, cy, size, p["ink"], family=face, align=align)
+    if not plain:
+        illustrate(c, node, Box(ax - side / 2, ay - side / 2, side, side), p)
+        art = node.bounds
+    node.paragraph(lines, x, y, size, p["ink"], plain, face, align, leading=1.18)
     node.frame = node.bounds
-    return art
+    return node.frame if plain else art

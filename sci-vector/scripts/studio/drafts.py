@@ -8,19 +8,56 @@ from shutil import copyfile
 from tempfile import TemporaryDirectory
 
 from harness.exports import svg_text
-from harness.graph import load_graph, save_scene
+from harness.glyphs import THEMES
+from harness.graph import Identifier, Record, load_graph, save_scene
+from harness.motifs import Style
 from harness.sources import extract, read_json, save_json
 from harness.spec import FigureSpec
-from narratives import audit, outline, variations
+from narratives import Plan, apply_plan, audit, outline, plan_task, variations
+from narratives.mix import split_workflow
+from narratives.plan import Arrow, Subject, passages
+from narratives.selection import complete_sentences
+from pydantic import Field
+from semantics import lexicon
+from semantics.task import Task
 
+from .advice import Suggestion
 from .history import fresh_folder
 from .library import Key, Layout, Paper, Payload, inside, install, snapshot
 from .state import EditError, Sheet
 
 
-def draft(root: Path, kind: Paper, data: bytes, theme: str = "estuary") -> Payload:
-    key = token_hex(8)
-    target = inside(root, "drafts", key)
+class Settings(Record):
+    theme: str = Field(default="estuary", max_length=40)
+    style: Style | None = None
+    workflow: bool = False
+
+
+class Redraw(Settings):
+    omit: tuple[Identifier, ...] = Field(default=(), max_length=100)
+
+
+class Replan(Settings):
+    suggestion: Suggestion
+
+
+class Citation(Settings):
+    ref: str = Field(min_length=1, max_length=32)
+    quote: str = Field(min_length=1, max_length=600)
+    subject: str = Field(min_length=1, max_length=50)
+    verb: str = Field(min_length=1, max_length=36)
+    target: str = Field(min_length=1, max_length=50)
+    optional: bool = Field(default=False, strict=True)
+
+
+def draft(
+    root: Path,
+    kind: Paper,
+    data: bytes,
+    theme: str = "estuary",
+    style: Style | None = None,
+    workflow: bool = False,
+) -> Payload:
     with TemporaryDirectory(dir=root, prefix=".draft-") as tmp:
         if kind == "json":
             spec = FigureSpec.model_validate_json(data)
@@ -34,28 +71,162 @@ def draft(root: Path, kind: Paper, data: bytes, theme: str = "estuary") -> Paylo
             path = Path(tmp) / ("paper." + kind)
             path.write_bytes(data)
             source = extract(path, None)
-            spec = outline(source)
-        review = audit(spec, source)
-        if any(
-            o["role"] == "point" and any(i["severity"] == "high" for i in o["issues"])
-            for o in review["objects"].values()
-        ):
-            raise EditError("The cited values need review before diagram export.")
-        layouts = variations(spec, theme=theme)
-        with fresh_folder(target) as stage:
-            save_json(stage / "review.json", review)
-            save_json(stage / "spec.json", spec.model_dump(mode="json"))
-            if source:
-                save_json(stage / "sources.json", source)
-            for name, scene in layouts.items():
-                save_scene(scene, stage / (name + ".json"))
-                (stage / (name + ".svg")).write_text(svg_text(scene), encoding="utf8")
-        return {
-            "key": key,
-            "layouts": list(layouts),
-            "summary": review["summary"],
-            "title": spec.title,
-        }
+            spec = outline(source, workflow=True)
+    return _render(
+        root, spec, source, Settings(theme=theme, style=style, workflow=workflow)
+    )
+
+
+def _render(
+    root: Path, spec: FigureSpec, source: dict | None, options: Settings
+) -> Payload:
+    if options.theme not in THEMES:
+        raise EditError("Unknown palette.")
+    key = token_hex(8)
+    target = inside(root, "drafts", key)
+    main, methods = split_workflow(spec)
+    workflow = bool(options.workflow and methods)
+    review = audit(spec if workflow else main, source)
+    objects = review["objects"]
+    if any(
+        o["role"] == "point" and any(i["severity"] == "high" for i in o["issues"])
+        for o in objects.values()
+    ):
+        raise EditError("The cited values need review before diagram export.")
+    layouts = variations(
+        spec, theme=options.theme, style=options.style, workflow=workflow
+    )
+    with fresh_folder(target) as stage:
+        save_json(stage / "review.json", review)
+        save_json(stage / "spec.json", spec.model_dump(mode="json"))
+        if source:
+            save_json(stage / "sources.json", source)
+        for name, scene in layouts.items():
+            save_scene(scene, stage / (name + ".json"))
+            (stage / (name + ".svg")).write_text(svg_text(scene), encoding="utf8")
+    edges = []
+    for key_id, edge in objects.items():
+        if edge["role"] == "edge":
+            edges.append(
+                {
+                    "id": key_id,
+                    "from": objects[edge["source"]]["label"],
+                    "to": objects[edge["target"]]["label"],
+                    "verb": edge["label"],
+                    "kind": edge["kind"],
+                    "quote": edge.get("quote", ""),
+                    "refs": edge["refs"],
+                    "issues": [x["message"] for x in edge["issues"]],
+                }
+            )
+    return {
+        "key": key,
+        "layouts": list(layouts),
+        "summary": review["summary"],
+        "title": spec.title,
+        "source": source is not None,
+        "sentences": [
+            {"ref": ref, "quote": sentence}
+            for ref, paragraph in (passages(source) if source else {}).items()
+            for sentence in complete_sentences(paragraph)
+            if len(sentence) <= 600
+        ],
+        "methods": len(methods),
+        "workflow": workflow,
+        "edges": edges,
+    }
+
+
+def _source(root: Path, key: Key) -> dict | None:
+    path = inside(root, "drafts", key, "sources.json")
+    return read_json(path) if path.is_file() else None
+
+
+def question(root: Path, key: Key) -> Task[Plan]:
+    source = _source(root, key)
+    if source is None:
+        raise EditError("Start with a manuscript or brief to request a reading.")
+    return plan_task(source)
+
+
+def replan(root: Path, key: Key, body: Replan) -> Payload:
+    source = _source(root, key)
+    if source is None:
+        raise EditError("No manuscript is attached to this figure.")
+    reply = body.suggestion.resolve(plan_task(source))
+    return _render(root, apply_plan(source, reply), source, body)
+
+
+def cite(root: Path, key: Key, body: Citation) -> Payload:
+    """Build a new draft from a checked sentence, retaining any earlier arrows."""
+    source = _source(root, key)
+    if source is None:
+        raise EditError("Start with a manuscript or brief to cite a sentence.")
+    if body.subject.casefold() == body.target.casefold():
+        raise EditError("Choose two distinct subjects.")
+    path = inside(root, "drafts", key, "spec.json")
+    old, methods = split_workflow(FigureSpec.model_validate_json(path.read_bytes()))
+    nodes = old.components if old.relations else []
+    known = {node.label: node.id for node in nodes}
+    used = {node.id for node in nodes}
+    subjects = []
+    for label in (body.subject, body.target):
+        if label not in known:
+            n = len(known) + 1
+            while f"node-{n}" in used:
+                n += 1
+            known[label] = f"node-{n}"
+            used.add(known[label])
+        subjects.append(
+            Subject(
+                id=known[label],
+                label=label,
+                ref=body.ref,
+                glyph=lexicon.glyph(label) or "none",
+            )
+        )
+    edge = Arrow(
+        source=subjects[0].id,
+        target=subjects[1].id,
+        ref=body.ref,
+        quote=body.quote,
+        label=body.verb,
+        kind="optional" if body.optional else "flow",
+    )
+    if any((e.source, e.target) == (edge.source, edge.target) for e in old.relations):
+        raise EditError(
+            "These subjects already have an arrow. Remove it before replacing it."
+        )
+    plan = Plan(
+        title="Relationships in the source",
+        title_ref=body.ref,
+        subjects=subjects,
+        relations=[edge],
+    )
+    added = apply_plan(source, plan)
+    if old.relations:
+        if len(used) > 8 or len(old.relations) >= 10:
+            raise EditError(
+                "Keep at most eight subjects and ten arrows in a composition."
+            )
+        existing = {c.id for c in nodes}
+        old.components.extend(c for c in added.components if c.id not in existing)
+        old.relations.extend(added.relations)
+        added = old
+    added.components.extend(methods)
+    return _render(root, FigureSpec.model_validate(added.model_dump()), source, body)
+
+
+def redraw(root: Path, key: Key, body: Redraw) -> Payload:
+    """Filter before composing so the four layouts and their evidence agree."""
+    path = inside(root, "drafts", key, "spec.json")
+    spec = FigureSpec.model_validate_json(path.read_bytes())
+    edges = {f"edge-{n}": edge for n, edge in enumerate(spec.relations, 1)}
+    if set(body.omit) - edges.keys() or len(set(body.omit)) != len(body.omit):
+        raise EditError("Choose each arrow once from this draft.")
+    kept = [edge for name, edge in edges.items() if name not in body.omit]
+    spec = spec.model_copy(update={"relations": kept})
+    return _render(root, spec, _source(root, key), body)
 
 
 def choose(root: Path, key: Key, layout: Layout) -> Payload:

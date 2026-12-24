@@ -277,7 +277,9 @@ def _local(task: Task[Any]) -> str:
         raise ModelError(str(exc)) from None
     body = payload(task, model, "chat") | {
         "temperature": 0,
-        "max_tokens": 8192,
+        "max_tokens": 2048
+        if task.name in {"reading.boxes", "narratives.relations"}
+        else 8192,
         "response_format": {
             "type": "json_schema",
             "json_schema": {

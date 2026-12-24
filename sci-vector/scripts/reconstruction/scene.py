@@ -7,6 +7,7 @@ from harness.scene import Box, Scene, measure, union
 from labels import hexcolor
 from scipy.ndimage import find_objects
 
+from .callout_labels import refine_links, repeated_names
 from .geometry import describe, endpoints, occlusions
 from .model import MAX_MARKS, MAX_OPS, Reconstruction, part_id
 from .paint import COMPLEX, compose, dominant, draw_page
@@ -24,7 +25,15 @@ def _review(method, box, size, kind):
         reasons.append("check extracted boundary")
     if method == "frame":
         reasons.append("check outline and attached strokes")
-    if method in ("gather", "texture", "wash", "callout", "fringe"):
+    if method in (
+        "gather",
+        "texture",
+        "wash",
+        "callout",
+        "fringe",
+        "enclosure",
+        "shading",
+    ):
         reasons.append("check grouped paint and boundaries")
     if method == "pointer":
         reasons.append("check pointer and estimated backing")
@@ -178,6 +187,7 @@ def _order(state):
 
 
 def assemble(state):
+    refine_links(state)
     scene = Scene(state.size[0], state.size[1], "Reconstructed schematic")
     items, layers = {}, {}
     arrows, captions = [], []
@@ -366,6 +376,7 @@ def assemble(state):
                 item = items[part_id(int(k))]
                 item["reasons"].append("rejected OCR or ambiguous repeated shapes")
                 item["confidence"] = min(0.72, item["confidence"])
+    repeated_names(state, items, layers)
     for key, item in items.items():
         item["reasons"] = list(dict.fromkeys(item["reasons"]))
         item["needs_review"] = bool(item["reasons"])

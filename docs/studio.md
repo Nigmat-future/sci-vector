@@ -94,6 +94,14 @@ An imported slide has two representations. The full PPTX keeps the source packag
 - **Export → For publication** applies a width and raster resolution. **Run preflight** reports dimensions, small type, thin strokes, contrast and other findings. Read [print profiles](publication.md) and verify current instructions for the journal. Use the CLI for a printer-supplied CMYK profile.
 - **Motion** accepts a short description in English or Chinese. Try “Highlight the first receptor” on the vesicle and choose **Preview sequence**. Use the slider to check the result. **Save sequence** keeps it with this version. **Discard preview** restores the previous animation. You can also set timing and transforms manually. For custom keyframes and captions, see [motion](motion.md).
 
+## Check a reading before editing
+
+For a PNG or JPEG, choose **Review → Read objects and labels**. For a manuscript, open **Read the source again** under the four compositions. Use **Download question** to inspect the source material. Unzip it, have a trusted reader fill the `reply` field of `reply-template.json`, and keep the digest. Choose **Open reply** and select the completed JSON. You can also explicitly request a [local model preview](local-model.md).
+
+For pictures, hover over a proposed item or focus its checkbox to locate the outline on the original. Deselect unwanted items. **Apply selected** saves one undoable revision. Edited, locked and hidden objects are protected. Reopen the original as a new project if the source or its initial boundaries have changed.
+
+For papers, expand the source references and compare arrows with the quoted sentences. Remove unsupported arrows and redraw. **Cite a sentence** adds a source-checked relationship, including when the reader proposed none. Check the experimental conditions and use a dashed arrow for qualified claims. You can change palette, drawing style and the cited methods strip before choosing a layout. **Restore previous draft** steps back through up to ten changes while this panel is open.
+
 ## Reproduce the demonstration
 
 Use new output directories. The demo builder creates the original, a one-object edit, the extracted group, the plate and a scope report. It verifies that all nine other layers compare equal and that the demonstration decks contain no embedded pictures.

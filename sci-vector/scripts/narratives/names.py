@@ -24,7 +24,7 @@ _LESS_NOUN = (
     "ablation|loss(?:[- ]of[- ]function)?|lack|absence|reductions?|decreases?|declines?|"
     "suppression|repression|inhibition|inhibitors?|inactivation|blockade|blockers?|antagonists?|"
     "down[- ]?regulation|degradation|attenuation|shrnas?|sirnas?|rnai|sgrna|mutants?|mutations?|null|"
-    "neutrali[sz]ation|removal|withdrawal|impairment|disruption|targeting|interference|suppressors?"
+    "neutrali[sz]ation|removal|withdrawal|impairment|disruption|dysfunction|targeting|interference|suppressors?"
 )
 _MORE_NOUN = (
     "over[- ]?expression|over[- ]?expressing|up[- ]?regulation|activation|activators?|agonists?|"
@@ -41,9 +41,9 @@ _MORE_ADJ = (
 )
 _LESS_ACT = (
     "blocking|silencing|inhibiting|targeting|suppressing|reducing|depleting|deleting|removing|"
-    "neutrali[sz]ing|knocking down|knocking out|inactivating|disrupting|decreasing|lowering|losing"
+    "neutrali[sz]ing|knocking down|knocking out|inactivating|disrupting|decreasing|lowering|losing|down[- ]?regulating"
 )
-_MORE_ACT = "overexpressing|activating|increasing|restoring|elevating|enhancing|inducing|raising"
+_MORE_ACT = "over[- ]?expressing|activating|increasing|restoring|elevating|enhancing|inducing|raising|up[- ]?regulating"
 _WORD = rf"(?:(?:the|a|an|its|their|this|these|both|endogenous|cellular|total|significant|{_NEUTRAL})\s+(?:of\s+)?)"
 _SHORT_WORD = frozenset(
     [
@@ -309,6 +309,14 @@ class Names:
     def short(self, text: str) -> str:
         """Use a defined abbreviation wherever its long form occurs."""
         for long, key in sorted(self._short.items(), key=lambda row: -len(row[0])):
+            # The reverse definition "ABC (alpha beta complex)" otherwise
+            # becomes "ABC (ABC)" and hides the boundary of the noun phrase.
+            text = re.sub(
+                rf"{_EDGE}({re.escape(key)}s?)\s*\({re.escape(long)}s?\)",
+                r"\1",
+                text,
+                flags=re.IGNORECASE,
+            )
             text = re.sub(
                 rf"{_EDGE}{re.escape(long)}(s?)(?:\s*\({re.escape(key)}s?\))?(?![^\W_])",
                 lambda m, key=key: key + m[1],

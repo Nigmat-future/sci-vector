@@ -22,6 +22,8 @@ from .language import (
     UP,
     entries,
 )
+from .plan import PAPER_LIMIT
+from .selection import complete_sentences, informative, select
 
 _PREFIX = re.compile(
     r"^(?:(?:please )?(?:draw|show|illustrate|sketch|create) (?:an? (?!->|→|⟶|<-|←|⊣|┤|⊢))?"
@@ -182,18 +184,60 @@ def _inventory(text):
     return [re.sub(r"^(?:a|an|the) +", "", s, flags=re.IGNORECASE) for s in labels]
 
 
+def _displayable(text: str) -> bool:
+    return len(text) <= (56 if CHINESE.search(text) else 130) and not re.search(
+        r"[\x21-\x7e]{35}|[\x00-\x1f]|\$[^$]+\$", text
+    )
+
+
+def _excerpts(source: dict[str, Any]) -> list[tuple[str, str]]:
+    """Show the strongest intact evidence in paper order, without drawing links."""
+    chosen = select(source, PAPER_LIMIT)
+    findings = [
+        p
+        for p in chosen
+        if p.section in {"abstract", "results", "conclusion", "discussion"}
+    ]
+    options = []
+    for p in findings or chosen:
+        for i, sentence in enumerate(complete_sentences(p.text)):
+            options.append(
+                (
+                    not _displayable(sentence),
+                    not informative(sentence),
+                    p.section not in ("results", "conclusion"),
+                    p.index,
+                    i,
+                    p.ref,
+                    sentence,
+                )
+            )
+    seen, excerpts = set(), []
+    for pointer, _, _, index, i, ref, sentence in sorted(options):
+        key = normalize(sentence)
+        if key in seen or (pointer and any(s[2] == ref for s in excerpts)):
+            continue
+        seen.add(key)
+        excerpts.append((index, i, ref, sentence))
+        if len(excerpts) == 4:
+            break
+    return [(ref, text) for _, _, ref, text in sorted(excerpts)]
+
+
 def outline(source: dict[str, Any]) -> FigureSpec:
     """Produce a small cited draft, keeping the paper separate from a design brief."""
     table = entries(source)
     keys = [k for k in table if k != "idea"] or ["idea"]
-    rows = [(k, normalize(table[k]["text"])) for k in keys]
-    zh = bool(CHINESE.search(" ".join(t for _, t in rows[:4])))
     brief = keys == ["idea"]
-    if not brief:
+    if brief:
+        rows = [("idea", normalize(table["idea"]["text"]))]
+    else:
         from .paper import mechanism
 
         if draft := mechanism(source):
             return draft
+        rows = _excerpts(source)
+    zh = bool(CHINESE.search(" ".join(t for _, t in rows[:4])))
     subtitle = ""
     leaf_inventory = False
     nodes, edges = [], []
@@ -215,7 +259,13 @@ def outline(source: dict[str, Any]) -> FigureSpec:
 
     # An explicit chain is parsed only if it is the whole input. Otherwise
     # nearby qualifiers and exceptions might be discarded by the extraction.
-    chain = _statement(rows[0][1]) if len(rows) == 1 else None
+    chain = (
+        _statement(rows[0][1])
+        if len(keys) == 1
+        and len(rows) == 1
+        and rows[0][1] == normalize(table[keys[0]]["text"])
+        else None
+    )
     if chain:
         labels, links = chain
         ref = keys[0]
@@ -245,35 +295,20 @@ def outline(source: dict[str, Any]) -> FigureSpec:
             "plant-cell",
             "chloroplast",
         }
-    elif len(rows) == 1 and (subjects := _mentions(rows[0][1])):
+    elif brief and (subjects := _mentions(rows[0][1])):
         subtitle = rows[0][1]
         for subject, icon in subjects:
             add(subject, keys[0], icon)
     else:
         for ref, paragraph in rows:
-            if (
-                not brief
-                and len(rows) > 1
-                and paragraph.lower()
-                in {"abstract", "results", "methods", "conclusion", "conclusions"}
-            ):
-                continue
-            for part in SENTENCE.split(paragraph):
+            for part in SENTENCE.split(paragraph) if brief else [paragraph]:
                 text = part.strip()
                 if not text:
                     continue
-                if (
-                    len(text) > (56 if CHINESE.search(text) else 130)
-                    or re.search(r"[\x21-\x7e]{35}", text)
-                    or re.search(r"[\x00-\x1f]|\$[^$]+\$", text)
-                ):
+                if not _displayable(text):
                     # A partial quotation can lose its sign, unit or condition.
                     # Point to the passage rather than clipping a long sentence.
                     title = "原文详见" if zh else "See passage"
-                    if not brief and any(
-                        c.ref == ref and not c.verbatim for c in nodes
-                    ):
-                        continue
                     add(
                         f"{title} {ref}",
                         ref,
@@ -305,6 +340,8 @@ def outline(source: dict[str, Any]) -> FigureSpec:
             "内容来自用户描述，使用前请核对研究证据。图形与大小均为示意。"
             if brief
             else "请结合原文复核节选内容。图形、大小与排列均为示意。"
+            if edges
+            else "仅展示原文摘录，关系和方向需人工核对。"
         )
     else:
         title = "Relations in the source" if edges else "Source excerpts"

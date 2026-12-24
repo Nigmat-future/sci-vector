@@ -1,6 +1,6 @@
 # Optional local model assistance
 
-[Studio](studio.md) can ask a model on your computer for an edit proposal or tentative names for objects in a reconstructed schematic. Both actions require an explicit request. Opening a project, parsing a command, rebuilding an image and applying a reviewed edit work without a model. A failed command never sends your data to a model automatically.
+[Studio](studio.md) can ask a model on your computer for edit proposals, tentative object names, diagram outlines or manuscript relationships. Every action requires an explicit request. Opening a project, parsing a command, rebuilding an image and applying a reviewed edit work without a model. A failed command never sends your data to a model automatically.
 
 ## Connect an existing local server
 
@@ -58,6 +58,12 @@ For a simple shape, the model can confirm the geometric fit or abstain. Studio a
 
 Each suggestion pairs an English name from a fixed vocabulary with a category and a visual cue. An empty name and category mean the model abstained. The color comes from the reconstruction. The cue and suggested identity can be wrong. A shape resembling a cell provides no evidence of its biological identity, measurements or occluded regions. Compare each proposed name with the original. Check only the names you approve and choose **Rename checked layers**. Requesting names alone never changes the drawing or the reconstruction record.
 
+## Read a diagram or paper
+
+Choose **Review → Read objects and labels** for a reconstructed picture or **Read the source again** under the manuscript compositions. **Preview with local model** appears when the server is configured. These readers use the same connection as `reconstruct --model local` and `narratives --paper FILE --model local`. A full diagram or several manuscript passages can reveal sensitive material.
+
+The diagram reader sends one PNG and requests up to 16 named rectangles in coordinates from 0 to 1,000. Check each outline against the source. The manuscript reader sends numbered sentences, reconstructs up to seven citations from those numbers and checks the resulting plan. Verify the scientific interpretation before choosing a view. The readers allow 2,048 generated tokens, a 512 KiB reply and a ten-minute HTTP timeout. They make one request without retries or a remote fallback. The server needs enough context for the input and reply.
+
 ## Use the CLI
 
 In the configured shell, substitute your existing Studio project paths and layer IDs. Use `studio inspect` to find the IDs. Both example requests are read-only.
@@ -73,7 +79,7 @@ An assisted edit requires `--preview`. Review the returned steps, affected IDs a
 
 The bridge sends a single HTTP POST directly to `http://127.0.0.1:<port>/v1/chat/completions`. It uses no proxies, redirects, tools, remote fallback, retries or analytics. The local server can see and retain the submitted data. Confirm that it runs inference locally and that its logging and network settings suit the material before sharing sensitive information.
 
-Allow up to three seconds to connect and another 90 seconds for a response. The request limit is 1,100,000 bytes. The reply limit is 64 KiB with a generation budget of 640 tokens. If the server is unavailable, check the port and alias. For rejected requests, check JSON Schema support and the vision projector, or try fewer targets. Truncated, malformed and out-of-scope replies produce no edits. You can always continue with Studio’s regular controls.
+For the edit and selected-object naming controls, allow up to three seconds to connect and another 90 seconds for a response. The request limit is 1,100,000 bytes. The reply limit is 64 KiB with a generation budget of 640 tokens. If the server is unavailable, check the port and alias. For rejected requests, check JSON Schema support and the vision projector, or try fewer targets. Truncated, malformed and out-of-scope replies produce no edits. You can always continue with Studio’s regular controls.
 
 Development checks used Qwen3-VL-2B-Instruct through `llama.cpp` with synthetic English and Chinese edits and schematic crops. These checks cover the local integration. They do not establish accuracy on real scientific figures.
 

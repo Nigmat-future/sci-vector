@@ -93,7 +93,7 @@ This is a schematic. The scale compares the two views on the page. The [Studio g
 | [An explanation that needs motion](docs/motion.md) | Describe a sequence in English or Chinese, preview it, then export HTML, PowerPoint, GIF or silent MP4. |
 | [An ongoing project](docs/studio.md) | Reopen the local workspace, compare versions and extract part of the figure. |
 
-The [command parser](docs/editing.md) runs locally and asks you to choose when a target is ambiguous. For optional help reading images or manuscripts, [export a question to a folder or select a model](docs/models.md). Check every scientific claim against the source. Keep the original evidence for measured data.
+The [command parser](docs/editing.md) runs locally and asks you to choose when a target is ambiguous. In [Studio](docs/studio.md#check-a-reading-before-editing), compare proposed outlines with the original image, check the sentence behind each arrow or supply a missing relationship. You can also [export a question or select a model](docs/models.md). Read the [independent evaluation](docs/validation/readers.md) before relying on automatic extraction. Check every scientific claim against the source. Keep the original evidence for measured data.
 
 ## Take a painting apart
 

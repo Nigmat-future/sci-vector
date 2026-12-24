@@ -38,7 +38,11 @@ python sci-vector/scripts/sci_vector.py reconstruct figure.png -o out/figure --m
 
 ## What is sent
 
-Only the question in `task.json`: the rules, the data in the table above, the pictures and the reply format. Run `--ask` first to read it in full. File names, folder paths and other figures are not included. An unpublished figure or manuscript is still confidential, so check your provider's terms before you send one.
+For a file exchange, signed-in client or API request, run `--ask` to inspect the rules, input data, pictures and reply format. The original file path and other projects are excluded. An unpublished figure or manuscript is still confidential. Check your provider's terms before sharing it.
+
+For `--model local`, the picture reader sends one diagram without rulers and asks for up to 16 named rectangles. The manuscript reader sends numbered sentences and asks for up to seven relationships. The program converts rectangles to source pixels and looks up the original sentence for every arrow. These smaller requests use the same review checks as other readers.
+
+In Studio, choose **Read objects and labels** or **Read the source again**. **Download question** creates a ZIP with a reply template. Fill its `reply` field and keep the `digest`. Open that JSON in Studio. The CLI reads the inner reply object directly alongside `task.json`. The digest checks that the question still matches. It cannot authenticate the reader or certify the reply.
 
 Sci Vector makes one request or client invocation per command. The HTTP client refuses redirects and does not retry or switch providers. A signed-in client controls its own network behaviour. The timeout is ten minutes.
 

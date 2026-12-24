@@ -16,7 +16,7 @@ from harness.motifs import STYLES, Style
 from harness.scene import Box, Scene, fit, line_ops, measure, mix, union
 from harness.spec import FigureSpec
 
-from . import editorial
+from . import edge_copy, editorial, tracks
 from .language import (
     ASSOCIATION,
     CHINESE,
@@ -257,7 +257,18 @@ def _cells(scene, spec, design, body, p, u, key, members, nodes, hub):
     reverse = spec.reading_direction in ("right-to-left", "bottom-to-top")
     mirrored = None
     shared_first = False
-    if key == "focus":
+    ranked = (
+        tracks.columns(spec, key, hub, body, reverse, u)
+        if not members
+        and not vertical
+        and spec.mode == "figure"
+        and spec.relations
+        and 4 <= len(keys) <= 8
+        else None
+    )
+    if ranked:
+        boxes = ranked
+    elif key == "focus":
         boxes = _focus(body, keys, hub, vertical, reverse)
     elif key == "landscape":
         boxes = _depth(body, keys, hub, vertical, reverse)
@@ -341,7 +352,7 @@ def _cells(scene, spec, design, body, p, u, key, members, nodes, hub):
     places, headers = {}, {}
     for k in keys:
         b = boxes[k]
-        inset = min(12 * u, b.w * 0.04, b.h * 0.04)
+        inset = min((4 if ranked else 12) * u, b.w * 0.04, b.h * 0.04)
         b = b.grow(-inset)
         children = nodes[k]
         if k in members:
@@ -379,7 +390,7 @@ def _cells(scene, spec, design, body, p, u, key, members, nodes, hub):
             if slot.w > slot.h * 3.25:
                 width = min(slot.w, max(435 * u, slot.h * 2.75))
                 slot = Box(slot.cx - width / 2, slot.y, width, slot.h)
-            side = slot.w > 1.68 * slot.h
+            side = slot.w > (1.95 if ranked else 1.68) * slot.h
             if (
                 key == "panels"
                 and len(members) >= 2
@@ -573,7 +584,7 @@ def _draw(spec, key, theme, scale, steps):
                     scene, c, slot, p, design, u * text_scale, c.group or "", hot
                 )
         layer = scene.get(c.id)
-        if slot.side and key != "flow" and c.print_label:
+        if slot.side and (key != "flow" or not members) and c.print_label:
             art = _center_side_copy(layer, slot, art)
         if key == "landscape" and not c.plot and any(m.ops for m in layer.marks):
             original = layer.marks
@@ -625,7 +636,17 @@ def _draw(spec, key, theme, scale, steps):
         members,
         u,
     )
-    _clear_edge_labels(scene, body, u, panels=key == "panels")
+    if (
+        spec.mode == "figure"
+        and spec.relations
+        and (
+            (not members and len(nodes) >= 4)
+            or any(measure(r.label, 19.5 * u, bold=True) > 150 * u for r in edges)
+        )
+    ):
+        edge_copy.arrange(scene, ports, body, p, u, edges)
+    else:
+        _clear_edge_labels(scene, body, u, panels=key == "panels")
     _terminals(scene, spec, u)
     if key == "landscape":
         _plane(scene, body, p, u)

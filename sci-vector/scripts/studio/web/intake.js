@@ -1,4 +1,5 @@
 import { $,S,el,button,input,field,select,heading,row,work,request,note,root,step } from './ui.js';
+import { reader, citation } from './reader.js';
 
 const themes={estuary:'Estuary',marine:'Marine',umber:'Umber',nocturne:'Nocturne',graphite:'Graphite',herbarium:'Herbarium'};
 const layouts={flow:'Sequence',focus:'Focal point',panels:'Parallel views',landscape:'Landscape'};
@@ -109,20 +110,79 @@ export function draft(){
     S.idea=text.value;
   },'quiet');
   const palette=select(S.catalog.themes.map(t=>[t,themes[t]||t]));
-  const report=el('p','hint');
+  const style=select([['','Default style'],['atlas','Atlas'],['flat','Flat'],['ink','Ink'],['wash','Wash'],['relief','Relief']]);
+  const methods=input('checkbox');
+  const report=el('div','source-arrows');
+  const settings=()=>({theme:palette.value,style:style.value||null,workflow:methods.checked});
+  async function display(info,options,previous=[]){
+    if(!panel.contains(report))return;
+    const images=await Promise.all(info.layouts.map(name=>
+      request('/api/drafts/'+info.key+'/'+name,undefined,'blob')));
+    if(!panel.contains(report))return;
+    S.closePanel?.();
+    showCandidates(info,images.map(blob=>URL.createObjectURL(blob)));
+    report.replaceChildren(el('h3','','Review the arrows'),
+      el('p','hint',info.edges.length+' proposed, '+info.summary.high+' high priority, '+info.summary.review+' to verify. Choose a composition to start editing.'));
+    if(options.workflow&&!info.methods)report.append(el('p','finding','No methods were identified for this draft.'));
+    if(!info.edges.length)report.append(el('p','hint','No directed relationships in this draft. Check the source before adding a connection.'));
+    const base='/api/drafts/'+info.key;
+    const boxes=[];
+    const omit=()=>boxes.filter(o=>!o.box.checked).map(o=>o.id);
+    async function update(path,body){
+      const next=settings();
+      const result=await request(base+path,{...next,...body});
+      await display(result,next,[...previous.slice(-9),{info,options}]);
+    }
+    const redraw=button('Redraw four compositions',()=>work('Rebuilding the four views…',()=>
+      update('/redraw',{omit:omit()})),'wide outlined');
+    const chosen=JSON.stringify(options);
+    const changed=()=>{
+      const dirty=omit().length>0||chosen!==JSON.stringify(settings());
+      for(const b of $('contact').querySelectorAll('button'))b.disabled=dirty;
+      if(cite)cite.disabled=omit().length>0;
+      redraw.disabled=!dirty;
+      redraw.textContent=dirty?'Redraw four compositions':'Showing current choices';
+    };
+    palette.onchange=style.onchange=methods.onchange=changed;
+    for(const edge of info.edges){
+      const box=input('checkbox','',{checked:true});
+      box.onchange=changed;
+      boxes.push({id:edge.id,box});
+      const label=[edge.from,edge.verb||'→',edge.to].join(' ');
+      const node=el('details');
+      node.open=!!edge.issues.length;
+      node.append(el('summary','',edge.refs.join(' · ')||'Source notes'));
+      node.append(el('blockquote','passage',edge.quote||'No exact sentence was supplied. Check the source in Review.'));
+      for(const issue of edge.issues)node.append(el('p','finding',issue));
+      report.append(field(label,box,'check'),node);
+    }
+    report.append(redraw);
+    const cite=info.sentences.length?citation(info,body=>update('/cite',body)):null;
+    if(cite)report.append(cite);
+    if(previous.length)report.append(button('Restore previous draft',()=>work('Restoring draft…',async()=>{
+      const last=previous.at(-1);
+      await display(last.info,last.options,previous.slice(0,-1));
+      if(!panel.contains(report))return;
+      palette.value=last.options.theme;
+      style.value=last.options.style||'';
+      methods.checked=last.options.workflow;
+      palette.onchange();
+    }),'wide outlined'));
+    changed();
+    if(info.source)report.append(reader({base:base+'/plan',preview:suggestion=>update('/plan/preview',{suggestion})}));
+    report.scrollIntoView({block:'nearest'});
+    $('viewport').scrollIntoView({block:'nearest'});
+  }
   function plan(kind,body){
     return work('Drawing four compositions…',async()=>{
-      if(S.closePanel){S.closePanel();S.closePanel=null}
-      const info=await request('/api/drafts?'+new URLSearchParams({kind,theme:palette.value}),body);
-      const urls=await Promise.all(info.layouts.map(async name=>URL.createObjectURL(
-        await request('/api/drafts/'+info.key+'/'+name,undefined,'blob'))));
-      if(S.panel!=='draft'){urls.forEach(url=>URL.revokeObjectURL(url));return}
-      showCandidates(info,urls);
-      report.textContent='Pick a figure to edit. '+info.summary.high+' high priority, '+info.summary.review+' to verify, '+info.summary.info+' notes.';
-      $('viewport').scrollIntoView({block:'nearest'});
+      const options=settings();
+      const params=new URLSearchParams({kind,theme:options.theme,workflow:options.workflow});
+      if(options.style)params.set('style',options.style);
+      await display(await request('/api/drafts?'+params,body),options);
     });
   }
-  panel.append(field('Brief',text),sample,field('Palette',palette),
+  panel.append(field('Brief',text),sample,row(field('Palette',palette),field('Illustrations',style)),
+    field('Show cited methods when available',methods,'check'),
     button('Draw four compositions',()=>{
       if(!text.value.trim()){text.focus();return}
       plan('idea',new Blob([text.value],{type:'application/octet-stream'}));

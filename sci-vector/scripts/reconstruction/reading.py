@@ -125,6 +125,8 @@ def _view(image, box, name, source_box):
 
 def reading_task(result: Reconstruction) -> Task[Reading]:
     """Show only visible source pixels, with a global frame of reference on each crop."""
+    from .local_reader import read_local
+
     state, report = result._state, result.report
     original = Image.fromarray(state.original)
     page = Image.new("RGB", original.size, "white")
@@ -156,7 +158,14 @@ def reading_task(result: Reconstruction) -> Task[Reading]:
         ],
         "leaders": report["leaders"],
     }
-    return Task("reading", _RULES, data, Reading, pictures)
+    return Task(
+        "reading",
+        _RULES,
+        data,
+        Reading,
+        pictures,
+        local_reader=lambda: read_local(page, report["canvas"]),
+    )
 
 
 def apply_reading(result: Reconstruction, reading: Reading | dict) -> Reconstruction:

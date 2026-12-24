@@ -51,6 +51,7 @@ def exercise(base: str, mmcif: Path | None = None) -> None:
     }
     assert "configured" in catalog["assistance"]
     assert b"submitEdit" in fetch("/assets/plans.js", raw=True)
+    assert b"pictureReader" in fetch("/assets/reader.js", raw=True)
     assert fetch(
         "/assets/fonts/newsreader-latin-wght-normal.woff2", raw=True
     ).startswith(b"wOF2")
@@ -66,6 +67,22 @@ def exercise(base: str, mmcif: Path | None = None) -> None:
         svg = fetch("/api/projects/" + protein["key"] + "/art", raw=True)
         assert b"<path" in svg and b"<image" not in svg
         print("Imported local mmCIF as an editable ribbon.", flush=True)
+    paper = fetch("/api/drafts?kind=txt", b"AA may activate BB.")
+    assert not paper["edges"]
+    citation = dict(
+        **paper["sentences"][0],
+        subject="AA",
+        verb="may activate",
+        target="BB",
+        optional=True,
+    )
+    cited = fetch("/api/drafts/" + paper["key"] + "/cite", citation)
+    assert (
+        len(cited["layouts"]) == 4 and cited["edges"][0]["quote"] == citation["quote"]
+    )
+    filtered = fetch("/api/drafts/" + cited["key"] + "/redraw", {"omit": ["edge-1"]})
+    assert not filtered["edges"] and filtered["key"] != cited["key"]
+    print("Checked source citations and redrew all four views.", flush=True)
     plan = fetch("/api/drafts?kind=idea", "绘制神经元、突触和线粒体。".encode())
     assert len(plan["layouts"]) == 4
     sheet = fetch("/api/choose", {"draft": plan["key"], "layout": "focus"})
@@ -113,6 +130,22 @@ def exercise(base: str, mmcif: Path | None = None) -> None:
         flush=True,
     )
     assert len(review["labels"]) >= 1
+    picture = "/api/projects/" + imported["key"] + "/reading/"
+    with ZipFile(BytesIO(fetch(picture + "question?expected=1", raw=True))) as package:
+        task = json.loads(package.read("task.json"))
+        reply = json.loads(package.read("reply-template.json"))
+        assert task["digest"] == reply["digest"] and package.read("page.png")
+    reply["reply"] = {
+        "parts": [],
+        "corrections": [{"id": review["labels"][0]["id"], "text": "Test"}],
+    }
+    proposal = fetch(picture + "preview?expected=1", {"file": json.dumps(reply)})
+    assert len(proposal["changes"]) == 1 and proposal["digest"] == task["digest"]
+    saved = fetch(
+        picture + "apply", {k: proposal[k] for k in ("digest", "expected", "changes")}
+    )
+    assert saved["revision"] == 2
+    print("Previewed and applied a source-bound OCR correction.", flush=True)
     sample = fetch("/api/new", {"kind": "sample"})
     assert len(sample["objects"]) == 10
     study = "/api/projects/" + sample["key"]

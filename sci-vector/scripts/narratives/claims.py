@@ -288,6 +288,14 @@ def _relate(text: str, first: Mention, second: Mention) -> Link:
     # "B was inhibited by A".
     for passive in reversed(preds):
         if passive.participle and _BY.match(gap[passive.end :]):
+            # "B is inhibited by A and promotes C": the agent of the first
+            # predicate does not reverse the later one.
+            if (
+                last
+                and last.start > passive.end
+                and _JOINT.search(gap, passive.end, last.start)
+            ):
+                continue
             return Link(
                 "acts" if passive.kind == "needs" else passive.kind,
                 False,
@@ -405,6 +413,30 @@ def _blank(text: str, *mentions: Mention) -> str:
     return text
 
 
+def _coordinated_verb(text: str, first: Mention, second: Mention) -> Mention:
+    """In "X reduced A and increased B", increased is a verb, not part of B."""
+    if not second.change or second.start == second.core[0]:
+        return second
+    prefix = text[second.start : second.core[0]].strip()
+    verbs = predicates(prefix)
+    if len(verbs) != 1 or not verbs[0].participle or verbs[0].word != prefix:
+        return second
+    gap = text[first.end : second.start]
+    if not re.search(r"\b(?:and|but)\s+$", gap, re.IGNORECASE):
+        return second
+    # In "X led to reduced A and increased B", both changes are adjectives.
+    previous = predicates(gap)
+    if (
+        len(previous) == 1
+        and previous[0].kind in ("acts", "affects")
+        and previous[0].participle
+        and " " not in previous[0].word
+        and _CARRIED.fullmatch(gap[: previous[0].start])
+    ):
+        return replace(second, start=second.core[0], change=0)
+    return second
+
+
 def read(
     sentence: str,
     names: Names,
@@ -437,6 +469,7 @@ def read(
                 first = replace(
                     first, start=first.act[0], change=(first.change or 1) * first.act[1]
                 )
+            second = _coordinated_verb(text, first, second)
             clean = _blank(text, first, second)
             link = _relate(text, first, second)
             kind, forward, verb = link.kind, link.forward, link.sign

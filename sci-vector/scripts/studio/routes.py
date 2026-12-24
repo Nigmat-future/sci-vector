@@ -21,6 +21,7 @@ from pydantic import Field
 from reconstruction import Correction
 
 from . import drafts
+from .advice import Suggestion, question
 from .author import Insert, icon, insert
 from .delivery import sync
 from .detail import DetailSettings, compose
@@ -42,7 +43,14 @@ from .library import (
     snapshot,
 )
 from .outbox import Delivery, PaperSettings, export
-from .panels import StructureLook, correct_picture, load_file
+from .panels import (
+    StructureLook,
+    correct_batch,
+    correct_picture,
+    load_file,
+    picture_question,
+    preview_picture,
+)
 from .state import EditError, Step
 
 
@@ -88,6 +96,11 @@ class Add(Guarded):
 
 class Correct(Guarded):
     change: Correction
+
+
+class Reviewed(Guarded):
+    digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    changes: tuple[Correction, ...] = Field(min_length=1, max_length=128)
 
 
 class Sequence(Guarded):
@@ -149,10 +162,30 @@ def api(root: Path) -> APIRouter:
         kind: Paper,
         content: bytes = Body(media_type="application/octet-stream"),
         theme: str = "estuary",
+        style: Style | None = None,
+        workflow: bool = False,
     ):
         if theme not in THEMES:
             raise EditError("Unknown palette.")
-        return drafts.draft(root, kind, content, theme)
+        return drafts.draft(root, kind, content, theme, style, workflow)
+
+    @router.get("/drafts/{key}/plan/question")
+    def paper_question(key: Key):
+        return Response(
+            question(drafts.question(root, key)), media_type="application/zip"
+        )
+
+    @router.post("/drafts/{key}/plan/preview")
+    def paper_preview(key: Key, body: drafts.Replan):
+        return drafts.replan(root, key, body)
+
+    @router.post("/drafts/{key}/redraw")
+    def redraw(key: Key, body: drafts.Redraw):
+        return drafts.redraw(root, key, body)
+
+    @router.post("/drafts/{key}/cite")
+    def cite(key: Key, body: drafts.Citation):
+        return drafts.cite(root, key, body)
 
     @router.get("/drafts/{key}/{layout}")
     def thumbnail(key: Key, layout: Layout):
@@ -340,6 +373,21 @@ def api(root: Path) -> APIRouter:
     @router.post("/projects/{key}/correct")
     def correction(key: Key, body: Correct):
         return correct_picture(project(root, key), body.expected, body.change)
+
+    @router.get("/projects/{key}/reading/question")
+    def image_question(key: Key, expected: int):
+        task = picture_question(project(root, key), expected)
+        return Response(question(task), media_type="application/zip")
+
+    @router.post("/projects/{key}/reading/preview")
+    def image_preview(key: Key, expected: int, body: Suggestion):
+        return preview_picture(project(root, key), expected, body)
+
+    @router.post("/projects/{key}/reading/apply")
+    def image_changes(key: Key, body: Reviewed):
+        return correct_batch(
+            project(root, key), body.expected, body.changes, body.digest
+        )
 
     @router.post("/projects/{key}/sync")
     def reimport(

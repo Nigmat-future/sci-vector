@@ -1,0 +1,61 @@
+{
+  "pdb": "4IRC",
+  "title": "Polymerase-DNA complex",
+  "doi": "10.1093/nar/gkt146",
+  "source": "https://files.rcsb.org/download/4IRC.cif",
+  "look": "darkfield",
+  "assembly": "1",
+  "drawn": [
+    "Little finger",
+    "Little finger and Palm",
+    "Template",
+    "Primer and Template",
+    "Little finger and Palm and Fingers",
+    "Primer and Incoming nucleotide and Template",
+    "Little finger and Palm and Fingers and Thumb",
+    "Primer and Incoming nucleotide and Magnesium and Template",
+    "Little finger and Fingers and Thumb",
+    "Fingers and Thumb",
+    "Thumb",
+    "Palm",
+    "Palm and Thumb",
+    "Little finger and Palm and Thumb",
+    "Incoming nucleotide",
+    "Incoming nucleotide and Magnesium",
+    "Primer and Incoming nucleotide and Magnesium",
+    "Little finger and Fingers"
+  ],
+  "note": "Assembly 1: protein chain F, template chain G, primer chain H. The second copy in the crystal is not drawn. Domains follow the article: palm 1-10 and 74-165, fingers 11-73, thumb 166-230, little finger 241-341. Residue 0, left from the tag, is drawn with the palm, and the linker 231-240 with the little finger. The incoming nucleotide is dCMPNPP (0KX), a dCTP analogue, paired with template dG 840.",
+  "surface": "Gaussian envelope of deposited heavy atoms. Schematic, not to be measured.",
+  "visible": {
+    "front": [
+      "Little finger",
+      "Little finger and Palm",
+      "Template",
+      "Primer and Template",
+      "Little finger and Palm and Fingers",
+      "Primer and Incoming nucleotide and Template",
+      "Little finger and Palm and Fingers and Thumb",
+      "Primer and Incoming nucleotide and Magnesium and Template",
+      "Little finger and Fingers and Thumb",
+      "Fingers and Thumb",
+      "Thumb"
+    ],
+    "side": [
+      "Palm",
+      "Palm and Thumb",
+      "Little finger and Palm and Thumb",
+      "Little finger and Palm and Fingers and Thumb",
+      "Incoming nucleotide",
+      "Incoming nucleotide and Magnesium",
+      "Primer and Incoming nucleotide and Magnesium",
+      "Primer and Incoming nucleotide and Magnesium and Template",
+      "Primer and Incoming nucleotide and Template",
+      "Little finger and Palm and Fingers",
+      "Primer and Template",
+      "Little finger and Fingers",
+      "Template",
+      "Little finger"
+    ]
+  }
+}

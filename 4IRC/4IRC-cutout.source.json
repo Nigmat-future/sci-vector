@@ -1,0 +1,38 @@
+{
+  "pdb": "4IRC",
+  "title": "Polymerase-DNA complex",
+  "doi": "10.1093/nar/gkt146",
+  "source": "https://files.rcsb.org/download/4IRC.cif",
+  "look": "cutout",
+  "assembly": "1",
+  "drawn": [
+    "Primer, chain H",
+    "Palm, chain F",
+    "Little finger, chain F",
+    "Incoming nucleotide, chain F",
+    "Template, chain G",
+    "Fingers, chain F",
+    "Thumb, chain F"
+  ],
+  "note": "Assembly 1: protein chain F, template chain G, primer chain H. The second copy in the crystal is not drawn. Domains follow the article: palm 1-10 and 74-165, fingers 11-73, thumb 166-230, little finger 241-341. Residue 0, left from the tag, is drawn with the palm, and the linker 231-240 with the little finger. The incoming nucleotide is dCMPNPP (0KX), a dCTP analogue, paired with template dG 840.",
+  "surface": "Gaussian envelope of deposited heavy atoms. Schematic, not to be measured.",
+  "visible": {
+    "front": [
+      "Primer, chain H",
+      "Palm, chain F",
+      "Little finger, chain F",
+      "Incoming nucleotide, chain F",
+      "Template, chain G",
+      "Fingers, chain F",
+      "Thumb, chain F"
+    ],
+    "side": [
+      "Palm, chain F",
+      "Thumb, chain F",
+      "Fingers, chain F",
+      "Primer, chain H",
+      "Template, chain G",
+      "Little finger, chain F"
+    ]
+  }
+}

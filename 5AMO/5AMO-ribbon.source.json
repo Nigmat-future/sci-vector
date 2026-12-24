@@ -1,0 +1,141 @@
+{
+  "pdb": "5AMO",
+  "title": "Structure of a mouse Olfactomedin-1 disulfide-linked dimer of the Olfactomedin domain and part of the coiled coil",
+  "doi": "10.1074/JBC.M115.653485",
+  "source": "https://files.rcsb.org/download/5AMO.cif",
+  "look": "ribbon",
+  "assembly": "1",
+  "drawn": [
+    "Olfm1 chain A",
+    "Olfm1 chain B",
+    "N-linked GlcNAc",
+    "Cys221 bridge in the coiled-coil detail"
+  ],
+  "note": "PDB assembly 1. The crystal contains the C-terminal dimer of mouse olfactomedin-1 (Olfm1). Full-length Olfm1 forms a V-shaped tetramer. The main drawing uses only the two protein chains and the N-acetylglucosamine residues modelled in the entry. Residues 339–352 are missing in both chains. B479–480 are expression-tag residues and are retained. Glycerol, chloride and water are omitted. The two ribbon details below are independently oriented and scaled. Left, the five-bladed olfactomedin domain of chain A. Right, the two coiled-coil helices with Cys221 side chains. Gold circles mark the sulfur atoms. The two intrachain disulfides are not explicitly drawn.",
+  "surface": "Backbone ribbons follow the secondary structure ranges in the PDB entry. Glycan sticks include the attaching Asn side chains and use bonds inferred from the atomic coordinates. The Cys221 bridge uses the deposited side-chain geometry.",
+  "method": "X-ray diffraction",
+  "resolution_angstrom": 2.4,
+  "protein_author_residue_ranges": {
+    "A": [
+      [
+        211,
+        338
+      ],
+      [
+        353,
+        477
+      ]
+    ],
+    "B": [
+      [
+        210,
+        338
+      ],
+      [
+        353,
+        480
+      ]
+    ]
+  },
+  "n_glycans": [
+    {
+      "label_asym_id": "C",
+      "protein_chain": "A",
+      "asn_residue": 307,
+      "GlcNAc_count": 2
+    },
+    {
+      "label_asym_id": "D",
+      "protein_chain": "A",
+      "asn_residue": 473,
+      "GlcNAc_count": 2
+    },
+    {
+      "label_asym_id": "E",
+      "protein_chain": "B",
+      "asn_residue": 307,
+      "GlcNAc_count": 2
+    },
+    {
+      "label_asym_id": "F",
+      "protein_chain": "B",
+      "asn_residue": 394,
+      "GlcNAc_count": 2
+    },
+    {
+      "label_asym_id": "G",
+      "protein_chain": "A",
+      "asn_residue": 394,
+      "GlcNAc_count": 1
+    },
+    {
+      "label_asym_id": "H",
+      "protein_chain": "B",
+      "asn_residue": 473,
+      "GlcNAc_count": 1
+    }
+  ],
+  "disulfides": [
+    {
+      "chain_1": "A",
+      "cys_1": 221,
+      "chain_2": "B",
+      "cys_2": 221,
+      "SG_distance_angstrom": 2.032
+    },
+    {
+      "chain_1": "A",
+      "cys_1": 227,
+      "chain_2": "A",
+      "cys_2": 409,
+      "SG_distance_angstrom": 2.032
+    },
+    {
+      "chain_1": "B",
+      "cys_1": 227,
+      "chain_2": "B",
+      "cys_2": 409,
+      "SG_distance_angstrom": 2.03
+    }
+  ],
+  "views": {
+    "dimer": {
+      "selection": "Proteins and N-glycans, label_asym_id A through H",
+      "rotation_xyzw": [
+        0.636992905,
+        0.20045062,
+        0.057171128,
+        -0.742152983
+      ],
+      "visible_layers": [
+        "Olfm1, chain A",
+        "Olfm1, chain B",
+        "N-glycan at A Asn307",
+        "N-glycan at A Asn473",
+        "N-glycan at B Asn307",
+        "N-glycan at B Asn394",
+        "N-glycan at A Asn394",
+        "N-glycan at B Asn473",
+        "Interchain disulfide at Cys221"
+      ]
+    },
+    "propeller": {
+      "selection": "Chain A residues 227–338 and 353–477, ribbon only",
+      "rotation_xyzw": [
+        0.599537263,
+        -0.533612801,
+        -0.440081812,
+        -0.402666671
+      ]
+    },
+    "coil": {
+      "selection": "A and B residues 211–225, ribbons with CA–CB–SG of both Cys221 residues",
+      "rotation_xyzw": [
+        0.851205687,
+        -0.010118879,
+        -0.134614619,
+        -0.507173926
+      ]
+    }
+  }
+}

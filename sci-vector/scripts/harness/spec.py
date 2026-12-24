@@ -125,6 +125,8 @@ class Component(Strict):
     glyph_color: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{6}$")
     glyph_detail: int = Field(default=2, strict=True, ge=1, le=3)
     glyph_seed: int = Field(default=0, strict=True)
+    glyph_angle: float = Field(default=0, ge=-180, le=180)
+    glyph_count: int = Field(default=1, strict=True, ge=1, le=12)
     paths: list[Stroke] = Field(default_factory=list, max_length=500)
     group: str | None = None
     emphasis: bool = False
@@ -141,6 +143,11 @@ class Relation(Strict):
     label: str = ""
     kind: Literal["flow", "feedback", "optional"] = "flow"
     ref: str = Field(min_length=1)
+    quote: str = Field(
+        "",
+        max_length=600,
+        description="The exact words of the source that state this relation.",
+    )
 
 
 class Group(Strict):

@@ -1,0 +1,107 @@
+"""How far a reconstructed picture supports the names on its shapes.
+
+An offline reconstruction borrows names from printed text. A leader that ends on
+a shape is good evidence. Text that merely sits nearby is not, so an edit that
+relies on it is put to the reader first.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from harness.sources import read_json
+
+from .library import inside
+from .state import EditError, Sheet
+
+_LIMIT = 8 * 1024 * 1024
+_TONE = 24
+_PARTS = 4096
+
+
+@dataclass(frozen=True)
+class Evidence:
+    """Guessed names, and unnamed shapes that look like a named one."""
+
+    guessed: frozenset[str] = frozenset()
+    alike: Mapping[str, frozenset[str]] = field(default_factory=dict)
+
+
+def _tone(item: Mapping[str, Any]) -> tuple[int, ...]:
+    return tuple(bytes.fromhex(str(item["color"]).removeprefix("#")))
+
+
+def _background(item: Mapping[str, Any], canvas: list[int]) -> bool:
+    """A field that runs off the page on two sides holds text without being named by it."""
+    x, y, r, b = item["ink_box"]
+    w, h = canvas
+    return (x <= 0.005 * w) + (y <= 0.005 * h) + (r >= 0.995 * w) + (
+        b >= 0.995 * h
+    ) >= 2
+
+
+def weigh(report: Mapping[str, Any], sheet: Sheet) -> Evidence:
+    """A name given by the reader needs no more questions."""
+    layers = sheet.objects
+    links = {label["id"]: label["association"] for label in report["labels"]}
+    items = [
+        item
+        for item in report["objects"]
+        if item["role"] == "node"
+        and item["id"] in layers
+        and layers[item["id"]].label == item["name"]
+    ]
+    guessed = set()
+    for item in report["objects"]:
+        key = item["id"]
+        if (
+            item.get("name_basis") != "label"
+            or item["role"] == "label"
+            or key in sheet.revised
+            or key not in layers
+            or layers[key].label != item["name"]
+        ):
+            continue
+        ways = {links.get(ref) for ref in item["labels"]}
+        if (
+            "aligned" in ways
+            or "inside" in ways
+            and _background(item, report["canvas"])
+        ):
+            guessed.add(key)
+    alike = {}
+    if len(items) <= _PARTS:
+        plain = [i for i in items if i["name_basis"] == "geometry"]
+        for item in items:
+            if item["name_basis"] == "geometry":
+                continue
+            tone, size = _tone(item), item["working_pixels"]
+            twins = frozenset(
+                other["id"]
+                for other in plain
+                if other["geometry"] == item["geometry"]
+                and 0.4 * size <= other["working_pixels"] <= 2.5 * size
+                and max(abs(a - b) for a, b in zip(tone, _tone(other))) <= _TONE
+            )
+            if twins:
+                alike[item["id"]] = twins
+    return Evidence(frozenset(guessed), alike)
+
+
+def name_evidence(folder: Path, sheet: Sheet) -> Evidence:
+    """Read the review of a reconstructed picture. Any other figure has given names."""
+    if not sheet.reference or sheet.native:
+        return Evidence()
+    try:
+        path = inside(folder, sheet.reference, "review.json")
+        if not path.is_file() or path.stat().st_size > _LIMIT:
+            return Evidence()
+        report = read_json(path)
+        if not isinstance(report, dict) or "initial_partition_sha256" not in report:
+            return Evidence()
+        return weigh(report, sheet)
+    except (OSError, KeyError, TypeError, ValueError, EditError):
+        return Evidence()

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import shutil
 from collections import OrderedDict
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -233,11 +234,22 @@ def replace_sheet(
 
 
 def update(
-    folder: Path, steps: Sequence[Step], *, expected: int | None = None, title: str = ""
+    folder: Path,
+    steps: Sequence[Step],
+    *,
+    expected: int | None = None,
+    title: str = "",
+    confirmed: Iterable[str] = (),
 ) -> Journal:
+    """Save an edit. The names the reader confirmed for it are not asked about again."""
     with transaction(folder):
         journal = _head(folder, expected)
         change = apply(read(folder, journal, journal.head), steps)
+        if known := change.sheet.objects.keys() & set(confirmed):
+            sheet = change.sheet.model_copy(
+                update={"revised": change.sheet.revised | known}
+            )
+            change = replace(change, sheet=sheet)
         label = title or ", ".join(step.op for step in steps)
         return _append(folder, journal, change, label, steps)
 

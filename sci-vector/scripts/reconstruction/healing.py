@@ -29,6 +29,9 @@ def footprint(shape, stroke):
     for x, y, radius in stroke.rings:
         v, u = np.ogrid[: shape[0], : shape[1]]
         mask |= abs(np.hypot(u + 0.5 - x, v + 0.5 - y) - radius) <= reach
+    for x, y, radius in stroke.dots:
+        v, u = np.ogrid[: shape[0], : shape[1]]
+        mask |= np.hypot(u + 0.5 - x, v + 0.5 - y) <= radius + MARGIN
     return mask
 
 

@@ -21,7 +21,7 @@ MAX_SEGMENTS = 6
 
 
 class _Pointer(Exception):
-    """This stroke carries an arrowhead or a dot, so it is not a plain leader."""
+    """This stroke carries an arrowhead, so it is a connection and not a leader."""
 
 
 @dataclass
@@ -202,6 +202,34 @@ def _ring(rgb, end, along, ink, width):
     return None if best is None or best[0] > 70 else best[1:]
 
 
+def _dot(rgb, end, along, ink, width):
+    """A solid round terminal marks a place. An arrowhead has corners and a point."""
+    angles = np.radians(np.arange(0, 360, 10))
+    circle = np.column_stack((np.cos(angles), np.sin(angles)))
+    reach = np.arange(0, 28, 0.5)
+    best = None
+    # The stroke may be measured up to either side of the dot.
+    for shift in np.arange(-14, 14.5, 0.5):
+        centre = end + shift * along
+        grid = centre + reach[:, None, None] * circle
+        tone = cv2.remap(
+            rgb, (grid - 0.5).astype(np.float32), None, cv2.INTER_LINEAR
+        ).astype(np.float32)
+        solid = np.cumprod(np.abs(tone - ink).max(2) < 60, axis=0).sum(0) / 2
+        radius = float(np.median(solid))
+        # A blunt end or a touch of similar paint is never this much wider.
+        if not max(2.5, 1.2 * width) <= radius <= 13:
+            continue
+        # Leave out the sector where the stroke itself arrives.
+        free = circle @ -along < np.cos(min(1.4, (width / 2 + 2.5) / radius))
+        spread = float(np.ptp(solid[free]))
+        if spread > max(1.5, 0.25 * radius):
+            continue
+        if best is None or spread < best[0]:
+            best = spread, centre, radius
+    return None if best is None else best[1:]
+
+
 def _seeds(ink_map, rgb, boxes):
     """The free end of a thin stroke that starts beside a label, with its colour."""
     _h, _w = ink_map.shape
@@ -292,7 +320,7 @@ def _trace(rgb, depth, painted, boxes, number, seed, tone):
     size = own[3] - own[1]
     inset = min(5.0, 0.25 * size)  # detector boxes are looser than the letters
     width = 2.0
-    paths, tips, widths, rings = [], [], [], []
+    paths, tips, widths, rings, dots = [], [], [], [], []
     pending = [(np.array(seed), None, False)]
     while pending:
         node, arrived, fork = pending.pop()
@@ -341,6 +369,17 @@ def _trace(rgb, depth, painted, boxes, number, seed, tone):
                 rings.append((*centre, radius))
                 tips.append((centre, along))
                 continue
+            dot = _dot(rgb, run.end, along, ink, run.width)
+            if dot is not None:
+                centre, radius = dot
+                if not _surrounded(painted, centre, radius + 3):
+                    return None  # A terminal on blank paper names nothing.
+                if arrived is None and _curves(rgb, run.start, -along, ink, run.width):
+                    return None
+                paths.append((run.start, centre))
+                dots.append((*centre, radius))
+                tips.append((centre, along))
+                continue
             if _head(rgb, run.end, along, ink, run.width) or _head(
                 rgb, run.start, -along, ink, run.width
             ):
@@ -366,8 +405,10 @@ def _trace(rgb, depth, painted, boxes, number, seed, tone):
     if not tips or max(widths) > 2.2 * min(widths) + 1 or width > 0.35 * size:
         return None
     # Anything no larger than a letter may well be one that OCR missed.
+    # No letter is a level stroke with a round terminal, so those may be shorter.
     points = np.array(paths).reshape(-1, 2)
-    if np.linalg.norm(np.ptp(points, axis=0)) < max(5 * width, 1.4 * size):
+    least = (0.8 if dots else 1.4) * size
+    if np.linalg.norm(np.ptp(points, axis=0)) < max(5 * width, least):
         return None
     # A line between two labels is a connection in a pathway, not a leader.
     block = [own]
@@ -385,12 +426,16 @@ def _trace(rgb, depth, painted, boxes, number, seed, tone):
         width,
         "#" + "".join(f"{round(float(c)):02X}" for c in ink),
         [tuple(map(float, ring)) for ring in rings],
+        dots=[tuple(map(float, dot)) for dot in dots],
     )
     stroke.casing = _casing(rgb, paper, paths, width)
     artwork = painted & ~footprint(painted.shape, stroke)
     # A leader may stop just short of the thing it names.
+    marked = {(x, y) for x, y, _ in stroke.dots}
     aimed = [
-        next(
+        tip
+        if tuple(map(float, tip)) in marked
+        else next(
             (
                 tip + k * along
                 for k in np.arange(1.5, 11)
@@ -539,6 +584,16 @@ def _crosses(painted, paths, width):
             hits += int(painted[v[ok], u[ok]].sum())
             total += len(steps)
     return hits >= max(16, 0.12 * total)
+
+
+def _surrounded(painted, centre, radius):
+    """Whether artwork lies on most sides of a terminal rather than along one edge."""
+    angles = np.radians(np.arange(0, 360, 15))
+    ring = centre + radius * np.column_stack((np.cos(angles), np.sin(angles)))
+    u, v = np.floor(ring).astype(int).T
+    h, w = painted.shape
+    ok = (u >= 0) & (v >= 0) & (u < w) & (v < h)
+    return bool(ok.all() and painted[v, u].mean() >= 0.25)
 
 
 def _touches(painted, point, radius=3, share=0.12):

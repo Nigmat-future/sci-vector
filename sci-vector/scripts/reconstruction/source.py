@@ -14,7 +14,7 @@ from harness.scene import font_for
 from PIL import Image, ImageOps, UnidentifiedImageError
 from scipy.ndimage import find_objects
 
-from .geometry import arrow, dot_leader, endpoints, straight_line
+from .geometry import arrow, continues, dot_leader, endpoints, straight_line
 from .grouping import group_paint, lift_pointers
 from .leaders import lift_leaders
 from .lettering import fit_latin, paragraphs
@@ -143,6 +143,23 @@ def lettering(original, enabled, warnings, leader_boxes=None):
     return clean, accepted, rejected, "rapidocr"
 
 
+def _under_dot(state, dot):
+    """The one shape on every side of a dot. A dot may hide most of a small target."""
+    x, y, radius = dot
+    pad = int(radius + 6)
+    top, left = max(0, int(y) - pad), max(0, int(x) - pad)
+    tile = state.index[top : int(y) + pad + 1, left : int(x) + pad + 1]
+    v, u = np.ogrid[: tile.shape[0], : tile.shape[1]]
+    away = np.hypot(u + left + 0.5 - x, v + top + 0.5 - y)
+    ring = tile[(away > radius + 1.5) & (away <= radius + 5)]
+    ring = ring[~np.isin(ring, [k for k, p in state.parts.items() if p.stroke])]
+    if not ring.size:
+        return 0
+    counts = np.bincount(ring)
+    hit = int(counts.argmax())
+    return hit if hit and counts[hit] >= 0.85 * ring.size else 0
+
+
 def _leaders(state, regions):
     """Follow a detached stroke from a label to a unique hit in the ownership map."""
     matches = {}
@@ -158,7 +175,11 @@ def _leaders(state, regions):
                 if x <= (w["box"][0] + w["box"][2]) / 2 <= r
                 and y <= (w["box"][1] + w["box"][3]) / 2 <= b
             ]
-            if len(words) == 1 and len(stroke.tips) == 1:
+            if len(words) == 1 and stroke.dots:
+                if len(stroke.tips) == 1:
+                    target = _under_dot(state, stroke.dots[0])
+                    matches.setdefault(words[0]["id"], []).append((target, key))
+            elif len(words) == 1 and len(stroke.tips) == 1:
                 u, v = map(int, stroke.tips[0])
                 tile = paint[max(0, v - 4) : v + 5, max(0, u - 4) : u + 5]
                 counts = np.bincount(tile.ravel(), minlength=state.next_key)
@@ -216,7 +237,13 @@ def _leaders(state, regions):
             if ((x - 2 <= u) & (u <= r + 2) & (y - 2 <= v) & (v <= bottom + 2)).any():
                 candidates.append(word["id"])
         if len(candidates) == 1:
-            matches.setdefault(candidates[0], []).append((a or b, key))
+            # A crossing outline is not the target. Leave the text unattached.
+            if segment and continues(
+                state.rgb, mask, offset, tip + offset, -direction, width
+            ):
+                matches.setdefault(candidates[0], []).append((0, key))
+            else:
+                matches.setdefault(candidates[0], []).append((a or b, key))
     return matches
 
 
@@ -281,7 +308,11 @@ def attach_labels(state):
         if leader := leaders.get(word["id"]):
             if len(leader) == 1:
                 key, line = leader[0]
-                if state.parts[key].method == "wash" or state.parts[key].lifted:
+                if (
+                    not key
+                    or state.parts[key].method == "wash"
+                    or state.parts[key].lifted
+                ):
                     continue
                 word.update(
                     layer_id=part_id(key), leader_id=part_id(line), association="leader"

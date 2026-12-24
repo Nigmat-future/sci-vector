@@ -323,9 +323,14 @@ class Filter:
             return self.many or bool(self.color)
         if self.broad:
             return obj.role != "ground"
-        if (motif := MOTIFS.get(query)) and (
-            MOTIFS.get(obj.label.casefold()) == motif
-            or re.fullmatch(re.escape(motif) + r"-\d+(?:-copy-\d+)*", obj.id)
+        # Printed text that repeats a catalogue name is a caption, not that object.
+        if (
+            (motif := MOTIFS.get(query))
+            and not kinds.lettering(obj)
+            and (
+                MOTIFS.get(obj.label.casefold()) == motif
+                or re.fullmatch(re.escape(motif) + r"-\d+(?:-copy-\d+)*", obj.id)
+            )
         ):
             return True
         named = bool(query) and query in (obj.label.casefold(), obj.id.casefold())

@@ -25,7 +25,9 @@ function caption(ids){
 
 function question(payload,query){
   const choices=new Set(query.candidates);
-  const box=margin('Selection','Which object?',
+  const box=query.guessed?margin('Selection','Is this the right shape?',
+    '“'+query.target+'” was taken from nearby text and may belong to another shape. Confirm it, or cancel and select the right one. Studio remembers a confirmed name once the edit is applied.'):
+    margin('Selection','Which object?',
     '“'+query.target+'” matches '+count(choices.size,'layer')+'. Choose one here or in the drawing.');
   const scratch=[];
   const answer=id=>{
@@ -52,7 +54,8 @@ function question(payload,query){
   }
   const reset=S.endPlan;
   S.endPlan=()=>{scratch.forEach(clear=>clear());reset()};
-  $('proposal').querySelector('p').textContent='Which object? Choose one in the figure or the list.';
+  $('proposal').querySelector('p').textContent=query.guessed?'Is this the right shape? Confirm it in the list.':
+    'Which object? Choose one in the figure or the list.';
   $('proposal').hidden=false;
   $('apply').hidden=true;
   box.querySelector('.project-link')?.focus({preventScroll:true});

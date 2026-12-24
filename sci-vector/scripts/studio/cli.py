@@ -150,6 +150,7 @@ def run(args: argparse.Namespace) -> int:
     from harness.motifs import catalog
     from pydantic import TypeAdapter
 
+    from ._evidence import name_evidence
     from .author import Insert, blank, describe, insert
     from .delivery import deliver, sync
     from .document import load_scene
@@ -318,6 +319,7 @@ def run(args: argparse.Namespace) -> int:
             from .history import read
 
             sheet = read(path, current, expected)
+            confirmed = frozenset()
             if requested(args):
                 from .language import edit_steps, edit_task
 
@@ -335,13 +337,21 @@ def run(args: argparse.Namespace) -> int:
                 steps = propose_steps(sheet, args.say, args.select)
             elif args.say is not None:
                 answers = {}
+                facts = name_evidence(path, sheet)
                 for item in args.choose:
                     key, sep, answer = item.partition("=")
                     if not sep or not key or not answer or key in answers:
                         raise ValueError("Use one --choose REF=ID per question.")
                     answers[key] = answer
+                confirmed = facts.guessed.intersection(answers.values())
                 try:
-                    steps = parse(sheet, args.say, args.select, clarifications=answers)
+                    steps = parse(
+                        sheet,
+                        args.say,
+                        args.select,
+                        clarifications=answers,
+                        evidence=facts,
+                    )
                 except Clarification as exc:
                     if not args.preview:
                         raise
@@ -352,6 +362,7 @@ def run(args: argparse.Namespace) -> int:
                                 "key": exc.key,
                                 "target": exc.target,
                                 "candidates": exc.candidates,
+                                "guessed": exc.guessed,
                             },
                         }
                     )
@@ -375,7 +386,13 @@ def run(args: argparse.Namespace) -> int:
                         **({"preview": True} if requested(args) else {}),
                     }
                 )
-            journal = update(path, steps, expected=expected, title=args.say or "")
+            journal = update(
+                path,
+                steps,
+                expected=expected,
+                title=args.say or "",
+                confirmed=confirmed,
+            )
         elif action == "sync":
             journal = sync(path, args.deck, base_revision=args.base, expected=expected)
         else:

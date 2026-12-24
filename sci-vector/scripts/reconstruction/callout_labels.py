@@ -37,7 +37,7 @@ def refine_links(state):
     matches = {}
     paint = None
     for k, part in state.parts.items():
-        if not part.stroke or len(part.stroke.tips) != 1:
+        if not part.stroke or len(part.stroke.tips) != 1 or part.stroke.dots:
             continue
         x, y, r, b = part.stroke.label
         words = [

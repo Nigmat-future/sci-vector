@@ -115,6 +115,7 @@ class Stroke:
     casing: float = 0  # blank margin printed on each side of the line
     label: tuple[int, int, int, int] = (0, 0, 0, 0)
     tips: list[tuple[float, float]] = field(default_factory=list)
+    dots: list[tuple[float, float, float]] = field(default_factory=list)
 
 
 @dataclass

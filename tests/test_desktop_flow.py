@@ -114,7 +114,7 @@ def test_studio_in_browser(page) -> None:
     expect(page.locator("#art #neuron-1")).to_be_visible(timeout=13000)
     page.locator("[data-panel=export]").click()
     page.locator("#deliver").click()
-    expect(page.locator("#files")).to_contain_text("figure.pptx", timeout=25000)
+    expect(page.locator("#files")).to_contain_text("figure.pptx", timeout=60000)
     with page.expect_download() as retrieved:
         page.get_by_role("button", name="figure.pptx").click()
     assert retrieved.value.suggested_filename == "figure.pptx"

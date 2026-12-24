@@ -21,6 +21,7 @@ from pydantic import Field
 from reconstruction import Correction
 
 from . import drafts
+from ._evidence import name_evidence
 from .advice import Suggestion, question
 from .author import Insert, icon, insert
 from .delivery import sync
@@ -284,6 +285,7 @@ def api(root: Path) -> APIRouter:
         if journal.head != body.expected:
             raise EditError("The figure changed. Reload before editing.")
         sheet = read(folder, journal, journal.head)
+        facts = name_evidence(folder, sheet)
         if bool(body.prompt) == bool(body.steps):
             raise EditError("Use a command or an explicit step list.")
         if body.assist:
@@ -301,6 +303,7 @@ def api(root: Path) -> APIRouter:
                     body.prompt,
                     body.selection,
                     clarifications=body.clarifications,
+                    evidence=facts,
                 )
             except Clarification as exc:
                 if not body.preview:
@@ -311,6 +314,7 @@ def api(root: Path) -> APIRouter:
                         "key": exc.key,
                         "target": exc.target,
                         "candidates": exc.candidates,
+                        "guessed": exc.guessed,
                     },
                 }
         else:
@@ -338,7 +342,13 @@ def api(root: Path) -> APIRouter:
                 "order": [o.id for o in visible],
                 "delta": svg_text(delta),
             }
-        saved = update(folder, steps, expected=body.expected, title=body.prompt or "")
+        saved = update(
+            folder,
+            steps,
+            expected=body.expected,
+            title=body.prompt or "",
+            confirmed=facts.guessed.intersection(body.clarifications.values()),
+        )
         state = snapshot(folder)
         # Only send a patch when the client is looking at the direct parent.
         # Imported slides can change geometry during native conversion.

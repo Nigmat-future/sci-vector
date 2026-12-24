@@ -230,7 +230,7 @@ def draw_page(scene, state):
 
 
 def _stroke(layer, state, stroke):
-    """A measured leader stays a live line, with an optional ring at its tip."""
+    """A measured leader stays a live line, with an optional ring or dot at its tip."""
     sx, sy = state.scale
     fill = stroke.color[1:]
     width = stroke.width * (sx + sy) / 2
@@ -248,6 +248,8 @@ def _stroke(layer, state, stroke):
             stroke=fill,
             width=width,
         )
+    for x, y, radius in stroke.dots:
+        layer.path("Dot", ellipse_ops(x * sx, y * sy, radius * sx, radius * sy), fill)
     return stroke.color
 
 

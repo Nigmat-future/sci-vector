@@ -12,6 +12,7 @@ from harness.scene import Box, union
 from semantics.lexicon import mentions
 
 from . import _kinds as kinds
+from ._evidence import Evidence
 from ._nouns import (
     _COUNT,
     _MANY,
@@ -73,11 +74,25 @@ _BLANKET = {
 class Clarification(EditError):
     """One unresolved phrase. Only an ID from this question is an answer."""
 
-    def __init__(self, key: str, target: str, candidates: tuple[str, ...]):
+    def __init__(
+        self,
+        key: str,
+        target: str,
+        candidates: tuple[str, ...],
+        *,
+        guessed: bool = False,
+    ):
         self.key = key
         self.target = target
         self.candidates = candidates
+        self.guessed = guessed
         phrase = target if target.startswith("“") else f"“{target}”"
+        if guessed:
+            super().__init__(
+                f"The name {phrase} was taken from nearby text and may belong to "
+                f"another shape. Confirm {', '.join(candidates)}, or rename it first."
+            )
+            return
         super().__init__(
             f"Which object do you mean by {phrase}? Choose one of "
             + ", ".join(candidates[:8])
@@ -103,8 +118,12 @@ class References:
         prompt: str,
         selection: Sequence[str],
         clarifications: Mapping[str, str] | None = None,
+        evidence: Evidence | None = None,
     ):
         self.sheet = sheet
+        self.evidence = evidence or Evidence()
+        # Whether the reader pointed at the object rather than naming it.
+        self._pointed = False
         self.known = sheet.objects
         self.selection = tuple(selection)
         self.focus: tuple[str, ...] | None = ()
@@ -122,7 +141,9 @@ class References:
     def space(self) -> Space:
         return Space(self.sheet)
 
-    def _ask(self, target: str, ids: tuple[str, ...]) -> tuple[str, ...]:
+    def _ask(
+        self, target: str, ids: tuple[str, ...], *, guessed: bool = False
+    ) -> tuple[str, ...]:
         # Bind each answer to the prompt, candidate set, and earlier choices.
         # Repeated wording in two clauses must not reuse an earlier choice.
         self._scope.update(b"\0?" + target.encode())
@@ -130,10 +151,11 @@ class References:
             self._scope.update(b"\0" + obj_id.encode())
         key = "ref-" + self._scope.hexdigest()
         if key not in self.answers:
-            raise Clarification(key, self._show(target), ids)
+            raise Clarification(key, self._show(target), ids, guessed=guessed)
         answer = self.answers.pop(key)
         if answer not in ids:
             raise EditError("Choose an ID from the current list of candidates.")
+        self._pointed = True
         self._scope.update(b"\0=" + answer.encode())
         return (answer,)
 
@@ -204,6 +226,39 @@ class References:
         return ids
 
     def _one(self, target: str, deleting: bool = False) -> tuple[str, ...]:
+        outer, self._pointed = self._pointed, False
+        try:
+            ids = self._find(target, deleting)
+            return ids if self._pointed else self._confirm(target, ids)
+        finally:
+            self._pointed = outer
+
+    def _confirm(self, target: str, ids: tuple[str, ...]) -> tuple[str, ...]:
+        """Put a name that was only guessed from the page to the reader."""
+        doubtful = [k for k in ids if k in self.evidence.guessed]
+        if len(doubtful) > 4:
+            raise EditError(
+                f"{len(doubtful)} of these names were taken from nearby text. "
+                "Select the shapes instead."
+            )
+        for i, key in enumerate(doubtful, 1):
+            label = f"{target} ({i} of {len(doubtful)})" if doubtful[1:] else target
+            self._ask(label, (key,), guessed=True)
+        return ids
+
+    def _complete(self, target: str, units: Sequence[Unit]) -> tuple[str, ...]:
+        """Refuse "all" when unnamed shapes look the same as the few that are named."""
+        ids = _flat(units)
+        twins = {k for key in ids for k in self.evidence.alike.get(key, ())}
+        missed = twins & self.known.keys() - self.sheet.invisible - set(ids)
+        if missed:
+            raise EditError(
+                f"“{self._show(target)}” names {len(ids)} of {len(ids) + len(missed)} "
+                "shapes that look alike. Select every one you mean, or rename the rest first."
+            )
+        return ids
+
+    def _find(self, target: str, deleting: bool) -> tuple[str, ...]:
         text = re.sub(
             r"^(?:the |of |把|请|将|只|给|让|使)+", "", target.strip().casefold()
         ).strip()
@@ -214,6 +269,7 @@ class References:
         if not query or query in _BLANKET:
             raise EditError("Specify an object type or ID.")
         if ids := self._context(query):
+            self._pointed = True
             return ids
         if not deleting and re.fullmatch(
             r"(?:largest|smallest|biggest) one|(?:其中)?最[大小]的(?:那个|一个)?", query
@@ -253,6 +309,7 @@ class References:
             key for key in self.known if key.casefold() == query.removeprefix("#")
         )
         if ids:
+            self._pointed = True
             return ids if len(ids) == 1 else self._ask(target, ids)
         # A labelled catalogue entry has a matching key and printed legend.
         # Keep that exact lookup separate from class searches such as "all receptors".
@@ -347,11 +404,13 @@ class References:
     ) -> tuple[str, ...]:
         if not units:
             raise EditError(self._missing(target, spec))
+        if (spec.many or spec.plural) and not spec.count:
+            ids = self._complete(target, units)
         if len(units) == 1:
             self.whole = units[0]
             return units[0]
         if spec.many:
-            return _flat(units)
+            return ids
         if spec.plural:
             if deleting:
                 raise EditError(

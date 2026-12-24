@@ -8,6 +8,7 @@ from typing import Final
 
 from pydantic import ValidationError
 
+from ._evidence import Evidence
 from ._layout import layout
 from ._phrases import clauses
 from ._proposal import EditReply, edit_steps, edit_task
@@ -332,11 +333,15 @@ def parse(
     selection: Sequence[str] = (),
     *,
     clarifications: Mapping[str, str] | None = None,
+    evidence: Evidence | None = None,
 ) -> tuple[Step, ...]:
-    """Resolve a complete edit. Retry a Clarification with its key and one candidate ID."""
+    """Resolve a complete edit. Retry a Clarification with its key and one candidate ID.
+
+    Evidence marks the names that a reconstruction only guessed.
+    """
     if len(prompt) > 1600:
         raise EditError("Use at most 1,600 characters per command.")
-    refs = References(sheet, prompt, selection, clarifications)
+    refs = References(sheet, prompt, selection, clarifications, evidence)
     steps: list[Step] = []
     for part in clauses(refs.literals.masked):
         try:

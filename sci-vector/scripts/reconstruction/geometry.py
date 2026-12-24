@@ -99,6 +99,31 @@ def endpoints(index, key, shape, offset):
     return (a, b) if a != b else (None, None)
 
 
+def continues(rgb, mask, offset, tip, along, width):
+    """Whether the ink of a cut stroke runs on through the shape that cuts it.
+
+    The piece beside the label then ends at a crossing, not at the thing it names.
+    """
+    y, x = np.nonzero(mask)
+    ink = np.median(rgb[y + offset[1], x + offset[0]], axis=0)
+    h, w = rgb.shape[:2]
+    across = np.array([-along[1], along[0]])
+    steps = np.arange(1, 1 + max(24, 8 * width))
+    side = width / 2 + 3
+
+    def tone(shift):
+        u, v = np.floor(tip + steps[:, None] * along + shift * across).astype(int).T
+        ok = (u >= 0) & (v >= 0) & (u < w) & (v < h)
+        near = np.zeros(len(steps), bool)
+        near[ok] = np.abs(rgb[v[ok], u[ok]].astype(np.int16) - ink).max(1) <= 48
+        return near
+
+    line = tone(0) | tone(1) | tone(-1)
+    alone = line & ~tone(side) & ~tone(-side)
+    # Start at the crossing. A solid target of the same ink is wide on both sides.
+    return bool(alone[:16].sum() >= 10 or alone.sum() >= 0.6 * len(steps))
+
+
 def straight_line(mask):
     """Return the ends and width of an unbranched narrow stroke, in pixel units."""
     if max(mask.shape) < 16 or not 8 <= mask.sum() <= 32000:

@@ -1,0 +1,174 @@
+"""Build the optional offline desktop folder. Run inside an isolated environment."""
+
+import argparse
+import sys
+from importlib.metadata import PackageNotFoundError, distribution
+from io import BytesIO
+from pathlib import Path
+from shutil import copyfile
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "sci-vector" / "scripts"
+
+
+def notices(folder: Path) -> None:
+    """Keep license files from the runtime wheels without copying installer metadata."""
+    from packaging.requirements import Requirement
+    from packaging.utils import canonicalize_name
+
+    destination = folder / "Licenses"
+    destination.mkdir()
+    for filename in ("LICENSE_PYTHON.txt", "LICENSE.txt"):
+        path = Path(sys.base_prefix) / filename
+        if path.is_file():
+            copyfile(path, destination / "Python.txt")
+            break
+    requirements = (SCRIPTS.parent / "requirements.txt").read_text(encoding="utf8")
+    pending = [s for s in requirements.splitlines() if s and not s.startswith("#")]
+    pending.extend(("pyinstaller", "setuptools", "packaging", "opentelemetry-api"))
+    installed = {}
+    while pending:
+        requirement = Requirement(pending.pop())
+        key = canonicalize_name(requirement.name)
+        if key in installed or (
+            requirement.marker and not requirement.marker.evaluate()
+        ):
+            continue
+        try:
+            package = distribution(key)
+        except PackageNotFoundError:
+            continue
+        pending.extend(package.requires or ())
+        installed[key] = package.version
+        seen = set()
+        for item in package.files or ():
+            if not item.name.lower().startswith(
+                ("license", "copying", "notice", "thirdparty")
+            ):
+                continue
+            path = Path(package.locate_file(item))
+            if not path.is_file() or path.suffix.lower() not in {
+                "",
+                ".txt",
+                ".md",
+                ".rst",
+            }:
+                continue
+            data = path.read_bytes()
+            if data in seen:
+                continue
+            seen.add(data)
+            (destination / f"{key}-{len(seen)}.txt").write_bytes(data)
+    lines = [
+        "Installed runtime and build dependencies",
+        "",
+        f"Python {sys.version.split()[0]}",
+    ]
+    lines.extend(f"{key} {version}" for key, version in sorted(installed.items()))
+    lines.extend(
+        [
+            "",
+            "License files supplied by the installed wheels are included where available.",
+            "Check native library, model and dependency terms before distributing a build.",
+        ]
+    )
+    (destination / "Packages.txt").write_text("\n".join(lines) + "\n", encoding="utf8")
+
+
+def bundle(target: Path) -> None:
+    import resvg_py
+    from PIL import Image
+    from PyInstaller.__main__ import run
+
+    target = target.resolve()
+    app = target / "Sci Vector"
+    if app.exists() or app.is_symlink():
+        raise FileExistsError(
+            f"Choose a new distribution folder. Already exists: {app}"
+        )
+    target.mkdir(exist_ok=True, parents=True)
+    web = SCRIPTS / "studio" / "web"
+    with TemporaryDirectory(dir=target, prefix=".build-") as work:
+        dist = Path(work) / "dist"
+        icon = Path(work) / "studio.ico"
+        graphic = resvg_py.svg_to_bytes(
+            svg_string=(web / "sign.svg").read_text(encoding="utf8"), width=256
+        )
+        with Image.open(BytesIO(graphic)) as image:
+            image.save(
+                icon,
+                format="ICO",
+                sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)],
+            )
+        options = [
+            "--name",
+            "Sci Vector",
+            "--onedir",
+            "--noupx",
+            "--log-level",
+            "WARN",
+            "--workpath",
+            work,
+            "--specpath",
+            work,
+            "--distpath",
+            str(dist),
+            "--paths",
+            str(SCRIPTS),
+            "--icon",
+            str(icon),
+            "--add-data",
+            f"{web}:studio/web",
+            "--add-data",
+            f"{SCRIPTS / 'motion/player.html'}:motion",
+            "--collect-submodules",
+            "uvicorn",
+            "--collect-submodules",
+            "fontTools.ttLib.tables",
+            "--collect-data",
+            "rapidocr_onnxruntime",
+            "--collect-data",
+            "pptx",
+            "--collect-data",
+            "reportlab",
+            "--collect-binaries",
+            "onnxruntime",
+        ]
+        # Drawing modules are chosen at runtime by a bilingual component catalogue.
+        for module in sorted((SCRIPTS / "harness/motifs").rglob("*.py")):
+            if module.stem != "__init__":
+                options.extend(
+                    [
+                        "--hidden-import",
+                        ".".join(module.relative_to(SCRIPTS).with_suffix("").parts),
+                    ]
+                )
+        for name in (
+            "pytest",
+            "playwright",
+            "IPython",
+            "matplotlib",
+            "jupyter",
+            "tkinter",
+            "pandas",
+            "distutils.tests",
+            "torch",
+            "onnxruntime.tools",
+        ):
+            options.extend(["--exclude-module", name])
+        run([*options, str(ROOT / "tools/launch_studio.py")])
+        staged = dist / app.name
+        copyfile(ROOT / "LICENSE", staged / "LICENSE.txt")
+        for item in (SCRIPTS.parent / "references/upstream").glob("*.txt"):
+            copyfile(item, staged / item.name)
+        copyfile(ROOT / "tools/studio-start.txt", staged / "Start here.txt")
+        notices(staged)
+        staged.rename(app)
+    print(app)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    bundle(parser.parse_args().output)

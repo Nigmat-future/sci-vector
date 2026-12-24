@@ -16,6 +16,7 @@ LIB = (
     "exports",
     "gate",
     "glyphs",
+    "graph",
     "layout",
     "pack",
     "plots",
@@ -75,6 +76,8 @@ def files(repo=False):
     for name in LIB:
         path = f"scripts/harness/{name}.py"
         yield path, SOURCE / path
+    for script in sorted((SOURCE / "scripts/harness/motifs").rglob("*.py")):
+        yield script.relative_to(SOURCE).as_posix(), script
     for name in SAMPLES:
         path = "examples/harness/" + name
         yield path, ROOT / path

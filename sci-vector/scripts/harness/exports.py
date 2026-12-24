@@ -11,7 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 import resvg_py
 from pptx import Presentation
-from pptx.util import Pt
+from pptx.util import Emu, Pt
 
 from .scene import Box, Scene, coord, d_path, typeface, union
 
@@ -20,7 +20,7 @@ PPT = "http://schemas.openxmlformats.org/presentationml/2006/main"
 DML = "http://schemas.openxmlformats.org/drawingml/2006/main"
 
 
-def svg_text(scene: Scene) -> str:
+def svg_text(scene: Scene, *, width_mm: float | None = None) -> str:
     svg = ET.Element(
         "svg",
         xmlns=SVG,
@@ -28,6 +28,9 @@ def svg_text(scene: Scene) -> str:
         height=str(scene.h),
         viewBox=f"0 0 {scene.w} {scene.h}",
     )
+    if width_mm is not None:
+        svg.set("width", f"{width_mm:.12g}mm")
+        svg.set("height", f"{width_mm * scene.h / scene.w:.12g}mm")
     ET.SubElement(svg, "title").text = scene.title
     for layer in scene.layers:
         g = ET.SubElement(svg, "g", id=layer.id)
@@ -84,7 +87,10 @@ def render_png(svg: str, width: int) -> bytes:
     return resvg_py.svg_to_bytes(svg_string=svg, width=width)
 
 
-def points_size(scene):
+def points_size(scene, *, width_mm: float | None = None):
+    if width_mm is not None:
+        width = width_mm * 72 / 25.4
+        return width, width * scene.h / scene.w, width / scene.w
     # Use a 36-inch long edge for print posters, 13 1/3 inches otherwise.
     unit = (2592 if scene.poster else 960) / max(scene.w, scene.h)
     return unit * scene.w, unit * scene.h, unit
@@ -122,7 +128,7 @@ def _text(m, scale):
     font = quoteattr(typeface(m.family, m.bold)[1])
     prop = (
         f'<a:rPr lang="en-US" sz="{max(100, round(100 * m.size * scale))}" b="{int(m.bold)}">'
-        f"{_solid(m.fill)}<a:latin typeface={font}/><a:ea typeface={font}/><a:cs typeface={font}/></a:rPr>"
+        f"{_solid(m.fill, m.opacity)}<a:latin typeface={font}/><a:ea typeface={font}/><a:cs typeface={font}/></a:rPr>"
     )
     return (
         '<p:txBody><a:bodyPr lIns="0" rIns="0" tIns="0" bIns="0" wrap="none" anchor="ctr">'
@@ -132,10 +138,13 @@ def _text(m, scale):
     )
 
 
-def write_powerpoint(scene: Scene, path: Path):
-    w, h, scale = points_size(scene)
+def write_powerpoint(scene: Scene, path: Path, *, width_mm: float | None = None):
+    w, h, scale = points_size(scene, width_mm=width_mm)
     ppt = Presentation()
-    ppt.slide_width, ppt.slide_height = Pt(w), Pt(h)
+    if width_mm is None:
+        ppt.slide_width, ppt.slide_height = Pt(w), Pt(h)
+    else:
+        ppt.slide_width, ppt.slide_height = Emu(round(w * 12700)), Emu(round(h * 12700))
     ppt.core_properties.author = "Sci Vector"
     ppt.core_properties.title = scene.title[:220]
     ppt.core_properties.last_modified_by = "Sci Vector"
@@ -191,7 +200,8 @@ def write_powerpoint(scene: Scene, path: Path):
 
     layers = []
     for obj in scene.layers:
-        name = obj.id + ("  ·  " + obj.label[:112] if obj.label else "")
+        # The separator also identifies a stable, authored ID when there is no label.
+        name = obj.id + "  ·  " + obj.label[:112]
         if len(obj.marks) == 1:
             layers.append(shape(obj.marks[0], name))
         elif obj.marks:
@@ -233,11 +243,11 @@ def _pdf_font(family, bold):
         return "STSong-Light"
 
 
-def write_pdf(scene: Scene, path: Path):
+def write_pdf(scene: Scene, path: Path, *, width_mm: float | None = None):
     from reportlab.lib.colors import HexColor
     from reportlab.pdfgen.canvas import Canvas
 
-    width, height, unit = points_size(scene)
+    width, height, unit = points_size(scene, width_mm=width_mm)
     c = Canvas(str(path), pagesize=(width, height), pageCompression=1, invariant=1)
     c.setTitle(scene.title)
     c.setAuthor("Sci Vector")

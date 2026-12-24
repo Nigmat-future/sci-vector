@@ -160,7 +160,8 @@ def inspect_pptx(scene, spec, folder, errors):
             errors.append(f"Unknown PPTX object {k}.")
             continue
         group = child.tag.endswith("}grpSp")
-        if name != k + ("  ·  " + top.label[:112] if top.label else ""):
+        # Older releases used bare IDs for unnamed objects.
+        if name != k + "  ·  " + top.label[:112] and (top.label or name != k):
             errors.append(f"{k}: PowerPoint selection name drift.")
         group_count += int(group)
         marks = child.findall("p:sp", ns) if group else [child]

@@ -14,6 +14,7 @@ from uuid import uuid4
 
 from .design import Design, merge, variant
 from .exports import write_set
+from .graph import save_scene
 from .gate import inspect, preference, verify_office
 from .layout import draw
 from .proof import board, instruction
@@ -170,6 +171,7 @@ def compile_version(
     )
     try:
         scene = draw(spec, design)
+        save_scene(scene, folder / "graph.json")
         write_set(scene, folder)
         save_json(
             folder / "layout.json",
@@ -289,6 +291,7 @@ def choose(folder, state, key, verify=False):
     dest.mkdir(parents=True, exist_ok=False)
     for file in (*EXPORTS, "layout.json", "report.json"):
         shutil.copyfile(version / file, dest / file)
+    save_scene(scene, dest / "graph.json")
     if verify:
         # For desktop automation open only a freshly compiled native slide.
         # Never trust a PowerPoint binary supplied with a shared pack.

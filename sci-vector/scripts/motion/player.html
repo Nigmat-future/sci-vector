@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-{{SCRIPT_HASH}}'; style-src 'sha256-{{STYLE_HASH}}'">
+<title>{{TITLE}}</title>
+<style>
+:root{color-scheme:light;--ink:#171d2a;--muted:#5f646e;--paper:#fcfcf8;--sea:#173dae;--line:#cbd0d7}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:16px/1.45 "Segoe UI",Arial,sans-serif;margin:0}
+main{max-width:1136px;max-width:clamp(720px,calc((100svh - 290px) * {{ASPECT}} + 36px),1136px);margin:auto;padding:clamp(12px,3vw,34px) 18px 26px}
+header,.controls,.reading,footer,.buttons,.options,button,label{display:flex;align-items:center}
+header{gap:16px;margin-bottom:16px;border-bottom:3px double var(--ink);padding-bottom:12px}
+header small{flex:none;font:bold 24px/1.1 Georgia,serif;letter-spacing:-.045em}
+h1{font:italic 19px/1.3 Georgia,serif;color:var(--muted);margin:0 0 0 auto;text-align:right;overflow-wrap:anywhere}
+figure{margin:0;overflow:hidden;border-bottom:1px solid var(--ink)}
+#stage{overflow:auto;max-height:max(320px,100svh - 290px)}
+#diagram{display:block;width:100%;height:auto;max-height:max(320px,100svh - 290px)}
+#stage.zoomed #diagram{width:200%;max-height:none}
+#zoom[aria-pressed=true]{color:white;background:var(--sea)}
+.reading{gap:18px;padding:16px 0 6px;min-height:4.5em}
+#number,output,time{font-variant-numeric:tabular-nums;white-space:nowrap}
+#number{font-weight:650;font-size:13px;color:var(--sea);letter-spacing:.03em}
+#caption{margin:0;font:clamp(16px,1.65vw,19px)/1.45 Georgia,serif;overflow-wrap:anywhere;white-space:pre-line}
+.controls{flex-wrap:wrap;justify-content:space-between;gap:8px 12px;padding:6px 0 17px}
+.buttons,.options{gap:6px}
+button,select,label,summary,input{cursor:pointer;font:inherit;color:inherit}
+button,select{background:transparent;border-radius:0;border:0;min-height:42px;padding:8px 11px}
+button{justify-content:center;gap:8px;font-weight:600}
+button:hover,select:hover{background:#e8eefb}
+button:disabled{cursor:default;opacity:.42;background:transparent}
+button svg{width:19px;height:19px;fill:currentColor}
+:focus-visible{outline:2px solid var(--sea);outline-offset:3px}
+#play{min-width:99px;background:var(--sea);color:white}
+#play:hover{background:var(--ink)}
+#play::before{content:"";display:block;border:7px solid transparent;border-left:11px solid white;border-right:0}
+#play.playing::before{width:4px;height:13px;border:0;border-inline:4px solid white}
+input{accent-color:var(--sea)}
+#seek{width:100%;margin:0;height:28px;touch-action:pan-y}
+output{font-size:14px;color:var(--muted);margin-left:8px}
+label,select,summary,footer{font-size:14px}
+label{gap:6px;min-height:42px;padding:0 6px}
+label input{width:16px;height:16px}
+select{border:1px solid var(--line)}
+details{border-top:1px solid var(--line);padding:0}
+summary{padding:13px 0;font-weight:600;color:var(--muted)}
+ol{list-style:none;padding:0;margin:0 0 15px}
+li button{width:100%;text-align:left;justify-content:start;align-items:baseline;gap:18px;font-weight:400;overflow-wrap:anywhere}
+li button[aria-current]{background:#e8eefb}
+time{font-size:14px;color:var(--sea);font-weight:600}
+footer{justify-content:flex-start;flex-wrap:wrap;gap:6px 22px;color:var(--muted);margin-top:16px}
+kbd{font:600 13px "Segoe UI",Arial,sans-serif}
+[hidden]{display:none!important}
+@media(max-width:720px){
+ main{padding:14px 9px}
+ header{gap:10px;margin:0 5px 12px}
+ header small{font-size:17px}h1{padding-left:10px;font-size:14px}
+ .controls{padding:4px 12px 10px;gap:4px}
+ .reading{padding:14px 13px 6px;gap:8px;align-items:baseline}
+ #number{font-size:11px}
+ #caption{min-height:4.3em}
+ .buttons,.options{width:100%;gap:2px}.options{justify-content:space-between}
+ button{padding:7px 8px}#play{min-width:84px}
+ output{font-size:12px;margin-left:auto}
+ details{padding:0 14px}footer{display:none}
+}
+@media(max-width:365px){#number{display:none}output{font-size:11px}button{padding:7px 6px}#play{min-width:70px;gap:5px;font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<header><small>Sci Vector</small><h1>{{TITLE}}</h1></header>
+<figure aria-label="Interactive figure">
+<div id="stage">{{SVG}}</div>
+<figcaption class="reading" {{HIDDEN}}>
+<span id="number" aria-hidden="true"></span><p id="caption" aria-live="polite" aria-atomic="true"></p>
+</figcaption>
+<div class="controls" role="group" aria-label="Playback controls">
+<input type="range" id="seek" min="0" max="1" value="0" step="any" aria-label="Seek in seconds">
+<div class="buttons">
+<button id="play" type="button" aria-keyshortcuts="Space K">Play</button>
+<button id="replay" type="button" aria-label="Replay" aria-keyshortcuts="R" title="Replay (R)">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a10 10 0 1 1-3 8h2.5A7.5 7.5 0 1 0 7 6.7L10.3 10H2V1.8Z"/></svg>
+</button>
+<button id="previous" type="button" aria-label="Previous keyframe" title="Previous keyframe">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2.5v14H4zm15 0v14L8 12z"/></svg>
+</button>
+<button id="next" type="button" aria-label="Next keyframe" title="Next keyframe">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5H20v14h-2.5zM5 5v14l11-7z"/></svg>
+</button>
+<output id="clock" for="seek" aria-live="off"></output>
+</div>
+<div class="options">
+<button id="zoom" type="button" aria-label="Zoom figure" aria-pressed="false" title="Zoom figure">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M16 16l6 6M10 6v8M6 10h8M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Z"/></svg>
+</button>
+<label><input id="reduce" type="checkbox">Reduced motion</label>
+<select id="rate" aria-label="Playback speed">
+<option value=".5">0.5×</option><option selected value="1">1×</option>
+<option value="1.5">1.5×</option><option value="2">2×</option>
+</select>
+</div>
+</div>
+<details {{HIDDEN}}><summary>Transcript</summary><ol>{{CUES}}</ol></details>
+<noscript>Enable JavaScript to play this figure. The drawing and transcript are available offline.</noscript>
+</figure>
+<footer>
+<span><kbd>Space</kbd> Play or pause</span><span><kbd>← →</kbd> Seek</span>
+<span><kbd>Home / End</kbd> Jump</span><span><kbd>R</kbd> Replay</span>
+</footer>
+</main>
+<script id="motion-data" type="application/json">{{CONFIG}}</script>
+<script>
+"use strict";
+(() => {
+  const $ = id => document.getElementById(id);
+  const {duration, times, tracks, captions} = JSON.parse($("motion-data").textContent);
+  const groups = $("diagram").querySelectorAll(":scope > g");
+  const links = Array.from(document.querySelectorAll("[data-start]"));
+  const seek = $("seek"), play = $("play"), reduce = $("reduce");
+  const preference = matchMedia("(prefers-reduced-motion: reduce)");
+  const eases = {
+    linear: u => u,
+    "ease-in": u => u * u,
+    "ease-out": u => u * (2 - u),
+    "ease-in-out": u => u * u * (3 - 2 * u),
+    hold: () => 0
+  };
+  let t = 0, active = -2, playing = false, animation, last;
+  seek.max = duration;
+  reduce.checked = preference.matches;
+
+  function renderTrack({index, pivot: [cx, cy], frames}, at) {
+    let lo = 0, hi = frames.length;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (frames[mid].t <= at) lo = mid;
+      else hi = mid;
+    }
+    const a = frames[lo], b = frames[lo + 1] || a;
+    const u = a === b || reduce.checked ? 0 : eases[b.ease]((at - a.t) / (b.t - a.t));
+    const sample = key => a[key] + (b[key] - a[key]) * u;
+    const layer = groups[index];
+    layer.setAttribute("opacity", sample("opacity"));
+    layer.setAttribute("transform",
+      "translate(" + (cx + sample("x")) + " " + (cy + sample("y")) +
+      ") rotate(" + sample("rotation") + ") scale(" + sample("scale") +
+      ") translate(" + -cx + " " + -cy + ")");
+  }
+  function stamp(seconds) {
+    const tenths = Math.round(seconds * 10);
+    return Math.floor(tenths / 600) + ":" + ((tenths % 600) / 10).toFixed(1).padStart(4, "0");
+  }
+  function render(at) {
+    t = Math.max(0, Math.min(duration, at));
+    for (const track of tracks) renderTrack(track, t);
+    const i = captions.findIndex(c => c.start <= t && (t < c.end || t === duration && c.end === t));
+    if (i !== active) {
+      if (active >= 0) links[active].removeAttribute("aria-current");
+      if (i >= 0) links[i].setAttribute("aria-current", "step");
+      $("number").textContent = i < 0 ? "" : (i + 1) + " / " + captions.length;
+      $("caption").textContent = i < 0 ? "" : captions[i].text;
+      active = i;
+    }
+    seek.value = t;
+    const clock = stamp(t) + " / " + stamp(duration);
+    if ($("clock").textContent !== clock) {
+      $("clock").textContent = clock;
+      seek.setAttribute("aria-valuetext", clock);
+    }
+    $("previous").disabled = t <= 0;
+    $("next").disabled = t >= duration;
+  }
+  function tick(now) {
+    if (!playing) return;
+    render(t + Math.max(0, now - last) * Number($("rate").value) / 1000);
+    last = now;
+    if (t >= duration) pause();
+    else animation = requestAnimationFrame(tick);
+  }
+  function pause() {
+    playing = false;
+    cancelAnimationFrame(animation);
+    play.classList.remove("playing");
+    play.textContent = "Play";
+  }
+  function start(restart = false) {
+    pause();
+    if (restart || t >= duration) render(0);
+    playing = true;
+    play.classList.add("playing");
+    play.textContent = "Pause";
+    last = performance.now();
+    animation = requestAnimationFrame(tick);
+  }
+  function jump(at) {
+    pause();
+    render(at);
+  }
+  function step(direction) {
+    const order = direction < 0 ? [...times].reverse() : times;
+    const next = order.find(s => direction * (s - t) > 1e-7);
+    jump(next === undefined ? (direction < 0 ? 0 : duration) : next);
+  }
+  play.onclick = () => playing ? pause() : start();
+  $("replay").onclick = () => start(true);
+  $("previous").onclick = () => step(-1);
+  $("next").onclick = () => step(1);
+  $("zoom").onclick = () => {
+    const stage = $("stage"), zoomed = stage.classList.toggle("zoomed");
+    $("zoom").setAttribute("aria-pressed", zoomed);
+    stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+    stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
+  };
+  seek.onpointerdown = pause;
+  seek.oninput = () => jump(seek.valueAsNumber);
+  for (const link of links) link.onclick = () => jump(Number(link.dataset.start));
+  reduce.onchange = () => jump(t);
+  preference.addEventListener("change", e => { reduce.checked = e.matches; jump(t); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches("select")) return;
+    if (e.key === " " && e.target.matches("button,summary,input[type=checkbox]")) return;
+    switch (e.key.toLowerCase()) {
+      case " ": case "k": if (!e.repeat) play.click(); break;
+      case "r": if (!e.repeat) start(true); break;
+      case "home": jump(0); break;
+      case "end": jump(duration); break;
+      case "arrowleft": case "arrowright": {
+        const dir = e.key === "ArrowLeft" ? -1 : 1;
+        if (reduce.checked || e.shiftKey) step(dir);
+        else jump(t + dir * 0.5);
+        break;
+      }
+      default: return;
+    }
+    e.preventDefault();
+  });
+  render(0);
+  if (!reduce.checked && !document.hidden) start();
+})();
+</script>
+</body>
+</html>

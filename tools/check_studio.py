@@ -1,0 +1,165 @@
+"""Exercise a packaged Studio with a disposable library in a separate process."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.error import HTTPError
+from urllib.request import ProxyHandler, Request, build_opener
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def exercise(base: str) -> None:
+    opener = build_opener(ProxyHandler({}))
+    with opener.open(base, timeout=40) as handle:
+        match = re.search(
+            r'<meta name="sv-token" content="([^"]+)">', handle.read().decode()
+        )
+    if not match:
+        raise ValueError("Missing workbench token.")
+    headers = {"X-Sci-Vector": match[1]}
+
+    def fetch(path, data=None, raw=False):
+        body = (
+            data
+            if isinstance(data, bytes) or data is None
+            else json.dumps(data).encode()
+        )
+        ct = (
+            "application/octet-stream"
+            if isinstance(data, bytes)
+            else "application/json"
+        )
+        req = Request(base + path, body, headers={"Content-Type": ct, **headers})
+        try:
+            with opener.open(req, timeout=120) as response:
+                return response.read() if raw else json.load(response)
+        except HTTPError as exc:
+            raise ValueError(f"{path} failed. {exc.read()[:300]!r}") from exc
+
+    catalog = fetch("/api/catalog")
+    assert len(catalog["profiles"]) == 6 and len(catalog["items"]) >= 50
+    assert fetch(
+        "/assets/fonts/newsreader-latin-wght-normal.woff2", raw=True
+    ).startswith(b"wOF2")
+    for obj in catalog["items"]:
+        assert b"<path" in fetch("/api/icons/" + obj["id"], raw=True)
+    print("Loaded all artwork, profiles and fonts.", flush=True)
+    plan = fetch("/api/drafts?kind=idea", "绘制神经元、突触和线粒体。".encode())
+    assert len(plan["layouts"]) == 4
+    sheet = fetch("/api/choose", {"draft": plan["key"], "layout": "focus"})
+    home = "/api/projects/" + sheet["key"]
+    assert fetch(home + "/review")["objects"]
+    assert (
+        fetch(home + "/edit", {"prompt": "把node-1改成蓝色", "expected": 1})["revision"]
+        == 2
+    )
+    for mode in ["office", "print", "motion", "detail"]:
+        options = {"expected": 2, "mode": mode}
+        if mode == "detail":
+            options.update(only=["node-1"], detail={"label": "Study"}, formats=[])
+        if mode == "motion":
+            options["formats"] = ["html", "gif", "pptx"]
+            options["fps"] = 3
+            options["width"] = 360
+        result = fetch(home + "/deliver", options)
+        with ZipFile(BytesIO(fetch(result["zip"], raw=True))) as package:
+            assert not set(package.namelist()) & {
+                "sources.json",
+                "review.json",
+                "project.json",
+                "spec.json",
+                "source.pptx",
+            }
+            assert not package.testzip()
+            print(mode, package.namelist(), flush=True)
+            if mode == "detail":
+                assert b"detail-node-1" in package.read("plate.svg")
+                assert "plate.pptx" in package.namelist()
+            if mode == "office":
+                restored = fetch("/api/import?kind=pptx", package.read("figure.pptx"))
+                assert restored["native"]
+    pic = (ROOT / "examples/reconstruction/sample/mechanism/source.png").read_bytes()
+    imported = fetch("/api/import?kind=png&ocr=true", pic)
+    assert imported["image"]
+    review = fetch("/api/projects/" + imported["key"] + "/review")
+    print(
+        "Raster:",
+        len(review["objects"]),
+        "objects,",
+        len(review["labels"]),
+        "labels.",
+        flush=True,
+    )
+    assert len(review["labels"]) >= 1
+    sample = fetch("/api/new", {"kind": "sample"})
+    assert len(sample["objects"]) == 10
+    study = "/api/projects/" + sample["key"]
+    revised = fetch(
+        study + "/edit", {"expected": 1, "prompt": "Make the second receptor blue."}
+    )
+    assert revised["changed"] == ["receptor-2"]
+    proof = {
+        "expected": 2,
+        "only": ["receptor-2"],
+        "detail": {"title": "A membrane receptor", "folio": "Plate II"},
+    }
+    unfolded = fetch(study + "/unfold", proof)
+    assert len(unfolded["timeline"]["tracks"]) == 475
+    result = fetch(
+        study + "/deliver", {**proof, "mode": "unfold", "formats": ["pptx", "html"]}
+    )
+    with ZipFile(BytesIO(fetch(result["zip"], raw=True))) as archive:
+        assert archive.read("source.svg").decode() == unfolded["svg"]
+        assert archive.testzip() is None
+        with ZipFile(BytesIO(archive.read("animation.pptx"))) as deck:
+            assert deck.read("ppt/slides/slide2.xml").count(b"!!part-") == 475
+    print("Receptor: 475 editable paths, two views and an offline player.")
+    print("Desktop self-test passed.")
+
+
+def check(exe: Path) -> None:
+    with TemporaryDirectory(prefix="sv-check-") as work:
+        args = [
+            str(exe.resolve()),
+            "--no-browser",
+            "--workspace",
+            str(Path(work) / "图版"),
+        ]
+        with subprocess.Popen(
+            args,
+            cwd=work,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        ) as process:
+            try:
+                assert process.stdout
+                for raw in process.stdout:
+                    if found := re.search(rb"http://127\.0\.0\.1:\d+", raw):
+                        exercise(found[0].decode())
+                        return
+                    print(raw.decode(errors="replace").strip(), flush=True)
+                raise RuntimeError("Studio exited during startup.")
+            finally:
+                if process.poll() is None:
+                    process.terminate()
+                try:
+                    process.wait(20)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                if process.stdout:
+                    print(process.stdout.read().decode(errors="replace")[-1200:])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("app", type=Path)
+    check(parser.parse_args().app)

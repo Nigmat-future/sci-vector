@@ -1,0 +1,128 @@
+# Sci Vector Studio
+
+Start with one edit. In the vesicle drawing, enter **Make the second receptor blue.** Press Enter to preview, then choose **Apply edit**. The blue receptor stays selected. Press **I** to inspect the drawing at full size.
+
+[![The upper right receptor turns blue in an otherwise unchanged vesicle drawing.](media/studio.png)](media/studio.png)
+
+[Open the receptor in PowerPoint](media/receptor.pptx?raw=true) · [Open both views on one slide](media/vesicle-detail.pptx?raw=true)
+
+## Run locally
+
+Use Python 3.11 in a fresh environment. Run commands from the repository root. The first launch opens a local browser tab. Keep the terminal open and press Ctrl+C there to stop the server.
+
+```bash
+python -m pip install -r sci-vector/requirements.txt
+python sci-vector/scripts/sci_vector.py studio serve
+```
+
+The server binds to `127.0.0.1` on a free port. It serves its own scripts, typefaces and images. No account or model credentials are required. To use a different library and open the printed address manually, run the following command.
+
+```bash
+python sci-vector/scripts/sci_vector.py studio serve --workspace out/library --port 7427 --no-browser
+```
+
+Your default library is `~/Sci Vector`. **File** shows its projects. Studio remembers the last one in the browser when available. A new library starts with a fresh vesicle. Use **File → The vesicle** to make another copy.
+
+Keep the library private. It can contain manuscript excerpts, input images, full presentations, project history and previous exports. Back up the whole library with the app closed. Share the reviewed output files. A full native presentation can still contain other slides, hidden objects, notes, embedded material and document properties.
+
+## Work on the drawing
+
+| Task | Control |
+| --- | --- |
+| Select a subject | Click the figure, a letter or its name in the key. The count beside a name opens individual layers. Shift-click to extend the selection. |
+| Move an object | Drag it or nudge with the arrow keys. Shift multiplies the nudge by ten. Hold Alt and drag to pan. |
+| Examine a detail | Press I or choose **Isolate**. Press Escape to return. While isolated, **Export → Editable figure** defaults to **Selection only**. |
+| Change a label | Select the layer and open **Properties**. Edit an individual line of text or change the layer name independently. |
+| Protect a layer | Use its lock. An edit that would change a locked object or attached connector is refused as a whole. |
+| Undo or branch | Ctrl+Z undoes. Ctrl+Y redoes. The figure number opens the history. Select any saved version and edit it to branch. Earlier versions remain available. |
+| Review your work | **Compare** shows the source image for a reconstruction or the first version of a drawing. **Review** shows linked excerpts, import notes or correction tools. |
+
+The command field uses a small deterministic English and Chinese grammar. It recognizes layer IDs and names, ordinals, common colours and explicit selections. Ordinals follow the drawing’s layer order. Use IDs for a precise change in an unfamiliar file. Ambiguous requests require a narrower selection. Check the preview before applying it.
+
+- `Move receptor-2 left by 18 px`
+- `Enlarge the selected receptor by 15%`
+- `Set opacity of receptor-2 to 65%`
+- `Recolor all receptors #2459B6`
+- `Lock receptor-1`
+
+A full edit preserves the canvas. **Selection only** crops to the selected visible objects with a small margin. Neither output includes the editor’s selection outlines or its interactive letter key.
+
+## Put two views on one plate
+
+Choose **Make a detail plate** on the sample, or **Export → Illustrated detail plate** in any project. When several layers are selected, use **Enlarge** to choose one or keep them together. Set the title, label and optional plate number. Choose **Preview plate**, then **Prepare files**.
+
+[![The full vesicle and an independent enlargement of one receptor.](media/vesicle-detail.png)](media/vesicle-detail.png)
+
+The detail has its own group, `detail-receptor-2`. Changing it in PowerPoint leaves the small receptor alone. The printed **4.66× view** compares drawing scales on this page. The vesicle is a conceptual illustration. It provides no physical scale or experimental measurement.
+
+Each plate includes editable PPTX, SVG, PDF and PNG, plus the figure graph and a 7.25-second timeline. Optional HTML, GIF, MP4 and PPTX animations move the detail from its source to the enlarged view and back. The HTML player works offline. PowerPoint uses successive key slides and Morph where available. See [animation compatibility](motion.md#playback-and-compatibility).
+
+## Unfold a group
+
+Select the blue receptor. Choose **Export → Unfold a group** and click **Preview animation**. Drag the timeline beneath the plate to 4 seconds. The drawing opens into 19 columns and 25 rows. Every cell holds one of the original shapes. The arrangement follows their tone and position so the silhouette remains visible at a distance. The shapes are drawing elements, not molecular subunits.
+
+[Open the three-slide PowerPoint](media/receptor-parts.pptx?raw=true) · [How the animation works](motion.md#one-group-in-475-pieces)
+
+Choose **Prepare files** for two still views in PNG and SVG, the editable graph, the timeline and the selected animation formats. HTML and PPTX are selected by default. In PowerPoint, open slide two and choose any shape in the Selection Pane. The names run from `!!part-001` to `!!part-475`. Each slide has its own copy. Keep the names in place for Morph.
+
+To use your own drawing, select a visible layer containing 2 to 1,024 vector shapes and no text. If you selected several eligible layers, choose one in **Group**. The grid adapts to the number of shapes. The project and the original group stay intact. Imported presentations use the geometry the slide reader recovered. Check the preview before exporting.
+
+## Bring PowerPoint edits back
+
+1. Export **Editable figure** with **Selection only** cleared. Keep the complete `figure.pptx` and `checkout.json`.
+2. In PowerPoint, work on a copy. For the example, move the first receptor. Leave the slide dimensions, object names and groups intact. Save the file.
+3. In the same Studio project, modify the second receptor. Open **File → Merge PowerPoint edits → Open the revised deck**.
+4. Compare the imported result and export to a new folder. The first receptor should have its new position and the second its new colour.
+
+The full deck records the project, revision and figure digest in a custom property. If a third-party editor removed it, select the original exported version. The CLI can also use the adjacent checkout file. Studio locates the original slide by its presentation ID after reordering. It replays disjoint local edits and refuses overlapping edits, changes to locked objects, mismatched projects and incompatible branches. For a substantially reorganized deck, open a fresh project and compare manually.
+
+An imported slide has two representations. The full PPTX keeps the source package and patches supported native shapes. Previews, cropped groups, print and motion exports use the paths and live text the [slide reader](office-reader.md) can recover. Images, charts, effects, gradients and complex typography can differ or be absent there. Check the import notes and reopen the full file in its target viewer. An extracted group or a detail slide is a separate deliverable and cannot be merged as the full project.
+
+## Start from your own material
+
+- **File → Open PPTX, PNG, JPEG or JSON** accepts one local file. The upload limit is 72 MB. PNG and JPEG inputs must also fit within 32 MiB, 18 megapixels and 8,192 pixels per side. Set the slide number, OCR or finer tracing under **Slide and recognition settings** before opening. JSON here is a saved figure graph.
+- For [schematic reconstruction](reconstruction.md), inspect boundaries and OCR in **Review**. Correct groups before moving or recolouring them. Compare against the source. An occlusion suggestion cannot reconstruct unseen artwork. Preserve original photos, instrument images, blots and plotted measurements.
+- **File → Blank figure** creates a new canvas. **Library** searches [50 drawings](motifs.md) by ID, English or Chinese name. Choose Atlas, Flat, Ink, Wash or Relief and one of three detail levels. Select an illustration to add it or use **Add label** for live text.
+- **File → Start with a manuscript** accepts a brief, searchable PDF, DOCX, Markdown, text or FigureSpec JSON. **Draw four compositions** offers Sequence, Focal point, Parallel views and Landscape. The local parser extracts a small number of statements. Use a curated FigureSpec for precise authoring. See [four compositions](narratives.md).
+- **Review** links objects and arrows to the original excerpts. It flags possible quotation, direction, uncertainty, negation, numeric or unit mismatches. Editing a label leaves the original passage intact and marks that layer for review. A user brief provides art direction. It cannot substantiate a scientific claim.
+- **Export → For publication** applies a width and raster resolution. **Run preflight** reports dimensions, small type, thin strokes, contrast and other findings. Read [print profiles](publication.md) and verify current instructions for the journal. Use the CLI for a printer-supplied CMYK profile.
+- **Motion** creates a reveal, highlights a selection or moves and rotates selected layers. **Replace sequence** saves the timing for this version. Preview it, choose formats and export before moving to another revision. For custom keyframes and captions, see [motion](motion.md).
+
+## Reproduce the demonstration
+
+Use new output directories. The demo builder creates the original, a one-object edit, the extracted group, the plate and a scope report. It verifies that all nine other layers compare equal and that the demonstration decks contain no embedded pictures.
+
+```bash
+python tools/build_studio_demo.py out/vesicle
+```
+
+Add `--video` for silent H.264 video. Install FFmpeg with libx264 on PATH for MP4 output. Large scenes can take several minutes to encode. You can also control the same operations individually.
+
+```bash
+python sci-vector/scripts/sci_vector.py studio new -o out/project
+python sci-vector/scripts/sci_vector.py studio inspect out/project
+python sci-vector/scripts/sci_vector.py studio edit out/project --say "Make the second receptor blue." --preview
+python sci-vector/scripts/sci_vector.py studio edit out/project --say "Make the second receptor blue." --expected 1
+python sci-vector/scripts/sci_vector.py studio export out/project -o out/full
+python sci-vector/scripts/sci_vector.py studio export out/project --only receptor-2 -o out/receptor
+python sci-vector/scripts/sci_vector.py studio detail out/project --only receptor-2 --label "Membrane receptor" --folio "Plate I" --motion html pptx -o out/plate
+python sci-vector/scripts/sci_vector.py studio unfold out/project --only receptor-2 --title "A membrane receptor" --folio "Plate II" -o out/parts
+```
+
+The [skill reference](../sci-vector/references/studio.md) covers further CLI operations, structured edits and version recovery. The browser library uses its own project identifiers. To move a CLI drawing into the browser, open the exported `graph.json` or full PPTX as a new project. A graph alone carries the artwork without its source index or history.
+
+## Development and Windows builds
+
+The normal application runs from source. To test or build the optional Windows folder, install the development requirements in an isolated environment. For the browser checks use an installed Chrome or Edge channel. In PowerShell run the following commands.
+
+```powershell
+python -m pip install -r requirements-dev.txt
+$env:SCI_VECTOR_BROWSER = "chrome"
+python -m pytest -q tests
+python tools/package_studio.py out/windows
+python tools/check_studio.py "out/windows/Sci Vector/Sci Vector.exe"
+```
+
+Without the browser variable the desktop interaction tests are skipped. Some older painting tests use optional local images and SlimSAM weights. These are separate from the built-in drawings and the local OCR workflow.
+
+Keep the executable beside its `_internal` directory. The self-test uses a temporary workspace and closes only its own test process. The Windows build is unsigned. Python packages, native libraries, fonts and OCR assets have their own distribution terms. Review [credits and licenses](../CREDITS.md) before sharing binaries.

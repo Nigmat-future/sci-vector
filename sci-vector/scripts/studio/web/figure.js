@@ -1,0 +1,202 @@
+import { $,S,el,sym,nodes,button,keyButton,field,input,row,current,step,heading,note,count } from './ui.js';
+import { atlas,selectObjects } from './stage.js';
+
+function show(keys){
+  const obj=keys.map(k=>S.layers.get(k));
+  const hidden=obj.every(o=>o.hidden);
+  const b=keyButton(hidden?'Show layer':'Hide layer',hidden?'hidden':'eye',()=>step(hidden?'show':'hide',{},keys));
+  b.disabled=obj.some(o=>o.locked);
+  return b;
+}
+function toggleLock(ids) {
+  const locked=ids.every(k=>S.layers.get(k).locked);
+  return keyButton(locked?'Unlock':'Lock',locked?'lock':'open',()=>step(locked?'unlock':'lock',{},ids));
+}
+function dictionary(){
+  const box=el('div','keys');
+  for(const {key,en,description,keys} of S.groups){
+    const item=el('div','key');
+    const b=button(en,()=>{selectObjects(keys,false)},'term');
+    b.replaceChildren(el('em','',key));
+    const text=el('div','term-name',en);
+    text.append(el('small','',description));b.append(text);
+    const selected=keys.some(k=>S.selected.includes(k));
+    b.setAttribute('aria-pressed',selected);
+    item.classList.toggle('on',selected);
+    if(keys.length>1){
+      const details=button('× '+keys.length,()=>{S.query='';S.scope=keys;S.open('layers')},'count');
+      details.title='Select individual layers in '+en;
+      item.append(b,details);
+    }else item.append(b);
+    item.append(show(keys));box.append(item);
+  }
+  return box;
+}
+function objectRow(o){
+  const chosen=S.selected.includes(o.id);
+  const swatch=el('i','chip');
+  swatch.style.setProperty('--tone','#'+o.color);
+  const pick=button(o.label||o.id,e=>{
+    const multiple=e.shiftKey||e.ctrlKey||e.metaKey;
+    const ids=new Set(multiple?S.selected:[]);
+    if(ids.has(o.id))ids.delete(o.id);else ids.add(o.id);
+    selectObjects([...ids]);
+  },'layer-name');
+  pick.title=(o.label||o.id)+'  ['+o.id+']';
+  pick.setAttribute('aria-pressed',chosen);
+  const line=el('div','layer-line');
+  line.classList.toggle('selected',chosen);
+  line.append(swatch,pick,toggleLock([o.id]),show([o.id]));
+  return line;
+}
+function contents(panel){
+  const search=input('search',S.query||'',{placeholder:'Find a name, text or ID'});
+  search.setAttribute('aria-label','Filter layers');
+  const list=el('div','layer-list');
+  const mode=el('div','pair');
+  const clear=button(S.scope?'Show all':'Deselect',()=>{
+    S.scope=null;S.query='';selectObjects([]);
+  },'quiet');
+  const all=button('Select matches',()=>{},'quiet');
+  mode.append(all,clear);
+  const present=()=>{
+    const query=search.value.trim().toLowerCase();S.query=search.value;
+    const objects=S.doc.objects.filter(o=>(!S.scope||S.scope.includes(o.id))&&
+      [o.label,o.id,...o.text.map(t=>t.value)].some(t=>t.toLowerCase().includes(query)));
+    const groups=new Map();
+    for(const o of [...objects].reverse()){
+      if(!groups.has(o.group))groups.set(o.group,[]);
+      groups.get(o.group).push(o);
+    }
+    list.replaceChildren();
+    const ids=objects.filter(o=>!o.locked).map(o=>o.id);
+    all.textContent='Select '+ids.length;all.disabled=!ids.length;
+    all.onclick=()=>selectObjects(ids,true);
+    for(const [name,items] of groups){
+      if(items.length<4||S.scope){for(const o of items)list.append(objectRow(o));continue}
+      const fold=el('details','fold');
+      const label=el('summary','',name+' ('+items.length+')');
+      const tray=el('div','pieces');
+      fold.append(label,tray);
+      function open(){
+        if(!fold.open||tray.childNodes.length)return;
+        const groupKeys=items.map(o=>o.id);
+        tray.append(button('Select group',()=>selectObjects(groupKeys),'quiet'));
+        for(const o of items)tray.append(objectRow(o));
+      }
+      fold.ontoggle=open;
+      fold.open=items.length<24&&items.some(o=>S.selected.includes(o.id))||S.expanded===name;
+      label.onclick=()=>{S.expanded=fold.open?null:name};
+      list.append(fold);open();
+    }
+    if(!objects.length)list.append(el('p','hint','No layers match your search.'));
+  };
+  search.oninput=present;
+  panel.append(search,mode,list);present();
+}
+export function layers(){
+  const panel=heading('Figure','Layers');
+  contents(panel);
+}
+export function figure(){
+  const box=$('margin');
+  const header=el('div','heading');
+  header.append(el('em','',atlas()?'Plate '+atlas().number:'Figure'),
+    button(count(S.doc.objects.length,'layer'),()=>{S.scope=null;S.query='';S.open('layers')},'quiet','stack'));
+  box.replaceChildren(header);
+  box.append(el('h1','',atlas()?.title||S.doc.name||S.doc.title||'Untitled figure'));
+  if(atlas()){
+    box.append(el('p','subtitle',atlas().view),dictionary());
+    box.append(el('p','legend',atlas().caption),el('p','plate-note',atlas().note));
+    if(S.selected.length&&current().some(o=>!o.hidden)){
+      const page=button('Make a detail plate',()=>{
+        S.open('export');
+        const mode=$('delivery-mode');mode.value='detail';mode.onchange();
+      },'turn-page','next');
+      box.append(page);
+    }
+    const more=S.doc.objects.filter(o=>o.id!=='paper'&&!S.groups.some(g=>g.keys.includes(o.id)));
+    if(more.length){
+      box.append(el('h3','','Added objects'));
+      for(const o of more)box.append(objectRow(o));
+    }
+  }else{
+    const sub=S.doc.image?'Reconstructed illustration':S.doc.native?'PowerPoint / '+S.doc.native_slide:'Editable figure';
+    box.append(el('p','subtitle',sub));
+    if(S.doc.objects.length===1&&S.layers.has('paper')){
+      box.append(button('Add an illustration',()=>S.open('components'),'solid','plus'));
+    }else contents(box);
+  }
+  if(S.doc.warnings.length||S.doc.reference||S.doc.objects.some(o=>o.needs_review)){
+    const review=button(S.doc.image?'Check boundaries and text':S.doc.native?'Read import notes':'Check the source text',()=>S.open('review'),'wide link','next');
+    box.append(review);
+  }
+}
+export function strip(){
+  const band=$('strip');band.replaceChildren();
+  const selected=current();
+  if(!selected.length){
+    band.append(button('Add artwork',()=>S.open('components'),'quiet','plus'),button('Layers',()=>S.open('layers'),'quiet','stack'),el('span','spacer'));
+    band.append(el('small','',S.doc.width+' × '+S.doc.height+' px'));
+    return;
+  }
+  const one=selected[0];
+  const group=S.groups.find(g=>g.keys.length===selected.length&&g.keys.every(k=>S.selected.includes(k)));
+  const label=group?.en||(selected.length===1?one.label||one.id:count(selected.length,'object'));
+  const description=button('Edit selection',()=>S.open('properties'),'selection');
+  description.replaceChildren(el('em','',group?group.key:' '),el('strong','',label));
+  const palette=el('div','swatches');
+  const locked=selected.some(o=>o.locked);
+  const samples=[one.color.toUpperCase(),...['2459B6','197A67','9E3152','EB633D','C4891C'].filter(c=>c!==one.color.toUpperCase())];
+  for(const color of samples){
+    const b=button('#'+color,()=>step('recolor',{color}),'swatch');
+    b.replaceChildren();
+    b.style.setProperty('--tone','#'+color);b.setAttribute('aria-pressed',color===samples[0]);
+    b.disabled=locked||selected.every(o=>o.color.toUpperCase()===color);palette.append(b);
+  }
+  const custom=input('color','#'+one.color);custom.title='Custom color';custom.disabled=locked;
+  custom.setAttribute('aria-label','Custom color');
+  custom.onchange=()=>step('recolor',{color:custom.value.slice(1)});
+  const picker=el('label','pigment');picker.append(sym('plus'),custom);palette.append(picker);
+  const controls=row(show(S.selected),toggleLock(S.selected),keyButton('Duplicate','duplicate',()=>step('duplicate')),
+    keyButton('Delete','delete',()=>step('delete')),button('Properties',()=>S.open('properties'),'quiet','adjust'));
+  if(locked){controls.children[2].disabled=true;controls.children[3].disabled=true}
+  band.append(description,palette,el('span','spacer'),controls);
+}
+export function properties(){
+  const chosen=current();
+  const panel=heading('Object','Edit selection');
+  if(!chosen.length){panel.append(el('p','hint','Select an object in the drawing.'));return}
+  const o=chosen[0];
+  panel.append(el('p','subtitle',chosen.length>1?chosen.length+' objects':o.id));
+  if(chosen.some(i=>i.locked)){
+    panel.append(el('p','hint','Your selection includes locked objects.'),button('Unlock selection',()=>step('unlock'),'solid'));return;
+  }
+  if(chosen.length===1){
+    const rename=input('text',o.label,{maxLength:112});
+    panel.append(field('Layer name',rename),button('Rename',()=>step('rename',{text:rename.value}),'quiet'));
+    for(const m of o.text){
+      const value=input('text',m.value,{maxLength:1024});
+      panel.append(field('Text',value),button('Replace text',()=>step('text',{text:value.value,mark:m.mark}),'quiet'));
+    }
+  }
+  const x=input('number',0,{step:1}),y=input('number',0,{step:1});
+  const size=input('number',100,{min:2,max:2500});
+  const rotation=input('number',0,{step:1});
+  const pigment=input('text','#'+o.color,{maxLength:7});
+  const alpha=input('number',100,{min:0,max:100});
+  panel.append(el('h3','','Transform'),row(field('Move right',x),field('Move down',y)),
+               row(field('Scale (%)',size),field('Clockwise (°)',rotation)),row(field('Color (HEX)',pigment),field('Opacity (%)',alpha)));
+  panel.append(button('Apply changes',()=>{
+    const ids=S.selected,steps=[];
+    if(+x.value||+y.value)steps.push({op:'move',ids,dx:+x.value,dy:+y.value});
+    if(+size.value!==100)steps.push({op:'scale',ids,factor:+size.value/100});
+    if(+rotation.value)steps.push({op:'rotate',ids,degrees:+rotation.value});
+    if(pigment.value!=='#'+o.color)steps.push({op:'recolor',ids,color:pigment.value.replace('#','')});
+    if(alpha.dataset.changed)steps.push({op:'opacity',ids,alpha:+alpha.value/100});
+    if(!steps.length){note('Enter a value to change.');return}
+    S.send({steps});
+  },'solid wide'));
+  alpha.oninput=()=>{alpha.dataset.changed=1};
+  panel.append(row(button('Bring to front',()=>step('front'),'quiet','raise'),button('Send to back',()=>step('back'),'quiet','lower')));
+}

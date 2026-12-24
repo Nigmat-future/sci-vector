@@ -1,0 +1,52 @@
+{
+  "title": "两种照明条件下的拍摄计划",
+  "kicker": "成像记录  /  教学示例",
+  "subtitle": "两组分别拍摄，人工复核为可选步骤。",
+  "footer": "本图仅展示计划。图形、大小和位置均为示意。",
+  "title_ref": "s0001+s0002+s0003+s0004",
+  "reading_direction": "left-to-right",
+  "aspect_ratio": 1.85,
+  "groups": [
+    {"id":"group-control","label":"对照组","ref":"s0005"},
+    {"id":"group-soft","label":"实验组","ref":"s0006"}
+  ],
+  "components": [
+    {
+      "id":"node-lamp",
+      "label":"常规照明",
+      "ref":"s0005",
+      "group":"group-control",
+      "glyph":"custom",
+      "paths":[
+        {"d":"M82 146 C82 125 53 110 53 79 C53 17 147 17 147 79 C147 110 118 125 118 146 Z","fill":"#F6D492","line":"ink","width":3.5},
+        {"d":"M66 78 Q68 48 99 47","line":"#FFF9E0","width":7},
+        {"d":"M92 142 L84 89 Q92 81 100 89 Q108 81 116 89 L108 142","line":"#91623B","width":3},
+        {"d":"M80 139 H120 V162 L108 178 H92 L80 162 Z","fill":"blue","line":"ink","width":3},
+        {"d":"M81 150 L119 145 M81 161 L119 156 M26 81 L41 81 M159 81 L174 81 M48 33 L35 21 M151 33 L164 21 M100 22 V9","line":"ink","width":3.5}
+      ]
+    },
+    {
+      "id":"node-softbox",
+      "label":"柔光照明",
+      "ref":"s0006",
+      "group":"group-soft",
+      "glyph":"custom",
+      "paths":[
+        {"d":"M98 109 V175 M58 187 L98 145 L139 187","line":"ink","width":6},
+        {"d":"M23 52 L59 21 L129 23 L171 54 L162 108 L123 134 L48 121 L20 92 Z","fill":"blue","line":"ink","width":3},
+        {"d":"M60 57 L90 21 L139 24 L174 55 L168 104 L135 135 L88 128 L54 104 Z","fill":"#FAE8B5","line":"ink","width":3},
+        {"d":"M65 60 L94 29 L136 31 L166 59 L159 100 L132 127 L92 121 L62 101 Z","fill":"#FFFCED","line":"#D8BB76","width":2},
+        {"d":"M23 52 L60 57 M20 92 L54 104 M59 21 L90 21 M48 121 L88 128","line":"ink","width":2}
+      ]
+    },
+    {"id":"node-camera-a","label":"拍摄记录 A","group":"group-control","glyph":"sensor","ref":"s0005"},
+    {"id":"node-camera-b","label":"拍摄记录 B","group":"group-soft","glyph":"sensor","ref":"s0006"},
+    {"id":"node-review","label":"人工复核","glyph":"lens","emphasis":true,"ref":"s0009"}
+  ],
+  "relations":[
+    {"source":"node-lamp","target":"node-camera-a","ref":"s0005"},
+    {"source":"node-softbox","target":"node-camera-b","ref":"s0006"},
+    {"source":"node-camera-a","target":"node-review","kind":"optional","label":"可能进入","ref":"s0007"},
+    {"source":"node-camera-b","target":"node-review","kind":"optional","label":"可能进入","ref":"s0008"}
+  ]
+}

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="sv-token" content="{{token}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sci Vector</title>
+<link rel="preload" as="font" href="/assets/fonts/newsreader-latin-wght-normal.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="font" href="/assets/fonts/newsreader-latin-wght-italic.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/press.css">
+<link rel="stylesheet" href="/assets/panels.css">
+<link rel="icon" href="/assets/sign.svg" type="image/svg+xml">
+<script type="module" src="/assets/main.js"></script>
+</head>
+<body>
+<main id="workbench">
+  <header class="mast">
+    <button class="brand" data-panel="files" aria-label="Files and projects" title="Files and projects">
+      <img src="/assets/sign.svg" width="35" height="35" alt="">Sci Vector
+    </button>
+    <nav aria-label="Workspace">
+      <button data-panel="files">File</button>
+      <button data-panel="figure" aria-pressed="true">Figure</button>
+      <button data-panel="components">Library</button>
+      <button data-panel="review">Review</button>
+      <button data-panel="motion">Motion</button>
+    </nav>
+    <div class="actions">
+      <button id="undo" class="icon" aria-label="Undo" title="Undo (Ctrl Z)" disabled data-symbol="undo"></button>
+      <button id="redo" class="icon" aria-label="Redo" title="Redo (Ctrl Y)" disabled data-symbol="redo"></button>
+      <button data-panel="export" class="export"><span data-symbol="download"></span>Export</button>
+    </div>
+  </header>
+  <div class="spread">
+    <section class="table" aria-label="Scientific illustration">
+      <div class="folio">
+        <button id="revision" data-panel="history" title="Version history">Fig. 1</button>
+        <div class="row">
+          <button id="compare" title="Compare with the original" aria-pressed="false"><span data-symbol="compare"></span>Compare</button>
+          <button id="labels" title="Toggle figure key" aria-pressed="true" hidden>Labels</button>
+          <button id="inspect" title="Isolate the selection (I)" aria-pressed="false" hidden>Isolate</button>
+          <div class="zoom">
+            <button class="icon" id="zoom-out" aria-label="Zoom out" data-symbol="minus"></button>
+            <button id="fit" title="Fit to page">100%</button>
+            <button class="icon" id="zoom-in" aria-label="Zoom in" data-symbol="plus"></button>
+          </div>
+        </div>
+      </div>
+      <div id="viewport" tabindex="0" aria-label="Select an object, drag to move or Shift-click to add it to the selection">
+        <figure id="art"></figure>
+        <div id="compare-art" hidden></div>
+        <div id="proof" hidden></div>
+        <div id="contact" hidden></div>
+        <div id="guide" hidden></div>
+        <div id="subtitle" hidden></div>
+        <div id="spinner" role="status">Opening the plate…</div>
+      </div>
+      <div id="selection-bar">
+        <div id="strip"></div>
+        <div id="proposal" hidden><p aria-live="polite"></p><button type="button" id="cancel">Cancel</button><button type="button" id="apply" class="solid">Apply edit</button></div>
+      </div>
+      <form id="command">
+        <span data-symbol="pen"></span>
+        <input id="request" autocomplete="off" maxlength="1600" aria-label="Edit instruction" placeholder="Try “Make the second receptor blue”">
+        <button type="submit" class="enter" title="Preview edit (Enter)" aria-label="Preview edit"><span data-symbol="enter"></span></button>
+      </form>
+    </section>
+    <aside id="margin" aria-label="Figure tools"></aside>
+  </div>
+  <footer><div id="message" role="status" aria-live="polite"></div><button id="help" data-panel="help">Guide</button></footer>
+  <noscript>Enable JavaScript to use the local editor.</noscript>
+</main>
+</body>
+</html>

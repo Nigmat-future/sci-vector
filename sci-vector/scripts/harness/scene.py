@@ -220,7 +220,7 @@ def read_path(d):
     return pen.ops
 
 
-def line_ops(points, closed=False, smooth=0):
+def line_ops(points, closed=False, smooth: float = 0):
     p = list(points)
     if len(p) < 2:
         raise ValueError("Need at least two points")
@@ -241,7 +241,7 @@ def line_ops(points, closed=False, smooth=0):
     return ops
 
 
-def ellipse_ops(x, y, rx, ry, a=0):
+def ellipse_ops(x, y, rx, ry, a: float = 0):
     k = 0.55228474983
     cs, sn = math.cos(a), math.sin(a)
 
@@ -318,15 +318,25 @@ class Layer:
     def bounds(self):
         return union(m.box for m in self.marks)
 
-    def path(self, name, ops, fill=None, stroke=None, width=1, opacity=1):
+    def path(
+        self, name, ops, fill=None, stroke=None, width: float = 1, opacity: float = 1
+    ):
         if not fill and not stroke:
             raise ValueError(f"{name} must be visible.")
         self.marks.append(Mark(name, _box_for(ops), fill, stroke, width, opacity, ops))
 
-    def line(self, points, color, width=1, opacity=1, smooth=0, name="Line"):
+    def line(
+        self,
+        points,
+        color,
+        width: float = 1,
+        opacity: float = 1,
+        smooth: float = 0,
+        name="Line",
+    ):
         self.path(name, line_ops(points, smooth=smooth), None, color, width, opacity)
 
-    def rect(self, b, color, opacity=1, name="Ground"):
+    def rect(self, b, color, opacity: float = 1, name="Ground"):
         self.path(
             name,
             line_ops(
@@ -337,7 +347,17 @@ class Layer:
         )
 
     def oval(
-        self, x, y, rx, ry, fill, stroke=None, width=1, opacity=1, a=0, name="Ellipse"
+        self,
+        x,
+        y,
+        rx,
+        ry,
+        fill,
+        stroke=None,
+        width: float = 1,
+        opacity: float = 1,
+        a: float = 0,
+        name="Ellipse",
     ):
         self.path(name, ellipse_ops(x, y, rx, ry, a), fill, stroke, width, opacity)
 

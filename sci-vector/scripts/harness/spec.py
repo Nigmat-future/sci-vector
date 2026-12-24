@@ -16,6 +16,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from .motifs import Style as MotifStyle
+
 #: Accepted aspect ratios (width / height): from 1:3 to 3:1.
 MIN_ASPECT, MAX_ASPECT = 1 / 3, 3.0
 
@@ -119,6 +121,10 @@ class Component(Strict):
 
     detail: str = ""
     glyph: str = "auto"
+    glyph_style: MotifStyle = "atlas"
+    glyph_color: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{6}$")
+    glyph_detail: int = Field(default=2, strict=True, ge=1, le=3)
+    glyph_seed: int = Field(default=0, strict=True)
     paths: list[Stroke] = Field(default_factory=list, max_length=500)
     group: str | None = None
     emphasis: bool = False

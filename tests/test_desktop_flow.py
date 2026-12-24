@@ -1,0 +1,263 @@
+"""Opt-in real Chromium smoke test for the offline workbench."""
+
+import os
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "sci-vector/scripts"))
+
+
+pytestmark = pytest.mark.skipif(
+    not os.environ.get("SCI_VECTOR_BROWSER"),
+    reason="Run with SCI_VECTOR_BROWSER=chrome",
+)
+
+
+@pytest.fixture
+def page(tmp_path: Path):
+    import socket
+    import threading
+
+    import uvicorn
+    from playwright.sync_api import expect, sync_playwright
+    from studio.service import application
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        sock.listen(40)
+        origin = f"http://127.0.0.1:{sock.getsockname()[1]}"
+        server = uvicorn.Server(
+            uvicorn.Config(application(tmp_path), log_level="warning", ws="none")
+        )
+        runner = threading.Thread(
+            target=server.run, kwargs={"sockets": [sock]}, daemon=True
+        )
+        runner.start()
+        try:
+            with sync_playwright() as tools:
+                browser = tools.chromium.launch(
+                    channel=os.environ["SCI_VECTOR_BROWSER"]
+                )
+                page = browser.new_page(viewport={"width": 1440, "height": 900})
+                errors = []
+                page.on("pageerror", lambda e: errors.append(str(e)))
+                page.set_default_timeout(13000)
+                page.goto(origin)
+                expect(page.locator("#art #receptor-1")).to_be_visible(timeout=18000)
+                assert not errors
+                yield page
+                assert not errors
+                browser.close()
+        finally:
+            server.should_exit = True
+            runner.join(timeout=12)
+
+
+def test_studio_in_browser(page) -> None:
+    from playwright.sync_api import expect
+
+    page.get_by_role("button", name="Membrane receptors", exact=True).first.click()
+    expect(page.locator(".swatch").first).to_be_empty()
+    page.get_by_role("button", name="Make a detail plate").click()
+    subject = page.get_by_role("combobox", name="Enlarge")
+    subject.select_option("receptor-2")
+    expect(page.get_by_label("Detail label")).to_have_value("Receptor 2")
+    page.keyboard.press("Escape")
+    original = page.locator("#art #receptor-1").bounding_box()
+    page.locator("#request").fill("Make the second receptor blue")
+    page.locator("#request").press("Enter")
+    blue = page.locator('#art #receptor-2 [stroke="#2459B6"]')
+    expect(blue.first).to_be_attached()
+    assert page.locator("#art #receptor-1").bounding_box() == original
+    expect(page.locator("#revision")).to_contain_text("1")
+    page.locator("#cancel").click()
+    expect(blue).to_have_count(0)
+    page.locator("#request").press("Enter")
+    page.locator("#apply").click()
+    expect(page.locator("#revision")).to_contain_text("2")
+    expect(page.locator("body")).not_to_contain_text(re.compile(r"[\u4e00-\u9fff]"))
+    page.locator("#inspect").click()
+    expect(page.locator("#art #receptor-1")).not_to_be_visible()
+    expect(page.locator("#art #receptor-2")).to_be_visible()
+    page.get_by_role("button", name="Make a detail plate").click()
+    expect(page.locator("#delivery-mode")).to_have_value("detail")
+    page.get_by_label("Detail label").fill("Membrane receptor")
+    page.get_by_role("button", name="Preview plate").click()
+    expect(page.locator("#proof img")).to_have_attribute(
+        "alt", re.compile("Membrane receptor")
+    )
+    page.keyboard.press("Escape")
+    expect(page.locator("#proof")).not_to_be_visible()
+    expect(page.locator("#art #receptor-1")).not_to_be_visible()
+    page.locator("[data-panel=export]").click()
+    expect(page.locator("input[type=checkbox]").first).to_be_checked()
+    page.keyboard.press("Escape")
+    expect(page.locator("#art #receptor-1")).to_be_visible()
+    page.locator("nav [data-panel=figure]").click()
+    page.locator("#undo").click()
+    expect(page.locator("#revision")).to_contain_text("1")
+    page.locator("[data-panel=components]").click()
+    preview = page.locator("[data-key=neuron] img")
+    expect(preview).to_have_attribute("src", re.compile("^blob:"))
+    medium = preview.get_attribute("src")
+    with page.expect_response(
+        lambda response: "/icons/neuron?style=atlas&detail=3" in response.url
+    ):
+        page.get_by_role("combobox", name="Detail", exact=True).select_option("3")
+    expect(preview).to_have_attribute("src", re.compile("^blob:"))
+    assert preview.get_attribute("src") != medium
+    page.locator("[data-key=neuron]").click()
+    expect(page.locator("#art #neuron-1")).to_be_visible(timeout=13000)
+    page.locator("[data-panel=export]").click()
+    page.locator("#deliver").click()
+    expect(page.locator("#files")).to_contain_text("figure.pptx", timeout=25000)
+    with page.expect_download() as retrieved:
+        page.get_by_role("button", name="figure.pptx").click()
+    assert retrieved.value.suggested_filename == "figure.pptx"
+    from zipfile import ZipFile
+
+    with ZipFile(retrieved.value.path()) as archive:
+        assert b"neuron-1" in archive.read("ppt/slides/slide1.xml")
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    expect(page.locator("#request")).to_have_attribute(
+        "placeholder", "Describe an edit"
+    )
+
+
+def test_unfold_selected_paths_without_changing_the_project(page) -> None:
+    from playwright.sync_api import expect
+
+    page.emulate_media(reduced_motion="reduce")
+    page.locator("[data-panel=export]").click()
+    page.locator("#delivery-mode").select_option("unfold")
+    page.get_by_role("combobox", name="Group", exact=True).select_option("receptor-2")
+    expect(page.get_by_label("Plate title")).to_have_value("A membrane receptor")
+    page.get_by_role("button", name="Preview animation").click()
+    expect(page.locator("#proof svg > g[transform]")).to_have_count(475, timeout=24000)
+    expect(page.locator("#proof [id]")).to_have_count(0)
+    expect(page.locator("#scrub")).to_have_value("4")
+    part = page.locator("#proof svg > g[transform]").first
+    first = part.bounding_box()
+    page.get_by_role("button", name="Reset view").click()
+    expect(page.locator("#scrub")).to_have_value("0")
+    assert (
+        page.locator("#proof svg > g").nth(3).bounding_box()["height"]
+        > first["height"] * 5
+    )
+    page.locator("#play").click()
+    expect(page.locator("#play")).to_have_text("Pause")
+    page.keyboard.press("Escape")
+    expect(page.locator("#proof")).to_be_hidden()
+    expect(page.locator("#revision")).to_contain_text("1")
+    expect(page.locator("#art #receptor-2")).to_be_visible()
+
+
+def test_paper_to_review_motion_and_preflight(page) -> None:
+    from playwright.sync_api import expect
+
+    page.locator("nav [data-panel=files]").click()
+    page.get_by_role("button", name="Start with a manuscript").click()
+    page.get_by_role("button", name="Use an example").click()
+    page.get_by_role("button", name="Draw four compositions").click()
+    expect(page.locator("#contact img")).to_have_count(4, timeout=18000)
+    page.locator("#contact button").nth(1).click()
+    expect(page.locator("#art #node-1")).to_be_visible()
+    page.locator("[data-panel=review]").click()
+    page.locator("#margin .project-link").filter(has_text="chloroplast").first.click()
+    expect(page.locator(".passage").first).to_contain_text("plant cell")
+    page.locator("[data-panel=motion]").click()
+    page.locator("#sequence").select_option("highlight")
+    page.get_by_role("button", name="Replace sequence").click()
+    expect(page.locator("#scrub")).to_have_attribute("max", "4")
+    page.locator("#scrub").fill("2")
+    expect(page.locator("#art #node-4")).to_have_attribute(
+        "transform", re.compile(r"scale\(1\.18\)")
+    )
+    page.locator("#play").click()
+    expect(page.locator("#play")).to_have_text("Pause")
+    page.locator("#play").click()
+    page.get_by_role("button", name="Reset view").click()
+    assert page.locator("#art #node-4").get_attribute("transform") is None
+    page.locator("#animate").click()
+    expect(page.locator("#files")).to_contain_text("animation.html", timeout=18000)
+    page.locator("[data-panel=export]").click()
+    page.locator("#delivery-mode").select_option("print")
+    page.locator("#profile").select_option("nature-double")
+    page.locator("#preflight").click()
+    expect(page.locator("#preflight-result")).to_contain_text("183.0")
+    page.locator("#deliver").click()
+    expect(page.locator("#files")).to_contain_text("figure.tiff", timeout=30000)
+
+
+def test_raster_split_compare_and_undo(page, tmp_path: Path) -> None:
+    from PIL import Image, ImageDraw
+    from playwright.sync_api import expect
+
+    picture = tmp_path / "pair.png"
+    im = Image.new("RGB", (640, 400), "white")
+    ImageDraw.Draw(im).rectangle((150, 130, 490, 270), fill="#25878C")
+    im.save(picture)
+    page.locator("nav [data-panel=files]").click()
+    page.get_by_text("Slide and recognition settings").click()
+    page.get_by_role("checkbox", name="Recognize text (OCR)").uncheck()
+    page.locator("input[accept*='.png']").set_input_files(picture)
+    expect(page.locator("#art #obj_001")).to_be_visible(timeout=18000)
+    page.locator("#compare").click()
+    expect(page.locator("#compare-art img")).to_be_visible()
+    page.locator("#compare").click()
+    page.locator("[data-panel=review]").click()
+    page.locator("#margin .project-link").first.click()
+    page.locator("#split").click()
+    box = page.locator("#art #obj_001").bounding_box()
+    assert box
+    for fraction in (0.25, 0.75):
+        page.mouse.click(
+            box["x"] + box["width"] * fraction, box["y"] + box["height"] * 0.5
+        )
+    expect(page.locator("#art #obj_002")).to_be_visible(timeout=14000)
+    page.locator("#undo").click()
+    expect(page.locator("#art #obj_002")).to_have_count(0)
+    expect(page.locator("#revision")).to_have_text("Fig. 1")
+
+
+def test_revisions_reuse_unmodified_objects_and_avoid_control_id_collisions(
+    page, tmp_path: Path
+):
+    from harness.graph import save_scene
+    from harness.scene import Scene
+    from playwright.sync_api import expect
+
+    scene = Scene(760, 440, "Two objects")
+    scene.layer("apply", "node", "Circle").oval(160, 210, 64, 64, "993942")
+    scene.layer("request", "node", "Oval").oval(450, 210, 84, 64, "ECAB32")
+    graph = tmp_path / "graph.json"
+    save_scene(scene, graph)
+    page.locator("nav [data-panel=files]").click()
+    page.locator("input[accept*='.png']").set_input_files(graph)
+    other = page.locator('[data-key="request"]')
+    expect(other).to_be_visible()
+    handle = other.element_handle()
+
+    def change(command, revision):
+        page.locator("#request").fill(command)
+        page.locator("#request").press("Enter")
+        expect(page.locator("#apply")).to_have_count(1)
+        page.locator("#apply").click()
+        expect(page.locator("#revision")).to_have_text("Fig. " + str(revision))
+        assert handle.evaluate("n=>n.isConnected")
+
+    change("Make the circle blue", 2)
+    expect(page.locator('[data-key="apply"] [fill="#2459B6"]')).to_be_visible()
+    change("Hide circle", 3)
+    expect(page.locator('[data-key="apply"]')).to_have_count(0)
+    change("Show circle", 4)
+    expect(page.locator('[data-key="apply"]')).to_be_visible()
+    change("Duplicate circle", 5)
+    expect(page.locator('[data-key="apply-copy-1"]')).to_be_visible()
+    change("Delete apply-copy-1", 6)
+    expect(page.locator('[data-key="apply-copy-1"]')).to_have_count(0)

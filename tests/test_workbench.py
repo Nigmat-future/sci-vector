@@ -1,0 +1,294 @@
+"""End-to-end calls against a real workspace. No mocks, network or Office required."""
+
+import re
+import sys
+from io import BytesIO
+from pathlib import Path
+from zipfile import ZipFile
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "sci-vector/scripts"))
+
+
+@pytest.fixture
+def local(tmp_path: Path):
+    from studio.service import application
+
+    with TestClient(application(tmp_path), base_url="http://127.0.0.1:8101") as app:
+        response = app.get("/")
+        assert response.status_code == 200
+        hit = re.search('<meta name="sv-token" content="([^"]+)">', response.text)
+        assert hit
+        app.headers.update({"X-Sci-Vector": hit[1]})
+        yield app
+
+
+def create(app):
+    r = app.post("/api/new", json={"kind": "blank", "title": "Proof"})
+    assert r.status_code == 200, r.text[:160]
+    return "/api/projects/" + r.json()["key"]
+
+
+def test_private_workspace_rejects_foreign_origins(tmp_path: Path) -> None:
+    from studio.service import application
+
+    with TestClient(application(tmp_path), base_url="http://127.0.0.1") as app:
+        assert app.get("/", headers={"Host": "attacker.test"}).status_code in (400, 403)
+        assert app.post("/api/new", json={"kind": "blank"}).status_code == 403
+        assert app.get("/api/projects").status_code == 403
+        assert app.get("/", headers={"Origin": "http://bad.invalid"}).status_code == 403
+
+
+def test_library_preview_matches_selected_detail(local) -> None:
+    from studio.author import icon
+
+    path = "/api/icons/heart?style=ink"
+    previews = [local.get(f"{path}&detail={i}").text for i in (1, 2, 3)]
+    assert previews == [icon("heart", "ink", i) for i in (1, 2, 3)]
+    assert len(set(previews)) == 3
+    assert local.get(path).text == previews[1]
+    assert local.get(path + "&detail=4").status_code == 422
+
+
+def test_create_insert_change_and_export(local) -> None:
+    path = create(local)
+    r = local.post(path + "/add", json={"expected": 1, "item": {"key": "neuron"}})
+    assert r.status_code == 200, r.text[:160]
+    assert r.json()["revision"] == 2
+    key = r.json()["changed"][0]
+    assert key in local.get(path + "/art").text
+    req = {"expected": 2, "prompt": f"将{key}改成蓝色"}
+    check = local.post(path + "/edit", json={**req, "preview": True}).json()
+    assert check["changed"] == [key]
+    assert check["order"] == ["paper", key]
+    assert 'id="paper"' not in check["delta"]
+    assert key in check["delta"]
+    assert local.get(path).json()["revision"] == 2
+    r = local.post(path + "/edit", json=req)
+    assert r.status_code == 200, r.text[:160]
+    assert r.json()["revision"] == 3
+    assert local.post(path + "/edit", json=req).status_code in (400, 409)
+    result = local.post(
+        path + "/deliver", json={"mode": "office", "expected": 3}
+    ).json()
+    with ZipFile(BytesIO(local.get(result["zip"]).content)) as bundle:
+        assert "figure.pptx" in bundle.namelist()
+        assert "graph.json" in bundle.namelist()
+        assert "sources.json" not in bundle.namelist()
+        response = local.post(
+            "/api/import?kind=pptx", content=bundle.read("figure.pptx")
+        )
+        assert response.status_code == 200, response.text[:160]
+        assert response.json()["native"]
+    assert (
+        local.post(path + "/jump", json={"target": "undo", "expected": 3}).json()[
+            "revision"
+        ]
+        == 2
+    )
+
+
+def test_detail_proof_and_download_share_a_revision(local) -> None:
+    path = create(local)
+    data = local.post(
+        path + "/add", json={"expected": 1, "item": {"key": "neuron"}}
+    ).json()
+    key = data["changed"][0]
+    body = {"expected": 2, "only": [key], "detail": {"label": "Neuronal process"}}
+    ref = local.post(path + "/detail", json=body)
+    assert ref.status_code == 200 and "Neuronal process" in ref.text
+    assert local.post(path + "/detail", json={**body, "expected": 1}).status_code == 400
+    assert (
+        local.post(path + "/detail", json={**body, "only": ["paper"]}).status_code
+        == 400
+    )
+    result = local.post(
+        path + "/deliver", json={**body, "mode": "detail", "formats": []}
+    )
+    result.raise_for_status()
+    assert result.json()["revision"] == 2
+    with ZipFile(BytesIO(local.get(result.json()["zip"]).content)) as bundle:
+        assert bundle.read("plate.svg") == ref.content
+        assert "plate.pptx" in bundle.namelist()
+        assert not any(n.startswith("animation.") for n in bundle.namelist())
+    assert local.get(path).json()["revision"] == 2
+
+
+def test_narrative_roundtrip(local) -> None:
+    paper = b"From tissue to cells\n\nWe used microscopy to study tissue. RNA profiles were associated with cell states."
+    res = local.post("/api/drafts?kind=txt", content=paper)
+    assert res.status_code == 200, res.text[:240]
+    info = res.json()
+    assert len(info["layouts"]) == 4
+    response = local.post("/api/choose", json={"draft": info["key"], "layout": "flow"})
+    assert response.status_code == 200, response.text[:200]
+    path = "/api/projects/" + response.json()["key"]
+    assert local.get(path + "/review").json()["objects"]
+    assert local.get(path + "/art").headers["content-type"].startswith("image/svg+xml")
+    check = local.post(path + "/preflight", json={"id": "single"})
+    assert check.status_code == 200, check.text[:160]
+    for mode in ("motion", "print"):
+        response = local.post(path + "/deliver", json={"expected": 1, "mode": mode})
+        assert response.status_code == 200, response.text[:200]
+        names = response.json()["files"]
+        assert ("animation.html" if mode == "motion" else "figure.pdf") in names
+
+
+def test_image_reconstruction_and_correction(local) -> None:
+    image = Image.new("RGB", (420, 240), "white")
+    pen = ImageDraw.Draw(image)
+    for x in (30, 250):
+        pen.ellipse((x, 60, x + 100, 160), fill="#8a36c8")
+    buf = BytesIO()
+    image.save(buf, format="PNG")
+    response = local.post("/api/import?kind=png&ocr=false", content=buf.getvalue())
+    assert response.status_code == 200, response.text[:160]
+    path = "/api/projects/" + response.json()["key"]
+    assert local.get(path + "/source").headers["content-type"].startswith("image/png")
+    parts = local.get(path + "/review").json()["objects"]
+    assert len(parts) == 2
+    response = local.post(
+        path + "/correct",
+        json={
+            "expected": 1,
+            "change": {"op": "merge", "ids": [p["id"] for p in parts], "name": "Pair"},
+        },
+    )
+    assert response.status_code == 200, response.text[:260]
+    assert len(local.get(path + "/review").json()["objects"]) == 1
+    assert (
+        local.post(path + "/jump", json={"target": "undo", "expected": 2}).status_code
+        == 200
+    )
+    assert len(local.get(path + "/review").json()["objects"]) == 2
+
+
+def test_reconstruction_retains_hand_order_and_checks_partition(local, tmp_path):
+    import json
+
+    image = Image.new("RGB", (500, 220), "white")
+    for x in (35, 180, 345):
+        ImageDraw.Draw(image).ellipse((x, 55, x + 95, 150), fill="#2e609c")
+    buf = BytesIO()
+    image.save(buf, "PNG")
+    doc = local.post("/api/import?kind=png&ocr=false", content=buf.getvalue()).json()
+    path = "/api/projects/" + doc["key"]
+    order = local.post(
+        path + "/edit",
+        json={"expected": 1, "steps": [{"op": "front", "ids": ["obj_001"]}]},
+    ).json()
+    change = {"op": "rename", "ids": ["obj_002"], "name": "Second disc"}
+    fixed = local.post(path + "/correct", json={"expected": 2, "change": change})
+    fixed.raise_for_status()
+    ids = [o["id"] for o in order["objects"]]
+    assert ids[-1] == "obj_001"
+    assert [o["id"] for o in fixed.json()["objects"]] == ids
+    for file in (tmp_path / doc["key"]).glob("*/recipe.json"):
+        recipe = json.loads(file.read_text(encoding="utf8"))
+        assert recipe["partition"]
+        file.write_text(json.dumps({**recipe, "partition": "0" * 64}), encoding="utf8")
+    assert (
+        local.post(
+            path + "/correct", json={"expected": 3, "change": change}
+        ).status_code
+        == 400
+    )
+    assert local.get(path).json()["revision"] == 3
+
+
+def test_failed_import_and_no_arbitrary_files(local, tmp_path: Path) -> None:
+    assert (
+        local.post("/api/import?kind=png", content=b"not-an-image").status_code == 400
+    )
+    assert local.get("/api/projects/nonsense").status_code in (404, 422)
+    assert local.post("/api/import?kind=exe", content=b"any").status_code in (400, 422)
+    assert local.get("/api/projects").json() == []
+
+
+def test_project_name_is_not_a_path_or_a_figure_title(local):
+    path = create(local)
+    changes = {"expected": 1, "name": "Study / version two"}
+    response = local.post(path + "/name", json=changes)
+    response.raise_for_status()
+    assert response.json()["title"] == "Proof"
+    assert local.get("/api/projects").json()[0]["title"] == changes["name"]
+    assert (
+        local.post(path + "/name", json={"expected": 1, "name": "   "}).status_code
+        == 400
+    )
+    assert (
+        local.get(
+            "/api/projects/0000000000000000/download/9999999999999999/../../project.json"
+        ).status_code
+        != 200
+    )
+
+
+def test_unfold_preview_and_bundle_use_the_same_revision(local):
+    path = create(local)
+    art = local.post(path + "/add", json={"expected": 1, "item": {"key": "heart"}})
+    art.raise_for_status()
+    options = {
+        "expected": 2,
+        "only": art.json()["changed"],
+        "detail": {"title": "Heart"},
+    }
+    preview = local.post(path + "/unfold", json=options)
+    preview.raise_for_status()
+    view = preview.json()
+    assert len(view["timeline"]["tracks"]) > 12
+    data = local.post(
+        path + "/deliver",
+        json={**options, "mode": "unfold", "formats": ["html", "pptx"]},
+    )
+    data.raise_for_status()
+    with ZipFile(BytesIO(local.get(data.json()["zip"]).content)) as archive:
+        assert archive.read("source.svg").decode() == view["svg"]
+        assert archive.read("parts.svg") != archive.read("source.svg")
+        for key in ("source.png", "parts.png"):
+            assert Image.open(BytesIO(archive.read(key))).size == (1440, 1800)
+        assert {
+            "animation.pptx",
+            "animation.html",
+            "graph.json",
+            "timeline.json",
+        } <= set(archive.namelist())
+    assert local.get(path).json()["revision"] == 2
+    assert (
+        local.post(path + "/unfold", json={**options, "expected": 1}).status_code == 400
+    )
+
+
+def test_timeline_is_bound_to_revision(local):
+    path = create(local)
+    local.post(
+        path + "/add", json={"expected": 1, "item": {"key": "neuron"}}
+    ).raise_for_status()
+    timeline = {"duration": 4, "tracks": {"neuron-1": [{"t": 0}, {"t": 4, "x": -23}]}}
+    valid = local.post(path + "/timeline", json={"expected": 2, "timeline": timeline})
+    valid.raise_for_status()
+    assert local.get(path + "/timeline").json()["duration"] == 4
+    local.post(
+        path + "/jump", json={"target": "undo", "expected": 2}
+    ).raise_for_status()
+    assert (
+        local.post(
+            path + "/timeline", json={"expected": 2, "timeline": timeline}
+        ).status_code
+        == 400
+    )
+    assert (
+        local.post(
+            path + "/timeline", json={"expected": 1, "timeline": timeline}
+        ).status_code
+        == 400
+    )
+    assert "neuron-1" not in local.get(path + "/timeline").json()["tracks"]
+    local.post(
+        path + "/jump", json={"target": "redo", "expected": 1}
+    ).raise_for_status()
+    assert local.get(path + "/timeline").json()["tracks"]["neuron-1"][-1]["x"] == -23

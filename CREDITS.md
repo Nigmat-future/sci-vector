@@ -24,4 +24,8 @@ Antibodies, RNA-vesicle, Vesicle-uptake and Illustration-note are programmatic d
 
 ## Software
 
-Python dependencies retain their own licenses. Optional [SlimSAM ONNX weights](https://huggingface.co/Xenova/slimsam-77-uniform/tree/5850ab45f587c112167512ffef949107115e26a0/onnx) are downloaded separately. No dependencies, model weights, vendor software, API tokens or user manuscripts are bundled in the skill archive.
+The Studio vesicle, detail plate, scientific motifs, original drawing examples and Kepler study are programmatic work by the project. The botanical and anatomical drawings are illustrative. Scientific models and teaching examples are identified in the corresponding guides.
+
+Studio serves [Newsreader](https://github.com/productiontype/Newsreader) and [IBM Plex Sans](https://github.com/IBM/plex) locally. Both use the SIL Open Font License 1.1. The [Newsreader license](sci-vector/scripts/studio/web/fonts/newsreader-LICENSE.txt) and [IBM Plex Sans license](sci-vector/scripts/studio/web/fonts/ibm-plex-sans-LICENSE.txt) accompany the font files.
+
+Python dependencies retain their own licenses. Optional [SlimSAM ONNX weights](https://huggingface.co/Xenova/slimsam-77-uniform/tree/5850ab45f587c112167512ffef949107115e26a0/onnx) are downloaded separately. The source skill archive excludes Python packages, model weights, vendor applications, credentials and user manuscripts. A local PyInstaller build includes Python packages, native libraries and the OCR assets that ship with RapidOCR. Check their terms before redistributing a binary build.

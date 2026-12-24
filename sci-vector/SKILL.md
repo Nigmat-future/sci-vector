@@ -1,6 +1,6 @@
 ---
 name: sci-vector
-description: Create scientific illustrations and grouped PowerPoint drawings from a local paper, idea or reference. Use for PaperHarness figure candidates, revisions, method figures, scientific posters, molecular covers, watercolor reconstruction, separately editable antibodies and SVG. Preserve evidence and attribution.
+description: Create and revise scientific figures, grouped PowerPoint drawings and vector animations from a paper, brief or schematic. Use for Sci Vector Studio, native slide edits, manuscript layouts, evidence review, journal preflight, vector components, PaperHarness, scientific posters, molecular covers and watercolor reconstruction. Preserve evidence and attribution.
 ---
 
 # Sci Vector
@@ -8,6 +8,9 @@ description: Create scientific illustrations and grouped PowerPoint drawings fro
 Work locally and keep originals intact. Resolve paths from this skill directory. Use a new output folder for each run. Install the Python 3.11 dependencies from `requirements.txt` and run `python scripts/sci_vector.py doctor`.
 
 ## Choose an entry point
+
+- For an existing slide, editable diagram, short editing instruction or local workbench, read [Studio](references/studio.md). Inspect the named layers, preview the edit, respect locks and compare the affected IDs. Export either the full figure or a separate detail. A full native deck can contain other slides and notes.
+- For a schematic PNG or JPEG, use `reconstruct` and inspect the proposed groups and labels. For four readings of one manuscript use `narratives` and review its source links. For a precise output width or a timeline use `publish` or `animate`. The [Studio guide](references/studio.md) connects these commands and describes their limits.
 
 - For a new research figure, poster, quantitative comparison or original vector cover, use the [Paper Harness workflow](references/harness.md). Act as the scientific reader and visual designer. Write the cited spec, render several local candidates, inspect them, fix issues and deliver the strongest checked version. Use the same pack to revise selected objects. Run the examples with `python scripts/sci_vector.py harness` in place of `python scripts/paper_harness.py`. No separate application or model credentials are needed.
 

@@ -1,0 +1,122 @@
+# Reconstruct an editable schematic
+
+Use one local PNG or JPEG panel with visible contours, labels and a reasonably uniform background. The result contains native paths, curves and editable text. No Office application, network request or supplemental segmentation weights are needed. The optional OCR stage uses the locally installed RapidOCR package.
+
+Keep the source for review. A colour match identifies paint only. It cannot establish a molecule's identity, direction of causation or experimental significance. Use original measurements for plots and retain original micrographs, blots and instrument images. The loader checks for dense texture and some forms of ticked axes. These checks cannot identify every experimental image.
+
+## Try the command
+
+Run from the repository root with the project's Python environment active. Each command needs a **new** output folder.
+
+```sh
+python sci-vector/scripts/sci_vector.py reconstruct examples/reconstruction/sample/mechanism/source.png -o out/mechanism
+python sci-vector/scripts/sci_vector.py reconstruct examples/reconstruction/sample/joined/source.png -o out/before
+python sci-vector/scripts/sci_vector.py reconstruct examples/reconstruction/sample/joined/source.png -o out/after --corrections examples/reconstruction/split.json
+```
+
+The last two runs illustrate why a visually close rendering can have the wrong object count. The bottom strip has no visible internal seam. The [three reviewed centres](../examples/reconstruction/split.json) divide that strip into three objects. Compare `parts.png` and `report.json` between runs.
+
+Use `--no-ocr` to keep lettering as visible paths. Use `--detail` to raise the working resolution and allow more paint tones. Preserve these settings when replaying saved edits.
+
+| Output | What to inspect |
+| --- | --- |
+| `graph.json` | Reopen the editable Scene with `studio.document.load_scene`. The graph stores artwork. Source pixels and the correction history are separate. |
+| `figure.svg`, `figure.pptx`, `figure.pdf`, `figure.png` | Vector artwork, a one-slide deck of native objects, a vector PDF and a full-canvas PNG rendering. |
+| `report.json` | Object and label inventory, review reasons, source and initial partition digests, warnings, PPTX audit and pixel comparison. |
+| `parts.png`, `index.png` | A numbered visual guide and a 16-bit working-resolution ownership map. The guide may be reduced for dense panels. Read exact IDs from the map. |
+| `comparison.png`, `preview.png`, `difference.png` | The oriented input, rendered SVG and highlighted differences at the working resolution. These previews do not test the desktop PowerPoint renderer. |
+| `corrections.json` | Replayable edits bound to the source bytes, initial partition, OCR mode and detail setting. |
+
+The CLI publishes the folder after exports and checks succeed. It rejects an existing destination and leaves the input file untouched.
+
+## Python and pixel coordinates
+
+```python
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "sci-vector/scripts")
+from reconstruction import Correction, correct, reconstruct, select
+from studio.document import save_scene
+from harness.exports import write_set
+
+source = Path("examples/reconstruction/sample/joined/source.png")
+result = reconstruct(source, ocr=True, detail=False)
+ids = select(result, point=(205, 297))
+split = correct(result, [
+    Correction(op="split", ids=ids, points=[(205, 297), (405, 297), (605, 297)])
+])
+tiles = select(split, box=(110, 250, 699, 325))
+assert len(tiles) == 3
+edited = correct(split, [Correction(op="rename", ids=tiles, name="Tile")])
+print(json.dumps(edited.report["corrections"], indent=2))
+
+folder = Path("out/reviewed")
+folder.mkdir(parents=True, exist_ok=False)
+save_scene(edited.scene, folder / "graph.json")
+write_set(edited.scene, folder)
+```
+
+`result.scene` is a `harness.scene.Scene`. `result.report` is a JSON-compatible dictionary. `correct` validates the entire batch and works on a copy. Keep the previous result to undo. A failed operation leaves it unchanged. Use the new result's IDs for subsequent edits. Reopening a graph alone does not restore pixel selection. Reconstruct the same original and replay the saved edits to resume it.
+
+All public points, boxes, arrow endpoints and Scene units refer to **EXIF-oriented input pixels**. The origin is the upper left. The x axis runs right and the y axis runs down. Boxes use `[left, top, right, bottom]`, with right and bottom excluded. Reduced images map boxes outwards to working pixels. Points must land inside the input and stay distinct at the working resolution.
+
+`select` accepts exactly one of `point`, `box` or `color`. Point selection prioritizes the topmost editable label box and returns the owning layer. Box selection uses intersecting visible pixels and label boxes, so a box inside a ring can return no objects. Colour selection compares each graphical object's dominant RGB paint. For example, `select(result, color="#4477AA", tolerance=18)` accepts up to 18 levels of difference in **each** channel.
+
+`result.index` is a copy of the working-resolution ownership map. Its zero value denotes unassigned pixels, background or transparency. Look up other values using `report["objects"][i]["index_value"]`. Use the label inventory for text. The background layer, when present, is named `ground` and is outside the selectable inventory.
+
+## Review and correction
+
+`--corrections` accepts the saved envelope or a UTF-8 JSON array of operations. Prefer editing the `corrections` array inside the saved envelope. Replaying it against different source bytes, initial masks, OCR results or settings fails. A bare array has no such binding. Use `Correction.model_json_schema()` for the Pydantic fields and `Correction.model_validate(row)` for operation-specific validation.
+
+| Operation | Required fields and behaviour |
+| --- | --- |
+| `split` | Provide one of `points` or `box`. An optional `ids` list specifies one graphical layer. A single point extracts a connected patch of similar paint. Two to 32 centres divide that layer's existing pixels by nearest centre. The first centre retains the layer ID. A box extracts only pixels inside the rectangle and must leave some outside. Specify an ID if the box hits multiple objects. |
+| `merge` | Give at least two current layer `ids`. Retain the first graphical ID and preserve the existing native paint paths. A text-only group uses the first ID. An optional `name` labels the group. |
+| `rename` | Supply `ids` and `name`. Several IDs receive numbered names. This changes the layer names and leaves label text intact. |
+| `color` | Give a `#RRGGBB` value in `color`. Extract matching connected patches as separate objects, optionally restricted by `ids` and a `box`. An optional `name` names the selected objects. A narrow outline can remain with a matching fill. |
+| `text` | Supply `text` with one label ID in `ids`, or a tight `box` around missed lettering on a plain backing. A graphical layer ID works if it owns exactly one label. Existing contours stay unchanged when correcting text by ID. |
+| `attach` | Give `ids` in the order `[label_id, graphical_layer_id]`. Group the label with the chosen shape while retaining its position. |
+| `detach` | Give one label ID in `ids`. That label becomes a separate layer. |
+
+For `color` and single-point `split`, `tolerance` defaults to 24 and accepts integers from 0 to 100. A point in flat, uniform paint may select everything. Use several centres or a smaller box when the source gives no internal boundary.
+
+```python
+source = Path("examples/reconstruction/sample/occlusion/source.jpg")
+result = reconstruct(source, ocr=False)
+hint = result.report["occlusions"][0]
+grouped = correct(result, [
+    Correction(op="merge", ids=hint["fragments"], name="Interrupted bar")
+])
+assert hint["inferred_pixels"] == 0
+```
+
+Only combine those pieces after confirming the interpretation. The original visible parts stay disjoint. The middle blocker keeps its own pixels.
+
+## Interpreting the report
+
+- `objects` lists IDs, roles, visible geometry, names, colours, methods and bounds. `ink_box` covers the graphical mask. `box` also includes grouped labels. `families` suggests similar shapes, sizes and paints without grouping them automatically.
+- `labels` records each line's own ID, owning `layer_id`, raw OCR text, current text and association. A line may be inside a shape, aligned with a unique neighbour, independent or manually assigned. Check symbols, capitalisation, word spacing and indices. A missing font, weak OCR or an ambiguous repeated symbol can leave text as paths. `rejected` and `warnings` give the reasons.
+- `arrows` lists straight-arrow candidates with measured tail and tip positions. `source` and `target` are possible nearby layers and may be empty. `editable_route` indicates a separate shaft and arrowhead. Curved, dashed or complex arrows can remain ordinary contours. Verify all directional interpretations.
+- `review` lists layers that need attention. Check their `reasons`. Confidence combines geometric heuristics and local OCR scores. No score is a calibrated probability of scientific correctness. An unflagged object can still contain an undetectable seam.
+- `occlusions` proposes aligned fragments for inspection. No hidden object is completed. Page colour and the backing of extracted text are estimated. Partial transparency, small features, thin strokes, gradients and image edges may change. Inspect `dropped_working_pixels` and the difference image.
+
+Segmentation uses visible connected components, flat paint interiors, narrow joins, repeated holes and straight-arrow geometry. Uniform silhouettes can become cubic paths. More complex regions use bounded polygon and colour layers. Dense paintings, shadows, textured 3D artwork, heavy compression and touching symbols without visible seams can require manual splitting or a smaller crop.
+
+## Bounds and validation
+
+The input must be a single frame of at most 32 MiB, 18 megapixels and 8,192 pixels per side. Each side must be at least 8 pixels and the aspect ratio cannot exceed 13.3 to 1. The working long edge is at most 1,536 pixels, or 2,048 with `--detail`. The Scene retains the oriented original size.
+
+Limits include 600 graphical objects, 160 text lines, 3,500 native shapes, 90,000 path commands, 128 cumulative corrections, a 1 MiB corrections file and 96 MiB of CLI output. Dense intermediate contours can be rejected earlier to bound memory and processing. Crop a single schematic panel or reduce detail when a limit is reached.
+
+## Reproduce the visual benchmark
+
+```sh
+python examples/reconstruction/benchmark.py -o out/reconstruction-benchmark --seed 73
+python -m unittest discover -s tests -p "test_reconstruction*.py"
+```
+
+The [sample scores](../examples/reconstruction/sample/scores.md) link to each independently drawn source, rendered comparison and mask comparison. The generator paints a separate visible-object reference and supplies only the flattened PNG or JPEG to the reconstruction code. The seed controls paint, sizes and positions. Local fonts and OCR versions can change rasterisation and recognition.
+
+The benchmark uses one-to-one matches at mask IoU ≥ 0.50. Unmatched references score zero in the mean. It counts directions within 15 degrees, case-sensitive label matches and correct label ownership. RGB errors measure rendering on white. The [interrupted bar](../examples/reconstruction/sample/occlusion/ownership.png) and [invisible seams](../examples/reconstruction/sample/joined/ownership.png) deliberately expose ambiguity. Automatic scores exclude manual corrections. These synthetic cases measure visible geometry and text only.

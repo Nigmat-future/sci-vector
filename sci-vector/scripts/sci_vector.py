@@ -18,7 +18,7 @@ if (ROOT/".deps").is_dir():
 def doctor():
     from importlib import import_module
     status = {"python":sys.executable,"system":platform.system()}
-    for name in ["numpy","scipy","PIL","cv2","vtracer","fontTools","resvg_py","rapidocr_onnxruntime","pptx","pypdf","pydantic","reportlab"]:
+    for name in ["numpy","scipy","PIL","cv2","vtracer","fontTools","resvg_py","rapidocr_onnxruntime","pptx","pypdf","pydantic","reportlab","lxml","fastapi","uvicorn"]:
         try:
             mod = import_module(name)
             if name == "vtracer" and not hasattr(mod,"Config"):
@@ -32,8 +32,12 @@ def doctor():
             status["Illustrator.COM"]=winreg.QueryValue(winreg.HKEY_CLASSES_ROOT,"Illustrator.Application\\CLSID")
         except Exception as e:
             status["Illustrator.COM"]="unavailable: "+str(e)
-    from segments import available
-    status["SlimSAM"]="present" if available() else "optional: run fetch_models.py"
+    try:
+        from segments import available
+        status["SlimSAM"]="present" if available() else "optional: run fetch_models.py"
+    except ImportError:
+        status["SlimSAM"]="optional: install the base dependencies first"
+    status["ffmpeg"]=shutil.which("ffmpeg") or "optional: required for MP4"
     print(json.dumps(status,ensure_ascii=False,indent=2))
     return int(any(v.startswith("ERROR:") for v in status.values()))
 
@@ -163,6 +167,8 @@ def from_selection(out, delay=60, expected=None):
 
 
 def execute(args):
+    if hasattr(args,"handler"):
+        return args.handler(args)
     if args.cmd=="harness":
         from harness.cli import run
         return run(args)
@@ -233,10 +239,23 @@ def execute(args):
 
 
 def main():
+    if sys.platform=="win32":
+        for stream in (sys.stdout,sys.stderr):
+            if hasattr(stream,"reconfigure") and not stream.isatty():
+                stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     sub=parser.add_subparsers(dest="cmd",required=True)
     from harness.cli import register
     register(sub)
+    from studio import cli as studio
+    from reconstruction import cli as reconstruction
+    from motion import cli as motion
+    from narratives import cli as narratives
+    from publication import cli as publication
+    for name, module in (("studio",studio),("reconstruct",reconstruction),
+                         ("narratives",narratives),("publish",publication),("animate",motion)):
+        module.register(sub)
+        sub.choices[name].set_defaults(handler=module.run)
     sub.add_parser("doctor",help="Check dependencies without opening Illustrator")
     comp=sub.add_parser("compose",help="Create original editable art from a paper, idea or scene plan")
     feed=comp.add_mutually_exclusive_group(required=True)

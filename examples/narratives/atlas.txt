@@ -1,0 +1,7 @@
+A leaf in two views
+BOTANICAL ATLAS
+One plate pairs the leaf surface with a cross section through the blade.
+The blade and section are schematic and drawn at different scales.
+Surface view. Leaf blade → Camera.
+Cross section. Leaf section → Microscope.
+Atlas plate. Camera → Atlas plate. Microscope → Atlas plate.

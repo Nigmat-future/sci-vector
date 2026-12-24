@@ -1,0 +1,25 @@
+Sci Vector
+Local figure editor
+
+Extract the whole folder. Keep Sci Vector.exe and _internal together.
+Open Sci Vector.exe and leave its terminal running while you work.
+The editor opens in your default browser on this computer. If the tab
+does not open, copy the printed address into the browser.
+
+Try the vesicle
+
+    Make the second receptor blue.
+
+Press Enter to preview. Choose Apply edit. Press I to isolate it.
+Choose Make a detail plate to set both views on one page.
+To extract the receptor, choose Export and check Selection only.
+
+Use File to open a slide, a schematic, a figure graph or a manuscript.
+The library lives in the Sci Vector folder under your home directory.
+Inspect the source and the notes in full PowerPoint decks before sharing.
+The drawings are illustrative. Check all scientific claims and dimensions.
+
+HTML works offline. MP4 export needs FFmpeg with libx264 on PATH.
+When you have finished, press Ctrl+C in the terminal.
+
+This is a local, unsigned build. Dependency notices are in Licenses.

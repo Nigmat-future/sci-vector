@@ -11,6 +11,7 @@ import math
 import random
 import re
 
+from . import motifs
 from .scene import Box, Layer, ellipse_ops, line_ops, mix, read_path
 from .spec import Component
 
@@ -823,7 +824,7 @@ class Artist:
             )
 
 
-GLYPHS = (
+_LEGACY_GLYPHS = (
     "cell",
     "tissue",
     "vesicle",
@@ -847,6 +848,9 @@ GLYPHS = (
     "custom",
     "none",
 )
+GLYPHS = _LEGACY_GLYPHS + tuple(
+    item["id"] for item in motifs.catalog() if item["id"] not in _LEGACY_GLYPHS
+)
 
 
 def illustrate(c: Component, layer: Layer, box: Box, pal: dict):
@@ -856,6 +860,17 @@ def illustrate(c: Component, layer: Layer, box: Box, pal: dict):
             f"{c.id}: unknown glyph {key!r}. Choose one of {', '.join(GLYPHS)}"
         )
     if key == "none":
+        return
+    if key not in _LEGACY_GLYPHS:
+        motifs.draw(
+            layer,
+            key,
+            box,
+            style=c.glyph_style,
+            color=c.glyph_color,
+            detail=c.glyph_detail,
+            seed=c.glyph_seed,
+        )
         return
     a = Artist(layer, box, pal)
     a.name = key.capitalize()

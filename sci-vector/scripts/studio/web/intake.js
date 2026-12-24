@@ -1,0 +1,139 @@
+import { $,S,el,button,input,field,select,heading,row,work,request,note,root,step } from './ui.js';
+
+const themes={estuary:'Estuary',marine:'Marine',umber:'Umber',nocturne:'Nocturne',graphite:'Graphite',herbarium:'Herbarium'};
+const layouts={flow:'Sequence',focus:'Focal point',panels:'Parallel views',landscape:'Landscape'};
+function extension(file){return file.name.toLowerCase().split('.').pop()}
+function chooser(label,accept,callback){
+  const upload=input('file','',{accept});upload.hidden=true;
+  upload.onclick=event=>event.stopPropagation();
+  const b=button(label,()=>upload.click(),'wide outlined','file');
+  upload.onchange=async()=>{
+    const file=upload.files[0];
+    if(!file)return;
+    upload.value='';
+    if(file.size>72000000){note('Files up to 72 MB are supported. Try a single figure or a shorter extract.',true);return}
+    await callback(file);
+  };
+  b.append(upload);
+  return b;
+}
+function make(kind,options={}){
+  return work('Creating figure…',async()=>S.load(await request('/api/new',{kind,...options})));
+}
+export async function files(){
+  const panel=heading('File','Projects');
+  const blank=el('details','settings');
+  const title=input('text','',{placeholder:'Untitled figure',maxLength:200});
+  const width=input('number',1600,{min:64,max:8192}),height=input('number',1050,{min:64,max:8192});
+  blank.append(el('summary','','Blank figure'),field('Title',title),row(field('Width (px)',width),field('Height (px)',height)),
+    button('Create figure',()=>make('blank',{title:title.value.trim()||'Untitled figure',width:+width.value,height:+height.value}),'wide outlined'));
+  panel.append(button('Start with a manuscript',()=>S.open('draft'),'solid wide','pen'),
+               blank);
+  panel.append(el('h3','','Open a file'));
+  const number=input('number',1,{min:1,max:10000});
+  const ocr=input('checkbox','',{checked:true}),detail=input('checkbox');
+  const settings=el('details','settings');
+  settings.append(el('summary','','Slide and recognition settings'),field('Slide number',number),
+                       field('Recognize text (OCR)',ocr,'check'),field('Trace finer details',detail,'check'));
+  panel.append(chooser('Open PPTX, PNG, JPEG or JSON','.pptx,.png,.jpg,.jpeg,.json',file=>
+    work('Reading objects and layers…',async()=>{
+      const endpoint='/api/import?'+new URLSearchParams({kind:extension(file),name:file.name.replace(/\.[^.]+$/,'' ).slice(0,160),slide:number.value||1,ocr:ocr.checked,detail:detail.checked});
+      await S.load(await request(endpoint,file));
+    })),settings,el('p','hint','Use PNG or JPEG for diagrams. Keep photographs and measured data in their original form.'));
+  if(S.doc){
+    const entry=select([['','Read from the presentation'],...S.doc.versions.slice().reverse().map(r=>[r.id,'Version '+r.id+'  '+r.title])]);
+    const sync=el('details','settings');
+    sync.append(el('summary','','Merge PowerPoint edits'),field('Exported version',entry),
+     el('p','hint','Select an edited copy of the full deck from this project. Conflicting changes stop the merge.'),
+     chooser('Open the revised deck','.pptx',file=>work('Merging PowerPoint edits…',async()=>{
+       const endpoint=root()+'/sync?'+new URLSearchParams({expected:S.doc.revision,...(entry.value?{base:entry.value}:{})});
+       await S.load(await request(endpoint,file),'figure');
+     })));
+    panel.append(sync);
+  }
+  panel.append(el('h3','','Illustrated plates'),
+    button('The vesicle',()=>make('sample'),'project-link','next'),
+    button('Blue morpho',()=>make('morpho'),'project-link','next'),
+    el('h3','','On this computer'));
+  const rename=el('details','settings');
+  const alias=input('text',S.doc.name||S.doc.title,{maxLength:200});
+  rename.append(el('summary','','Rename this project'),field('Project name',alias),
+    button('Save name',()=>{if(!alias.value.trim()){alias.focus();return}
+      S.change('/name',{name:alias.value.trim()},'files')},'quiet'));
+  panel.append(rename);
+  const list=el('div','projects');panel.append(list);
+  const items=await request('/api/projects');
+  for(const item of items){
+    const b=button(item.title||'Untitled',()=>work('Opening…',async()=>S.load(await request('/api/projects/'+item.key))),'project-link');
+    b.replaceChildren(el('span','',item.title),el('small','','v'+item.revision));
+    b.setAttribute('aria-pressed',item.key===S.doc?.key);list.append(b);
+  }
+}
+export function history(){
+  const panel=heading('Figure','Version history','Every edit is saved locally. Choose a version to continue from there.');
+  for(const row of [...S.doc.versions].reverse()){
+    const b=button('Version '+row.id,()=>S.change('/jump',{target:row.id},'history'),'project-link');
+    b.replaceChildren(el('span','',row.title),el('small','',row.parent?row.parent+' → '+row.id:'01'));
+    b.setAttribute('aria-pressed',row.id===S.doc.revision);panel.append(b);
+  }
+}
+function showCandidates(info,urls){
+  const surface=$('contact');surface.hidden=false;
+  surface.replaceChildren();
+  info.layouts.forEach((name,i)=>{
+    const b=button(layouts[name],()=>work('Preparing the figure…',async()=>{
+      const data=await request('/api/choose',{draft:info.key,layout:name});
+      await S.load(data,'figure');
+      note(layouts[name]+' selected. Check the source and relationships in Review.');
+    }));
+    const img=new Image();img.src=urls[i];img.alt=layouts[name];
+    b.replaceChildren(img,el('span','',String.fromCharCode(65+i)+'  '+layouts[name]));
+    surface.append(b);
+  });
+  S.closePanel=()=>{surface.hidden=true;surface.replaceChildren();urls.forEach(url=>URL.revokeObjectURL(url))};
+}
+export function draft(){
+  const panel=heading('Composition','Four readings','Start with a short description or a manuscript. Verify each claim and citation in the draft.');
+  const text=el('textarea');text.rows=5;text.placeholder='Describe the subject and how the parts relate…';text.maxLength=6000;
+  text.value=S.idea||'';text.oninput=()=>{S.idea=text.value};
+  const sample=button('Use an example',()=>{
+    text.value='Draw a leaf cross-section, a stoma, a plant cell and a chloroplast.';
+    S.idea=text.value;
+  },'quiet');
+  const palette=select(S.catalog.themes.map(t=>[t,themes[t]||t]));
+  const report=el('p','hint');
+  function plan(kind,body){
+    return work('Drawing four compositions…',async()=>{
+      if(S.closePanel){S.closePanel();S.closePanel=null}
+      const info=await request('/api/drafts?'+new URLSearchParams({kind,theme:palette.value}),body);
+      const urls=await Promise.all(info.layouts.map(async name=>URL.createObjectURL(
+        await request('/api/drafts/'+info.key+'/'+name,undefined,'blob'))));
+      if(S.panel!=='draft'){urls.forEach(url=>URL.revokeObjectURL(url));return}
+      showCandidates(info,urls);
+      report.textContent='Pick a figure to edit. '+info.summary.high+' high priority, '+info.summary.review+' to verify, '+info.summary.info+' notes.';
+      $('viewport').scrollIntoView({block:'nearest'});
+    });
+  }
+  panel.append(field('Brief',text),sample,field('Palette',palette),
+    button('Draw four compositions',()=>{
+      if(!text.value.trim()){text.focus();return}
+      plan('idea',new Blob([text.value],{type:'application/octet-stream'}));
+    },'solid wide'),el('h3','','Use a local source'),
+    chooser('Open manuscript or FigureSpec','.docx,.txt,.pdf,.md,.json',file=>plan(extension(file),file)),
+    el('p','hint','Text PDFs, DOCX, Markdown, TXT and FigureSpec JSON. The source and its index stay on this computer.'),report);
+}
+export function help(){
+  const panel=heading('Guide','Working with plates');
+  for(const [title,body] of [
+    ['Select and move','Select a part or its letter. Drag to move it. Shift-click to select more, use the arrow keys to nudge and Alt-drag to pan. Press I to isolate the selection.'],
+    ['Make a local edit','Preview a short instruction in English or Chinese. For similar objects, select one in Layers and use “selected” in the command.'],
+    ['Return to a version','Edits are saved locally. Ctrl Z undoes, Ctrl Y redoes. The figure number opens version history.'],
+    ['Continue in PowerPoint','Export the full editable deck. After saving in PowerPoint, go to File and choose Merge PowerPoint edits.'],
+    ['Look inside a group','Select a drawing and choose Export, then Unfold a group. Preview the animation or drag the slider to see each shape separately.'],
+    ['Before publication','Use Review to check source passages. Check image rights, claims, citations and journal requirements. A native PPTX can contain speaker notes and other slides.']
+  ])panel.append(el('h3','',title),el('p','hint',body));
+  panel.append(el('h3','','Try an instruction'));
+  for(const text of ['Make the second receptor blue','Move selected right by 20 px','Enlarge selected by 15%','Rotate selected by 12 degrees']){
+    panel.append(button(text,()=>{$('request').value=text;$('request').focus()},'example'));
+  }
+}

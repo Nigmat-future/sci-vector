@@ -1,5 +1,53 @@
 # Sci Vector
 
+**“Make the second receptor blue.”**
+
+[![Sci Vector previews the edit. The upper right receptor is blue. The other four are still red.](docs/media/studio.png)](docs/studio.md)
+
+[Open the receptor in PowerPoint](docs/media/receptor.pptx?raw=true) · [Download the illustrated plate](docs/media/vesicle-detail.pptx?raw=true) · [Try Studio](#try-studio) · [Use the Codex skill](#use-it-in-codex)
+
+The drawing has ten layers. That sentence changes one. Open the receptor file and expand the group in PowerPoint’s **Selection Pane**. Its highlights, ridges and fine strokes are 475 editable shapes.
+
+<div align="center">
+  <a href="docs/media/receptor-parts.pptx?raw=true"><img src="docs/media/receptor-parts.gif" width="396" alt="The blue receptor opens into 19 columns and 25 rows of its own shapes. The individual pieces still suggest its silhouette."></a>
+</div>
+
+**[Open the three-slide animation](docs/media/receptor-parts.pptx?raw=true)** · [Try it on your own drawing](docs/studio.md#unfold-a-group)
+
+Pause on slide two. Pick any one of the 475 shapes, move it or change its fill. The grid shows how the illustration was drawn. It has no biological meaning.
+
+Sci Vector is a local editor for scientific figures. It accepts short instructions in English and Chinese. Bring a diagram, a manuscript or a PowerPoint slide. Keep a record of what changed, check the source passages and export editable artwork.
+
+## Try Studio
+
+Start in the repository root with Python 3.11 in a fresh environment.
+
+```bash
+python -m pip install -r sci-vector/requirements.txt
+python sci-vector/scripts/sci_vector.py studio serve
+```
+
+The first session opens the vesicle in your browser. Enter the sentence above and press **Enter**. Choose **Apply edit**, then **Isolate**. Use **Make a detail plate** to place the receptor beside the original drawing.
+
+[![Vesicle in section. The selected receptor is shown at 4.66 times its size in the drawing.](docs/media/vesicle-detail.png)](docs/media/vesicle-detail.pptx?raw=true)
+
+This is a schematic. The scale compares the two views on the page. The [Studio guide](docs/studio.md) includes keyboard controls, a reproducible command-line example and Windows build instructions. No account or Office installation is needed to create a deck. MP4 export requires FFmpeg with libx264.
+
+| Start with | What you can do |
+| --- | --- |
+| [A PNG or JPEG diagram](docs/reconstruction.md) | Separate shapes and labels, compare them with the original, split a joined region or merge fragments. |
+| [An editable slide](docs/studio.md#bring-powerpoint-edits-back) | Edit named objects, lock layers, undo a change and merge supported PowerPoint edits. [Slide reader limits](docs/office-reader.md) |
+| [A blank page](docs/motifs.md) | Draw from 50 scientific subjects in five styles. Adjust the amount of detail and edit individual curves. |
+| [A brief or manuscript](docs/narratives.md) | Compare four compositions of the same material. |
+| [A claim or an arrow](docs/narratives.md#review-the-evidence-without-rendering) | Return to the source passage and check direction, uncertainty, negation, quantities and units. |
+| [A journal specification](docs/publication.md) | Check type, line weights and colour at final size. Export SVG, PDF, PPTX, PNG and TIFF. |
+| [An explanation that needs motion](docs/motion.md) | Animate named objects in a self-contained HTML player, a PowerPoint sequence, a GIF or a silent MP4. |
+| [An ongoing project](docs/studio.md) | Reopen the local workspace, compare versions and extract part of the figure. |
+
+The language tools use a limited vocabulary and explicit rules. Check every scientific claim against the source. Always keep the original evidence for measured data.
+
+## Take a painting apart
+
 **That yellow antibody is a PowerPoint object. You can drag it out of the painting.**
 
 [![A group of twelve yellow shapes leaves the molecular painting, grows, turns turquoise and returns as a single antibody.](docs/media/antibody.gif)](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Antibody-vector.pptx)
@@ -73,7 +121,7 @@ The red projections were separated with a guided layout. The PowerPoint version 
 
 ## Make your own
 
-Sci Vector runs locally as a Python CLI or a Codex skill. You can generate PPTX files without Office. Windows desktop PowerPoint enables live insertion and native proof renders. The steps below require no Adobe software or API key.
+The original painting tools run locally as a Python CLI or a Codex skill. Windows desktop PowerPoint enables live insertion and native proof renders. The steps below require no Adobe software or API key.
 
 Use Python 3.11 in a fresh environment. From the repository root, run the following commands.
 

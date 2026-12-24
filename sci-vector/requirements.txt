@@ -12,4 +12,7 @@ python-pptx>=1.0
 pypdf>=4
 reportlab>=4.0
 pydantic>=2.5,<3
+lxml>=5
+fastapi>=0.115,<1
+uvicorn>=0.32,<1
 pywin32>=306; platform_system == "Windows"

@@ -1,0 +1,27 @@
+"""Double-click entry point for the optional desktop bundle."""
+
+import argparse
+import sys
+from multiprocessing import freeze_support
+from pathlib import Path
+
+
+def main() -> int:
+    from studio.service import serve
+
+    for output in (sys.stdout, sys.stderr):
+        if hasattr(output, "reconfigure") and not output.isatty():
+            output.reconfigure(encoding="utf-8")
+
+    parser = argparse.ArgumentParser(description="Sci Vector · local figure studio")
+    parser.add_argument("--workspace", type=Path, default=Path.home() / "Sci Vector")
+    parser.add_argument("--port", type=int, default=0)
+    parser.add_argument("--no-browser", action="store_true")
+    args = parser.parse_args()
+    print("Sci Vector  /  Keep this window open while editing. Ctrl+C to quit.")
+    return serve(args.workspace, args.port, not args.no_browser)
+
+
+if __name__ == "__main__":
+    freeze_support()
+    raise SystemExit(main())

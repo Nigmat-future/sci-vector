@@ -1,0 +1,320 @@
+"""Typed local workbench routes. Full scientific inputs stay under the library root."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Literal
+
+from fastapi import APIRouter, Body, Query, Response
+from fastapi.responses import FileResponse
+from harness.exports import svg_text
+from harness.glyphs import THEMES
+from harness.graph import Identifier, Record
+from harness.motifs import Style, catalog
+from harness.pack import transaction
+from harness.scene import Scene
+from motion import Timeline, reveal
+from motion.timeline import bind
+from publication import preflight, profiles
+from pydantic import Field
+from reconstruction import Correction
+
+from . import drafts
+from .author import Insert, icon, insert
+from .delivery import sync
+from .detail import DetailSettings, compose
+from .edit import apply
+from .history import active, index, read, replace_sheet, restore, update
+from .language import parse
+from .library import (
+    Create,
+    Key,
+    Layout,
+    Paper,
+    Source,
+    create,
+    inside,
+    library,
+    project,
+    rename,
+    review,
+    snapshot,
+)
+from .outbox import Delivery, PaperSettings, export
+from .panels import correct_picture, load_file
+from .state import EditError, Step
+
+
+class Choose(Record):
+    draft: Key
+    layout: Layout
+
+
+class Guarded(Record):
+    expected: int = Field(ge=1)
+
+
+class Proof(Guarded):
+    only: tuple[Identifier, ...] = Field(min_length=1)
+    detail: DetailSettings
+
+
+class Edit(Guarded):
+    prompt: str | None = Field(default=None, max_length=1600)
+    selection: tuple[Identifier, ...] = ()
+    steps: tuple[Step, ...] = Field(default=(), max_length=64)
+    preview: bool = False
+    partial: bool = False
+
+
+class Jump(Guarded):
+    target: Literal["undo", "redo"] | int
+
+
+class Name(Guarded):
+    name: str = Field(min_length=1, max_length=200)
+
+
+class Add(Guarded):
+    item: Insert
+
+
+class Correct(Guarded):
+    change: Correction
+
+
+class Sequence(Guarded):
+    timeline: Timeline
+
+
+def api(root: Path) -> APIRouter:
+    router = APIRouter(prefix="/api")
+
+    @router.get("/projects")
+    def projects():
+        return library(root)
+
+    @router.get("/catalog")
+    def inventory():
+        return {"items": catalog(), "themes": list(THEMES), "profiles": profiles()}
+
+    @router.get("/icons/{name}")
+    def artwork(name: str, style: Style = "atlas", detail: int = Query(2, ge=1, le=3)):
+        return Response(icon(name, style, detail), media_type="image/svg+xml")
+
+    @router.post("/new")
+    def new(body: Create):
+        return create(root, body)
+
+    @router.post("/import")
+    def upload(
+        kind: Source,
+        content: bytes = Body(media_type="application/octet-stream"),
+        slide: int = 1,
+        ocr: bool = True,
+        detail: bool = False,
+        name: str = "",
+    ):
+        return load_file(root, kind, content, slide, ocr, detail, name)
+
+    @router.post("/drafts")
+    def plan(
+        kind: Paper,
+        content: bytes = Body(media_type="application/octet-stream"),
+        theme: str = "estuary",
+    ):
+        if theme not in THEMES:
+            raise EditError("Unknown palette.")
+        return drafts.draft(root, kind, content, theme)
+
+    @router.get("/drafts/{key}/{layout}")
+    def thumbnail(key: Key, layout: Layout):
+        return FileResponse(
+            inside(root, "drafts", key, layout + ".svg"), media_type="image/svg+xml"
+        )
+
+    @router.post("/choose")
+    def choose(body: Choose):
+        return drafts.choose(root, body.draft, body.layout)
+
+    @router.get("/projects/{key}")
+    def state(key: Key):
+        return snapshot(project(root, key))
+
+    @router.post("/projects/{key}/name")
+    def name(key: Key, body: Name):
+        return rename(project(root, key), body.name, body.expected)
+
+    @router.get("/projects/{key}/review")
+    def evidence(key: Key):
+        return review(project(root, key))
+
+    @router.get("/projects/{key}/timeline")
+    def timeline(key: Key, reset: bool = False):
+        folder = project(root, key)
+        journal = index(folder)
+        saved = inside(folder, "timelines", f"{journal.head}.json")
+        if not reset and saved.is_file():
+            return Timeline.model_validate_json(saved.read_bytes())
+        return reveal(read(folder, journal, journal.head).visible())
+
+    @router.post("/projects/{key}/timeline")
+    def save_sequence(key: Key, body: Sequence):
+        folder = project(root, key)
+        with transaction(folder):
+            if index(folder).head != body.expected:
+                raise EditError("The figure changed. Reload before editing.")
+            bind(active(folder).visible(), body.timeline)
+            path = inside(folder, "timelines", f"{body.expected}.json")
+            path.parent.mkdir(exist_ok=True)
+            with TemporaryDirectory(dir=folder, prefix=".sequence-") as tmp:
+                chosen = Path(tmp) / "timeline.json"
+                chosen.write_text(
+                    body.timeline.model_dump_json(exclude_none=True), encoding="utf8"
+                )
+                chosen.replace(path)
+        return body.timeline
+
+    @router.get("/projects/{key}/source")
+    def source(key: Key):
+        path = inside(project(root, key), "original.png")
+        if not path.is_file():
+            raise FileNotFoundError("No source image.")
+        return FileResponse(path, media_type="image/png")
+
+    @router.get("/projects/{key}/art")
+    def art(key: Key, revision: int | None = None):
+        folder = project(root, key)
+        sheet = (
+            read(folder, index(folder), revision)
+            if revision is not None
+            else active(folder)
+        )
+        return Response(svg_text(sheet.visible()), media_type="image/svg+xml")
+
+    @router.post("/projects/{key}/edit")
+    def change(key: Key, body: Edit):
+        folder = project(root, key)
+        journal = index(folder)
+        if journal.head != body.expected:
+            raise EditError("The figure changed. Reload before editing.")
+        sheet = read(folder, journal, journal.head)
+        if bool(body.prompt) == bool(body.steps):
+            raise EditError("Use a command or an explicit step list.")
+        steps = parse(sheet, body.prompt, body.selection) if body.prompt else body.steps
+        if body.preview:
+            result = apply(sheet, steps)
+            graph = result.sheet.graph
+            hidden = result.sheet.invisible
+            visible = [o for o in graph.layers if o.id not in hidden]
+            changes = set(result.changed)
+            delta = Scene(
+                graph.w,
+                graph.h,
+                graph.title,
+                layers=[o.layer() for o in visible if o.id in changes],
+            )
+            return {
+                "steps": [s.model_dump(exclude_defaults=True) for s in steps],
+                "changed": result.changed,
+                "dependent": result.dependent,
+                "order": [o.id for o in visible],
+                "delta": svg_text(delta),
+            }
+        saved = update(folder, steps, expected=body.expected, title=body.prompt or "")
+        state = snapshot(folder)
+        # Only send a patch when the client is looking at the direct parent.
+        # Imported slides can change geometry during native conversion.
+        if body.partial and not sheet.native and saved.head == state["revision"]:
+            view = read(folder, saved, saved.head)
+            keys = set(saved.current.changed) - view.invisible
+            graph = view.graph
+            delta = Scene(
+                graph.w,
+                graph.h,
+                graph.title,
+                layers=[o.layer() for o in graph.layers if o.id in keys],
+            )
+            state["delta"] = svg_text(delta)
+        return state
+
+    @router.post("/projects/{key}/jump")
+    def jump(key: Key, body: Jump):
+        folder = project(root, key)
+        restore(folder, body.target, expected=body.expected)
+        return snapshot(folder)
+
+    @router.post("/projects/{key}/add")
+    def add(key: Key, body: Add):
+        folder = project(root, key)
+        item = insert(active(folder), body.item)
+        replace_sheet(
+            folder, item, title=f"Insert {body.item.key}", expected=body.expected
+        )
+        return snapshot(folder)
+
+    @router.post("/projects/{key}/correct")
+    def correction(key: Key, body: Correct):
+        return correct_picture(project(root, key), body.expected, body.change)
+
+    @router.post("/projects/{key}/sync")
+    def reimport(
+        key: Key,
+        expected: int,
+        base: int | None = None,
+        content: bytes = Body(media_type="application/octet-stream"),
+    ):
+        folder = project(root, key)
+        with TemporaryDirectory(dir=root, prefix=".office-") as tmp:
+            deck = Path(tmp) / "edited.pptx"
+            deck.write_bytes(content)
+            sync(folder, deck, expected=expected, base_revision=base)
+        return snapshot(folder)
+
+    @router.post("/projects/{key}/preflight")
+    def check(key: Key, body: PaperSettings):
+        return preflight(active(project(root, key)).visible(), body.profile())
+
+    @router.post("/projects/{key}/detail")
+    def detail(key: Key, body: Proof):
+        folder = project(root, key)
+        journal = index(folder)
+        if body.expected != journal.head:
+            raise EditError("Reload the figure before previewing it.")
+        scene, _ = compose(read(folder, journal, body.expected), body.only, body.detail)
+        return Response(svg_text(scene), media_type="image/svg+xml")
+
+    @router.post("/projects/{key}/unfold")
+    def unfold(key: Key, body: Proof):
+        from .unfold import compose_parts
+
+        folder = project(root, key)
+        journal = index(folder)
+        if body.expected != journal.head:
+            raise EditError("Reload the figure before previewing it.")
+        scene, sequence = compose_parts(
+            read(folder, journal, body.expected), body.only, body.detail
+        )
+        return {
+            "svg": svg_text(scene),
+            "timeline": sequence.model_dump(exclude_none=True),
+        }
+
+    @router.post("/projects/{key}/deliver")
+    def prepare(key: Key, body: Delivery):
+        return export(project(root, key), body)
+
+    @router.get("/projects/{key}/download/{export_key}/{name}")
+    def download(key: Key, export_key: Key, name: str):
+        base = inside(project(root, key), "exports", export_key)
+        path = (
+            inside(base, name)
+            if name == "Sci-Vector.zip"
+            else inside(base, "output", name)
+        )
+        if not path.is_file():
+            raise FileNotFoundError("No such export.")
+        return FileResponse(path, filename=name)
+
+    return router

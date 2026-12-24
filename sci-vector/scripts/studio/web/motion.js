@@ -1,0 +1,80 @@
+import { $,S,el,input,field,row,select,button,heading,root,request,work,note,current } from './ui.js';
+import { player } from './player.js';
+import { deliver } from './export.js';
+
+export async function motion(){
+  const panel=heading('Motion','Sequence');
+  const stamp=S.stamp;
+  const timeline=await request(root()+'/timeline');
+  if(stamp!==S.stamp)return;
+  S.closePanel=player(panel,timeline).restore;
+  const count=Object.keys(timeline.tracks).length;
+  panel.append(el('p','hint',count+' layer tracks. Scrub to preview, then reset to edit the drawing.'));
+  function save(value){
+    return work('Saving the animation…',async()=>{
+      await request(root()+'/timeline',{expected:S.doc.revision,timeline:value});
+      if(S.stamp===stamp)S.open('motion');
+      note('Motion saved with version '+S.doc.revision+'.');
+    });
+  }
+  const choices=select([['reveal','Reveal layers in order'],['highlight','Highlight selection'],['move','Move and rotate selection']]);
+  choices.id='sequence';
+  const length=input('number',timeline.duration,{min:.5,max:3600,step:.1});
+  const caption=input('text','',{placeholder:'Optional caption',maxLength:500});
+  const x=input('number',Math.round(S.doc.width*.08)),y=input('number',0),rotation=input('number',0);
+  const detail=el('div','');
+  const targets=current().filter(o=>!o.hidden&&o.visible_count);
+  function options(){
+    detail.replaceChildren();
+    if(choices.value!=='reveal'){
+      length.value=4;
+      detail.append(el('p','hint',targets.length?'Animate '+targets.length+' selected. Other layers stay still.':'Select the objects to animate.'));
+      if(choices.value==='move')detail.append(row(field('Move right',x),field('Move down',y),field('Angle (°)',rotation)));
+      detail.append(field('Caption',caption));
+    }else length.value=timeline.duration;
+  }
+  choices.onchange=options;
+  function apply(){
+    const duration=+length.value;
+    if(duration<.5||duration>3600){note('Use 0.5 to 3,600 seconds.',true);return}
+    if(choices.value==='reveal'){
+      return work('Adjusting timing…',async()=>{
+        const template=await request(root()+'/timeline?reset=true');
+        const ratio=duration/template.duration;
+        for(const frames of Object.values(template.tracks))for(const k of frames)k.t=Math.min(duration,k.t*ratio);
+        for(const cue of template.captions){cue.start*=ratio;cue.end=Math.min(duration,cue.end*ratio)}
+        template.duration=duration;
+        await request(root()+'/timeline',{expected:S.doc.revision,timeline:template});
+        if(S.stamp===stamp)S.open('motion');
+        note('Sequence saved with this version.');
+      });
+    }
+    if(!targets.length){note('Select a visible layer.',true);return}
+    const keys=choices.value==='move'?[{t:0},{t:duration,x:+x.value,y:+y.value,rotation:+rotation.value,ease:'ease-in-out'}]:
+      [{t:0},{t:duration*.42,scale:1.18,ease:'ease-in-out'},{t:duration*.58},{t:duration,scale:1,ease:'ease-in-out'}];
+    const tracks=Object.fromEntries(targets.map(o=>[o.id,keys]));
+    const text=caption.value.trim();
+    save({duration,tracks,captions:text?[{start:0,end:duration,text}]:[]});
+  }
+  panel.append(el('h3','','Edit sequence'),field('Action',choices),field('Duration (s)',length),detail,
+    button('Replace sequence',apply,'outlined wide'),el('h3','','Export animation'));
+  const formats=new Map();
+  const grid=el('div','formats');
+  for(const name of ['html','pptx','gif','mp4']){
+    const check=input('checkbox','',{checked:name==='html'});
+    formats.set(name,check);grid.append(field(name.toUpperCase(),check,'check'));
+  }
+  const width=input('number',960,{min:160,max:2560});
+  const fps=input('number',24,{min:1,max:60});
+  const more=el('details','settings');
+  more.append(el('summary','','Video and GIF settings'),row(field('Width (px)',width),field('Frame rate (fps)',fps)),
+    el('p','hint','MP4 requires FFmpeg. GIF supports up to 50 fps. Try HTML first for complex illustrations.'));
+  const files=el('div','files');files.id='files';
+  const submit=button('Export animation',()=>{
+    const chosen=[...formats.keys()].filter(k=>formats.get(k).checked);
+    if(!chosen.length){note('Choose an animation format.',true);return}
+    deliver(files,{mode:'motion',timeline,formats:chosen,width:+width.value,fps:+fps.value});
+  },'solid wide','download');
+  submit.id='animate';
+  panel.append(grid,more,submit,files);
+}

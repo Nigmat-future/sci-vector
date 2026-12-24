@@ -22,6 +22,9 @@ out/
 */objects.json
 */report.json
 !docs/harness/*.pptx
+!docs/media/receptor.pptx
+!docs/media/receptor-parts.pptx
+!docs/media/vesicle-detail.pptx
 .ruff_cache/
 **/pack.json
 **/sources.json

@@ -1,0 +1,411 @@
+"""Conservative, model-free separation of visible ink into disjoint editable regions."""
+
+from __future__ import annotations
+
+import cv2
+import numpy as np
+from labels import hexcolor
+from scipy.ndimage import find_objects
+from segments import components
+
+from .geometry import arrow, endpoints
+from .model import MAX_OBJECTS, Part
+
+CROSS = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
+DENSE = "Too many small contours for a diagram. Crop a schematic panel."
+
+
+def check_surface(rgb):
+    """Reject texture before allocating connected-component statistics or running OCR."""
+    h, w = rgb.shape[:2]
+    sample = rgb[:: max(1, h // 600), :: max(1, w // 600)]
+    variation = cv2.morphologyEx(sample, cv2.MORPH_GRADIENT, CROSS).max(2)
+    if (variation > 24).mean() > 0.55 and (variation < 10).mean() < 0.18:
+        raise ValueError("Photographic or dense texture. Use only a schematic panel.")
+    edge = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
+    paper = np.median(edge, axis=0).astype(np.int16)
+    delta = np.max(abs(rgb.astype(np.int16) - paper), axis=2).astype(np.uint8)
+    check_axes((delta > 65).astype(np.uint8))
+    # JPEG pasted into a lossless file still has oscillating halos. Look only
+    # beyond the antialiasing fringe, ignoring distant pale or tinted paper.
+    strong = (delta >= 50).astype(np.uint8)
+    near = cv2.dilate(strong, np.ones((5, 5), np.uint8))
+    halo = (near == 0) & (cv2.dilate(strong, np.ones((15, 15), np.uint8)) > 0)
+    grad = cv2.morphologyEx(delta, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8))
+    noisy = halo & (delta >= 5) & (delta <= 22) & (grad >= 6) & (grad < 42)
+    return noisy.sum() > max(70, 0.025 * halo.sum())
+
+
+def check_axes(ink):
+    """Reject a strong plot cue, two long perpendicular axes with exterior ticks."""
+    h, w = ink.shape
+    if min(w, h) < 80:
+        return
+
+    def ticked_lines(binary):
+        length = max(40, binary.shape[1] // 3)
+        long = cv2.morphologyEx(binary, cv2.MORPH_OPEN, np.ones((1, length), np.uint8))
+        contours, _ = cv2.findContours(long, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        for line in contours:
+            x, y, span, thickness = cv2.boundingRect(line)
+            if thickness > max(7, binary.shape[0] * 0.015):
+                continue
+            strip = binary[y + thickness : y + thickness + 2, x : x + span]
+            if len(strip) < 2:
+                continue
+            runs = np.flatnonzero(np.diff(np.r_[False, strip.all(axis=0), False]))
+            ticks = runs.reshape(-1, 2)
+            if (ticks[:, 1] - ticks[:, 0] <= max(8, thickness * 3)).sum() >= 3:
+                yield x, y + thickness - 1, span
+
+    horizontal = list(ticked_lines(ink))
+    if horizontal:
+        for top, left, height in ticked_lines(np.flipud(ink.T)):
+            # Recover the coordinate system after the transpose and reflection.
+            left = w - 1 - left
+            if any(
+                abs(x - left) <= 12 and abs(top + height - y) <= 12
+                for x, y, _ in horizontal
+            ):
+                raise ValueError(
+                    "Likely quantitative plot with ticked axes. Use source data or crop a schematic."
+                )
+
+
+def paper_and_ink(rgb, visible, jpeg, warnings):
+    edge = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
+    alpha_edge = np.concatenate(
+        [visible[0], visible[-1], visible[:, 0], visible[:, -1]]
+    )
+    clear = visible.mean() < 0.95 and alpha_edge.mean() <= 0.2
+    # Keep the existing component detector's definition of flat paper and alpha.
+    ink, labels, _ = components(rgb, visible)
+    paper = np.median(edge, axis=0).astype(np.int16)
+    if ink is None:
+        # A figure abutting an edge can obscure the median. Use the densest
+        # boundary colour bin only if it has enough observed support.
+        bins, counts = np.unique(edge // 16, axis=0, return_counts=True)
+        best = bins[counts.argmax()]
+        same = (edge // 16 == best).all(axis=1)
+        if same.mean() < 0.18:
+            raise ValueError("No stable page colour. Crop a diagram on flat paper.")
+        paper = np.median(edge[same], axis=0).astype(np.int16)
+        warnings.append(
+            "Paper colour estimated from a non-uniform border. Check edge objects."
+        )
+    if ink is None or labels is None or (jpeg and not clear):
+        difference = np.max(abs(rgb.astype(np.int16) - paper), axis=2)
+        ink = visible & (difference > (26 if jpeg else 14))
+        if jpeg:
+            # Suppress isolated ringing, keeping weak strokes attached to solid ink.
+            solid = (difference > 44).astype(np.uint8)
+            ink &= (cv2.dilate(solid, CROSS) > 0) | (
+                cv2.medianBlur(ink.astype(np.uint8), 3) > 0
+            )
+        _, labels = cv2.connectedComponents(ink.astype(np.uint8))
+    if int(labels.max()) > 20_000:
+        raise ValueError(DENSE)
+    return ink, labels, None if clear else hexcolor(paper)[1:]
+
+
+def nearest(seeds):
+    """Expand non-empty numbered seed masks. No generated pixel is added to the domain."""
+    _, zones = cv2.distanceTransformWithLabels(
+        (seeds == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_CCOMP
+    )
+    hit = seeds > 0
+    keys = np.zeros(int(zones.max()) + 1, np.uint16)
+    keys[zones[hit]] = seeds[hit]
+    return keys[zones]
+
+
+def necks(mask):
+    """Look for comparable compact lobes separated by a constriction in solid paint."""
+    h, w = mask.shape
+    if min(w, h) < 7 or mask.mean() > 0.88:
+        return None
+    # A pinhole left by antialiasing can create two distance maxima in a
+    # convex disk. A physical neck also has to indent the outer silhouette.
+    outer, _ = cv2.findContours(
+        mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+    )
+    if len(outer) != 1 or cv2.contourArea(outer[0]) >= 0.95 * cv2.contourArea(
+        cv2.convexHull(outer[0])
+    ):
+        return None
+    dist = cv2.distanceTransform(np.pad(mask.astype(np.uint8), 1), cv2.DIST_L2, 5)[
+        1:-1, 1:-1
+    ]
+    peak = float(dist.max())
+    if peak < 3.0:
+        return None
+    # At a high threshold a smaller neighbour can have only one pixel of
+    # support. Try wider cores, keeping the most well-separated valid cut.
+    area = mask.sum()
+    for level in (0.76, 0.60, 0.52):
+        n, zones, stats, _ = cv2.connectedComponentsWithStats(
+            (dist >= peak * level).astype(np.uint8)
+        )
+        if n < 3:
+            break
+        if n > 65:
+            continue
+        # Rings, lettering and branched strokes also have multiple maxima.
+        # Require plausible lobe sizes and shapes at the same scale.
+        areas = stats[1:, cv2.CC_STAT_AREA]
+        widths = stats[1:, 2:4]
+        if (
+            areas.min() >= max(2, areas.max() * 0.20)
+            and (widths.max(1) <= widths.min(1) * 2.45).all()
+            and 0.60 <= area / ((n - 1) * np.pi * peak**2) <= 1.70
+        ):
+            return zones.astype(np.uint16)
+    return None
+
+
+def _rings(mask):
+    """A chain of touching hollow outlines can still have separate round holes."""
+    if mask.mean() > 0.4 or min(mask.shape) < 10:
+        return None
+    n, holes, stats, _ = cv2.connectedComponentsWithStats((~mask).astype(np.uint8))
+    if not 4 <= n <= 200:
+        return None
+    h, w = mask.shape
+    x, y, dx, dy, area = stats.T
+    inside = (x > 0) & (y > 0) & (x + dx < w) & (y + dy < h) & (area >= 50)
+    selected = np.flatnonzero(inside)
+    if (
+        not 3 <= len(selected) <= 64
+        or area[inside].min() < 0.48 * area[inside].max()
+        or area[inside].sum() < 0.28 * mask.size
+    ):
+        return None
+    width, height = dx[inside], dy[inside]
+    if (np.maximum(width, height) > 1.4 * np.minimum(width, height)).any() or (
+        abs(area[inside] / (width * height) - np.pi / 4) > 0.09
+    ).any():
+        return None
+    lut = np.zeros(n, np.uint16)
+    lut[selected] = np.arange(1, len(selected) + 1)
+    zones = nearest(lut[holes])
+    zones[~mask] = 0
+    return zones
+
+
+def _bridges(mask, zones):
+    """Recover a visible same-paint arrow between lobes without extending it."""
+    if min(mask.shape) < 20:
+        return
+    depth = cv2.distanceTransform(np.pad(mask.astype(np.uint8), 1), cv2.DIST_L2, 5)[
+        1:-1, 1:-1
+    ]
+    radius = round(float(depth.max()) * 0.45)
+    if radius < 6:
+        return
+    distance = cv2.distanceTransform((depth < radius).astype(np.uint8), cv2.DIST_L2, 5)
+    thin = mask & (distance > radius + 0.75)
+    count, bits, stats, _ = cv2.connectedComponentsWithStats(thin.astype(np.uint8))
+    if count > 4096 or count < 2:
+        return
+    _, broad, broad_stats, _ = cv2.connectedComponentsWithStats(
+        (mask & ~thin).astype(np.uint8)
+    )
+    sizes = np.bincount(zones.ravel())
+    key = len(sizes) - 1
+    budget = 0
+    for i in np.flatnonzero(stats[1:, 4] >= 30) + 1:
+        x, y, w, h, _ = map(int, stats[i])
+        budget += w * h
+        if budget > mask.size * 4:
+            return
+        roi = np.s_[y : y + h, x : x + w]
+        candidate = bits[roi] == i
+        route = arrow(candidate)
+        if route is None:
+            continue
+        a, b = endpoints(broad, 0, route, np.array([x, y]))
+        if not a or not b or min(broad_stats[a, 4], broad_stats[b, 4]) < radius**2:
+            continue
+        # Antialiasing can already isolate the tip, the shaft, or the entire
+        # arrow as a paint marker. Reuse a dedicated marker when present.
+        owners, areas = np.unique(zones[roi][candidate], return_counts=True)
+        dedicated = owners[areas * 2 >= sizes[owners]]
+        if len(dedicated) > 1:
+            continue
+        if len(dedicated):
+            target = int(dedicated[0])
+        else:
+            key += 1
+            target = key
+        zones[roi][candidate] = target
+        sizes[owners] -= areas
+        if target < len(sizes):
+            sizes[target] += areas.sum()
+
+
+def _seam(cc, stats, key):
+    """A narrow sliver sandwiched between two large fills is often shared ink."""
+    x, y, w, h, area = map(int, stats[key])
+    if max(w, h) < 2 * min(w, h) or area > max(w, h) * 3:
+        return False
+    if w > h:
+        cc, x, y, w, h = cc.T, y, x, h, w
+    line = cc[y + h // 2]
+    sides = (line[max(0, x - h // 2) : x][::-1], line[x + w : x + w + h // 2])
+    neighbours = []
+    for side in sides:
+        filled = side[side > 0]
+        if not len(filled) or stats[filled[0], 4] < area * 6:
+            return False
+        neighbours.append(filled[0])
+    return neighbours[0] != neighbours[1]
+
+
+def _cores(mask, smooth):
+    """Use flat interiors as markers. Leave thin outlines with their enclosed fill."""
+    if min(mask.shape) < 5 or mask.sum() < 60:
+        return None
+    solid = mask & smooth
+    n, cc, stats, _ = cv2.connectedComponentsWithStats(solid.astype(np.uint8))
+    if n > 16_000:
+        raise ValueError(DENSE)
+    seeds = np.zeros(mask.shape, np.uint16)
+    min_area = max(7, min(26, int(mask.sum()) // 1200))
+    count, cut = 0, False
+    budget = 0
+    for j in np.flatnonzero(stats[1:, 4] >= min_area) + 1:
+        x, y, w, h, area = map(int, stats[j])
+        budget += w * h
+        if budget > 12 * mask.size:
+            raise ValueError(DENSE)
+        roi = np.s_[y : y + h, x : x + w]
+        core = cc[roi] == j
+        if _seam(cc, stats, j):
+            continue
+        # Compression can break an outline into open arcs with no enclosed
+        # hole. Only absorb a sparse arc that closely follows a larger fill.
+        if area < 0.12 * w * h:
+            field = cc[roi]
+            larger = (field > 0) & (stats[field, 4] >= max(90, area * 3))
+            if larger.any():
+                nearby = cv2.dilate(
+                    larger.astype(np.uint8), np.ones((13, 13), np.uint8)
+                )
+                if nearby[core].mean() > 0.88 and arrow(core) is None:
+                    continue
+        if area < 0.54 * w * h and min(w, h) > 4:
+            # An outline encloses an independently observed fill. A long narrow
+            # connector or a Y, in contrast, does not enclose a large cavity.
+            contours, parents = cv2.findContours(
+                core.astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE
+            )
+            cavities = sum(
+                cv2.contourArea(c)
+                for c, parent in zip(contours, parents[0])
+                if parent[3] >= 0
+            )
+            if cavities > w * h * 0.32:
+                continue
+        if (
+            area < 24
+            and not cv2.erode(
+                core.astype(np.uint8),
+                CROSS,
+                borderType=cv2.BORDER_CONSTANT,
+                borderValue=0,
+            ).any()
+        ):
+            continue
+        lobes = necks(core)
+        if lobes is None:
+            count += 1
+            seeds[roi][core] = count
+        else:
+            active = lobes > 0
+            seeds[roi][active] = lobes[active] + count
+            count += int(lobes.max())
+            cut = True
+        if count > MAX_OBJECTS:
+            raise ValueError(DENSE)
+    if count < 2:
+        lobes = necks(mask)
+        if lobes is None:
+            return None
+        seeds, cut = lobes, True
+    # Different paint markers may meet diagonally. Use pixel labels in that
+    # case to avoid merging independent markers in the 8-connected transform.
+    return seeds, cut
+
+
+def grow_points(seeds):
+    """Assign to nearest distinct marker, including adjacent or diagonal seeds."""
+    _, zones = cv2.distanceTransformWithLabels(
+        (seeds == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL
+    )
+    return np.r_[np.uint16(0), seeds[seeds > 0]][zones]
+
+
+def instances(mask):
+    """Separate repeated silhouettes inside an explicit colour selection."""
+    lobes = necks(mask)
+    if lobes is not None:
+        return grow_points(lobes)
+    rings = _rings(mask)
+    return rings if rings is not None else mask.astype(np.uint16)
+
+
+def split_component(mask, smooth):
+    # A narrow, continuous shaft can break into several paint markers after
+    # compression. Preserve it when the complete outer geometry is decisive.
+    found = None if arrow(mask) is not None else _cores(mask, smooth)
+    if found is None:
+        rings = _rings(mask)
+        if rings is not None:
+            return rings, "neck"
+        return mask.astype(np.uint16), "component"
+    seeds, cut = found
+    zones = nearest(seeds)
+    hit = seeds > 0
+    if not np.array_equal(zones[hit], seeds[hit]):
+        zones = grow_points(seeds)
+    zones[~mask] = 0
+    _bridges(mask, zones)
+    return zones, "neck" if cut else "paint"
+
+
+def partition(rgb, visible, jpeg, detail, warnings):
+    ink, labels, paper = paper_and_ink(rgb, visible, jpeg, warnings)
+    if not ink.any():
+        return np.zeros(visible.shape, np.uint16), {}, paper, 0
+    # A cross detects a change on either side of a shared contour even when
+    # two objects have almost the same hue. The original RGB is kept for paths.
+    ref = cv2.bilateralFilter(rgb, 5, 32, 1.3) if jpeg else rgb
+    smooth = cv2.morphologyEx(ref, cv2.MORPH_GRADIENT, CROSS).max(2) <= (
+        21 if jpeg else 11
+    )
+    smooth &= cv2.erode(ink.astype(np.uint8), CROSS) > 0
+    result = np.zeros(labels.shape, np.uint16)
+    parts = {}
+    min_area = max(3 if detail else 5, labels.size // (500_000 if detail else 220_000))
+    areas = np.bincount(labels.ravel())
+    dropped = budget = 0
+    for i, roi in enumerate(find_objects(labels), 1):
+        if areas[i] < min_area:
+            dropped += int(areas[i])
+            continue
+        budget += labels[roi].size
+        if budget > 10 * ink.size:
+            raise ValueError(DENSE)
+        mask = labels[roi] == i
+        zones, method = split_component(mask, smooth[roi])
+        count = int(zones.max())
+        if len(parts) + count > MAX_OBJECTS:
+            raise ValueError(DENSE)
+        result[roi][mask] = zones[mask] + len(parts)
+        for _ in range(count):
+            parts[len(parts) + 1] = Part(method)
+    if dropped:
+        warnings.append(
+            f"Omitted {dropped} working pixels in isolated specks. Inspect fine marks."
+        )
+    return result, parts, paper, dropped

@@ -60,7 +60,7 @@ python sci-vector/scripts/sci_vector.py narratives --paper manuscript.docx -o ex
 
 Omit `--spec` to draft a small plan for review. The leaf brief gives four named illustrations with no invented arrows. The local parser recognizes short English and Chinese lists, explicit arrow chains and a limited set of verbs. For papers it looks for defined abbreviations, interventions, coordinated subjects and directed claims in English or Chinese. It tries to skip uncertain, negative and associative statements. It can return only excerpts or passage pointers, even for a paper that states a mechanism. Check the original for omitted methods, conditions and results. See the [independent extraction pilot](validation/readers.md).
 
-In Studio, inspect the sentence behind each arrow before choosing a layout. Uncheck unsupported arrows and choose **Redraw four compositions**. To supply a missing connection, use **Cite a sentence**. Find a passage, enter the two subjects and the relation, and mark qualified claims. A first arrow replaces an unconnected excerpt view. Further arrows extend the diagram. Use **Restore previous draft** to reverse a change before choosing a view.
+In Studio, inspect the sentence behind each arrow. Arrows that need a look open with the reason. Change the wording, choose **Reverse direction**, mark a claim as uncertain or uncheck the arrow, then choose **Redraw four compositions**. The arrows are checked again. To supply a missing connection, use **Cite a sentence**. Find a passage, enter the two subjects and the relation, and mark qualified claims. You can also choose a layout first and [correct an arrow there](editing.md#select-by-meaning-and-position). A first arrow replaces an unconnected excerpt view. Further arrows extend the diagram. Use **Restore previous draft** to reverse a change before choosing a view.
 
 The supported [Harness inputs](../sci-vector/references/harness.md) include searchable PDF, DOCX, TXT, Markdown and a LaTeX root file. With both `--paper` and `--idea`, the draft draws on manuscript passages and keeps the brief separate. A brief alone records the author's description. A plan without an index is flagged for missing source evidence.
 
@@ -92,7 +92,11 @@ For a new article, have your coding agent read `question/task.json` and write `q
 
 Only an explicit `--model api`, `--model local`, `--model codex` or `--model claude` sends a question to a configured provider. Review the selected text before sharing unpublished work. The full question contains at most 96 passages and 16,000 characters of indexed source text, plus section information, the glyph list, rules and schema. Selection reserves room for different sections and removes repeated passages. A separate design brief is excluded when there is a paper. The local model receives numbered sentences and a smaller reply schema.
 
-The full reply can contain up to eight subjects, four groups, ten relations and four methods. Each subject needs a library glyph ID and a name present in its passage or supported by an abbreviation definition. Each relation needs one passage ID and a complete verbatim sentence of up to 600 characters. The planner rejects unknown names, clipped quotations, high-risk findings and unresolved arrow warnings. Still check direction, intervention, certainty and experimental conditions. A matching quote alone cannot establish that the arrow follows from it.
+The question asks for up to eight subjects, four groups, ten relations and four methods. Each subject has a library glyph ID and a name from its passage. Each relation has one passage ID and a complete verbatim sentence.
+
+**The figure is drawn even when some of the reply is doubtful.** One weak arrow does not cost you the rest. Each arrow is compared with its sentence, and those that differ in name, direction, sign, certainty or wording are marked. The command lists them under `arrows_to_check` with the reason. `changes` lists anything left out or replaced, such as an arrow to a subject that is not in the reply. A shortened quotation is extended to its full sentence, and a wrong passage ID is corrected when the paper contains the quotation.
+
+A mark is a question, and many marked arrows turn out to be right. An unmarked arrow can still be wrong. Check direction, intervention, certainty and experimental conditions before you use the figure. To correct a saved plan, edit `figure_spec.json` and run the command again with `--source` and `--spec`. That check returns exit code 3 while a high-risk finding or a blocked composition remains.
 
 ### Mix composition and drawing style
 
@@ -111,7 +115,7 @@ from narratives import apply_plan, compose, parse_mix, plan_task
 source = extract(Path("examples/evidence/articles/PMC10660914.txt"))
 task = plan_task(source)
 plan = task.read(Path("examples/narratives/PMC10660914.reply.json").read_bytes())
-spec = apply_plan(source, plan)
+spec, changes = apply_plan(source, plan)
 view = compose(spec, **parse_mix("保留聚焦，用水彩风格，添加流程图的工作流"))
 ```
 
@@ -147,9 +151,9 @@ assert not draft.relations
 
 | Exit | Meaning |
 | --- | --- |
-| `0` | Processing completed without a high-risk finding or blocked file or geometry check. Human review is still required. |
+| `0` | A new draft is ready and at least one composition passed its file and geometry checks. `geometry` names any that did not, and `arrows_to_check` lists the marked arrows. With `--spec` or `--audit-only`, nothing high-risk or blocked remains. Human review is still required. |
 | `2` | Invalid input or runtime error. Existing output folders are protected. |
-| `3` | A high-risk finding or a failed check needs attention. When a plotted observation is disputed, the command writes the review and plan and withholds all rendered views. |
+| `3` | No composition of a new draft passed, or a check with `--spec` or `--audit-only` found a high-risk question or a blocked composition. When a plotted observation is disputed, the command writes the review and plan and withholds all rendered views. |
 
 The proof sheet marks a view **REVIEW** if its files or geometry failed inspection, a high-risk question is open or there is no source index. The report always sets `review_required` to `true`. Rule-based checks cannot establish scientific validity. Recheck source wording, units, controls and the direction of each claim after editing. File inspection alone cannot verify font substitution in a desktop application.
 

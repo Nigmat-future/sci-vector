@@ -1,4 +1,4 @@
-import { $,S,el,button,input,field,select,heading,row,work,request,note,root,step } from './ui.js';
+import { $,S,el,button,count,input,field,select,heading,row,work,request,note,root,step } from './ui.js';
 import { reader, citation } from './reader.js';
 
 const themes={estuary:'Estuary',marine:'Marine',umber:'Umber',nocturne:'Nocturne',graphite:'Graphite',herbarium:'Herbarium'};
@@ -122,39 +122,67 @@ export function draft(){
     S.closePanel?.();
     showCandidates(info,images.map(blob=>URL.createObjectURL(blob)));
     report.replaceChildren(el('h3','','Review the arrows'),
-      el('p','hint',info.edges.length+' proposed, '+info.summary.high+' high priority, '+info.summary.review+' to verify. Choose a composition to start editing.'));
+      el('p','hint',count(info.edges.length,'arrow')+', '+info.edges.filter(e=>e.check).length+' to check. Correct them here and redraw, or choose a composition and edit it there.'));
+    for(const change of info.changes||[])report.append(el('p','finding',change));
     if(options.workflow&&!info.methods)report.append(el('p','finding','No methods were identified for this draft.'));
     if(!info.edges.length)report.append(el('p','hint','No directed relationships in this draft. Check the source before adding a connection.'));
     const base='/api/drafts/'+info.key;
     const boxes=[];
     const omit=()=>boxes.filter(o=>!o.box.checked).map(o=>o.id);
+    const fixes=()=>boxes.filter(o=>o.box.checked).map(o=>o.fix()).filter(Boolean);
     async function update(path,body){
       const next=settings();
       const result=await request(base+path,{...next,...body});
       await display(result,next,[...previous.slice(-9),{info,options}]);
     }
     const redraw=button('Redraw four compositions',()=>work('Rebuilding the four views…',()=>
-      update('/redraw',{omit:omit()})),'wide outlined');
+      update('/redraw',{omit:omit(),fixes:fixes()})),'wide outlined');
     const chosen=JSON.stringify(options);
     const changed=()=>{
-      const dirty=omit().length>0||chosen!==JSON.stringify(settings());
+      const corrected=omit().length+fixes().length>0;
+      const dirty=corrected||chosen!==JSON.stringify(settings());
       for(const b of $('contact').querySelectorAll('button'))b.disabled=dirty;
-      if(cite)cite.disabled=omit().length>0;
+      if(cite)cite.disabled=corrected;
       redraw.disabled=!dirty;
       redraw.textContent=dirty?'Redraw four compositions':'Showing current choices';
     };
     palette.onchange=style.onchange=methods.onchange=changed;
     for(const edge of info.edges){
       const box=input('checkbox','',{checked:true});
-      box.onchange=changed;
-      boxes.push({id:edge.id,box});
-      const label=[edge.from,edge.verb||'→',edge.to].join(' ');
+      const verb=input('text',edge.verb,{maxLength:120});
+      const optional=input('checkbox','',{checked:edge.kind==='optional'});
+      let reversed=false;
+      const name=el('span');
+      const write=()=>{
+        const ends=reversed?[edge.to,edge.from]:[edge.from,edge.to];
+        name.textContent=ends.join(' '+(verb.value.trim()||'→')+' ');
+      };
+      write();
+      const turn=button('Reverse direction',()=>{
+        reversed=!reversed;
+        turn.setAttribute('aria-pressed',reversed);
+        write();
+        changed();
+      },'quiet');
+      turn.setAttribute('aria-pressed','false');
+      box.onchange=optional.onchange=changed;
+      verb.oninput=()=>{write();changed()};
+      boxes.push({id:edge.id,box,fix(){
+        const fix={id:edge.id},words=verb.value.trim();
+        if(words&&words!==edge.verb)fix.verb=words;
+        if(reversed)fix.reverse=true;
+        if(optional.checked!==(edge.kind==='optional'))fix.optional=optional.checked;
+        return Object.keys(fix).length>1?fix:null;
+      }});
       const node=el('details');
-      node.open=!!edge.issues.length;
-      node.append(el('summary','',edge.refs.join(' · ')||'Source notes'));
+      node.open=!!edge.check;
+      node.append(el('summary','',(edge.check?'Check this arrow · ':'')+(edge.refs.join(' · ')||'Source notes')));
       node.append(el('blockquote','passage',edge.quote||'No exact sentence was supplied. Check the source in Review.'));
       for(const issue of edge.issues)node.append(el('p','finding',issue));
-      report.append(field(label,box,'check'),node);
+      node.append(field('Wording',verb),field('Uncertain (dashed)',optional,'check'),turn);
+      const line=el('label','check');
+      line.append(name,box);
+      report.append(line,node);
     }
     report.append(redraw);
     const cite=info.sentences.length?citation(info,body=>update('/cite',body)):null;

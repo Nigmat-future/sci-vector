@@ -1,6 +1,6 @@
 # Sci Vector Studio
 
-To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). On Windows x64, [download Studio 1.1.1](https://github.com/Nigmat-future/sci-vector/releases/download/v1.1.1/Sci-Vector-Windows.zip). On another system, [run the source](#run-locally). Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
+To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). On Windows x64, [download Studio 1.2.0](https://github.com/Nigmat-future/sci-vector/releases/download/v1.2.0/Sci-Vector-Windows.zip). On another system, [run the source](#run-locally). Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
 
 Start with one edit. In the vesicle drawing, enter **Make the second receptor blue.** Press Enter to preview, then choose **Apply edit**. The blue receptor stays selected. Press **I** to inspect the drawing at full size.
 
@@ -100,7 +100,7 @@ For a PNG or JPEG, choose **Review → Read objects and labels**. For a manuscri
 
 For pictures, hover over a proposed item or focus its checkbox to locate the outline on the original. Deselect unwanted items. **Apply selected** saves one undoable revision. Edited, locked and hidden objects are protected. Reopen the original as a new project if the source or its initial boundaries have changed.
 
-For papers, expand the source references and compare arrows with the quoted sentences. Remove unsupported arrows and redraw. **Cite a sentence** adds a source-checked relationship, including when the reader proposed none. Check the experimental conditions and use a dashed arrow for qualified claims. You can change palette, drawing style and the cited methods strip before choosing a layout. **Restore previous draft** steps back through up to ten changes while this panel is open.
+For papers, compare the arrows with the quoted sentences. Those that need a look open with the reason. Correct their wording, direction or certainty, or remove them, and redraw. In a chosen figure, select an arrow and open **Properties** to reverse it or use an inhibition bar. **Cite a sentence** adds a relationship and compares it with its source, including when the reader proposed none. Check the experimental conditions and use a dashed arrow for qualified claims. You can change palette, drawing style and the cited methods strip before choosing a layout. **Restore previous draft** steps back through up to ten changes while this panel is open.
 
 ## Reproduce the demonstration
 

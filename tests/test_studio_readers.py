@@ -137,9 +137,15 @@ def test_paper_redraw_rechecks_arrows_and_keeps_the_first_draft(local):
     info = plan.json()
     assert info["title"] == template["reply"]["title"]
     assert len(info["edges"]) == len(template["reply"]["relations"])
+    assert info["changes"] == [] and not any(e["check"] for e in info["edges"])
     template["reply"]["relations"][0]["quote"] = "Invented conclusion."
+    template["reply"]["relations"][1]["target"] = "node-nowhere"
     request["suggestion"]["file"] = json.dumps(template)
-    assert local.post(base + "/plan/preview", json=request).status_code == 400
+    marked = local.post(base + "/plan/preview", json=request).json()
+    assert len(marked["edges"]) == len(info["edges"]) - 1
+    assert "left out" in marked["changes"][0]
+    assert marked["edges"][0]["check"] and marked["edges"][0]["issues"]
+    assert not any(e["check"] for e in marked["edges"][1:])
     new = local.post(
         base + "/redraw", json={"omit": ["edge-1"], "theme": "marine"}
     ).json()
@@ -158,7 +164,72 @@ def test_paper_redraw_rechecks_arrows_and_keeps_the_first_draft(local):
     ]
 
 
-def test_cited_arrows_require_full_sentences_and_preserve_prior_evidence(local):
+def test_correcting_a_marked_arrow_clears_the_mark(local):
+    """The first draft may be wrong. A couple of corrections must put it right."""
+    text = b"AA inhibits BB. CC may activate DD."
+    draft = local.post("/api/drafts?kind=txt", content=text).json()
+    base = "/api/drafts/" + draft["key"]
+    template = exchange(local.get(base + "/plan/question").content, pictures=False)
+    names = [f"{letter}{letter}" for letter in "ABCD"]
+    ref = draft["sentences"][0]["ref"]
+    template["reply"] = {
+        "title": "Two effects",
+        "title_ref": ref,
+        "subjects": [
+            {"id": f"node-{n.lower()}", "label": n, "glyph": "none", "ref": ref}
+            for n in names
+        ],
+        "relations": [
+            {
+                "source": "node-bb",
+                "target": "node-aa",
+                "label": "activates",
+                "ref": ref,
+                "quote": "AA inhibits BB.",
+            },
+            {
+                "source": "node-cc",
+                "target": "node-dd",
+                "label": "activates",
+                "ref": ref,
+                "quote": "CC may activate DD.",
+            },
+        ],
+    }
+    reply = {"suggestion": {"file": json.dumps(template)}}
+    wrong = local.post(base + "/plan/preview", json=reply).json()
+    assert [e["check"] for e in wrong["edges"]] == [True, True]
+    url = "/api/drafts/" + wrong["key"] + "/redraw"
+    turned = {"id": "edge-1", "reverse": True, "verb": "inhibits"}
+    dashed = {"id": "edge-2", "optional": True}
+    for bad in (
+        [turned, turned],
+        [{"id": "edge-9", "reverse": True}],
+        [{"id": "edge-1", "verb": ""}],
+    ):
+        assert local.post(url, json={"fixes": bad}).status_code in (400, 422)
+    right = local.post(url, json={"fixes": [turned, dashed]}).json()
+    assert [(e["from"], e["verb"], e["to"], e["kind"]) for e in right["edges"]] == [
+        ("AA", "inhibits", "BB", "flow"),
+        ("CC", "activates", "DD", "optional"),
+    ]
+    assert not any(e["check"] for e in right["edges"])
+    # The end of the connector follows the corrected verb in both directions.
+    for draft, ends in ((wrong, ["arrow", "arrow"]), (right, ["inhibition", "arrow"])):
+        figure = local.post(
+            "/api/choose", json={"draft": draft["key"], "layout": "focus"}
+        ).json()
+        found = {o["id"]: o["link"] for o in figure["objects"] if o["link"]}
+        assert [found["edge-1"], found["edge-2"]] == ends
+    # A figure chosen before it is corrected still says which arrows to check.
+    unfixed = local.post(
+        "/api/choose", json={"draft": wrong["key"], "layout": "focus"}
+    ).json()
+    asked = {o["id"] for o in unfixed["objects"] if o["needs_review"]}
+    assert {"edge-1", "edge-2"} <= asked
+
+
+def test_cited_arrows_are_checked_and_preserve_prior_evidence(local):
     text = b"AA may activate BB. BB may inhibit CC."
     draft = local.post("/api/drafts?kind=txt", content=text).json()
     assert not draft["edges"] and len(draft["sentences"]) == 2
@@ -170,14 +241,19 @@ def test_cited_arrows_require_full_sentences_and_preserve_prior_evidence(local):
         target="BB",
         optional=True,
     )
-    for change in [
-        {"quote": "AA may activate BB"},
-        {"verb": "inhibits"},
-        {"ref": "s9999"},
-        {"subject": "BB", "target": "AA"},
-        {"verb": "activates", "optional": False},
+    for change, marked in [
+        ({"quote": "AA may activate BB"}, False),
+        ({"ref": "s9999"}, False),
+        ({"verb": "inhibits"}, True),
+        ({"subject": "BB", "target": "AA"}, True),
+        ({"verb": "activates", "optional": False}, True),
+        ({"quote": "AA was never measured."}, True),
     ]:
-        assert local.post(base, json=first | change).status_code == 400
+        edge = local.post(base, json=first | change).json()["edges"][0]
+        assert edge["check"] == marked, change
+        if not marked:
+            assert edge["quote"] == first["quote"]
+            assert edge["refs"] == [first["ref"]]
     saved = local.post(base, json=first)
     assert saved.status_code == 200, saved.text[:300]
     new = saved.json()

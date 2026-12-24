@@ -19,12 +19,50 @@ from .language import (
     REVERSE,
     SENTENCE,
     UP,
+    fold,
     literal,
     sign,
 )
-from .names import Names, split_label
+from .names import Names, neutral, split_label
 
+_PLAIN_WORDS = frozenset(
+    [
+        "to",
+        "by",
+        "is",
+        "was",
+        "were",
+        "are",
+        "be",
+        "does",
+        "did",
+        "do",
+        "may",
+        "can",
+        "might",
+        "could",
+        "possibly",
+        "not",
+        "no",
+        "with",
+        "on",
+    ]
+)
 _SYMBOL = re.compile(r"→|->|←|<-|⟶|⇒|⊣|⊢|┤")
+# "A activates B; this remains uncertain."
+_AFTERTHOUGHT = re.compile(
+    r"[;,]\s*(?:but |though |although )?(?:this|it|that|which)\b[^;,]*"
+    r"\b(?:uncertain|unclear|unknown|unproven|speculative|to be (?:confirmed|determined|established))\b",
+    re.IGNORECASE,
+)
+# "A is disrupted B" says that A was disrupted, when the sentence says that B was.
+_NO_AGENT = re.compile(
+    r"(?<![^\W_])(?:is|are|was|were|be|been|being|gets?|got)\s+"
+    r"(?:(?:then|also|thus|further|[^\W_]+ly)\s+)*"
+    r"(?:[\w-]+(?:ed|en|own|awn|ght)|bound|cut|lost|split|made|held|built|found)"
+    r"(?:\s+[^\W_]+ly)?\W*$|^\s*被",
+    re.IGNORECASE,
+)
 _MESSAGES = {
     "uncertainty_lost": (
         "The source is qualified. Retain its uncertainty.",
@@ -170,6 +208,10 @@ def _judge(edge, left: str, right: str, r: Reading) -> list[tuple[str, str]]:
     if r.forward == label.inverse:
         return [*found, ("direction_reversed", "high")]
     a, b = (split_label(x)[1] or 1 for x in (left, right))
+    if r.restored and re.match(
+        r"rescu|restor|recover|normali", edge.label, re.IGNORECASE
+    ):
+        b = 1
     expected = r.sign * a * b
     changed = (r.left or 1) != a or (r.right or 1) != b
     if not label.sign:
@@ -218,7 +260,29 @@ def _shared_object(
     )
 
 
-def relation(edge, left: str, right: str, passages, names: Names, flag) -> None:
+def _statements(found: list[Reading], label: str) -> list[Reading]:
+    """The closest reading, and any other statement about the same two names.
+
+    "A stabilizes B, thus loss of A lowers B" says the same thing twice, and
+    "A binds B to disrupt B" supports "binds" as well as "disrupts".
+    """
+    first = found[:1]
+    kind = wording(label).kind
+    return first + [
+        r
+        for r in found[1:]
+        if (r.kind == kind and kind in ("binds", "linked"))
+        or (
+            r.kind in ("acts", "affects")
+            and r.kind == first[0].kind
+            and (r.span[1] <= first[0].span[0] or first[0].span[1] <= r.span[0])
+        )
+    ]
+
+
+def relation(
+    edge, left: str, right: str, passages, names: Names, flag, others=()
+) -> None:
     """Judge a relation by its quotation, inside the sentence it was taken from.
 
     Without a quotation, use the cited sentence that supports the arrow best.
@@ -243,14 +307,15 @@ def relation(edge, left: str, right: str, passages, names: Names, flag) -> None:
         for a, b in sentences(p["text"], span):
             inner = (max(a, span[0]) - a, min(b, span[1]) - a) if span else None
             sentence = p["text"][a:b]
-            if found := read(sentence, names, left, right, inner):
-                codes = _judge(edge, left, right, found[0])
-                if quoted and _shared_object(sentence, found[0], left, right, names):
+            readings = read(sentence, names, left, right, inner, others)
+            for reading in _statements(readings, edge.label):
+                codes = _judge(edge, left, right, reading)
+                if quoted and _shared_object(sentence, reading, left, right, names):
                     codes.append(("endpoints_unverified", "review"))
                 # A sentence that merely mentions both names cannot overturn a statement.
                 verdicts.append(
                     (
-                        not found[0].kind,
+                        not reading.kind,
                         sum(rank[s] for _, s in codes),
                         len(verdicts),
                         codes,
@@ -268,6 +333,101 @@ def relation(edge, left: str, right: str, passages, names: Names, flag) -> None:
             )
         else:
             flag_as(flag, code, severity)
+
+
+def _supported_verb(edge) -> bool:
+    """Question an invented operation or modifier even if its sign would fit."""
+    label, quote = fold(edge.label), fold(edge.quote)
+    if label.lower() in quote.lower():
+        return True
+    if CHINESE.search(label):
+        return False
+    claim = wording(label)
+    verbs = predicates(label)
+    if (
+        not claim.kind
+        or not verbs
+        or len([v for v in verbs if v.kind in ("acts", "affects", "needs")]) > 1
+    ):
+        return False
+    # An extra prepositional phrase can smuggle a third, uncited subject
+    # into an otherwise supported arrow, e.g. "activates via X".
+    extra = label
+    for v in reversed(verbs):
+        extra = extra[: v.start] + " " + extra[v.end :]
+    for word in re.findall(r"[\w-]+", extra):
+        if (
+            word.lower() not in _PLAIN_WORDS
+            and not HEDGE.search(word)
+            and not literal(word).search(quote)
+        ):
+            return False
+    if claim.kind not in ("affects", "acts"):
+        return True
+    # A generic effect may paraphrase a directional statement. Specific
+    # verbs (e.g. "secretes" and "phosphorylates") are not synonyms.
+    verb = verbs[-1].word.lower()
+    if claim.kind == "acts" and not re.match(
+        r"stabili[sz]|destabili[sz]|degrad|recruit|generat|produc|synthesi[sz]|rescu|restor",
+        verb,
+    ):
+        return True
+    if re.fullmatch(
+        r"(?:affect|influence|regulate|modulate)s?|acts? on|effects? on", verb
+    ):
+        return True
+    stem = re.sub(r"(?:ing|ed|es|s|e)$", "", verb)
+    return bool(
+        re.search(
+            rf"\b{re.escape(stem)}(?:ing|ed|es|s|e|ation|ion|or)?\b",
+            quote,
+            re.IGNORECASE,
+        )
+    )
+
+
+def _whole_name(label: str, text: str, names: Names) -> bool:
+    """Whether a sentence names this subject, and not ERK-2 or anti-ERK for ERK."""
+    if CHINESE.search(label + text):
+        label = re.escape(fold(label))
+        return bool(
+            re.search(
+                rf"(?<![A-Za-z0-9_-]){label}(?![A-Za-z0-9_]|-[A-Z0-9])",
+                text,
+                re.IGNORECASE,
+            )
+        )
+    found = [
+        m.core
+        for m in names.find(label, text)
+        if not re.match(r"-[A-Z0-9]", text[m.core[1] :])
+        and not re.search(r"[^\W_]-$", text[: m.core[0]])
+    ]
+    # "ERK expression" is not a subject of a sentence that never says expression.
+    said = [w for w in re.findall(r"[^\W_]+", fold(label)) if neutral(w)]
+    return bool(found) and all(
+        re.search(rf"{re.escape(w[:6])}", text, re.IGNORECASE) for w in said
+    )
+
+
+def wording_doubts(edge, left: str, right: str, names: Names, flag) -> None:
+    """Questions that only the arrow's own words can raise."""
+    quote = fold(edge.quote)
+    if not all(_whole_name(name, quote, names) for name in (left, right)):
+        flag_as(flag, "endpoints_unverified")
+    elif _NO_AGENT.search(edge.label):
+        flag(
+            "passive_wording",
+            f"This reads as something done to {left}. Say what {left} does to {right}.",
+            f"这样写会被理解为 {left} 是承受者。请写明 {left} 对 {right} 做了什么。",
+            "review",
+        )
+    elif edge.label and not _supported_verb(edge):
+        flag_as(flag, "relation_unverified")
+    elif _AFTERTHOUGHT.search(quote) and not (
+        edge.kind == "optional" or wording(edge.label).hedged
+    ):
+        flag_as(flag, "uncertainty_lost")
 
 
 def _by_clause(edge, left, right, passages, flag):

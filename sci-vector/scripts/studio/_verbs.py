@@ -9,6 +9,7 @@ from typing import Final
 from harness.scene import Box, union
 
 from . import _kinds as kinds
+from ._assembly import link_kind
 from ._layout import placed
 from .pigment import primary
 from .state import EditError, Link, Step
@@ -65,6 +66,23 @@ _CONNECT = [
         rf"(?:从|在)?(?P<both>.+?)(?:之间)?(?:画|加|添加|加上|画上)(?:上)?(?:一)?(?:条|个|根)?(?P<k>{_KIND_ZH})",
         rf"(?P<a>.+?)用(?:一)?(?:条|个|根)?(?P<k>{_KIND_ZH})(?:连接到|连到|指向|连向|接到|和|与)(?P<b>.+?)(?:相连|连接)?",
         r"(?P<a>.+?)(?:连接到|连到|连向|接到)(?P<b>.+)",
+    )
+]
+_REVERSE = [
+    re.compile(p)
+    for p in (
+        r"(?:reverse|flip|turn around)(?: the direction of)? (?P<e>.+?)(?:['’]s direction)?",
+        r"(?:make|point) (?P<e>.+?) (?:point )?(?:the other way|the opposite way|backwards?)",
+        r"(?P<e>.*?)(?:的)?(?:方向)?(?:反过来|倒过来|反向|反转|掉头|调头|调转|颠倒)(?:过来|一下|方向)*",
+        r"(?:反转|调转|颠倒)(?P<e>.+?)(?:的方向)?",
+    )
+]
+_RELINK = [
+    re.compile(p)
+    for p in (
+        rf"(?:make|turn|change|convert|switch) (?P<e>.+) (?:in)?to (?:an? )?(?P<k>{_KIND})",
+        rf"(?:make|turn) (?P<e>.+) an? (?P<k>{_KIND})",
+        rf"(?P<e>.*?)(?:改成|改为|变成|变为|换成|设为)(?:一)?(?:条|个|根)?(?P<k>{_KIND_ZH})",
     )
 ]
 _JOINTS = [
@@ -168,6 +186,31 @@ def _connect(refs: References, text: str) -> list[Step] | None:
         name = (parts.get("k") or "arrow").casefold()
         link = next(v for k, v in _LINKS.items() if k in name)
         return [Step(op="connect", ids=(ends[0][0], ends[1][0]), link=link)]
+    return None
+
+
+def _redirect(refs: References, text: str) -> list[Step] | None:
+    """Correct an arrow in place: its direction, or whether it promotes or inhibits."""
+    for pattern in [*_REVERSE, *_RELINK]:
+        m = pattern.fullmatch(text)
+        if not m:
+            continue
+        ids = refs.targets(m["e"])
+        edges = [refs.known[k] for k in ids]
+        if not all(o.source and o.target for o in edges):
+            return None
+        steps = []
+        for edge in edges:
+            kind = link_kind(edge)
+            if not kind or (kind == "line" and pattern in _REVERSE):
+                raise EditError(f"{edge.id} has no direction to change.")
+            ends = (edge.source, edge.target)
+            if pattern in _REVERSE:
+                ends = ends[::-1]
+            else:
+                kind = next(v for k, v in _LINKS.items() if k in m["k"].casefold())
+            steps.append(Step(op="connect", ids=ends, link=kind))
+        return steps
     return None
 
 
@@ -325,6 +368,7 @@ def arrange(refs: References, raw: str, prior: Sequence[Step]) -> list[Step] | N
     steps = (
         _swap(refs, text, prior)
         or _alike(refs, text, prior)
+        or _redirect(refs, text)
         or _connect(refs, text)
         or _own_groups(refs, text)
         or _group(refs, raw)

@@ -6,8 +6,8 @@ export function citation({sentences,edges},submit){
   const box=el('fieldset','citation'),block=el('details','settings');
   const filter=input('search','',{placeholder:'Find a word or passage ID'});
   const options=select([]),quote=el('blockquote','passage');
-  const subject=input('text','',{maxLength:50}),verb=input('text','',{maxLength:36});
-  const target=input('text','',{maxLength:50}),optional=input('checkbox');
+  const subject=input('text','',{maxLength:120}),verb=input('text','',{maxLength:120});
+  const target=input('text','',{maxLength:120}),optional=input('checkbox');
   const add=button('Check and add arrow',()=>{
     for(const part of [subject,verb,target])if(!part.value.trim()){part.focus();return}
     const sentence=sentences[options.value];
@@ -28,9 +28,9 @@ export function citation({sentences,edges},submit){
   };
   filter.oninput();
   block.append(el('summary','','Cite a sentence'),
-    el('p','hint',edges.length?'Add a connection to this draft. Redraw any removals first.':'Start a connected draft in place of the unconnected subjects. You can restore this view.'),
+    el('p','hint',edges.length?'Add a connection to this draft. Redraw any corrections first.':'Start a connected draft in place of the unconnected subjects. You can restore this view.'),
     field('Search the selected passages',filter),field('Source sentence',options),quote,
-    el('p','hint','Copy both names and the relation from this sentence. Keep experimental conditions and uncertainty.'),
+    el('p','hint','Name both subjects and the relation. The arrow is compared with this sentence and marked if they differ.'),
     field('From subject',subject),field('Relation wording',verb),field('To subject',target),
     field('Qualified claim (dashed)',optional,'check'),add);
   box.append(block);

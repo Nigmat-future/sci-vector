@@ -51,7 +51,8 @@ Move uses relative dx and dy in canvas units, right and down positive. Scale
 uses a factor between 0.25 and 4. Rotate uses degrees clockwise between -360
 and 360. Recolor uses a six-digit RGB color without #. Opacity uses alpha
 from 0.1 to 1. Group or rename uses text. Connect takes two IDs in source,
-target order and a link of arrow, line or inhibition. Do not invent wording.
+target order and a link of arrow, line or inhibition. On a connected pair it
+redirects or restyles that connector. Do not invent wording.
 """
 
 

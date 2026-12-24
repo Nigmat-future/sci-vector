@@ -4,7 +4,7 @@ import json
 
 import pytest
 from harness.sources import extract
-from narratives import apply_plan, plan_task
+from narratives import apply_plan, audit, plan_task
 from PIL import Image
 from reconstruction.local_reader import read_local
 from semantics.task import ModelError, ask
@@ -61,7 +61,7 @@ def test_local_citations_are_recovered_from_the_source(monkeypatch):
     one = {"sentence": 1, "subject": "AA", "verb": "activates", "target": "BB"}
     two = {"sentence": 2, "subject": "BB", "verb": "inhibits", "target": "CC"}
     calls = server(monkeypatch, {"relations": [one, two, two]})
-    spec = apply_plan(source, ask(plan_task(source), "local"))
+    spec, _ = apply_plan(source, ask(plan_task(source), "local"))
     assert len(calls) == 1 and calls[0].name == "narratives.relations"
     assert [e.quote for e in spec.relations] == ["AA activates BB.", "BB inhibits CC."]
     assert [e.ref for e in spec.relations] == ["idea", "idea"]
@@ -81,6 +81,11 @@ def test_local_reader_cannot_bypass_review(monkeypatch, override):
     source = extract(idea="AA activates BB.")
     item = {"sentence": 1, "subject": "AA", "verb": "activates", "target": "BB"}
     calls = server(monkeypatch, {"relations": [item | override]})
-    with pytest.raises(ValueError):
-        apply_plan(source, ask(plan_task(source), "local"))
+    if "sentence" in override:
+        with pytest.raises(ModelError, match="missing sentence"):
+            ask(plan_task(source), "local")
+    else:
+        spec, _ = apply_plan(source, ask(plan_task(source), "local"))
+        issues = audit(spec, source)["objects"]["edge-1"]["issues"]
+        assert any(i["severity"] != "info" for i in issues)
     assert len(calls) == 1

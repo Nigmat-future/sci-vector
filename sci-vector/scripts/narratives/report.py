@@ -170,6 +170,10 @@ def review_html(spec, report, scenes, checks):
     ]
     if links:
         parts.append('<div class="links">' + "".join(links) + "</div>")
+    if report.get("changes"):
+        parts.append(f"<h3>{tr('Changed while drawing', '绘图时的改动')}</h3><ul>")
+        parts += [f"<li>{escape(change)}</li>" for change in report["changes"]]
+        parts.append("</ul>")
     parts.append("</header><main><section>")
     if scenes:
         parts.append(

@@ -22,6 +22,27 @@ The PowerPoint redraws approximate outlines and colors, divide the art into regi
 
 Antibodies, RNA-vesicle, Vesicle-uptake and Illustration-note are programmatic drawings by the Sci Vector project. The note is fictional. These examples and their previews are distributed with the project under the [MIT license](LICENSE). They are schematic and carry no claim of structural accuracy.
 
+## Molecular structures
+
+The `structures` command draws from coordinates in the [Protein Data Bank](https://www.wwpdb.org/). PDB data files are available under [CC0 1.0](https://www.wwpdb.org/about/usage-policies). Please cite the PDB ID and the original article when you use a drawing. The command downloads the coordinates and keeps them outside this repository.
+
+| Structure | PDB ID | Original article |
+| --- | --- | --- |
+| Nucleosome | [1AOI](https://www.rcsb.org/structure/1AOI) | [10.1038/38444](https://doi.org/10.1038/38444) |
+| Antibody, IgG2a | [1IGT](https://www.rcsb.org/structure/1IGT) | [10.1021/bi962514+](https://doi.org/10.1021/bi962514+) |
+| SARS-CoV-2 spike | [6VXX](https://www.rcsb.org/structure/6VXX) | [10.1016/j.cell.2020.02.058](https://doi.org/10.1016/j.cell.2020.02.058) |
+| Potassium channel, KcsA | [1BL8](https://www.rcsb.org/structure/1BL8) | [10.1126/science.280.5360.69](https://doi.org/10.1126/science.280.5360.69) |
+| Hemoglobin | [1A3N](https://www.rcsb.org/structure/1A3N) | [10.1107/S0907444900006387](https://doi.org/10.1107/S0907444900006387) |
+| ATP synthase | [6N2Y](https://www.rcsb.org/structure/6N2Y) | [10.7554/eLife.43128](https://doi.org/10.7554/eLife.43128) |
+| GroEL and GroES | [1AON](https://www.rcsb.org/structure/1AON) | [10.1038/41944](https://doi.org/10.1038/41944) |
+| Transfer RNA | [1EHZ](https://www.rcsb.org/structure/1EHZ) | [10.1017/S1355838200000364](https://doi.org/10.1017/S1355838200000364) |
+| Bacterial ribosome | [4V4Q](https://www.rcsb.org/structure/4V4Q) | [10.1126/science.1117230](https://doi.org/10.1126/science.1117230) |
+| CRISPR-Cas9 with target DNA | [5F9R](https://www.rcsb.org/structure/5F9R) | [10.1126/science.aad8282](https://doi.org/10.1126/science.aad8282) |
+| Proteasome | [1RYP](https://www.rcsb.org/structure/1RYP) | [10.1038/386463a0](https://doi.org/10.1038/386463a0) |
+| Adeno-associated virus 2 | [1LP3](https://www.rcsb.org/structure/1LP3) | [10.1073/pnas.162250899](https://doi.org/10.1073/pnas.162250899) |
+
+The drawings are smoothed, schematic envelopes of the deposited atoms. Do not measure from them. Each `source.json` lists the objects drawn, the entry, the article and what was left out. In the depth scenes, the number, position and spacing of the molecules are invented, and so is the bilayer.
+
 ## PNG studies and evaluation images
 
 The [six interactive studies](docs/reconstruction-external.md#sources-and-reuse) and [three held-out diagrams](examples/reconstruction/heldout/README.md#sources-and-credits) use public-domain artwork from Wikimedia Commons. The linked credits identify the authors, revisions, licences and changes. The PNG inputs are rasterisations of complete diagrams. The masks, evaluation overlays and uncorrected editable reconstructions are additions by this project.

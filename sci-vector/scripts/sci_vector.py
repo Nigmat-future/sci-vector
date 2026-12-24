@@ -252,8 +252,10 @@ def main():
     from motion import cli as motion
     from narratives import cli as narratives
     from publication import cli as publication
+    from structures import cli as structures
     for name, module in (("studio",studio),("reconstruct",reconstruction),
-                         ("narratives",narratives),("publish",publication),("animate",motion)):
+                         ("narratives",narratives),("publish",publication),("animate",motion),
+                         ("structures",structures)):
         module.register(sub)
         sub.choices[name].set_defaults(handler=module.run)
     sub.add_parser("doctor",help="Check dependencies without opening Illustrator")

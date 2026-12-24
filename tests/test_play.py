@@ -376,6 +376,28 @@ def open_api(page, protocol="chat", path=""):
     page.locator("#instruction").fill("Move this up twelve pixels.")
 
 
+@pytest.mark.parametrize("path", ["", "studies.html"])
+@pytest.mark.parametrize("action", ["close", "escape"])
+def test_closing_ai_dialog_clears_key(page, path, action):
+    from playwright.sync_api import expect
+
+    open_api(page, protocol="responses", path=path)
+    key = page.locator("#api-key")
+    expect(key).to_have_value(TEST_KEY)
+    if action == "close":
+        page.locator("#model-close").click()
+    else:
+        page.keyboard.press("Escape")
+    expect(page.locator("#assistant")).to_be_hidden()
+    expect(key).to_have_value("")
+    page.locator("#ai-edit").click()
+    expect(key).to_have_value("")
+    expect(page.locator("#forget-key")).to_be_disabled()
+    expect(page.locator("#api-format")).to_have_value("responses")
+    expect(page.locator("#api-base")).to_have_value(ENDPOINT + "/project/v2/")
+    expect(page.locator("#api-model")).to_have_value("science/trial-5")
+
+
 @pytest.mark.parametrize("protocol", ["chat", "responses", "messages"])
 def test_api_preview(page, tmp_path, protocol):
     from playwright.sync_api import expect
@@ -444,6 +466,7 @@ def test_api_preview(page, tmp_path, protocol):
     expect(proof).to_have_attribute("transform", "matrix(1 0 0 1 0 0)")
     page.locator("#compare-proposal").click()
     page.locator("#accept").click()
+    expect(page.locator("#api-key")).to_have_value("")
     expect(receptor).to_have_attribute("transform", "matrix(1 0 0 1 0 -12)")
     file = download(page, tmp_path / "figure.json")
     assert TEST_KEY not in file.read_text(encoding="utf-8")

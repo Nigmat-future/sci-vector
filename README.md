@@ -53,7 +53,7 @@ Open **AI edit** with the blue receptor selected. Try this request.
 
 Open **Inspect shared data** before sending. By default, the request includes your instruction, basic drawing details and the selected layer. The optional image preview includes the whole figure.
 
-API requests go directly to your provider, which must allow browser requests (CORS). The page keeps the key in memory only. **API billing is separate from chat subscriptions.** To use an eligible subscription, sign in through Codex or Claude Code and check the active account there.
+API requests go directly to your provider, which must allow browser requests (CORS). The page keeps the key in memory only and clears it when the AI dialog closes. **API billing is separate from chat subscriptions.** To use an eligible subscription, sign in through Codex or Claude Code and check the active account there.
 
 [Setup commands, pairing and troubleshooting](docs/connections.md)
 

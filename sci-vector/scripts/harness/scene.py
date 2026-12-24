@@ -96,6 +96,8 @@ def typeface(family="sans", bold=False):
     # Prefer installed fonts shared by desktop PowerPoint and resvg.
     base = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
     linux = Path("/usr/share/fonts/truetype")
+    # Debian and Ubuntu renamed the folder between releases of the package.
+    liberation = ("liberation2", "liberation")
     apple = Path("/System/Library/Fonts/Supplemental")
     if family == "cjk":
         options = [
@@ -108,18 +110,28 @@ def typeface(family="sans", bold=False):
         options = [
             base / ("georgiab.ttf" if bold else "georgia.ttf"),
             apple / ("Georgia Bold.ttf" if bold else "Georgia.ttf"),
-            linux
-            / "liberation2"
-            / ("LiberationSerif-Bold.ttf" if bold else "LiberationSerif-Regular.ttf"),
+            *(
+                linux
+                / folder
+                / (
+                    "LiberationSerif-Bold.ttf"
+                    if bold
+                    else "LiberationSerif-Regular.ttf"
+                )
+                for folder in liberation
+            ),
             linux / "dejavu" / ("DejaVuSerif-Bold.ttf" if bold else "DejaVuSerif.ttf"),
         ]
     else:
         options = [
             base / ("arialbd.ttf" if bold else "arial.ttf"),
             apple / ("Arial Bold.ttf" if bold else "Arial.ttf"),
-            linux
-            / "liberation2"
-            / ("LiberationSans-Bold.ttf" if bold else "LiberationSans-Regular.ttf"),
+            *(
+                linux
+                / folder
+                / ("LiberationSans-Bold.ttf" if bold else "LiberationSans-Regular.ttf")
+                for folder in liberation
+            ),
             linux / "dejavu" / ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"),
         ]
     if family == "cjk" and os.getenv("SCIVECTOR_CJK_FONT"):

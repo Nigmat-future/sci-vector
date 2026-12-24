@@ -49,13 +49,14 @@ def _font(text, bold):
     names = ([("Arial", "msyhbd.ttc" if bold else "msyh.ttc"),
               ("Noto Sans CJK SC", "NotoSansCJK-Regular.ttc")] if cjk else [])
     names += [("Arial", "arialbd.ttf" if bold else "arial.ttf"),
+              ("Liberation Sans", "LiberationSans-Bold.ttf" if bold else "LiberationSans-Regular.ttf"),
               ("DejaVu Sans", "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf")]
     for family, filename in names:
         try:
             return family, ImageFont.truetype(filename, 100)
         except OSError:
             continue
-    raise ValueError("No supported font for measuring labels. Install Arial or DejaVu Sans.")
+    raise ValueError("No supported font for measuring labels. Install Arial, Liberation Sans or DejaVu Sans.")
 
 
 def hexcolor(rgb):

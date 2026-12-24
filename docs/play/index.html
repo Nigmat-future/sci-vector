@@ -38,7 +38,7 @@
     <script src="play.js" type="module"></script>
   </head>
   <body>
-    <header>
+    <header class="library">
       <a
         class="identity"
         href="https://github.com/Nigmat-future/sci-vector"
@@ -46,8 +46,12 @@
         rel="noopener"
         ><img src="sign.svg" alt="" width="36" height="36" />Sci Vector</a
       >
-      <nav aria-label="Drawing">
+      <div class="collection">
         <a href="studies.html" class="study-link" aria-label="PNG studies">PNG<span> studies</span></a>
+        <a href="molecules.html">Molecules</a>
+        <a href="import.html">Open graph</a>
+      </div>
+      <nav aria-label="Drawing">
         <button id="help">Guide</button>
         <button id="ai-edit" aria-haspopup="dialog" disabled>AI edit</button>
         <a
@@ -191,7 +195,8 @@
           rel="noopener"
           >Get Studio</a
         >
-        for your own images, slides and manuscripts.
+        for your own images, slides and manuscripts. For a saved graph.json, use
+        <b>Open graph</b> to edit it locally.
       </p>
     </dialog>
     <dialog id="download" aria-labelledby="export-title">

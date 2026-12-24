@@ -63,7 +63,7 @@ function mix(a, b, w) {
     .toUpperCase();
 }
 // Preserve paper, deep ink and relative highlights, as in studio/pigment.py.
-function dye(source, base, target) {
+export function dye(source, base, target) {
   if (!target || !source || target === base) return source;
   if (base === source) return target;
   const [l, s] = tone(source),

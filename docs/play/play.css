@@ -144,6 +144,18 @@ nav {
   gap: clamp(16px, 2.6vw, 44px);
   font-size: 0.94rem;
 }
+.library {
+  column-gap: 16px;
+}
+.collection {
+  display: flex;
+  gap: clamp(16px, 2.3vw, 42px);
+  font-size: 0.94rem;
+  white-space: nowrap;
+}
+.collection [href='import.html'] {
+  color: var(--blue);
+}
 .get span {
   font-weight: 400;
 }
@@ -608,6 +620,24 @@ fieldset input {
     justify-content: space-between;
   }
 }
+@media (max-width: 960px) {
+  .library {
+    flex-wrap: wrap;
+    padding-bottom: 0;
+    column-gap: 6px;
+  }
+  .collection {
+    order: 1;
+    flex-basis: 100%;
+    margin-top: 10px;
+    border-top: var(--hair);
+    gap: clamp(20px, 4vw, 38px);
+    font-size: 0.9rem;
+  }
+  .collection a {
+    padding: 9px 0;
+  }
+}
 @media (max-width: 800px) {
   :root {
     --pad: clamp(16px, 4vw, 34px);
@@ -702,6 +732,13 @@ fieldset input {
   }
   .study-link span {
     display: none;
+  }
+  .collection {
+    justify-content: space-between;
+    font-size: 0.86rem;
+  }
+  .collection .study-link span {
+    display: inline;
   }
   .solid {
     padding: 0 11px;

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fcfcf8" />
+    <meta
+      name="description"
+      content="Compare six published diagrams with their editable reconstructions. Select a line or correct a label, then download your PowerPoint drawing."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>PNG studies · Sci Vector</title>
+    <link rel="canonical" href="https://nigmat-future.github.io/sci-vector/studies.html" />
+    <meta property="og:title" content="Six PNG studies · Sci Vector" />
+    <meta property="og:description" content="Pick a node, correct a label and compare the drawing with the original PNG." />
+    <meta property="og:image" content="https://nigmat-future.github.io/sci-vector/studies/binary.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="sign.svg" />
+    <link rel="stylesheet" href="play.css" />
+    <link rel="stylesheet" href="studies.css" />
+    <script type="module" src="studies.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="identity" href="./"><img src="sign.svg" alt="" width="36" height="36" />Sci Vector</a>
+      <nav aria-label="Drawing">
+        <a href="./" class="study-link">Vesicle</a>
+        <button id="about">Guide</button>
+        <a
+          class="get"
+          href="https://github.com/Nigmat-future/sci-vector/releases/latest"
+          target="_blank"
+          rel="noopener"
+          >Get Studio ↗</a
+        >
+        <button id="export" class="solid" disabled>
+          Export <svg viewBox="0 0 24 24"><path d="M12 2v14m-5-5 5 5 5-5M4 16v5h16v-5" /></svg>
+        </button>
+      </nav>
+    </header>
+    <main id="studies">
+      <section class="picture">
+        <div class="heading">
+          <div class="caption">
+            <em id="number">Fig. 1</em>
+            <h1 id="title">Binary search tree</h1>
+          </div>
+          <button id="original" aria-pressed="false" disabled>Compare original</button>
+        </div>
+        <div id="board">
+          <div id="tracing"></div>
+          <img id="source" alt="" hidden />
+          <p id="loading" role="status">Opening the study…</p>
+        </div>
+        <div id="index" role="group" aria-label="Choose a diagram"></div>
+      </section>
+      <section id="inspector" class="detail" aria-label="Inspect the reconstruction" inert>
+        <div class="line heading"><em>From a PNG</em><span id="count"></span></div>
+        <div class="switch">
+          <select id="selected" aria-label="Selected object"></select
+          ><svg viewBox="0 0 24 24"><path d="m4 8 8 8 8-8" /></svg>
+        </div>
+        <div id="fragment"></div>
+        <div id="controls">
+          <div class="heading">
+            <span id="category"></span><button id="isolate" aria-pressed="false">Isolate</button>
+          </div>
+          <div id="words"></div>
+          <div class="line" id="paints"></div>
+          <div class="heading reset-row">
+            <span id="id"></span><button id="reset">Restore object</button>
+          </div>
+        </div>
+        <p class="fine" id="status" role="status">Select a shape or label to edit it.</p>
+      </section>
+    </main>
+    <footer>
+      <span>Public domain · <a id="credit" target="_blank" rel="noopener">View source</a></span
+      ><a
+        href="https://github.com/Nigmat-future/sci-vector/blob/main/docs/reconstruction-external.md"
+        target="_blank"
+        rel="noopener"
+        >Method &amp; credits ↗</a
+      >
+    </footer>
+    <dialog id="guide" aria-labelledby="info">
+      <form method="dialog"><button aria-label="Close guide" class="exit">×</button></form>
+      <h2 id="info">Six PNG studies</h2>
+      <p>
+        Each study started as a flat image. Studio separated the visible shapes and recovered live text.
+        These examples were processed before publication.
+      </p>
+      <p>
+        Select an object. Choose <b>Isolate</b> to check its outline. Recolour it or edit a label, then
+        export the revised drawing.
+      </p>
+      <p>
+        Use <b>Compare original</b> to see the input. Inspect labels, endpoints and boundaries before
+        reuse. Some details can be lost or grouped incorrectly.
+      </p>
+      <p class="fine">
+        Edits stay in this tab when session storage is available. Export before closing it. For your own
+        PNGs, open
+        <a
+          href="https://github.com/Nigmat-future/sci-vector/releases/latest"
+          target="_blank"
+          rel="noopener"
+          >Studio</a
+        >
+        on your computer.
+      </p>
+    </dialog>
+    <dialog id="download" aria-labelledby="export-title">
+      <form method="dialog"><button aria-label="Close export" class="exit">×</button></form>
+      <h2 id="export-title">Export drawing</h2>
+      <fieldset>
+        <legend>Include</legend>
+        <label><input type="radio" name="scope" value="full" checked /> Full drawing</label>
+        <label><input type="radio" name="scope" value="part" id="only" /> Selected object</label>
+      </fieldset>
+      <div id="choices">
+        <button data-format="pptx">PowerPoint <span>Editable shapes</span></button>
+        <button data-format="svg">SVG <span>Vector drawing</span></button>
+        <button data-format="png">PNG <span>Double resolution</span></button>
+        <button data-format="json">Studio <span>Figure graph · JSON</span></button>
+      </div>
+      <p class="fine" id="saving" role="status">Files are built in this browser.</p>
+    </dialog>
+  </body>
+</html>

@@ -26,7 +26,7 @@ from .delivery import sync
 from .detail import DetailSettings, compose
 from .edit import apply
 from .history import active, index, read, replace_sheet, restore, update
-from .language import parse
+from .language import Clarification, parse
 from .library import (
     Create,
     Key,
@@ -66,6 +66,12 @@ class Edit(Guarded):
     steps: tuple[Step, ...] = Field(default=(), max_length=64)
     preview: bool = False
     partial: bool = False
+    clarifications: dict[str, Identifier] = Field(default_factory=dict, max_length=64)
+    assist: bool = False
+
+
+class NameSuggestions(Guarded):
+    selection: tuple[Identifier, ...] = Field(min_length=1, max_length=6)
 
 
 class Jump(Guarded):
@@ -97,7 +103,14 @@ def api(root: Path) -> APIRouter:
 
     @router.get("/catalog")
     def inventory():
-        return {"items": catalog(), "themes": list(THEMES), "profiles": profiles()}
+        from .assist import model_status
+
+        return {
+            "items": catalog(),
+            "themes": list(THEMES),
+            "profiles": profiles(),
+            "assistance": model_status(),
+        }
 
     @router.get("/icons/{name}")
     def artwork(name: str, style: Style = "atlas", detail: int = Query(2, ge=1, le=3)):
@@ -193,6 +206,18 @@ def api(root: Path) -> APIRouter:
         )
         return Response(svg_text(sheet.visible()), media_type="image/svg+xml")
 
+    @router.post("/projects/{key}/suggest-names")
+    def identify(key: Key, body: NameSuggestions):
+        from .assist import suggest_names
+
+        folder = project(root, key)
+        journal = index(folder)
+        if journal.head != body.expected:
+            raise EditError("The figure changed. Reload before identifying layers.")
+        sheet = read(folder, journal, journal.head)
+        suggestions = suggest_names(folder, sheet, body.selection)
+        return {"revision": journal.head, "suggestions": suggestions}
+
     @router.post("/projects/{key}/edit")
     def change(key: Key, body: Edit):
         folder = project(root, key)
@@ -202,7 +227,37 @@ def api(root: Path) -> APIRouter:
         sheet = read(folder, journal, journal.head)
         if bool(body.prompt) == bool(body.steps):
             raise EditError("Use a command or an explicit step list.")
-        steps = parse(sheet, body.prompt, body.selection) if body.prompt else body.steps
+        if body.assist:
+            from .assist import propose_steps
+
+            if not body.preview or not body.prompt or body.clarifications:
+                raise EditError(
+                    "Model assistance is available only for an explicit preview."
+                )
+            steps = propose_steps(sheet, body.prompt, body.selection)
+        elif body.prompt:
+            try:
+                steps = parse(
+                    sheet,
+                    body.prompt,
+                    body.selection,
+                    clarifications=body.clarifications,
+                )
+            except Clarification as exc:
+                if not body.preview:
+                    raise
+                return {
+                    "revision": journal.head,
+                    "question": {
+                        "key": exc.key,
+                        "target": exc.target,
+                        "candidates": exc.candidates,
+                    },
+                }
+        else:
+            if body.clarifications:
+                raise EditError("Clarification requires the original instruction.")
+            steps = body.steps
         if body.preview:
             result = apply(sheet, steps)
             graph = result.sheet.graph
@@ -216,9 +271,11 @@ def api(root: Path) -> APIRouter:
                 layers=[o.layer() for o in visible if o.id in changes],
             )
             return {
+                "revision": journal.head,
                 "steps": [s.model_dump(exclude_defaults=True) for s in steps],
                 "changed": result.changed,
                 "dependent": result.dependent,
+                "untouched": len(sheet.objects.keys() - changes),
                 "order": [o.id for o in visible],
                 "delta": svg_text(delta),
             }

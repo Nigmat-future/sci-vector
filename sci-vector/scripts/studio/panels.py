@@ -34,7 +34,13 @@ def _save(folder: Path, key: str, report: Payload, recipe: Recipe) -> None:
 
 
 def open_picture(
-    root: Path, path: Path, ocr: bool, detail: bool, name: str = ""
+    root: Path,
+    path: Path,
+    ocr: bool,
+    detail: bool,
+    name: str = "",
+    *,
+    destination: Path | None = None,
 ) -> Payload:
     with Image.open(path) as im:
         if (
@@ -46,8 +52,6 @@ def open_picture(
                 "Choose a single PNG or JPEG schematic up to 18 megapixels."
             )
         source = ImageOps.exif_transpose(im).convert("RGBA")
-    image = path.with_name("original.png")
-    source.save(image, format="PNG")
     result = reconstruct(path, ocr=ocr, detail=detail)
     key = token_hex(8)
     sheet = Sheet(
@@ -56,8 +60,8 @@ def open_picture(
         review=result.report["review"],
         reference=key,
     )
-    with install(root, sheet, name=name) as (stage, dest):
-        image.rename(stage / "original.png")
+    with install(root, sheet, name=name, destination=destination) as (stage, dest):
+        source.save(stage / "original.png", format="PNG")
         copyfile(path, stage / "input.bin")
         _save(
             stage,

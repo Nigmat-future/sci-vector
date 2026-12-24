@@ -1,5 +1,6 @@
 import { $,S,el,svg,nodes,input,select,button,row,field,heading,root,request,note,current,count } from './ui.js';
 import { selectObjects,annotate,stopComparison } from './stage.js';
+import { suggestNames } from './plans.js';
 
 function refButton(label,ids,extra=''){
   const b=button(label,e=>{
@@ -96,6 +97,12 @@ function correction(panel,data){
   if(ids.length){
     const title=selected.length===1?selected[0].name:ids.length+' objects selected';
     panel.append(el('h3','',title));
+    if(selected.length===1){
+      const o=selected[0];
+      const source={geometry:'Visible contour',label:'Associated text',manual:'Manual correction'}[o.name_basis];
+      if(source)panel.append(el('p','hint','Name source · '+source));
+      if(S.layers.get(o.id).label!==o.name)panel.append(el('p','hint','Current layer · '+S.layers.get(o.id).label));
+    }
     for(const reason of new Set(selected.flatMap(o=>o.reasons)))panel.append(el('p','finding',reason));
     if(S.selected.length!==ids.length||current().some(o=>o.locked||o.hidden)){
       panel.append(el('p','hint','Select unlocked, visible objects from the original drawing.'));
@@ -110,6 +117,7 @@ function correction(panel,data){
         panel.append(parts.length?row(rename,split):rename);
       }
       if(parts.length){
+        suggestNames(panel,parts);
         const color=input('color',parts[0].color);
         const tolerance=input('number',24,{min:0,max:100});
         const extraction=el('details','settings');
@@ -118,12 +126,22 @@ function correction(panel,data){
         panel.append(extraction);
       }
       for(const label of data.labels.filter(word=>ids.includes(word.layer_id))){
+        if(label.association==='leader'&&S.layers.has(label.leader_id))
+          panel.append(refButton('Inspect the label line',[label.leader_id],label.leader_id));
         const text=input('text',label.text,{maxLength:180});
         const target=select([['','Separate layer'],...objects.filter(o=>o.role!=='label').map(o=>[o.id,o.name])],label.layer_id===label.id?'':label.layer_id);
         panel.append(field('Correct text',text),button('Save text',()=>correct('text',{ids:[label.id],text:text.value}),'quiet'),
           field('Attach label to',target),button('Update attachment',()=>target.value?correct('attach',{ids:[label.id,target.value]}):
             correct('detach',{ids:[label.id]}),'quiet'));
       }
+    }
+  }
+  const patterns=(data.patterns||[]).filter(p=>p.ids.every(id=>S.layers.has(id)));
+  if(patterns.length){
+    panel.append(el('h3','','Repeated arrangements'),el('p','hint','Select a set in spatial order. Check that the shapes belong together before editing.'));
+    for(const p of patterns){
+      const name=p.kind.replaceAll('_',' ');
+      panel.append(refButton(name[0].toUpperCase()+name.slice(1)+' · '+p.geometry,p.ids,count(p.ids.length,'object')));
     }
   }
   const groups=(data.families||[]).map(f=>({...f,ids:f.ids.filter(id=>S.layers.has(id))})).filter(f=>f.ids.length>1);

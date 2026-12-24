@@ -32,9 +32,15 @@ python scripts/sci_vector.py studio unfold study --only receptor-2 --title "A me
 
 `studio unfold` separates one visible group of 2 to 1,024 vector shapes without text into a portrait plate. It preserves each path as an individual shape. The default HTML and PowerPoint sequence opens the drawing into a grid and brings it back together. Add `--formats html pptx mp4` for silent video with FFmpeg. The grid illustrates the paint layers and carries no scientific interpretation.
 
-Check the current revision and names first. The parser accepts short English or Chinese commands. Use `--select receptor-2 --say "Move selected right by 16 px"` to avoid a positional guess. Preview returns resolved steps, changed IDs and affected connectors. Apply with the same revision. Explicit IDs are preferable when a name repeats.
+Check the revision and names first. Studio accepts compound instructions in English and Chinese, such as `Make the second receptor blue and move it up 12 px.` Use `--select receptor-2 --say "Move selected right by 16 px"` for a specific selection. A preview returns the resolved steps, changed IDs, affected connectors and the number of untouched layers. Apply with the same revision. The whole batch is one undo.
 
-If the request involves several operations, write a UTF-8 JSON array and pass it with `studio edit study --steps changes.json --expected 2 --preview`. Remove `--preview` only after checking the scope. This example changes two groups in a single revision.
+If the preview returns a `question`, inspect its candidates. When the intended object is clear, repeat the same preview with `--expected REVISION --choose REF=ID`, substituting the preview revision, question key and chosen ID. Keep earlier answers if there are several questions. Ask the user when the source and their instruction leave a real ambiguity. Discard answers after changing the prompt, selection or revision.
+
+For a photo or schematic, keep the original with `studio open input.png -o drawing`. Compare recovered lines, arrow endpoints, subscripts and label ownership with the input. The `--detail` option traces more finely. A changed segmentation can invalidate saved corrections. Back up the project before changing versions.
+
+[Local model suggestions](https://github.com/Nigmat-future/sci-vector/blob/main/docs/local-model.md) are optional and off by default. Use them only on explicit request. A local server sees the layer summary or selected image crops. Inspect the exact returned steps and pass the reviewed steps to the normal editor.
+
+For precise control, write a UTF-8 JSON array and pass it with `studio edit study --steps changes.json --expected 2 --preview`. Remove `--preview` only after checking the scope. This example changes two groups in a single revision.
 
 ```json
 [

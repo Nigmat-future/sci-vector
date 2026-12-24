@@ -70,3 +70,47 @@ def test_studio_cli_end_to_end(tmp_path: Path) -> None:
     assert "changed" in cli(
         "studio", "edit", folder, "--say", f"删除{key}", "--expected", "1", ok=False
     )
+
+
+def test_ambiguous_cli_preview_and_commit(tmp_path: Path) -> None:
+    project = tmp_path / "example"
+    cli("studio", "new", "-o", project)
+    edit = [
+        "studio",
+        "edit",
+        project,
+        "--say",
+        "Make the receptor blue and move it up 12 px",
+        "--expected",
+        "1",
+    ]
+    question = cli(*edit, "--preview")["question"]
+    assert "receptor-2" in question["candidates"]
+    answer = question["key"] + "=receptor-2"
+    plan = cli(*edit, "--preview", "--choose", answer)
+    assert [s["op"] for s in plan["steps"]] == ["recolor", "move"]
+    assert plan["steps"][-1]["dy"] == -12
+    assert plan["untouched"] == 9
+    cli(*edit, "--choose", answer, "--choose", answer, ok=False)
+    cli(*edit, "--assist", ok=False)
+    assert cli(*edit, "--choose", answer)["revision"] == 2
+    cli(*edit, "--choose", answer, ok=False)
+
+
+def test_image_project_keeps_original_and_recipe(tmp_path: Path) -> None:
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (400, 230), "white")
+    ImageDraw.Draw(image).rectangle((40, 50, 180, 140), fill="#376BAD")
+    source = tmp_path / "original.png"
+    image.save(source)
+    contents = source.read_bytes()
+    project = tmp_path / "pictures" / "drawing"
+    args = ["studio", "open", source, "--no-ocr", "--detail", "-o", project]
+    assert cli(*args)["revision"] == 1
+    assert (project / "input.bin").read_bytes() == contents
+    assert (project / "original.png").exists()
+    recipe = json.loads(next(project.rglob("recipe.json")).read_bytes())
+    assert recipe["detail"] and not recipe["ocr"]
+    cli(*args, ok=False)
+    assert source.read_bytes() == contents

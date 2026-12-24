@@ -1,6 +1,14 @@
 /* Typesetting and controls for the working margin of a plate. */
 #margin{overflow-wrap:anywhere;overscroll-behavior:contain}
 .heading{justify-content:space-between;min-height:36px;border-bottom:var(--line);margin-bottom:18px}
+.edit-plan{overflow-wrap:anywhere}
+.plan-list{padding-left:1.5rem;list-style-type:decimal-leading-zero;font-size:var(--body)}
+.plan-list li{border-top:var(--hairline);padding:10px 0 10px .4rem}
+.plan-list li::marker{color:var(--accent);font-variant-numeric:tabular-nums}
+.plan-list small{font-size:var(--small);color:var(--muted)}
+.plan-list .chip{display:inline-block;margin-left:0;vertical-align:middle}
+#art:has(.candidate) g[data-key]:not(.candidate):not([ph-role=ground]){opacity:.28}
+#assist{flex-shrink:0;color:var(--accent);font-size:var(--small)}
 .heading>em{font:italic 500 1.28rem/1.2 var(--serif);color:var(--accent)}
 .heading .icon{margin-right:-5px}
 #margin h1{font:575 clamp(2.4rem,3.4vw,3.5rem)/1.08 var(--serif);letter-spacing:-.037em}

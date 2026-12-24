@@ -1,5 +1,6 @@
-import { $,S,nodes,sym,request,work,root,note,failure,cancelProposal,proposal,step,current,count } from './ui.js';
-import { annotate,bindCanvas,compare,fit,legend,render,selectObjects,stopComparison,previewChanges,restoreView,isolate } from './stage.js';
+import { $,S,nodes,sym,request,work,root,note,failure,cancelProposal,step,count } from './ui.js';
+import { annotate,bindCanvas,compare,fit,legend,render,selectObjects,stopComparison,restoreView,isolate } from './stage.js';
+import { submitEdit, modelPreview } from './plans.js';
 import { figure,layers,properties,strip } from './figure.js';
 import { components } from './components.js';
 import { files,draft,help,history } from './intake.js';
@@ -97,34 +98,12 @@ function jump(target){
   if(!S.doc||$(target).disabled)return;
   return S.change('/jump',{target},S.panel==='history'?'history':'figure');
 }
-function prompt(event){
-  event.preventDefault();
-  const command=$('request').value.trim();
-  if(!command||!S.doc){$('request').focus();return}
-  if(['motion','draft'].includes(S.panel))display('figure');
-  cancelProposal();stopComparison();
-  const payload={prompt:command,selection:S.selected,expected:S.doc.revision};
-  work('Checking the selection…',async()=>{
-    const plan=await request(root()+'/edit',{...payload,preview:true});
-    if(command!==$('request').value.trim())return;
-    const ids=[...new Set(plan.steps.flatMap(s=>s.ids))];
-    selectObjects(ids);
-    previewChanges(plan);
-    const names=current().slice(0,3).map(o=>o.label||o.id).join(', ');
-    const link=plan.dependent.length?' and '+count(plan.dependent.length,'linked layer'):'';
-    proposal('Preview   ·   '+(ids.length>3?count(ids.length,'object'):names)+link,async()=>{
-      if(!await S.send(payload))return false;
-      $('request').value='';
-      return true;
-    });
-    $('proposal').scrollIntoView({block:'nearest'});
-  });
-}
+S.showFigure=()=>display('figure');
 function shortcut(e){
   if(!S.doc||e.isComposing||e.defaultPrevented||S.busy)return;
   if(e.key==='Escape'){
     if(!$('proof').hidden){S.closePanel();return}
-    if(S.pending){cancelProposal();return}
+    if(S.pending||S.endPlan){cancelProposal();return}
     if(S.isolated){restoreView();return}
     if(!$('compare-art').hidden){stopComparison();return}
     if(S.panel!=='figure'){display('figure');return}
@@ -151,7 +130,8 @@ for(const b of nodes('[data-panel]'))b.onclick=()=>S.open(b.dataset.panel);
 $('undo').onclick=()=>jump('undo');
 $('redo').onclick=()=>jump('redo');
 $('compare').onclick=()=>{cancelProposal();work('Opening the original…',compare)};
-$('command').onsubmit=prompt;
+$('command').onsubmit=e=>{e.preventDefault();submitEdit()};
+$('assist').onclick=modelPreview;
 $('request').oninput=cancelProposal;
 $('cancel').onclick=cancelProposal;
 $('apply').onclick=async()=>{
@@ -166,6 +146,7 @@ bindCanvas();
 async function boot(){
   const [catalog,documents]=await Promise.all([request('/api/catalog'),request('/api/projects')]);
   S.catalog=catalog;
+  $('assist').hidden=!catalog.assistance?.configured;
   const last=readLast();
   const chosen=documents.find(item=>item.key===last)||documents[0];
   const data=chosen?await request('/api/projects/'+chosen.key):await request('/api/new',{kind:'sample'});

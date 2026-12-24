@@ -132,6 +132,9 @@ export async function download(url,name){
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 export function cancelProposal(){
+  S.answer=null;
+  $('apply').hidden=false;
+  if(S.endPlan){const end=S.endPlan;S.endPlan=null;end()}
   if(S.restorePreview){S.restorePreview();S.restorePreview=null}
   S.pending=null;$('proposal').hidden=true;
 }

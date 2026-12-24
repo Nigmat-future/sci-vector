@@ -110,18 +110,27 @@ def snapshot(folder: Path) -> Payload:
 
 @contextmanager
 def install(
-    root: Path, sheet: Sheet, source: Path | None = None, *, name: str = ""
+    root: Path,
+    sheet: Sheet,
+    source: Path | None = None,
+    *,
+    name: str = "",
+    destination: Path | None = None,
 ) -> Iterator[tuple[Path, Path]]:
     """Atomically expose the new project and its matching source references."""
-    dest = inside(root, token_hex(8))
+    dest = inside(root, token_hex(8)) if destination is None else destination
+    if dest.exists() or dest.is_symlink():
+        raise FileExistsError(f"Choose a new output directory. Already exists: {dest}")
     with TemporaryDirectory(dir=root, prefix=".ingest-") as tmp:
-        stage = Path(tmp) / dest.name
+        stage = Path(tmp) / "project"
         start(stage, sheet, source)
         save_json(
             stage / "title.json",
             {"title": name.strip() or sheet.graph.title or "Untitled figure"},
         )
         yield stage, dest
+        if dest.exists() or dest.is_symlink():
+            raise FileExistsError(str(dest))
         stage.rename(dest)
 
 

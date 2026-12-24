@@ -126,14 +126,14 @@ export function help(){
   const panel=heading('Guide','Working with plates');
   for(const [title,body] of [
     ['Select and move','Select a part or its letter. Drag to move it. Shift-click to select more, use the arrow keys to nudge and Alt-drag to pan. Press I to isolate the selection.'],
-    ['Make a local edit','Preview a short instruction in English or Chinese. For similar objects, select one in Layers and use “selected” in the command.'],
+    ['Make a local edit','Combine instructions in English or Chinese. If a name matches several objects, choose one in the figure or the margin. Review the steps and affected layers before applying them together.'],
     ['Return to a version','Edits are saved locally. Ctrl Z undoes, Ctrl Y redoes. The figure number opens version history.'],
     ['Continue in PowerPoint','Export the full editable deck. After saving in PowerPoint, go to File and choose Merge PowerPoint edits.'],
     ['Look inside a group','Select a drawing and choose Export, then Unfold a group. Preview the animation or drag the slider to see each shape separately.'],
     ['Before publication','Use Review to check source passages. Check image rights, claims, citations and journal requirements. A native PPTX can contain speaker notes and other slides.']
   ])panel.append(el('h3','',title),el('p','hint',body));
   panel.append(el('h3','','Try an instruction'));
-  for(const text of ['Make the second receptor blue','Move selected right by 20 px','Enlarge selected by 15%','Rotate selected by 12 degrees']){
+  for(const text of ['Make the second receptor blue and move it up 12 px','Make the receptor teal','Move selected right by 20 px','Enlarge selected by 15%','Rotate selected by 12 degrees']){
     panel.append(button(text,()=>{$('request').value=text;$('request').focus()},'example'));
   }
 }

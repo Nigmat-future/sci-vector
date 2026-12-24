@@ -223,6 +223,11 @@ export function bindCanvas(){
   $('fit').onclick=fit;
   $('labels').onclick=()=>{S.showKeys=!S.showKeys;$('labels').setAttribute('aria-pressed',S.showKeys);annotate()};
   art.onpointerdown=e=>{
+    if(S.answer&&!S.busy){
+      const layer=e.target.closest('[data-key]');
+      if(layer&&e.isPrimary&&e.button===0)S.answer(layer.dataset.key);
+      return;
+    }
     if(S.isolated){restoreView();return}
     if(S.busy||S.preview||e.target.closest('[data-ink]')||e.button>1)return;
     if(!art.firstElementChild)return;

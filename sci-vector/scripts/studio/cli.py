@@ -45,9 +45,18 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p.add_argument("input", type=Path)
     p.add_argument("--slide", type=int, default=1)
     p.add_argument("--no-ocr", action="store_true")
+    p.add_argument(
+        "--detail", action="store_true", help="Use finer tracing for a schematic"
+    )
     destination(p)
     actions.add_parser("catalog", help="List bilingual library entries")
     project("inspect", "Read stable layer IDs and properties", writer=False)
+    p = project(
+        "suggest-names", "Ask a configured local model about original image crops"
+    )
+    p.add_argument(
+        "--select", nargs="+", required=True, help="One to six reconstructed shapes"
+    )
     project("history", "List revisions without touching any document", writer=False)
     for action in ("undo", "redo"):
         project(action, "Step through the current revision branch")
@@ -72,6 +81,18 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         "--steps", type=Path, help="UTF-8 JSON array of resolved actions"
     )
     p.add_argument("--select", nargs="+", default=[])
+    p.add_argument(
+        "--choose",
+        action="append",
+        default=[],
+        metavar="REF=ID",
+        help="Answer a preview question. Repeat for additional references.",
+    )
+    p.add_argument(
+        "--assist",
+        action="store_true",
+        help="Request a read-only preview from the configured local model",
+    )
     p.add_argument(
         "--preview",
         action="store_true",
@@ -129,7 +150,7 @@ def run(args: argparse.Namespace) -> int:
     from .document import load_scene
     from .edit import apply
     from .history import active, index, replace_sheet, restore, start, update
-    from .language import parse
+    from .language import Clarification, parse
     from .state import Sheet, Step
 
     def emit(data) -> int:
@@ -165,13 +186,20 @@ def run(args: argparse.Namespace) -> int:
             source = args.input
             sheet = import_slide(source, args.slide)
         elif args.input.suffix.lower() in {".png", ".jpg", ".jpeg"}:
-            from reconstruction import reconstruct
+            from .panels import open_picture
 
-            rebuilt = reconstruct(args.input, ocr=not args.no_ocr)
-            sheet = Sheet(
-                graph=Graph.model_validate(rebuilt.scene),
-                warnings=rebuilt.report["warnings"],
-                review=rebuilt.report["review"],
+            path.parent.mkdir(parents=True, exist_ok=True)
+            open_picture(
+                path.parent, args.input, not args.no_ocr, args.detail, destination=path
+            )
+            return emit(
+                {
+                    "project": str(path.resolve()),
+                    "revision": 1,
+                    "changed": [],
+                    "dependent": [],
+                    "warnings": index(path).current.options.warnings,
+                }
             )
         else:
             sheet = Sheet(graph=Graph.model_validate(load_scene(args.input)))
@@ -184,6 +212,17 @@ def run(args: argparse.Namespace) -> int:
             expected = current.head
         if expected != current.head:
             raise ValueError("The figure changed. Inspect the current revision.")
+        if action == "suggest-names":
+            from .assist import suggest_names
+            from .history import read
+
+            sheet = read(path, current, expected)
+            return emit(
+                {
+                    "revision": expected,
+                    "suggestions": suggest_names(path, sheet, args.select),
+                }
+            )
         if action == "history":
             return emit(
                 {
@@ -269,14 +308,45 @@ def run(args: argparse.Namespace) -> int:
                 path, item, title=f"Insert {args.key}", expected=expected
             )
         elif action == "edit":
-            sheet = active(path)
-            steps = (
-                parse(sheet, args.say, args.select)
-                if args.say is not None
-                else TypeAdapter(tuple[Step, ...]).validate_json(
+            from .history import read
+
+            sheet = read(path, current, expected)
+            if args.assist:
+                from .assist import propose_steps
+
+                if not args.preview or not args.say or args.choose:
+                    raise ValueError("Use --assist only with --say and --preview.")
+                steps = propose_steps(sheet, args.say, args.select)
+            elif args.say is not None:
+                answers = {}
+                for item in args.choose:
+                    key, sep, answer = item.partition("=")
+                    if not sep or not key or not answer or key in answers:
+                        raise ValueError("Use one --choose REF=ID per question.")
+                    answers[key] = answer
+                try:
+                    steps = parse(sheet, args.say, args.select, clarifications=answers)
+                except Clarification as exc:
+                    if not args.preview:
+                        raise
+                    return emit(
+                        {
+                            "revision": expected,
+                            "question": {
+                                "key": exc.key,
+                                "target": exc.target,
+                                "candidates": exc.candidates,
+                            },
+                        }
+                    )
+            else:
+                if args.choose:
+                    raise ValueError(
+                        "Use --choose with the original --say instruction."
+                    )
+                steps = TypeAdapter(tuple[Step, ...]).validate_json(
                     args.steps.read_bytes()
                 )
-            )
             if args.preview:
                 result = apply(sheet, steps)
                 return emit(
@@ -285,6 +355,7 @@ def run(args: argparse.Namespace) -> int:
                         "steps": [s.model_dump(exclude_defaults=True) for s in steps],
                         "changed": result.changed,
                         "dependent": result.dependent,
+                        "untouched": len(sheet.objects.keys() - set(result.changed)),
                     }
                 )
             journal = update(path, steps, expected=expected, title=args.say or "")

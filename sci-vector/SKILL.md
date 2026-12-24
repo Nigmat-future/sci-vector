@@ -9,8 +9,8 @@ Work locally and keep originals intact. Resolve paths from this skill directory.
 
 ## Choose an entry point
 
-- For an existing slide, editable diagram, short editing instruction or local workbench, read [Studio](references/studio.md). Inspect the named layers, preview the edit, respect locks and compare the affected IDs. Export either the full figure or a separate detail. A full native deck can contain other slides and notes.
-- For a schematic PNG or JPEG, use `reconstruct` and inspect the proposed groups and labels. For four readings of one manuscript use `narratives` and review its source links. For a precise output width or a timeline use `publish` or `animate`. The [Studio guide](references/studio.md) connects these commands and describes their limits.
+- For an existing slide, editable diagram, English or Chinese edit request or local workbench, read [Studio](references/studio.md). Preview the complete change and check each target, lock and dependent connector. Resolve ambiguous names before saving. Export the full figure or a separate detail. A full native deck can contain other slides and notes.
+- For a schematic PNG or JPEG, use `studio open` for a project that keeps the source, or `reconstruct` for a one-off export. Check the proposed groups, arrow directions and labels. For four readings of one manuscript use `narratives` and review its source links. For a precise output width or a timeline use `publish` or `animate`. The [Studio guide](references/studio.md) connects these commands and describes their limits.
 
 - For a new research figure, poster, quantitative comparison or original vector cover, use the [Paper Harness workflow](references/harness.md). Act as the scientific reader and visual designer. Write the cited spec, render several local candidates, inspect them, fix issues and deliver the strongest checked version. Use the same pack to revise selected objects. Run the examples with `python scripts/sci_vector.py harness` in place of `python scripts/paper_harness.py`. No separate application or model credentials are needed.
 

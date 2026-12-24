@@ -261,3 +261,34 @@ def test_revisions_reuse_unmodified_objects_and_avoid_control_id_collisions(
     expect(page.locator('[data-key="apply-copy-1"]')).to_be_visible()
     change("Delete apply-copy-1", 6)
     expect(page.locator('[data-key="apply-copy-1"]')).to_have_count(0)
+
+
+def test_command_clarification_and_atomic_undo(page):
+    from playwright.sync_api import expect
+
+    request = page.locator("#request")
+    request.fill("Make the receptor blue and move it up 12 px.")
+    request.press("Enter")
+    expect(page.locator(".edit-plan")).to_contain_text("Which object?")
+    expect(page.locator("#apply")).to_be_hidden()
+    expect(page.locator("#revision")).to_contain_text("1")
+    page.locator(".edit-plan").get_by_role(
+        "button", name="Receptor 2", exact=True
+    ).click()
+    expect(page.locator(".plan-list li")).to_have_count(2)
+    expect(page.locator(".plan-list")).to_contain_text("12 px up")
+    expect(page.locator(".edit-plan")).to_contain_text("9 unchanged")
+    expect(page.locator("#revision")).to_contain_text("1")
+    page.locator("#apply").click()
+    expect(page.locator("#revision")).to_contain_text("2")
+    expect(page.locator("#art #receptor-2 [stroke='#2459B6']").first).to_be_attached()
+    page.locator("#undo").click()
+    expect(page.locator("#revision")).to_contain_text("1")
+    expect(page.locator("#art #receptor-2 [stroke='#2459B6']")).to_have_count(0)
+    request.fill("Make the receptor teal")
+    request.press("Enter")
+    expect(page.locator(".edit-plan")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator(".edit-plan")).to_have_count(0)
+    expect(page.locator("#proposal")).to_be_hidden()
+    expect(page.locator("#revision")).to_contain_text("1")

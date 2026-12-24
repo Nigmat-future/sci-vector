@@ -1,20 +1,30 @@
-"""Small, explicit Chinese/English editing language. Unsupported clauses fail closed."""
+"""Compile complete English and Chinese commands into ordinary, atomic edits."""
 
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Final
 
+from pydantic import ValidationError
+
+from ._layout import layout
+from ._phrases import clauses
 from .pigment import ALIASES, COLORS
 from .state import EditError, Operation, Sheet, Step
-from .targets import resolve
+from .targets import Clarification, References
+
+__all__ = ["Clarification", "parse"]
 
 VERBS: Final[dict[str, Operation]] = {
+    "取消隐藏": "show",
     "隐藏": "hide",
     "hide": "hide",
     "显示": "show",
     "show": "show",
+    "unhide": "show",
+    "reveal": "show",
+    "取消锁定": "unlock",
     "锁定": "lock",
     "lock": "lock",
     "解锁": "unlock",
@@ -25,6 +35,9 @@ VERBS: Final[dict[str, Operation]] = {
     "delete": "delete",
     "复制": "duplicate",
     "duplicate": "duplicate",
+    "copy": "duplicate",
+    "置于顶层": "front",
+    "置于底层": "back",
     "置顶": "front",
     "置底": "back",
     "bring to front": "front",
@@ -42,138 +55,303 @@ DIRECTIONS: Final = {
 }
 NUMBER: Final = r"(\d+(?:\.\d+)?)"
 COLOR: Final = r"(#[\da-f]{6}|" + "|".join([*COLORS, *ALIASES]) + r")色?"
+DISTANCE: Final = NUMBER + r" *(?:pixels?|px|(?:个 *)?像素)?"
+TURN: Final = r"(counter[ -]?clockwise|anticlockwise|clockwise)"
+EN_DIRECTION: Final = r"(up|down|left|right)(?:wards?)?"
 
 
-def _step(sheet: Sheet, clause: str, selected: Sequence[str]) -> Step:
-    raw = re.sub(
-        r"^(?:请|仅|只|帮我|please\s+)+", "", clause.strip(), flags=re.IGNORECASE
-    )
-    s = raw.casefold()
+def _offset(phrase: str) -> tuple[str, str, str] | None:
+    # Both "move it right 12" and "move it 12 to the right" are relative.
+    if m := re.fullmatch(
+        rf"(?:(.*?) )??(?:to (?:the )?)?{EN_DIRECTION} (?:by )?{DISTANCE}", phrase
+    ):
+        return m[1] or "", m[2], m[3]
+    if m := re.fullmatch(
+        rf"(?:(.*?) )??(?:by )?{DISTANCE} *(?:to (?:the )?)?{EN_DIRECTION}", phrase
+    ):
+        return m[1] or "", m[3], m[2]
+    return None
 
-    def targets(key: str) -> tuple[str, ...]:
-        return resolve(sheet, key.strip(), selected)
 
-    for verb, op in VERBS.items():
-        if s.startswith(verb) and (
-            not verb.isascii() or s == verb or s[len(verb)] == " "
+def _motion(refs: References, text: str) -> Step | None:
+    def move(target: str, direction: str, value: str) -> Step:
+        dx, dy = DIRECTIONS[direction]
+        return Step(
+            op="move",
+            ids=refs.targets(target),
+            dx=dx * float(value),
+            dy=dy * float(value),
+        )
+
+    if m := re.fullmatch(r"(?:move|shift|nudge|slide|translate) (.+)", text):
+        body = m[1]
+        head, _, tail = body.rpartition(" and ")
+        if (
+            head
+            and (first := _offset(head))
+            and (second := _offset(tail))
+            and not second[0]
         ):
-            return Step(op=op, ids=targets(s[len(verb) :]))
-        if not verb.isascii() and s.endswith(verb):
-            return Step(op=op, ids=targets(s[: -len(verb)]))
-    if ("命名" in raw or "改名" in raw or s.startswith("rename ")) and (
-        m := re.fullmatch(
-            r"(?:rename\s+|把|将)?(.+?)(?:重命名为|改名为|\s+to\s+)[“\"']?([^”\"']+)[”\"']?",
+            _, direction, value = second
+            dx, dy = DIRECTIONS[direction]
+            step = move(*first)
+            if (dx and step.dx) or (dy and step.dy):
+                raise EditError(
+                    "Use a separate move for each distance along the same axis."
+                )
+            return Step(
+                op="move",
+                ids=step.ids,
+                dx=step.dx + dx * float(value),
+                dy=step.dy + dy * float(value),
+            )
+        if offset := _offset(body):
+            return move(*offset)
+    if m := re.fullmatch(
+        rf"(?:移动|平移)?(.*?)(?:向|往|朝)?([上下左右])(?:平移|移动|移|挪动|挪)? *{DISTANCE}",
+        text,
+    ):
+        return move(m[1], m[2], m[3])
+    if m := re.fullmatch(
+        rf"(?:向|往|朝)([上下左右])(?:平移|移动|移|挪动|挪)(.+?) *{DISTANCE}", text
+    ):
+        return move(m[2], m[1], m[3])
+
+    if m := re.fullmatch(
+        r"(?:rotate|spin|turn) (?:(.*?) )??(?:"
+        + TURN
+        + r" )?(?:by )?(-?\d+(?:\.\d+)?) *(?:degrees?|deg|°)?(?: ?"
+        + TURN
+        + r")?",
+        text,
+    ):
+        target, before, value, after = m.groups()
+        if (before and after) or (value.startswith("-") and (before or after)):
+            raise EditError("Use a signed angle or a single rotation direction.")
+        direction = before or after
+        sign = -1 if direction and direction != "clockwise" else 1
+        return Step(
+            op="rotate", ids=refs.targets(target or ""), degrees=sign * float(value)
+        )
+    if m := re.fullmatch(
+        r"(.*?)(逆时针|顺时针)?(?:旋转|转动|转) *(-?\d+(?:\.\d+)?) *[度°]?", text
+    ):
+        if m[2] and m[3].startswith("-"):
+            raise EditError("Use a signed angle or a single rotation direction.")
+        return Step(
+            op="rotate",
+            ids=refs.targets(m[1]),
+            degrees=float(m[3]) * (-1 if m[2] == "逆时针" else 1),
+        )
+    return None
+
+
+def _size(refs: References, text: str) -> Step | None:
+    def size(target: str, mode: str, value: str) -> Step:
+        amount = float(value) / 100
+        if mode in {
+            "enlarge",
+            "increase",
+            "grow",
+            "larger",
+            "bigger",
+            "放大",
+            "增大",
+            "变大",
+        }:
+            amount = 1 + amount
+        elif mode in {
+            "shrink",
+            "reduce",
+            "decrease",
+            "smaller",
+            "缩小",
+            "减小",
+            "变小",
+        }:
+            amount = 1 - amount
+        return Step(op="scale", ids=refs.targets(target), factor=amount)
+
+    if m := re.fullmatch(
+        r"(enlarge|grow|increase|reduce|shrink|decrease|scale|resize) "
+        r"(?:(?:the )?size of )?(?:(.*?) )??(?:(by|to) )?" + NUMBER + " *%",
+        text,
+    ):
+        target = m[2] or ""
+        if target == "its size":
+            target = "it"
+        return size(target, "scale" if m[3] == "to" else m[1], m[4])
+    if m := re.fullmatch(
+        r"(?:make (.+?) )?" + NUMBER + r" *% (bigger|larger|smaller)", text
+    ):
+        return size(m[1] or "", m[3], m[2])
+    if m := re.fullmatch(
+        r"(.*?)(放大|缩小|缩放|增大|减小|变大|变小)(到|至)? *" + NUMBER + " *%", text
+    ):
+        return size(m[1], "scale" if m[3] else m[2], m[4])
+    if m := re.fullmatch(r"(放大|缩小|缩放)(.+?)(到|至)? *" + NUMBER + " *%", text):
+        return size(m[2], "scale" if m[3] else m[1], m[4])
+    return None
+
+
+def _opacity(refs: References, text: str) -> Step | None:
+    def opacity(target: str, kind: str, value: str) -> Step:
+        alpha = float(value) / 100
+        if kind in {"transparency", "transparent", "透明度"}:
+            alpha = 1 - alpha
+        return Step(op="opacity", ids=refs.targets(target), alpha=alpha)
+
+    if m := re.fullmatch(
+        r"(?:(?:set|change|adjust) )?(?:the )?(opacity|transparency)(?: (?:of|for|on) (.+?))? (?:to |at )?"
+        + NUMBER
+        + " *%",
+        text,
+    ):
+        return opacity(m[2] or "", m[1], m[3])
+    if m := re.fullmatch(
+        r"(?:set|change|adjust) (.+?)(?:['’]s)? (opacity|transparency) to "
+        + NUMBER
+        + " *%",
+        text,
+    ):
+        return opacity("it" if m[1] == "its" else m[1], m[2], m[3])
+    if m := re.fullmatch(
+        r"(?:make (.+?) )?" + NUMBER + r" *% (opaque|transparent)", text
+    ):
+        return opacity(m[1] or "", m[3], m[2])
+    if m := re.fullmatch(
+        r"(.*?)(?:的)?(不透明度|透明度)(?:调到|调整为|调为|设为|设置为|改为|改成|为)? *"
+        + NUMBER
+        + " *%",
+        text,
+    ):
+        return opacity(m[1], m[2], m[3])
+    return None
+
+
+def _step(refs: References, raw: str) -> Step:
+    text = raw.casefold()
+    for verb, op in VERBS.items():
+        if text == verb or text.startswith(verb + (" " if verb.isascii() else "")):
+            return Step(
+                op=op, ids=refs.targets(text[len(verb) :], deleting=op == "delete")
+            )
+        if not verb.isascii() and text.endswith(verb):
+            return Step(
+                op=op, ids=refs.targets(text[: -len(verb)], deleting=op == "delete")
+            )
+    if m := re.fullmatch(
+        r"(?:bring|move|send|put) (.+?) to (?:the )?(front|back)", text
+    ):
+        return Step(op="front" if m[2] == "front" else "back", ids=refs.targets(m[1]))
+
+    if m := (
+        re.fullmatch(r"rename (.+?) (?:to|as) (.+)", raw, re.IGNORECASE)
+        or re.fullmatch(r"(.*?)(?:重命名为|改名为|重命名成|改名成) *(.+)", raw)
+    ):
+        return Step(
+            op="rename", ids=refs.targets(m[1]), text=refs.literals.replacement(m[2])
+        )
+    if m := (
+        re.fullmatch(
+            r"(?:replace|change|edit) (?:(?:the )?(?:text|label|caption) )?(.+?) (?:with|to) (.+)",
             raw,
             re.IGNORECASE,
         )
-    ):
-        return Step(op="rename", ids=targets(m[1]), text=m[2])
-    if m := re.fullmatch(
-        r"""(?:change|replace|set) (?:the )?text (?:in|on|of) (.*?) (?:to|with) [“"']?(.+?)[”"']?""",
-        raw,
-        re.IGNORECASE,
-    ):
-        return Step(op="text", ids=targets(m[1]), text=m[2])
-    if m := re.fullmatch(
-        r"(?:把|将)?(.*?)(?:的文字|的文本|文字内容)(?:改为|改成|替换为)[“\"']?([^”\"']+)[”\"']?",
-        raw,
-    ):
-        return Step(op="text", ids=targets(m[1]), text=m[2])
-    m = re.fullmatch(
-        r"(.*?)(?:的颜色)?(?:改为|改成|换成|设为|涂成|变成|改成了|改色为|改色|染成)\s*"
-        + COLOR,
-        s,
-    )
-    if not m:
-        m = re.fullmatch(
-            r"(?:make|recolou?r|paint|colou?r|turn|change)\s+(.*?)(?:\s+(?:to|in))?\s+"
-            + COLOR,
-            s,
+        or re.fullmatch(
+            r"(?:把|将)?(?:文字|文本|标签)?(.+?)(?:替换为|改成|改为)(.+)", raw
         )
+    ):
+        old = refs.literals.quoted(m[1].strip())
+        new = refs.literals.quoted(m[2].strip())
+        if old is not None and new is not None:
+            key, mark = refs.caption(m[1], old)
+            return Step(op="text", ids=(key,), mark=mark, text=new)
+    if m := (
+        re.fullmatch(
+            r"(?:change|replace|edit|set) (?:the )?(?:text|label|caption)(?: (?:in|on|of|for) (.+?))? (?:to|with) (.+)",
+            raw,
+            re.IGNORECASE,
+        )
+        or re.fullmatch(
+            r"(?:change|replace|edit|set) (.+?)(?:['’]s)? (?:text|label|caption) (?:to|with) (.+)",
+            raw,
+            re.IGNORECASE,
+        )
+        or re.fullmatch(
+            r"(.*?)(?:的文字|的文本|文字内容|的标签)(?:改为|改成|替换为|换成|设为) *(.+)",
+            raw,
+        )
+    ):
+        key = m[1] or ""
+        return Step(
+            op="text",
+            ids=refs.targets("it" if key.casefold() == "its" else key),
+            text=refs.literals.replacement(m[2]),
+        )
+
+    if m := re.fullmatch(
+        r"(make|recolou?r|paint|colou?r|turn|change|set) (.+?)(?: (?:to|in))? "
+        + COLOR
+        + r" ((?:except(?: for)?|excluding) .+)",
+        text,
+    ):
+        text = f"{m[1]} {m[2]} {m[4]} {m[3]}"
+    m = re.fullmatch(
+        r"(.*?)(?:的颜色)?(?:改为|改成|换成|设为|设置为|涂成|变成|改成了|改色为|改色|染成|变为|调成) *"
+        + COLOR,
+        text,
+    ) or re.fullmatch(
+        r"(?:make|recolou?r|paint|colou?r|turn|change|set) "
+        r"(?:(?:the )?(?:colou?r|fill) of )?(?:(.*?) )??(?:(?:to|in) )?" + COLOR,
+        text,
+    )
     if m:
         name = ALIASES.get(m[2], m[2])
         color = COLORS.get(name, name.removeprefix("#").upper())
-        return Step(op="recolor", ids=targets(m[1]), color=color)
-    m = re.fullmatch(
-        r"(.*?)(?:向|往)?([上下左右])(?:平移|移|移动)?\s*"
-        + NUMBER
-        + r"\s*(?:像素|px)?",
-        s,
-    )
-    if not m:
-        m = re.fullmatch(
-            r"move\s+(.*?)\s+(up|down|left|right)(?:\s+by)?\s*"
-            + NUMBER
-            + r"\s*(?:pixels?|px)?",
-            s,
-        )
-    if m:
-        dx, dy = DIRECTIONS[m[2]]
-        return Step(
-            op="move", ids=targets(m[1]), dx=dx * float(m[3]), dy=dy * float(m[3])
-        )
-    m = re.fullmatch(r"(.*?)(放大到|放大|缩小到|缩小|缩放至)\s*" + NUMBER + "%", s)
-    if m:
-        value = float(m[3]) / 100
-        factor = 1 + value if m[2] == "放大" else 1 - value if m[2] == "缩小" else value
-        return Step(op="scale", ids=targets(m[1]), factor=factor)
-    if m := re.fullmatch(
-        r"(enlarge|shrink|scale)\s+(.*?)\s+(?:(by|to) )?" + NUMBER + "%", s
-    ):
-        value = float(m[4]) / 100
-        factor = (
-            value
-            if m[3] == "to" or m[1] == "scale"
-            else 1 + value
-            if m[1] == "enlarge"
-            else 1 - value
-        )
-        return Step(op="scale", ids=targets(m[2]), factor=factor)
-    if m := re.fullmatch(r"(.*?)(逆时针|顺时针)?旋转\s*(-?[\d.]+)\s*[度°]?", s):
-        return Step(
-            op="rotate",
-            ids=targets(m[1]),
-            degrees=float(m[3]) * (-1 if m[2] == "逆时针" else 1),
-        )
-    if m := re.fullmatch(r"rotate (.*?)(?: by)? (-?[\d.]+)\s*(?:degrees?|deg|°)?", s):
-        return Step(op="rotate", ids=targets(m[1]), degrees=float(m[2]))
-    if m := re.fullmatch(
-        r"(.*?)(?:的)?(不透明度|透明度)(?:调到|设为|改为)?\s*" + NUMBER + "%", s
-    ):
-        opacity = float(m[3]) / 100
-        return Step(
-            op="opacity",
-            ids=targets(m[1]),
-            alpha=1 - opacity if m[2] == "透明度" else opacity,
-        )
-    if m := re.fullmatch(r"(?:set )?(?:the )?opacity of (.+?) to " + NUMBER + "%", s):
-        return Step(op="opacity", ids=targets(m[1]), alpha=float(m[2]) / 100)
+        return Step(op="recolor", ids=refs.targets(m[1] or ""), color=color)
+
+    for read in (_motion, _size, _opacity):
+        if step := read(refs, text):
+            return step
     raise EditError(
-        f"Unsupported instruction “{clause}”. Name one object and an action."
+        f"Unsupported instruction “{refs.literals.display(raw)}”. Name an object and an action."
     )
 
 
-def parse(sheet: Sheet, prompt: str, selection: Sequence[str] = ()) -> tuple[Step, ...]:
-    """Resolve all targets against one snapshot before applying any change."""
-    if len(prompt) > 1600 or re.search(
-        r"不要|不得|不能|别把|不要动|不许|\b(?:never|don't|don’t|not|except)\b",
-        prompt,
-        re.IGNORECASE,
-    ):
-        raise EditError("Use a direct positive command.")
-    clauses = [
-        p.strip()
-        for p in re.split(
-            r"[，,;；。\n]|(?:\s+and\s+)|然后",
-            prompt.strip().rstrip("."),
-            flags=re.IGNORECASE,
+def parse(
+    sheet: Sheet,
+    prompt: str,
+    selection: Sequence[str] = (),
+    *,
+    clarifications: Mapping[str, str] | None = None,
+) -> tuple[Step, ...]:
+    """Resolve a complete edit. Retry a Clarification with its key and one candidate ID."""
+    if len(prompt) > 1600:
+        raise EditError("Use at most 1,600 characters per command.")
+    refs = References(sheet, prompt, selection, clarifications)
+    steps: list[Step] = []
+    for part in clauses(refs.literals.masked):
+        try:
+            moves = layout(refs, part, steps)
+            if moves is not None:
+                steps.extend(moves)
+            else:
+                step = _step(refs, part)
+                steps.append(step)
+                refs.focus = None if step.op in {"duplicate", "delete"} else step.ids
+        except ValidationError as exc:
+            issue = exc.errors()[0]
+            field = ".".join(map(str, issue["loc"])) or "edit"
+            raise EditError(f"Invalid {field}. {issue['msg']}") from exc
+        if len(steps) > 64:
+            raise EditError(
+                "The command expands to more than 64 steps. Use fewer objects."
+            )
+    if refs.answers:
+        raise EditError(
+            "Unused clarification. Retry the original command and selection."
         )
-        if p.strip()
-        and not re.fullmatch(
-            r"(?:其他|其它|其余)(?:内容|图层|部分)?(?:完全|保持)?(?:不变|不动|保持原样)",
-            p.strip(),
-        )
-    ]
-    if not 1 <= len(clauses) <= 16:
-        raise EditError("Provide 1 to 16 edit instructions.")
-    return tuple(_step(sheet, s, selection) for s in clauses)
+    if not steps:
+        raise EditError("The objects already have that layout.")
+    return tuple(steps)

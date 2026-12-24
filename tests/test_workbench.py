@@ -292,3 +292,80 @@ def test_timeline_is_bound_to_revision(local):
         path + "/jump", json={"target": "redo", "expected": 1}
     ).raise_for_status()
     assert local.get(path + "/timeline").json()["tracks"]["neuron-1"][-1]["x"] == -23
+
+
+def test_questions_preview_and_one_revision(local):
+    path = create(local)
+    for rev in (1, 2):
+        added = local.post(
+            path + "/add",
+            json={"expected": rev, "item": {"key": "neuron", "x": 160 * rev, "y": 400}},
+        )
+        assert added.status_code == 200, added.text[:200]
+    query = {
+        "expected": 3,
+        "prompt": "Make the neuron blue and move it up 12 px",
+        "preview": True,
+    }
+    result = local.post(path + "/edit", json=query).json()
+    q = result["question"]
+    assert q["candidates"] == ["neuron-1", "neuron-2"]
+    assert (
+        local.post(path + "/edit", json={**query, "preview": False}).status_code == 400
+    )
+    query["clarifications"] = {q["key"]: "paper"}
+    assert local.post(path + "/edit", json=query).status_code == 400
+    query["clarifications"] = {q["key"]: "neuron-2"}
+    preview = local.post(path + "/edit", json=query).json()
+    assert [s["op"] for s in preview["steps"]] == ["recolor", "move"]
+    assert preview["untouched"] == 2 and preview["changed"] == ["neuron-2"]
+    assert local.get(path).json()["revision"] == 3
+    commit = local.post(path + "/edit", json={**query, "preview": False}).json()
+    assert commit["revision"] == 4 and commit["changed"] == preview["changed"]
+    assert local.post(path + "/edit", json=query).status_code == 400
+    restored = local.post(path + "/jump", json={"target": "undo", "expected": 4}).json()
+    assert restored["revision"] == 3
+
+
+def test_suggestion_is_opt_in_and_never_reruns_on_apply(local, monkeypatch):
+    from studio import assist
+    from studio.state import Step
+
+    calls = []
+
+    def suggest(sheet, prompt, selection):
+        calls.append((prompt, selection))
+        return (Step(op="move", ids=tuple(selection), dx=12),)
+
+    monkeypatch.setattr(assist, "propose_steps", suggest)
+    path = create(local)
+    item = local.post(
+        path + "/add", json={"expected": 1, "item": {"key": "neuron"}}
+    ).json()
+    request = {
+        "expected": 2,
+        "selection": item["changed"],
+        "prompt": "Give this neuron more space.",
+    }
+    assert (
+        local.post(path + "/edit", json={**request, "preview": True}).status_code == 400
+    )
+    assert (
+        local.post(path + "/edit", json={**request, "assist": True}).status_code == 400
+    )
+    assert not calls
+    plan = local.post(
+        path + "/edit", json={**request, "assist": True, "preview": True}
+    ).json()
+    assert plan["revision"] == 2 and plan["steps"][0]["dx"] == 12
+    assert local.get(path).json()["revision"] == 2
+    accepted = local.post(
+        path + "/edit", json={"steps": plan["steps"], "expected": 2}
+    ).json()
+    assert accepted["changed"] == item["changed"] and len(calls) == 1
+    assert (
+        local.post(
+            path + "/suggest-names", json={"selection": item["changed"], "expected": 2}
+        ).status_code
+        == 400
+    )

@@ -1,4 +1,4 @@
-Sci Vector Studio 1.1.0
+Sci Vector Studio 1.1.1
 Local figure editor
 
 Extract the whole folder. Keep Sci Vector.exe and _internal together.

@@ -46,6 +46,8 @@ def exercise(base: str) -> None:
 
     catalog = fetch("/api/catalog")
     assert len(catalog["profiles"]) == 6 and len(catalog["items"]) >= 50
+    assert "configured" in catalog["assistance"]
+    assert b"submitEdit" in fetch("/assets/plans.js", raw=True)
     assert fetch(
         "/assets/fonts/newsreader-latin-wght-normal.woff2", raw=True
     ).startswith(b"wOF2")
@@ -102,9 +104,19 @@ def exercise(base: str) -> None:
     sample = fetch("/api/new", {"kind": "sample"})
     assert len(sample["objects"]) == 10
     study = "/api/projects/" + sample["key"]
-    revised = fetch(
-        study + "/edit", {"expected": 1, "prompt": "Make the second receptor blue."}
-    )
+    request = {
+        "expected": 1,
+        "prompt": "Make the receptor blue and move it up 12 px.",
+        "preview": True,
+    }
+    question = fetch(study + "/edit", request)["question"]
+    assert "receptor-2" in question["candidates"]
+    request["clarifications"] = {question["key"]: "receptor-2"}
+    plan = fetch(study + "/edit", request)
+    assert [step["op"] for step in plan["steps"]] == ["recolor", "move"]
+    assert plan["revision"] == 1 and plan["untouched"] == 9
+    revised = fetch(study + "/edit", {**request, "preview": False})
+    assert revised["revision"] == 2
     assert revised["changed"] == ["receptor-2"]
     proof = {
         "expected": 2,

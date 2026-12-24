@@ -1,5 +1,7 @@
 # Sci Vector Studio
 
+To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). To edit your own files, use the [Windows x64 download](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/Sci-Vector-Windows.zip) or run from source. Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
+
 Start with one edit. In the vesicle drawing, enter **Make the second receptor blue.** Press Enter to preview, then choose **Apply edit**. The blue receptor stays selected. Press **I** to inspect the drawing at full size.
 
 [![The upper right receptor turns blue in an otherwise unchanged vesicle drawing.](media/studio.png)](media/studio.png)
@@ -37,7 +39,9 @@ Keep the library private. It can contain manuscript excerpts, input images, full
 | Undo or branch | Ctrl+Z undoes. Ctrl+Y redoes. The figure number opens the history. Select any saved version and edit it to branch. Earlier versions remain available. |
 | Review your work | **Compare** shows the source image for a reconstruction or the first version of a drawing. **Review** shows linked excerpts, import notes or correction tools. |
 
-The command field uses a small deterministic English and Chinese grammar. It recognizes layer IDs and names, ordinals, common colours and explicit selections. Ordinals follow the drawing’s layer order. Use IDs for a precise change in an unfamiliar file. Ambiguous requests require a narrower selection. Check the preview before applying it.
+The command field accepts [compound edits in English and Chinese](editing.md). Try **Make the receptor blue and move it up 12 px**. Choose the intended receptor on the figure or in the list. Check each target and any connected changes. Applying the whole edit saves one revision. Undo restores both position and colour. Ordinals follow layer order unless you specify a direction.
+
+If you have a trusted local inference server, you can enable [experimental model suggestions](local-model.md) for a separate preview or for tentative names in **Review**. This feature is off by default. The normal command field never sends a failed request to a model.
 
 - `Move receptor-2 left by 18 px`
 - `Enlarge the selected receptor by 15%`

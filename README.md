@@ -1,33 +1,41 @@
 # Sci Vector
 
-**“Make the second receptor blue.”**
+**The blue receptor is made of 475 shapes.**
 
-[![Sci Vector previews the edit. The upper right receptor is blue. The other four are still red.](docs/media/studio.png)](docs/studio.md)
+[Take it apart in your browser](https://nigmat-future.github.io/sci-vector/) · [Edit a reconstructed PNG](https://nigmat-future.github.io/sci-vector/studies.html) · [Download Studio for Windows](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/Sci-Vector-Windows.zip) · [Codex skill](#use-it-in-codex)
 
-[Open the receptor in PowerPoint](docs/media/receptor.pptx?raw=true) · [Download the illustrated plate](docs/media/vesicle-detail.pptx?raw=true) · [Try Studio](#try-studio) · [Use the Codex skill](#use-it-in-codex)
+[![A vesicle in section, with the blue membrane receptor enlarged at the right. Open the interactive drawing.](docs/media/browser.png)](https://nigmat-future.github.io/sci-vector/)
 
-The drawing has ten layers. That sentence changes one. Open the receptor file and expand the group in PowerPoint’s **Selection Pane**. Its highlights, ridges and fine strokes are 475 editable shapes.
+Choose **Unfold**. Pick one stroke and change its colour. Choose **Export → Detail as shown → PowerPoint**. The 475 shapes stay editable on the slide. The [browser edition](docs/browser.md) builds the file in your tab.
 
 <div align="center">
   <a href="docs/media/receptor-parts.pptx?raw=true"><img src="docs/media/receptor-parts.gif" width="396" alt="The blue receptor opens into 19 columns and 25 rows of its own shapes. The individual pieces still suggest its silhouette."></a>
 </div>
 
-**[Open the three-slide animation](docs/media/receptor-parts.pptx?raw=true)** · [Try it on your own drawing](docs/studio.md#unfold-a-group)
+**[Open the three-slide animation](docs/media/receptor-parts.pptx?raw=true)** · [Open the receptor](docs/media/receptor.pptx?raw=true) · [Try it on your own drawing](docs/studio.md#unfold-a-group)
 
 Pause on slide two. Pick any one of the 475 shapes, move it or change its fill. The grid shows how the illustration was drawn. It has no biological meaning.
 
-Sci Vector is a local editor for scientific figures. It accepts short instructions in English and Chinese. Bring a diagram, a manuscript or a PowerPoint slide. Keep a record of what changed, check the source passages and export editable artwork.
+Sci Vector Studio is a local editor for scientific figures. Bring a diagram, a manuscript or a PowerPoint slide. Describe an edit in English or Chinese, check the proposed changes and save them as one revision.
+
+## From a flat PNG to editable text
+
+Open the [binary search tree](https://nigmat-future.github.io/sci-vector/studies.html). Change the root from **8** to **9**. The ring and the two arrows remain in place. Choose **Compare original** to check the input. All six examples were reconstructed in Studio before publication.
+
+[How the diagrams were measured](docs/reconstruction-external.md) · [Download 22 example decks and their companion files](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/Sci-Vector-Examples.zip)
 
 ## Try Studio
 
-Start in the repository root with Python 3.11 in a fresh environment.
+On Windows x64, extract the entire [Studio ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/Sci-Vector-Windows.zip) and open `Sci Vector.exe`. The portable build is unsigned. [Release notes and checksums](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.0.0)
+
+To run from source, start in the repository root with Python 3.11 in a fresh environment.
 
 ```bash
 python -m pip install -r sci-vector/requirements.txt
 python sci-vector/scripts/sci_vector.py studio serve
 ```
 
-The first session opens the vesicle in your browser. Enter the sentence above and press **Enter**. Choose **Apply edit**, then **Isolate**. Use **Make a detail plate** to place the receptor beside the original drawing.
+The first local session opens the vesicle with five red receptors. Try **“Make the second receptor blue and move it up 12 px.”** Press **Enter** and inspect the two steps. Choose **Apply edit**, then **Isolate**. Use **Make a detail plate** to place the receptor beside the original drawing.
 
 [![Vesicle in section. The selected receptor is shown at 4.66 times its size in the drawing.](docs/media/vesicle-detail.png)](docs/media/vesicle-detail.pptx?raw=true)
 
@@ -44,7 +52,7 @@ This is a schematic. The scale compares the two views on the page. The [Studio g
 | [An explanation that needs motion](docs/motion.md) | Animate named objects in a self-contained HTML player, a PowerPoint sequence, a GIF or a silent MP4. |
 | [An ongoing project](docs/studio.md) | Reopen the local workspace, compare versions and extract part of the figure. |
 
-The language tools use a limited vocabulary and explicit rules. Check every scientific claim against the source. Always keep the original evidence for measured data.
+The [command parser](docs/editing.md) runs locally and asks you to choose when a target is ambiguous. [Local model suggestions](docs/local-model.md) are optional and off by default. Check every scientific claim against the source. Keep the original evidence for measured data.
 
 ## Take a painting apart
 
@@ -155,7 +163,7 @@ The local parser recognizes tissue, membrane, antibody and vesicle scenes. It ca
 
 ## Use it in Codex
 
-For the integrated edition, copy the **`sci-vector`** folder from this branch into `~/.codex/skills/`. Install its requirements in the Python environment Codex uses. For the drawing workflow alone, use [Paper Harness for Codex](https://github.com/Nigmat-future/PaperHarness/tree/codex-native). The [v0.1.0 download](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/sci-vector.zip) predates the new workflow.
+Extract the [v1.0.0 skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.0.0/sci-vector.zip) under `~/.codex/skills/` so that `~/.codex/skills/sci-vector/SKILL.md` exists. Install its requirements in the Python environment Codex uses. For the drawing workflow alone, use [Paper Harness for Codex](https://github.com/Nigmat-future/PaperHarness/tree/codex-native).
 
 To run a local example after installing dependencies, start at this repository's root.
 

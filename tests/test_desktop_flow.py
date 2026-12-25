@@ -458,3 +458,45 @@ def test_command_clarification_and_atomic_undo(page):
     expect(page.locator(".edit-plan")).to_have_count(0)
     expect(page.locator("#proposal")).to_be_hidden()
     expect(page.locator("#revision")).to_contain_text("1")
+
+
+def test_spotlight_switch_on_a_molecule(page, tmp_path: Path) -> None:
+    from playwright.sync_api import expect
+    from test_structures import cif, rod
+
+    source = tmp_path / "rod.cif"
+    source.write_text(cif(rod()), encoding="utf8")
+    expect(page.get_by_label("Spotlight")).to_have_count(0)
+    page.locator("nav [data-panel=files]").click()
+    page.get_by_text("Draw a molecular structure").click()
+    page.get_by_label("Drawing style").select_option("cutout")
+    page.locator('input[accept=".cif,.mmcif"]').set_input_files(source)
+    pick = page.get_by_role("combobox", name="Spotlight")
+    expect(pick).to_have_value("")
+    names = pick.locator("option").all_inner_texts()
+    assert names[0] == "Off" and len(names) == 3
+
+    colours = """() => Object.fromEntries([...document.querySelectorAll('#art g[data-key]')]
+      .map(g => [g.dataset.key, [...g.querySelectorAll('[fill]')].map(n => n.getAttribute('fill'))]))"""
+    before = page.evaluate(colours)
+    pick.select_option(label=names[1])
+    expect(page.locator("#revision")).to_contain_text("2")
+    after = page.evaluate(colours)
+    assert all(after[k] != before[k] for k in before)
+
+    # The switch on the selection moves the light, then puts it out.
+    _, second = before
+    page.locator(f'#art [data-key="{second}"] path').first.click(force=True)
+    switch = page.locator("#strip").get_by_role("button", name="Spotlight")
+    chosen = page.locator("#strip .selection strong").inner_text()
+    expect(switch).to_have_attribute("aria-pressed", str(names[1] == chosen).lower())
+    if names[1] != chosen:
+        expect(page.locator(".swatch").last).to_be_disabled()
+        switch.click()
+    expect(switch).to_have_attribute("aria-pressed", "true")
+    expect(pick.locator("option:checked")).to_have_text(chosen)
+    expect(page.locator(".swatch").last).to_be_enabled()
+    switch.click()
+    expect(switch).to_have_attribute("aria-pressed", "false")
+    expect(pick).to_have_value("")
+    assert page.evaluate(colours) == before

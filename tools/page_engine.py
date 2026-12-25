@@ -17,7 +17,8 @@ from scipy.spatial.transform import Rotation
 from structures.cif import StructureError, read
 from structures.deliver import compose, provenance
 from structures.library import RECIPES, trace
-from structures.looks import LOOKS, PAPER
+from structures.looks import LOOKS
+from structures.spotlight import table
 
 MAX_ATOMS = 400_000
 _models: OrderedDict[str, object] = OrderedDict()
@@ -67,13 +68,24 @@ def backbone(parts) -> list[dict]:
     ]
 
 
-def card(graph: dict, look: str) -> str:
+def parts(scene: Scene, look: str) -> list[dict]:
+    """Every object with its pigment. Darkfield sections do not tell chains apart."""
+    layers = {v.label for v in scene.layers if v.role == "node"}
+    return [
+        {
+            "label": label,
+            "color": color,
+            "shown": look == "darkfield" or label in layers,
+        }
+        for label, color in scene.parts.items()
+    ]
+
+
+def card(graph: dict, ground: str) -> str:
     """A thumbnail on the page colour of its look."""
     scene = Graph.model_validate(graph).scene()
     page = Scene(scene.w, scene.h * 0.72, scene.title)
-    page.layer("paper", "extra", "").rect(
-        Box(0, 0, scene.w, scene.h), PAPER.get(look, PAPER["cutout"])
-    )
+    page.layer("paper", "extra", "").rect(Box(0, 0, scene.w, scene.h), ground)
     lift = scene.h * 0.14
     svg = svg_text(
         replace(
@@ -99,6 +111,12 @@ def draw(path: str, source: str, look: str, turn=None) -> str:
     result = {
         "graph": compact(Graph.model_validate(scene).model_dump(mode="json")),
         "record": provenance(data, recipe, chosen, scene),
-        "trace": backbone(trace(data, recipe, turn=view, look=chosen)),
+        "trace": backbone(
+            trace(data, recipe, turn=view, look=chosen, tones=scene.tones)
+        ),
+        "parts": parts(scene, chosen),
+        "page": scene.page,
+        "accent": scene.accent,
+        "spotlight": table(scene.layers, chosen, scene.page),
     }
     return json.dumps(result, ensure_ascii=False, separators=(",", ":"))

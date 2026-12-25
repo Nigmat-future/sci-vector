@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from harness.scene import Box, Layer, Scene
 
 
@@ -17,15 +19,20 @@ def place(
     *,
     look: str = "auto",
     color: str | None = None,
+    focus: Sequence[str] | None = None,
     offline: bool = False,
 ) -> list[Layer]:
-    """Fit a small structure in a figure. A scene keeps the individual chain layers."""
+    """Fit a small structure in a figure. A scene keeps the individual chain layers.
+
+    `focus` colours the named parts and sets the rest in grey. An empty list
+    takes the parts that the curated view features.
+    """
     from harness.scene import Box, Layer, Scene, mix
 
-    from .common import PAPER, TONES
+    from .common import TONES
     from .deliver import resolve
     from .library import choose, prepare
-    from .looks import draw
+    from .looks import GROUNDED, draw, page_of
 
     if color:
         color = color.removeprefix("#")
@@ -37,17 +44,19 @@ def place(
     square = Box(box.cx - side / 2, box.cy - side / 2, side, side)
     model, recipe = resolve(str(source), offline=offline)
     look = choose(model, recipe, look)
+    page = recipe.page if recipe else "red"
     if recipe and recipe.preferred == "ribbon" and look != "ribbon":
         recipe = None
     subject = prepare(model, recipe, trace=look == "ribbon")
+    subject.page = page
     single = isinstance(layer_or_scene, Layer)
     prefix = f"pdb-{0 if single else len(layer_or_scene.layers)}-"
     art = Scene(round(side), round(side), model.title)
     options = {}
+    if look in GROUNDED:
+        ground = art.layer(prefix + "ground", "extra", GROUNDED[look], square)
+        ground.rect(square, page_of(look, subject))
     if look == "darkfield":
-        art.layer(prefix + "ground", "extra", "Dark ground", square).rect(
-            square, PAPER[look]
-        )
         options["lines"] = 0.065
         if color:
             pair = (color, mix(color, "FFFFFF", 0.8))
@@ -63,7 +72,9 @@ def place(
             subject.least = max(subject.least, 320)
         if color:
             options["tones"] = dict.fromkeys(TONES, color)
-    draw(art, subject, look, square, ground=False, prefix=prefix, **options)
+    draw(
+        art, subject, look, square, ground=False, focus=focus, prefix=prefix, **options
+    )
     if single:
         for layer in art.layers:
             for mark in layer.marks:

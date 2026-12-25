@@ -45,6 +45,16 @@ VERBS: Final[dict[str, Operation]] = {
     "置底": "back",
     "bring to front": "front",
     "send to back": "back",
+    "spotlight": "spotlight",
+    "聚焦": "spotlight",
+}
+SPOTLIGHT_OFF: Final = {
+    "spotlight off",
+    "turn off spotlight",
+    "turn off the spotlight",
+    "turn the spotlight off",
+    "取消聚焦",
+    "关闭聚焦",
 }
 DIRECTIONS: Final = {
     "上": (0, -1),
@@ -234,6 +244,11 @@ def _opacity(refs: References, text: str) -> Step | None:
 
 def _step(refs: References, raw: str) -> Step:
     text = raw.casefold()
+    if text in SPOTLIGHT_OFF:
+        drawing = refs.sheet.drawing
+        if not drawing or not drawing.lit:
+            raise EditError("The spotlight is already off.")
+        return Step(op="spotlight-off", ids=tuple(sorted(drawing.lit)))
     for verb, op in VERBS.items():
         if text == verb or text.startswith(verb + (" " if verb.isascii() else "")):
             return Step(

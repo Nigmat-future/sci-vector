@@ -2,6 +2,8 @@
 
 [![Ribbon drawings of ubiquitin, green fluorescent protein, insulin and lysozyme.](media/structures-ribbon.png)](media/structures-ribbon.png)
 
+[![Ten drawings of molecules: poster, layered paper, porcelain, facets, pattern, embroidery, atoms, mesh, bricks and a spotlight on DNA.](media/structures-looks.jpg)](media/structures-looks.jpg)
+
 [![Twelve molecules drawn as cutouts, engravings and darkfields.](media/structures.jpg)](media/structures.jpg)
 
 Clone the repository, install the dependencies with Python 3.11 and run the commands from the repository root.
@@ -15,24 +17,39 @@ python sci-vector/scripts/sci_vector.py structures --list
 python sci-vector/scripts/sci_vector.py structures 1UBQ -o out/ubiquitin
 python sci-vector/scripts/sci_vector.py structures gfp --look ribbon -o out/gfp
 python sci-vector/scripts/sci_vector.py structures nucleosome --look engraving -o out/nucleosome
+python sci-vector/scripts/sci_vector.py structures hemoglobin --look poster --page red -o out/poster
+python sci-vector/scripts/sci_vector.py structures hemoglobin --look porcelain --focus heme -o out/heme
 python sci-vector/scripts/sci_vector.py structures 4HHB --look all --turn 0 30 0 -o out/4hhb
 python sci-vector/scripts/sci_vector.py structures --scene chromatin -o out/chromatin
 ```
 
 Give a name from `--list`, a four-character PDB ID or a local mmCIF file. The coordinates of the biological assembly are downloaded once and kept in `~/.cache/sci-vector/structures`. Set `SCIVECTOR_STRUCTURES` to use another folder, and `--offline` to use local and cached files only.
 
-Omit `--look` or use `--look auto` to let the command choose. Ubiquitin, GFP, insulin and lysozyme open as ribbons. The other curated views open as cutouts. For entries without a recipe, small folds get ribbons and large assemblies get cutouts. Use `--look all` to draw all four views in separate folders for an ordinary entry.
+Omit `--look` or use `--look auto` to let the command choose. Ubiquitin, GFP, insulin and lysozyme open as ribbons. The other curated views open as cutouts. For entries without a recipe, small folds get ribbons and large assemblies get cutouts. Use `--look all` to draw every look in its own folder.
 
 | Look | Drawing |
 | --- | --- |
 | `ribbon` | Helical coils, strand arrows, tapered loops and nucleic acid backbones with base rungs |
 | `cutout` | Flat colour in three tones, separated by paper-coloured gaps |
+| `poster` | Three hard inks per part on a page of one saturated colour |
+| `layered` | Stacks of cut paper sheets, dark at the base and pale on top, with soft shadows |
+| `porcelain` | Glazed ceramic in soft nested tones, with crisp reflections and a contact shadow |
+| `facets` | Cut gemstones of flat triangles, cool in shadow and warm in light |
+| `pattern` | A printed fabric for every chain, so chains can be told apart without colour |
+| `embroidery` | Rows of silk satin stitch, with a couched cord where one chain lies over another |
+| `atoms` | Space-filling atoms as flat discs with fine outlines, after David Goodsell |
+| `mesh` | A fine wire net over each chain with its backbone as a bold line inside |
+| `bricks` | Studded building bricks in isometric projection |
 | `engraving` | Swelling lines that follow the surface, in ink and one accent colour |
 | `darkfield` | Translucent sections and contour lines on a dark ground |
 
+Add `--focus` to any look to leave the featured parts in one strong colour and set the rest in grey. Name other parts after it, such as `--focus "chain B" heme`. A wrong name prints the parts to choose from. On a poster the focus takes the ink that contrasts most with the page, and the rest takes tones of the page. The [molecule page](browser.md) and [Studio](studio.md#start-from-your-own-material) have the same switch.
+
+`--page` sets the page of a poster: `red`, `pink`, `cobalt`, `mint`, `lilac`, `butter`, `bone` or `ink`. Without it a curated view uses its own colour and other entries use red.
+
 Three scenes, `chromatin`, `membrane` and `translation`, place cutout molecules at several depths.
 
-Open the output folder or its `graph.json` in Studio to edit the drawing. Each folder also holds `figure.svg`, `figure.pptx`, `figure.pdf`, `figure.png`, a `preview.png` on the page colour and `source.json`. The first three looks use a transparent background and named groups for visible chains or domains. Darkfield includes its own ground and groups the sections by depth.
+Open the output folder or its `graph.json` in Studio to edit the drawing. Each folder also holds `figure.svg`, `figure.pptx`, `figure.pdf`, `figure.png`, a `preview.png` on the page colour and `source.json`. Drawings have a transparent background and one named group for each visible chain or domain, so you can move or recolour a chain on its own. Poster and darkfield include their own ground. Darkfield groups its sections by depth.
 
 ## Curated views
 
@@ -51,14 +68,16 @@ place(scene, "1EMA", Box(40, 50, 300, 300))
 place(scene, "1UBQ", Box(430, 50, 300, 300), color="34507A")
 ```
 
-Use `offline=True` for local or cached coordinates. The small ribbon drawing has two tones and wider gaps so it stays legible in a panel.
+Pass `focus=["heme"]` for the spotlight. Use `offline=True` for local or cached coordinates. The small ribbon drawing has two tones and wider gaps so it stays legible in a panel.
 
 ## What a drawing shows
 
 Ribbon follows the deposited backbone. Arrows run from the N terminus toward the C terminus. Helices and strands come from the mmCIF ranges. For chains without ranges, distances between alpha carbons give a rough assignment. Short turns appear as loops. Gaps in the coordinates remain open. Small ligands may appear as sticks with bonds inferred from distances. Rungs show bases without assigning hydrogen bonds.
 
-The other looks use a Gaussian envelope of the deposited heavy atoms. Very large coordinate tables can use weighted backbone sites instead. A drawing preserves the arrangement and handedness of the parts but does not measure a molecular surface. Fully hidden parts have no group. `source.json` records the actual look and visible objects.
+The other looks use a Gaussian envelope of the deposited heavy atoms. Very large coordinate tables can use weighted backbone sites instead. A drawing preserves the arrangement and handedness of the parts but does not measure a molecular surface. Fully hidden parts have no group. `source.json` records the actual look, what its marks stand for and the visible objects.
 
-Use `cutout` for very large entries such as 3J3Q. Above 120 parts it draws each subunit in a local window. Engraving is limited to 120 parts, and ribbon to 12,000 alpha carbon or phosphorus sites and 250,000 stored atoms. Oversized assembly expansions are refused before the copies are made.
+Some marks are there for the picture only. The number of paper sheets, the printed motifs, the direction of stitches, the size of facets and the reflections on porcelain carry no data. The net of `mesh` is a smoothed envelope of the atoms, not experimental density. In `atoms` a disc is one atom at its van der Waals radius. When atoms would be too small to see, a disc stands for a few atoms or a residue instead. `bricks` shows the volume of a chain at the size of a lattice cell.
+
+Use `cutout` for very large entries such as 3J3Q. Above 120 parts it draws each subunit in a local window. Poster does the same. Ribbon is limited to 12,000 alpha carbon or phosphorus sites and 250,000 stored atoms, and the other looks except darkfield to 120 parts. Oversized assembly expansions are refused before the copies are made.
 
 In the scenes, the molecules come from deposited coordinates. Their number, position and spacing are invented, and so is the lipid bilayer. The [credits](../CREDITS.md#molecular-structures) list the entries and articles.

@@ -42,7 +42,8 @@ export async function files(){
       await S.load(await request(endpoint,file));
     })),settings,el('p','hint','Use PNG or JPEG for diagrams. Keep photographs and measured data in their original form.'));
   const structure=el('details','settings');
-  const look=select([['auto','Automatic'],['ribbon','Ribbon'],['cutout','Cutout'],['engraving','Engraving'],['darkfield','Darkfield']]);
+  const looks='ribbon cutout poster layered porcelain facets pattern embroidery atoms mesh bricks engraving darkfield'.split(' ');
+  const look=select([['auto','Automatic'],...looks.map(k=>[k,k[0].toUpperCase()+k.slice(1)])]);
   structure.append(el('summary','','Draw a molecular structure'),field('Drawing style',look),
     chooser('Open mmCIF','.cif,.mmcif',file=>work('Drawing the structure…',async()=>{
       const params=new URLSearchParams({kind:extension(file),look:look.value,name:file.name.replace(/\.[^.]+$/,'').slice(0,160)});

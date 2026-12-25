@@ -23,7 +23,7 @@ nav button[aria-pressed=true]{color:var(--accent);font-weight:680;text-decoratio
 .folio .row{gap:16px}
 #compare,#labels,#inspect{color:var(--muted);display:flex;align-items:center;gap:5px;font-size:var(--small);min-height:34px}
 #compare .symbol{width:17px}
-#compare[aria-pressed=true],#labels[aria-pressed=true],#inspect[aria-pressed=true]{color:var(--accent)}
+#strip .quiet[aria-pressed=true],#compare[aria-pressed=true],#labels[aria-pressed=true],#inspect[aria-pressed=true]{color:var(--accent)}
 .zoom{border-left:var(--hairline);padding-left:8px;color:var(--muted)}
 .zoom .icon{min-width:30px}
 .zoom .symbol{width:15px}

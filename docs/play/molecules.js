@@ -4,7 +4,6 @@ import { swatches } from './commands.js';
 import { still, times, about, forEngine, sketch } from './turn.js';
 
 const $ = (id) => document.getElementById(id);
-const paper = { cutout: '#f7f4ee', engraving: '#fbfaf6', darkfield: '#0b1220' };
 const tones = ['ink', 'blue', 'teal', 'vermilion', 'amber', 'purple'];
 const pdb = /^[0-9][A-Z0-9]{3}$/;
 const uniprot = /^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})$/;
@@ -17,6 +16,7 @@ function remember(key, drawing) {
 }
 let latest = 0;
 let shelf, looks, now, selected, worker, busy, queued;
+let spotlight = false;
 let turning = still;
 
 const status = (text, error = false) => {
@@ -24,6 +24,7 @@ const status = (text, error = false) => {
   $('status').classList.toggle('error', error);
 };
 const press = (el, on) => el.setAttribute('aria-pressed', String(on));
+const dim = (hex) => 0.3 * parseInt(hex.slice(0, 2), 16) + 0.59 * parseInt(hex.slice(2, 4), 16) + 0.11 * parseInt(hex.slice(4), 16) < 122;
 const megabytes = (n) => (n / 1048576).toFixed(n < 1e7 ? 1 : 0);
 const same = (turn) => turn.every((v, i) => Math.abs(v - still[i]) < 1e-6);
 
@@ -33,17 +34,18 @@ const subject = (label) => label.replace(/, chain .*$/, '');
 function group(drawing, flat) {
   const rows = new Map(),
     names = new Map();
-  for (const { label, color } of drawing.trace) {
+  for (const { label, color, shown } of drawing.parts) {
     const name = subject(label),
       key = flat ? name + color : name;
-    if (!rows.has(key)) rows.set(key, { name, color, labels: [] });
+    if (!rows.has(key)) rows.set(key, { name, color, labels: [], shown: 0 });
     rows.get(key).labels.push(label);
+    rows.get(key).shown += shown;
     names.set(name, (names.get(name) || new Set()).add(key));
   }
   const owner = new Map();
   for (const [key, row] of rows) {
     const alone = names.get(row.name).size === 1;
-    row.title = alone ? row.name : row.labels.length > 1 ? row.name + ', ' + row.labels.length + ' chains' : row.labels[0];
+    row.title = alone ? row.name : row.labels.length > 1 ? row.name + ', ' + row.shown + ' chains' : row.labels[0];
     for (const label of row.labels) owner.set(label, key);
     if (!owner.has(row.name)) owner.set(row.name, key);
   }
@@ -77,12 +79,24 @@ function collect(drawing, look) {
 }
 const colourOf = (key) => now.colours[key] || now.parts.get(key)?.base || '8C95A3';
 
+// The spotlight follows the selection. Without one it falls on the featured parts.
+function lit() {
+  if (!spotlight) return null;
+  const keys = selected ? [selected] : now.drawing.accent.map((label) => now.owner({ label })).filter((key) => now.parts.has(key));
+  return keys.length ? new Set(keys) : now.parts.size === 1 ? new Set(now.parts.keys()) : null;
+}
 function painted() {
-  const graph = structuredClone(now.drawing.graph);
+  const graph = structuredClone(now.drawing.graph),
+    focus = lit();
   for (const layer of graph.layers)
     for (const mark of layer.marks) {
       const name = now.partOf(layer, mark),
         target = now.colours[name];
+      if (focus && name && !(target && focus.has(name))) {
+        for (const side of ['fill', 'stroke'])
+          mark[side] = now.drawing.spotlight[mark[side]]?.[+focus.has(name)] ?? mark[side];
+        continue;
+      }
       if (!target) continue;
       const { base } = now.parts.get(name);
       mark.fill = dye(mark.fill, base, target);
@@ -109,7 +123,7 @@ function paint() {
   focus();
 }
 function focus() {
-  $('art').classList.toggle('faint', Boolean(selected));
+  $('art').classList.toggle('faint', Boolean(selected) && !spotlight);
   for (const path of $('art').querySelectorAll('[data-part]'))
     path.classList.toggle('chosen', path.dataset.part === selected);
   for (const row of $('parts').children) {
@@ -122,7 +136,8 @@ function focus() {
 }
 function choose(name) {
   selected = name === selected ? null : name;
-  focus();
+  if (spotlight) paint();
+  else focus();
   if (selected) status(now.parts.get(selected).title + ' selected. Pick a colour below.');
   else status('Select a part to change its colour.');
 }
@@ -146,15 +161,15 @@ function show(drawing, { id, look, turn, name, colours = {} }) {
   $('code').textContent = id;
   $('title').textContent = $('title').title = now.title;
   document.title = now.title + ' · Sci Vector';
-  $('plate').style.setProperty('--ground', paper[look] || paper.cutout);
-  $('plate').classList.toggle('dark', look === 'darkfield');
+  $('plate').style.setProperty('--ground', '#' + drawing.page);
+  $('plate').classList.toggle('dark', dim(drawing.page));
   $('parts').replaceChildren(
-    ...[...now.parts].map(([key, { title, labels }]) => {
+    ...[...now.parts].map(([key, { title, shown }]) => {
       const row = document.createElement('button'),
         dot = document.createElement('i'),
         size = document.createElement('small');
       row.dataset.part = key;
-      if (labels.length > 1 && !title.endsWith(' chains')) size.textContent = '× ' + labels.length;
+      if (shown > 1 && !title.endsWith(' chains')) size.textContent = '× ' + shown;
       row.append(dot, title, size);
       row.onclick = () => choose(key);
       return row;
@@ -195,7 +210,7 @@ function preview() {
   $('plate').classList.add('turning');
   sketch($('backbone'), now.drawing.trace, turning, {
     size: now.drawing.graph.w,
-    paper: paper[now.look] || paper.cutout,
+    paper: '#' + now.drawing.page,
     colour: (part) => colourOf(now.owner(part)),
   });
 }
@@ -375,6 +390,13 @@ $('reset').onclick = () => {
   now.colours = {};
   paint();
   status('Original colours restored.');
+};
+$('spotlight').onclick = () => {
+  spotlight = !spotlight;
+  press($('spotlight'), spotlight);
+  if (!now) return;
+  paint();
+  status(!spotlight ? 'All colours are back.' : lit() ? 'Select another part to move the spotlight.' : 'Select a part to put it in the spotlight.');
 };
 function dyeSelected(hex) {
   if (!selected) return;

@@ -1,4 +1,4 @@
-import { $,S,el,sym,nodes,button,keyButton,field,input,row,current,step,heading,note,count } from './ui.js';
+import { $,S,el,sym,nodes,button,keyButton,field,input,select,row,current,step,heading,note,count } from './ui.js';
 import { atlas,selectObjects } from './stage.js';
 
 function show(keys){
@@ -11,6 +11,36 @@ function show(keys){
 function toggleLock(ids) {
   const locked=ids.every(k=>S.layers.get(k).locked);
   return keyButton(locked?'Unlock':'Lock',locked?'lock':'open',()=>step(locked?'unlock':'lock',{},ids));
+}
+// Darkfield keeps one layer per subject and section. The server lights a whole subject.
+const subjects=()=>{
+  const parts=new Map();
+  for(const o of S.doc.objects)if(o.role==='node'){
+    const name=o.label.replace(/, section \d+$/,''),key=name===o.label?o.id:name;
+    parts.set(key,{name:name||o.id,ids:[...parts.get(key)?.ids||[],o.id]});
+  }
+  return [...parts.values()];
+};
+const greyed=o=>S.doc.spotlight?.length>0&&o.role==='node'&&!S.doc.spotlight.includes(o.id);
+const lightOff=()=>step('spotlight-off',{},S.doc.spotlight);
+function spotlight(){
+  const lit=S.doc.spotlight,parts=subjects();
+  const on=parts.filter(p=>p.ids.some(k=>lit.includes(k)));
+  const choices=[['','Off'],...parts.map((p,i)=>[i,p.name])];
+  if(on.length>1)choices.splice(1,0,['several',count(on.length,'part')]);
+  const pick=select(choices,on.length>1?'several':on.length?parts.indexOf(on[0]):'');
+  pick.onchange=()=>{
+    if(pick.value==='')return lightOff();
+    if(pick.value!=='several')step('spotlight',{},parts[pick.value].ids.slice(0,1));
+  };
+  return field('Spotlight',pick,'field spotlight');
+}
+function spotlightButton(selected){
+  const on=selected.every(o=>S.doc.spotlight.includes(o.id));
+  const b=button('Spotlight',()=>on?lightOff():step('spotlight'),'quiet','spot');
+  b.title=on?'Bring all colours back':'Keep the selection in colour and turn the rest grey';
+  b.setAttribute('aria-pressed',on);
+  return b;
 }
 function dictionary(){
   const box=el('div','keys');
@@ -123,6 +153,7 @@ export function figure(){
   }else{
     const sub=S.doc.image?'Reconstructed illustration':S.doc.native?'PowerPoint / '+S.doc.native_slide:'Editable figure';
     box.append(el('p','subtitle',sub));
+    if(S.doc.spotlight)box.append(spotlight());
     if(S.doc.objects.length===1&&S.layers.has('paper')){
       box.append(button('Add an illustration',()=>S.open('components'),'solid','plus'));
     }else contents(box);
@@ -146,21 +177,23 @@ export function strip(){
   const description=button('Edit selection',()=>S.open('properties'),'selection');
   description.replaceChildren(el('em','',group?group.key:' '),el('strong','',label));
   const palette=el('div','swatches');
-  const locked=selected.some(o=>o.locked);
+  const locked=selected.some(o=>o.locked),grey=selected.some(greyed);
+  if(grey)palette.title='Move the spotlight here to change this colour';
   const samples=[one.color.toUpperCase(),...['2459B6','197A67','9E3152','EB633D','C4891C'].filter(c=>c!==one.color.toUpperCase())];
   for(const color of samples){
     const b=button('#'+color,()=>step('recolor',{color}),'swatch');
     b.replaceChildren();
     b.style.setProperty('--tone','#'+color);b.setAttribute('aria-pressed',color===samples[0]);
-    b.disabled=locked||selected.every(o=>o.color.toUpperCase()===color);palette.append(b);
+    b.disabled=locked||grey||selected.every(o=>o.color.toUpperCase()===color);palette.append(b);
   }
-  const custom=input('color','#'+one.color);custom.title='Custom color';custom.disabled=locked;
+  const custom=input('color','#'+one.color);custom.title='Custom color';custom.disabled=locked||grey;
   custom.setAttribute('aria-label','Custom color');
   custom.onchange=()=>step('recolor',{color:custom.value.slice(1)});
   const picker=el('label','pigment');picker.append(sym('plus'),custom);palette.append(picker);
   const controls=row(show(S.selected),toggleLock(S.selected),keyButton('Duplicate','duplicate',()=>step('duplicate')),
     keyButton('Delete','delete',()=>step('delete')),button('Properties',()=>S.open('properties'),'quiet','adjust'));
   if(locked){controls.children[2].disabled=true;controls.children[3].disabled=true}
+  if(S.doc.spotlight&&selected.every(o=>o.role==='node'))controls.prepend(spotlightButton(selected));
   band.append(description,palette,el('span','spacer'),controls);
 }
 export function properties(){

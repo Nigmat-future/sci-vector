@@ -16,6 +16,7 @@
 #margin h3{font:620 1rem/1.5 var(--sans);padding-top:16px;border-top:var(--line);margin:22px 0 9px}
 #margin hr{border:0;border-top:var(--hairline);margin:18px 0}
 .subtitle{font:italic 445 1.46rem/1.26 var(--serif);color:var(--muted);margin:4px 0 25px}
+#margin .spotlight{margin:0 0 20px}
 .keys{border-bottom:var(--line);margin:30px 0 17px}
 .key{gap:10px;min-height:76px;border-top:var(--hairline)}
 .key:first-child{border-top:var(--line)}

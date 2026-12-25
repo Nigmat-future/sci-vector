@@ -39,7 +39,7 @@ def selected(sheet: Sheet, only: tuple[str, ...] = ()) -> Scene:
         ceil(frame.w),
         ceil(frame.h),
         sheet.graph.title,
-        layers=[transform(o, shift).layer() for o in layers],
+        layers=[transform(sheet.shown(o), shift).layer() for o in layers],
     )
 
 
@@ -202,6 +202,13 @@ def sync(
         number = entry.parent
     if number != base_revision:
         raise EditError("The current branch is not based on this delivery.")
+    if any(s.op.startswith("spotlight") for entry in local for s in entry.steps):
+        raise EditError(
+            "The spotlight changed after this export. Export the figure again and "
+            "edit that copy."
+        )
+    # PowerPoint has no spotlight switch. Take over the exported colours.
+    base = base.flat()
     with TemporaryDirectory() as work:
         stage = Path(work)
         original = stage / "before.pptx"

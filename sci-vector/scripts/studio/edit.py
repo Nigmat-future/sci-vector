@@ -10,7 +10,7 @@ from harness.graph import Graph, ObjectLayer
 from harness.scene import Box
 
 from ._assembly import connector, gather
-from .state import EditError, Sheet, Step
+from .state import Drawing, EditError, Sheet, Step
 from .transform import follow_sites, reconnect, transform
 
 
@@ -41,8 +41,56 @@ def difference(before: Sheet, after: Sheet) -> tuple[str, ...]:
     return tuple(
         k
         for k in dict.fromkeys([*a, *b])
-        if k in annotated or (a.get(k) is not b.get(k) and a.get(k) != b.get(k))
+        if k in annotated
+        or (a.get(k) is not b.get(k) and a.get(k) != b.get(k))
+        or (k in a and before.in_focus(a[k]) != after.in_focus(b[k]))
     )
+
+
+def _spotlight(
+    drawing: Drawing | None, objects: dict[str, ObjectLayer], step: Step
+) -> Drawing:
+    if drawing is None:
+        raise EditError("The spotlight works on drawings made from a structure file.")
+    if step.op == "spotlight-off":
+        if not drawing.lit:
+            raise EditError("The spotlight is already off.")
+        return drawing.model_copy(update={"lit": frozenset()})
+    if any(objects[k].role != "node" for k in step.ids):
+        raise EditError("Choose parts of the molecule for the spotlight.")
+    lit = set(step.ids)
+    if drawing.look == "darkfield":
+        # One subject runs through many sections.
+        names = {objects[k].label.rpartition(", section ")[0] for k in lit} - {""}
+        lit |= {
+            k
+            for k, o in objects.items()
+            if o.label.rpartition(", section ")[0] in names
+        }
+    return drawing.model_copy(update={"lit": frozenset(lit)})
+
+
+def _follow(
+    drawing: Drawing, objects: dict[str, ObjectLayer], step: Step, copies: dict
+) -> Drawing:
+    """Keep the spotlight on its parts when they are copied, joined or deleted."""
+    targets = set(step.ids)
+    if step.op == "recolor":
+        parts = {k for k in targets if objects[k].role == "node"}
+        if drawing.lit and parts - drawing.lit:
+            raise EditError(
+                "The spotlight has turned this part grey. Move the spotlight to it "
+                "or switch it off before changing its colour."
+            )
+        return drawing.model_copy(update={"own": drawing.own | parts})
+    fields = {}
+    for name in ("lit", "own"):
+        keys = getattr(drawing, name)
+        if step.op == "group" and keys & targets:
+            keys |= {step.ids[0]}
+        keys |= {new for old, new in copies.items() if old in keys}
+        fields[name] = frozenset(keys & objects.keys())
+    return drawing.model_copy(update=fields)
 
 
 def apply(sheet: Sheet, steps: Sequence[Step]) -> Result:
@@ -53,6 +101,7 @@ def apply(sheet: Sheet, steps: Sequence[Step]) -> Result:
     locked, hidden = set(sheet.locked), set(sheet.hidden)
     review = set(sheet.review)
     revised = set(sheet.revised)
+    drawing = sheet.drawing
     moved: set[str] = set()
     dependents: set[str] = set()
     reordered: set[str] = set()
@@ -66,7 +115,7 @@ def apply(sheet: Sheet, steps: Sequence[Step]) -> Result:
             raise EditError("Edit the slide background in PowerPoint.")
         if missing := targets - objects.keys():
             raise EditError("Missing object: " + ", ".join(sorted(missing)))
-        if step.op != "unlock":
+        if step.op not in {"unlock", "spotlight", "spotlight-off"}:
             _check(locked, targets)
         if step.op in {"move", "scale", "rotate", "duplicate"}:
             for key in sheet.connectors & targets:
@@ -80,7 +129,10 @@ def apply(sheet: Sheet, steps: Sequence[Step]) -> Result:
         if step.op in {"move", "scale", "rotate", "hide", "show", "delete"}:
             _check(locked, linked)
             dependents.update(linked)
+        copies: dict[str, str] = {}
         match step.op:
+            case "spotlight" | "spotlight-off":
+                drawing = _spotlight(drawing, objects, step)
             case "lock":
                 locked.update(targets)
             case "unlock":
@@ -121,6 +173,7 @@ def apply(sheet: Sheet, steps: Sequence[Step]) -> Result:
                         update={"id": new_id, "label": clone.label + " (copy)"}
                     )
                     review.add(new_id)
+                    copies[key] = new_id
             case "connect":
                 edge = connector(sheet, objects, step)
                 if edge.id in objects:
@@ -166,6 +219,8 @@ def apply(sheet: Sheet, steps: Sequence[Step]) -> Result:
                     objects[key] = transform(objects[key], step)
             case unexpected:
                 assert_never(unexpected)
+        if drawing is not None:
+            drawing = _follow(drawing, objects, step, copies)
     page = Box(0, 0, sheet.graph.w, sheet.graph.h)
     for key, o in objects.items():
         if (
@@ -189,6 +244,7 @@ def apply(sheet: Sheet, steps: Sequence[Step]) -> Result:
             "hidden": frozenset(hidden),
             "review": frozenset(review),
             "revised": frozenset(revised),
+            "drawing": drawing,
         }
     )
     diff = difference(sheet, result)

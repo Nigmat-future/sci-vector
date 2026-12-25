@@ -40,7 +40,7 @@ Use **Isolate** to see which strokes share a layer. The export menu offers the w
 
 ## Draw a molecular structure
 
-Choose **Molecules**. Eight specimens include ready-made ribbon, cutout, engraving and darkfield views. Select a named part, change its colour and export the drawing. A ribbon is a schematic of the backbone. The [structure guide](structures.md) explains the data, assembly and limitations.
+Choose **Molecules**. Eight specimens are ready in all thirteen styles. Select a named part, change its colour and export the drawing. **Spotlight** keeps the selected part in colour and sets the rest in grey. A ribbon is a schematic of the backbone. The [structure guide](structures.md) explains the data, assembly and limitations.
 
 Enter a PDB ID or a UniProt accession. A UniProt lookup uses a prediction from AlphaFold DB. Drag to turn the backbone, or focus the drawing and use the arrow keys. Press Enter to redraw or Esc to cancel. The link records the entry, view and style. Export JSON to keep colour edits.
 

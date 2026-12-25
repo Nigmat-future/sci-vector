@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from typing import get_args
 from unittest.mock import patch
 
 import numpy as np
@@ -26,6 +27,7 @@ from structures.cif import StructureError, assemble, read
 from structures.deliver import compose, drawn, locate, provenance
 from structures.library import RECIPES, Group, project, recipe
 from structures.looks import LOOKS
+from structures.poster import PLATES, ink
 from structures.scenes import SCENES
 from studio.document import load_scene
 
@@ -213,7 +215,8 @@ class StructuresTest(unittest.TestCase):
         self.assertEqual(
             [r["name"] for r in listing["structures"]], [r.id for r in RECIPES]
         )
-        self.assertEqual(set(cli.LOOKS), set(LOOKS))
+        self.assertEqual(cli.LOOKS, tuple(LOOKS))
+        self.assertEqual(cli.PAGES, tuple(PLATES))
         self.assertEqual(set(cli.SCENES), set(SCENES))
 
     def test_command_writes_every_look_of_a_local_file(self):
@@ -239,6 +242,28 @@ class StructuresTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("not empty", err)
 
+    def test_studio_offers_every_look(self):
+        from studio.panels import StructureLook
+
+        self.assertEqual(get_args(StructureLook), ("auto", *LOOKS))
+        page = (BASE / "scripts/studio/web/intake.js").read_text("utf-8")
+        self.assertIn(f"const looks='{' '.join(LOOKS)}'", page)
+
+    def test_command_sets_a_focus_and_a_poster_page(self):
+        target = self.folder / "lit"
+        code, _, err = self.call(
+            self.file, "--look", "poster", "--page", "mint", "--focus", "chain H",
+            "-o", target,
+        )  # fmt: skip
+        self.assertEqual(code, 0, err)
+        record = json.loads((target / "source.json").read_text("utf-8"))
+        self.assertEqual(record["focus"], ["chain H"])
+        ground, *parts = load_scene(target).layers
+        self.assertEqual(ground.marks[0].fill, PLATES["mint"][0])
+        for part in parts:
+            lit = part.marks[0].fill == ink(PLATES["mint"][2])[0]
+            self.assertEqual(lit, "chain H" in part.label)
+
     def test_command_explains_wrong_input(self):
         for args, message in (
             ((), "Supply one structure"),
@@ -248,6 +273,21 @@ class StructuresTest(unittest.TestCase):
                 ("--scene", "chromatin", "--turn", 0, 9, 0, "-o", self.folder / "n"),
                 "--turn",
             ),
+            (("--scene", "chromatin", "--focus", "-o", self.folder / "n"), "--focus"),
+            (
+                (
+                    self.file,
+                    "--look",
+                    "atoms",
+                    "--page",
+                    "red",
+                    "-o",
+                    self.folder / "n",
+                ),
+                "--look poster",
+            ),
+            ((self.file, "--focus", "-o", self.folder / "n"), "Name the parts"),
+            ((self.file, "--focus", "x", "-o", self.folder / "n"), "Choose from"),
             (("no-such-thing", "-o", self.folder / "n"), "no-such-thing"),
         ):
             with self.subTest(message):

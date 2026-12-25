@@ -2,7 +2,9 @@
 
 [![Twelve molecules in three styles. Flat cutouts on cream, line engravings on white and glowing contours on navy, from an antibody to a ribosome.](docs/media/structures.jpg)](docs/structures.md)
 
-**Draw molecular structures from PDB coordinates.** Use ribbons to follow a fold, or choose a cutout, engraving or darkfield to show an assembly. Each drawing opens in PowerPoint as native shapes you can recolour or pull apart.
+**Draw molecular structures from PDB coordinates.** Use ribbons to follow a fold, or choose one of twelve surface looks to show an assembly. Each drawing opens in PowerPoint as native shapes you can recolour or pull apart.
+
+[![Ten drawings of molecules: poster, layered paper, porcelain, facets, pattern, embroidery, atoms, mesh, bricks and a spotlight on DNA.](docs/media/structures-looks.jpg)](docs/structures.md)
 
 ```bash
 git clone https://github.com/Nigmat-future/sci-vector.git
@@ -10,6 +12,7 @@ cd sci-vector
 python -m pip install -r sci-vector/requirements.txt
 python sci-vector/scripts/sci_vector.py structures 1UBQ --look ribbon -o out/ubiquitin
 python sci-vector/scripts/sci_vector.py structures nucleosome --look engraving -o out/nucleosome
+python sci-vector/scripts/sci_vector.py structures hemoglobin --look porcelain --focus heme -o out/heme
 ```
 
 Use Python 3.11 in a fresh environment. `structures --list` shows the curated views. Supply a PDB ID or a local mmCIF file and omit `--look` for automatic style selection. Open the resulting `graph.json` in Studio to edit the drawing.

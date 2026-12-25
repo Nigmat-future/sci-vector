@@ -102,6 +102,7 @@ def snapshot(folder: Path) -> Payload:
         "dependent": list(journal.current.dependent),
         "warnings": list(sheet.warnings),
         "native": bool(sheet.native),
+        "spotlight": sorted(sheet.drawing.lit) if sheet.drawing else None,
         "objects": [*describe(sheet)],
         "reference": bool(reference),
         "image": (folder / "original.png").is_file(),

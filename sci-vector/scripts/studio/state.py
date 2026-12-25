@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Self
 
-from harness.graph import Color, Content, Graph, Identifier, ObjectLayer, Record
+from harness.graph import Color, Content, Graph, Identifier, ObjectLayer, Paint, Record
 from harness.scene import Scene
 from pydantic import Field, model_validator
 
@@ -23,6 +23,20 @@ class Native(Record):
     connectors: frozenset[Identifier] = frozenset()
 
 
+class Drawing(Record):
+    """How a structure was drawn, and which of its parts are in the spotlight.
+
+    The spotlight only changes how the sheet is shown. Saved colours stay as
+    they are, so switching it off brings them back.
+    """
+
+    look: Content
+    page: Color
+    lit: frozenset[Identifier] = frozenset()
+    # Recoloured or added objects keep their own colours in the spotlight.
+    own: frozenset[Identifier] = frozenset()
+
+
 class Options(Record):
     reference: str = Field(default="", pattern=r"^(?:[0-9a-f]{16})?$")
     locked: frozenset[Identifier] = frozenset()
@@ -31,6 +45,7 @@ class Options(Record):
     warnings: tuple[Content, ...] = ()
     review: frozenset[Identifier] = frozenset()
     revised: frozenset[Identifier] = frozenset()
+    drawing: Drawing | None = None
 
 
 class Sheet(Options):
@@ -62,6 +77,37 @@ class Sheet(Options):
             if o.source in self.hidden or o.target in self.hidden
         )
 
+    def in_focus(self, obj: ObjectLayer) -> bool | None:
+        """Whether the spotlight colours or greys an object. None leaves it alone."""
+        d = self.drawing
+        if d is None or not d.lit or obj.role != "node":
+            return None
+        if obj.id not in d.lit:
+            return False
+        return None if obj.id in d.own else True
+
+    def shown(self, obj: ObjectLayer) -> ObjectLayer:
+        """An object in the colours that the reader sees and exports."""
+        d, focus = self.drawing, self.in_focus(obj)
+        if d is None or focus is None:
+            return obj
+        from structures.spotlight import pair
+
+        def paint(m: Paint) -> Paint:
+            fill, stroke = (
+                c and pair(m.name, c.upper(), d.look, d.page)[focus]
+                for c in (m.fill, m.stroke)
+            )
+            return m.model_copy(update={"fill": fill, "stroke": stroke})
+
+        return obj.model_copy(update={"marks": tuple(map(paint, obj.marks))})
+
+    def flat(self) -> Self:
+        """The sheet with its shown colours saved, for a deck without the switch."""
+        layers = tuple(map(self.shown, self.graph.layers))
+        graph = self.graph.model_copy(update={"layers": layers})
+        return self.model_copy(update={"graph": graph, "drawing": None})
+
     def visible(self) -> Scene:
         g, hidden = self.graph, self.invisible
         return Scene(
@@ -69,7 +115,7 @@ class Sheet(Options):
             g.h,
             g.title,
             g.poster,
-            [o.layer() for o in g.layers if o.id not in hidden],
+            [self.shown(o).layer() for o in g.layers if o.id not in hidden],
         )
 
 
@@ -91,6 +137,8 @@ Operation = Literal[
     "opacity",
     "connect",
     "group",
+    "spotlight",
+    "spotlight-off",
 ]
 Link = Literal["arrow", "inhibition", "line"]
 

@@ -156,6 +156,31 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 7px;
 }
+#spotlight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  border-bottom: var(--hair);
+  text-align: left;
+}
+#spotlight i {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+#spotlight[aria-pressed='true'] i {
+  border-color: #ee4f22;
+  background: radial-gradient(circle, #ee4f22 0 42%, transparent 46%);
+}
+#spotlight small {
+  margin-left: auto;
+  color: var(--soft);
+  font-size: 0.82rem;
+}
 #parts {
   flex: 1;
   min-height: 90px;

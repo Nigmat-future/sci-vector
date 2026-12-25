@@ -331,7 +331,9 @@ def api(root: Path) -> APIRouter:
                 graph.w,
                 graph.h,
                 graph.title,
-                layers=[o.layer() for o in visible if o.id in changes],
+                layers=[
+                    result.sheet.shown(o).layer() for o in visible if o.id in changes
+                ],
             )
             return {
                 "revision": journal.head,
@@ -360,7 +362,7 @@ def api(root: Path) -> APIRouter:
                 graph.w,
                 graph.h,
                 graph.title,
-                layers=[o.layer() for o in graph.layers if o.id in keys],
+                layers=[view.shown(o).layer() for o in graph.layers if o.id in keys],
             )
             state["delta"] = svg_text(delta)
         return state

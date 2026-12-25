@@ -10,6 +10,14 @@ from .surface import SIDE, Density, blur, dilate, erode
 PAPER = {
     "ribbon": "F7F4EE",
     "cutout": "F7F4EE",
+    "layered": "FAF2DF",
+    "porcelain": "F2F1EB",
+    "facets": "F3F0F8",
+    "pattern": "FBF7EF",
+    "embroidery": "F6EFE2",
+    "atoms": "F4F6F8",
+    "mesh": "F6F8FB",
+    "bricks": "FFF6DC",
     "engraving": "FBFAF6",
     "darkfield": "0B1220",
 }

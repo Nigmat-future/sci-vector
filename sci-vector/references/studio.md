@@ -75,6 +75,7 @@ For precise control, write a UTF-8 JSON array and pass it with `studio edit stud
 | `recolor`, `opacity` | Six hex digits in `color`, or `alpha` in the range 0–1. |
 | `rename`, `text` | `text` changes the layer name or visible wording respectively. Supply the inspected zero-based `mark` for an individual text run. |
 | `lock`, `unlock`, `show`, `hide`, `delete`, `front`, `back` | Only the explicit list of `ids`. Review any connected edges. |
+| `spotlight`, `spotlight-off` | For drawings that Studio made from a structure file. The `ids` stay in a strong colour and the other parts turn grey. Saved colours do not change. |
 
 Use `studio undo study`, `studio redo study` and `studio restore study 1` to recover prior snapshots. Inspect the history before branching. Never modify journal files directly. Every output command requires a fresh directory.
 

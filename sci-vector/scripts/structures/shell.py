@@ -33,7 +33,7 @@ def _front(parts, scale):
     return front, owner
 
 
-def shell(scene, subject, box, palette, paper, prefix, haze):
+def shell(scene, subject, box, palette, paper, prefix, haze, inks=None):
     """Draw only the patches large enough to distinguish at the final size."""
     front, owner = _front(subject.parts, subject.scale)
     seen = owner > 0
@@ -58,11 +58,14 @@ def shell(scene, subject, box, palette, paper, prefix, haze):
         color = palette[part.tone]
         far = np.clip((high - front[window][mask].mean()) / max(high - low, 1), 0, 1)
         color = mix(color, paper, haze + (1 - haze) * 0.34 * float(far))
+        dark, bright = mix(color, SHADOW, 0.35), mix(color, "FFF6E6", 0.33)
+        if inks:
+            dark, color, bright = inks[part.tone]
         depth = np.pad(tone[window], 4)
         shapes = (
-            ("Shade", inside, mix(color, SHADOW, 0.35)),
+            ("Shade", inside, dark),
             ("Body", inside & (depth > 0.18), color),
-            ("Light", inside & (depth > 0.76), mix(color, "FFF6E6", 0.33)),
+            ("Light", inside & (depth > 0.76), bright),
         )
         group = None
         for name, patch, ink in shapes:

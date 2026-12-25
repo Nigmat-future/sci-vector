@@ -34,6 +34,7 @@ class Recipe:
     least: int = 230
     assembly: str = "1"
     preferred: str = "cutout"
+    page: str = "red"  # page colour of the poster look
 
 
 @dataclass
@@ -46,6 +47,7 @@ class Subject:
     folds: bool = True
     gap: int = 5  # paper between parts, in style units
     least: int = 230  # smallest visible piece worth drawing, in square units
+    page: str = "red"  # page colour of the poster look
 
 
 def principal_view(model: Model) -> Rotation:
@@ -153,6 +155,8 @@ def project(
         sigma /= detail
         part = Part(key, label, group.tone, flat[mask], sigma, nucleic, group.fold)
         part.weight = model.weight
+        if model.element is not None:
+            part.element = model.element[mask]
         if trace:
             _trace(part, model, group, flat, mask, scale, spans)
         else:
@@ -209,13 +213,15 @@ def prepare(
         trace=trace,
     )
     subject.gap, subject.least = recipe.gap, recipe.least
+    subject.page = recipe.page
     return subject
 
 
-def trace(model, recipe=None, *, turn=None, look="auto", side=1200):
+def trace(model, recipe=None, *, turn=None, look="auto", side=1200, tones=None):
     """Backbone strokes for the browser, in the drawing's page coordinates."""
     from .common import TONES
 
+    tones = tones or TONES
     look = choose(model, recipe, look)
     if recipe and recipe.preferred == "ribbon" and look != "ribbon":
         recipe = None
@@ -231,7 +237,7 @@ def trace(model, recipe=None, *, turn=None, look="auto", side=1200):
                 strokes.append(
                     {
                         "label": part.label,
-                        "color": TONES[part.tone],
+                        "color": tones[part.tone],
                         "points": line * (side / SIDE),
                     }
                 )
@@ -261,6 +267,7 @@ RECIPES = (
         (0.631877, 0.703231, 0.234926, -0.225849),
         preferred="ribbon",
         fill=620,
+        page="pink",
     ),
     Recipe(
         "gfp",
@@ -275,6 +282,7 @@ RECIPES = (
         "The chromophore is part of chain A. The barrel hides part of it.",
         preferred="ribbon",
         fill=610,
+        page="mint",
     ),
     Recipe(
         "insulin",
@@ -286,6 +294,7 @@ RECIPES = (
         "One insulin molecule from assembly 1. Zinc and disulfide links are omitted.",
         preferred="ribbon",
         fill=610,
+        page="lilac",
     ),
     Recipe(
         "lysozyme",
@@ -296,6 +305,7 @@ RECIPES = (
         (0.673446, 0.564665, 0.454883, -0.143892),
         preferred="ribbon",
         fill=610,
+        page="cobalt",
     ),
     Recipe(
         "nucleosome",
@@ -313,6 +323,7 @@ RECIPES = (
         (-0.12843, 0.97181, -0.13941, -0.14018),
         "Histone tails are cropped to H3 39-135, H4 22-102, H2A 14-118 and H2B 31-122.",
         folds=False,
+        page="cobalt",
     ),
     Recipe(
         "antibody",
@@ -337,6 +348,7 @@ RECIPES = (
         detail=1.35,
         gap=3,
         least=60,
+        page="pink",
     ),
     Recipe(
         "spike",
@@ -351,6 +363,7 @@ RECIPES = (
         (0.29933, -0.64062, -0.64062, -0.29933),
         "Closed ectodomain trimer. Glycans, the stalk and the membrane anchor are not drawn.",
         fill=600,
+        page="butter",
     ),
     Recipe(
         "potassium-channel",
@@ -365,6 +378,7 @@ RECIPES = (
         ),
         (-0.53031, 0.53055, -0.46464, -0.47054),
         "Extracellular side up. Potassium ions sit inside the pore and are hidden.",
+        page="lilac",
     ),
     Recipe(
         "hemoglobin",
@@ -404,6 +418,7 @@ RECIPES = (
         (0.64893, 0.40145, 0.38085, -0.52219),
         "Bacillus PS3 enzyme, rotational class 1. Nucleotides are not drawn.",
         fill=600,
+        page="cobalt",
     ),
     Recipe(
         "chaperonin",
@@ -418,6 +433,7 @@ RECIPES = (
         (0.44848, -0.65996, 0.49797, 0.33961),
         "ADP is not drawn.",
         fill=590,
+        page="lilac",
     ),
     Recipe(
         "trna",
@@ -435,6 +451,7 @@ RECIPES = (
         ),
         (-0.36108, 0.7349, 0.50025, 0.2816),
         "Yeast phenylalanine tRNA. Linker residues 8, 9 and 26 are drawn with the D arm.",
+        page="bone",
     ),
     Recipe(
         "ribosome",
@@ -463,6 +480,7 @@ RECIPES = (
         (-0.09498, 0.78818, 0.49527, 0.35278),
         "Escherichia coli 70S, the first of two ribosomes in the crystal. No tRNA or mRNA.",
         fill=600,
+        page="mint",
     ),
     Recipe(
         "cas9",
@@ -487,6 +505,7 @@ RECIPES = (
         (-0.4508, 0.7718, -0.05837, 0.44463),
         "Domain boundaries follow Nishimasu et al. 2014, 10.1016/j.cell.2014.02.001.",
         fill=600,
+        page="lilac",
     ),
     Recipe(
         "proteasome",
@@ -508,6 +527,7 @@ RECIPES = (
         (0.11151, 0.11332, 0.0083, 0.98725),
         "Yeast core particle.",
         fill=590,
+        page="mint",
     ),
     Recipe(
         "aav2",
@@ -530,6 +550,7 @@ RECIPES = (
         "The trimer nearest the viewer is highlighted.",
         folds=False,
         fill=640,
+        page="butter",
     ),
 )
 

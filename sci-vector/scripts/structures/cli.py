@@ -6,7 +6,22 @@ import argparse
 import json
 from pathlib import Path
 
-LOOKS = ("cutout", "engraving", "darkfield", "ribbon")
+LOOKS = (
+    "ribbon",
+    "cutout",
+    "poster",
+    "layered",
+    "porcelain",
+    "facets",
+    "pattern",
+    "embroidery",
+    "atoms",
+    "mesh",
+    "bricks",
+    "engraving",
+    "darkfield",
+)
+PAGES = ("red", "pink", "cobalt", "mint", "lilac", "butter", "bone", "ink")
 SCENES = ("chromatin", "membrane", "translation")
 
 
@@ -24,6 +39,13 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     mode.add_argument(
         "--list", action="store_true", help="Show curated structures, looks and scenes"
     )
+    parser.add_argument(
+        "--focus",
+        nargs="*",
+        metavar="PART",
+        help="Colour these parts and set the rest in grey. Without names, the featured parts",
+    )
+    parser.add_argument("--page", choices=PAGES, help="Page colour of the poster look")
     parser.add_argument(
         "--turn",
         type=float,
@@ -53,8 +75,10 @@ def run(args: argparse.Namespace) -> int:
     if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
         raise StructureError(f"{args.out} is not empty. Supply a new folder.")
     if args.scene:
-        if args.turn:
-            raise StructureError("--turn applies to one structure, not to a scene.")
+        if args.turn or args.focus is not None or args.page:
+            raise StructureError(
+                "--turn, --focus and --page apply to one structure, not to a scene."
+            )
         from . import scenes
         from .deliver import resolve
 
@@ -67,6 +91,8 @@ def run(args: argparse.Namespace) -> int:
 
         from .deliver import compose, provenance, resolve, write
 
+        if args.page and args.look not in ("poster", "all"):
+            raise StructureError("--page applies to --look poster.")
         # Page axes: x right, y up, z toward the viewer.
         turn = None
         if args.turn:
@@ -75,10 +101,14 @@ def run(args: argparse.Namespace) -> int:
         written = []
         for look in LOOKS if args.look == "all" else (args.look,):
             folder = args.out / look if args.look == "all" else args.out
-            scene = compose(model, chosen, look, turn=turn)
+            scene = compose(
+                model, chosen, look, turn=turn, focus=args.focus, page=args.page
+            )
             record = provenance(model, chosen, look, scene)
             if args.turn:
                 record["turn"] = args.turn
+            if args.focus is not None:
+                record["focus"] = args.focus or scene.accent
             write(scene, folder, record, preview=scene.look)
             written.append(folder)
     print(json.dumps({"written": [str(p) for p in written]}, ensure_ascii=False))

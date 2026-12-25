@@ -137,7 +137,9 @@ def compose(
             == {(0, 0), (visible.w, 0), (0, visible.h), (visible.w, visible.h)}
         ):
             layers = layers[1:]
-    detail = [sheet.objects[o.id].layer() for o in layers if o.id in targets]
+    detail = [
+        sheet.shown(sheet.objects[o.id]).layer() for o in layers if o.id in targets
+    ]
     if len(detail) != len(targets):
         raise EditError("Choose part of the illustration, excluding its paper.")
     title = settings.title.strip() or sheet.graph.title.strip() or "Study"

@@ -95,7 +95,7 @@ def compose_parts(
 
     if len(only) != 1 or only[0] not in sheet.objects or only[0] in sheet.invisible:
         raise EditError("Select one visible group to unfold.")
-    obj = sheet.objects[only[0]]
+    obj = sheet.shown(sheet.objects[only[0]])
     if obj.role in {"ground", "background"} or obj.id == "ppt-background":
         raise EditError("Choose a drawing on the page, excluding its background.")
     count = len(obj.marks)

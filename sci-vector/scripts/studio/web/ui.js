@@ -34,6 +34,7 @@ const symbols={
   enter:'M20 5v10H4m5-5-5 5 5 5',
   eye:'M1.5 12C7 3 17 3 22.5 12 17 21 7 21 1.5 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   hidden:'M3 3l18 18M3 10l-1 2q5 8 14 6M8 6q9-3 14 6l-2 3',
+  spot:'M12 2v3M5 5l2 2M19 5l-2 2M12 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',
   lock:'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3',
   open:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8-1M12 14v3',
   duplicate:'M8 8h12v13H8ZM4 16H3V3h12v1',

@@ -17,14 +17,14 @@ MODULES = {
     "structures": None,  # the whole package
 }
 SHELF = (
-    ("1AOI", "Nucleosome", "engraving"),
-    ("1IGT", "Antibody", "cutout"),
+    ("1AOI", "Nucleosome", "layered"),
+    ("1IGT", "Antibody", "pattern"),
     ("1BL8", "Ion channel", "darkfield"),
-    ("6VXX", "Spike", "engraving"),
-    ("1A3N", "Hemoglobin", "cutout"),
-    ("1EHZ", "Transfer RNA", "cutout"),
+    ("6VXX", "Spike", "porcelain"),
+    ("1A3N", "Hemoglobin", "poster"),
+    ("1EHZ", "Transfer RNA", "facets"),
     ("1EMA", "GFP", "ribbon"),
-    ("1UBQ", "Ubiquitin", "ribbon"),
+    ("1UBQ", "Ubiquitin", "mesh"),
 )
 
 
@@ -81,8 +81,9 @@ def specimens(scripts: Path, only: list[str]) -> None:
             )
             if look == favourite:
                 thumb = folder / f"{pdb.lower()}.png"
+                art = json.loads(data)
                 thumb.write_bytes(
-                    render_png(page_engine.card(json.loads(data)["graph"], look), 320)
+                    render_png(page_engine.card(art["graph"], art["page"]), 320)
                 )
 
 

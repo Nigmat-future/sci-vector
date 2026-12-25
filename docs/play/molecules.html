@@ -75,6 +75,9 @@
         <p id="status" role="status"></p>
         <progress id="progress" max="1" hidden></progress>
         <div id="looks" role="group" aria-label="Style"></div>
+        <button id="spotlight" aria-pressed="false">
+          <i aria-hidden="true"></i>Spotlight <small>One part in colour, the rest in grey</small>
+        </button>
         <div id="parts" role="group" aria-label="Parts of the drawing"></div>
         <div id="colours">
           <div class="line" id="inks" role="group" aria-label="Colour of the selected part"></div>
@@ -101,7 +104,8 @@
       </p>
       <p>
         <b>Drag</b> the drawing to turn it, or focus it and use the arrow keys. Release to draw the new view.
-        Select a part to change its colour.
+        Select a part to change its colour. <b>Spotlight</b> keeps the selected part in colour and sets the
+        rest in grey, in every style.
       </p>
       <p>
         <b>Export</b> gives you native PowerPoint shapes, SVG, PNG or a Studio file. The address of this page

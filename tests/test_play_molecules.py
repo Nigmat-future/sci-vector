@@ -140,6 +140,42 @@ def test_a_part_changes_colour_alone_and_exports_as_native_shapes(page, tmp_path
 
 
 @browser
+def test_the_spotlight_falls_on_featured_parts_and_follows_the_selection(page):
+    fills = "() => [...document.querySelectorAll('#art path[data-part]')].map(p => [p.dataset.part, p.getAttribute('fill'), p.getAttribute('stroke')])"
+    for look in ("poster", "bricks", "layered", "mesh"):
+        ready(page, f"molecules.html?id=1A3N&look={look}")
+        page.locator(f"#looks [data-look='{look}'][aria-pressed='true']").wait_for()
+        path = SITE / "molecules" / f"1a3n-{look}.svz"
+        table = json.loads(gzip.decompress(path.read_bytes()))["spotlight"]
+        before = page.evaluate(fills)
+
+        def check(featured, look=look, before=before, table=table):
+            seen = set()
+            for (part, *old), (_, *new) in zip(
+                before, page.evaluate(fills), strict=True
+            ):
+                lit = part.startswith(featured)
+                seen.add(lit)
+                for a, b in zip(old, new, strict=True):
+                    if a and a != "none":
+                        assert b == "#" + table[a[1:]][lit], (look, part)
+            assert seen == {True, False}
+
+        switch = page.locator("#spotlight")
+        switch.click()
+        assert switch.get_attribute("aria-pressed") == "true"
+        check("Heme")
+        page.locator("#parts button", has_text="Beta globin").click()
+        check("Beta globin")
+        page.locator("#inks .tone").nth(1).click()
+        beta = {f for p, f, _ in page.evaluate(fills) if p.startswith("Beta")}
+        assert "#2459B6" in beta  # an own colour beats the spotlight colour
+        page.locator("#reset").click()
+        switch.click()
+        assert page.evaluate(fills) == before
+
+
+@browser
 def test_turning_previews_the_backbone_and_asks_before_a_download(page):
     ready(page)
     plate = page.locator("#plate")

@@ -82,9 +82,10 @@ def insert(sheet: Sheet, request: Insert) -> Result:
         title=g.title,
         layers=(*g.layers, ObjectLayer.model_validate(obj)),
     )
-    sheet = sheet.model_copy(
-        update={"graph": graph, "review": sheet.review.union((name,))}
-    )
+    update = {"graph": graph, "review": sheet.review.union((name,))}
+    if d := sheet.drawing:
+        update["drawing"] = d.model_copy(update={"own": d.own | {name}})
+    sheet = sheet.model_copy(update=update)
     return Result(sheet, (name,))
 
 
@@ -123,7 +124,7 @@ def describe(sheet: Sheet) -> list[dict[str, JsonValue]]:
                 "label": obj.label,
                 "role": obj.role,
                 "group": series(obj),
-                "color": primary(obj),
+                "color": primary(sheet.shown(obj)),
                 "bounds": bounds,
                 "hidden": obj.id in hidden,
                 "locked": obj.id in locked,

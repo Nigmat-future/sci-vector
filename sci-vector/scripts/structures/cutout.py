@@ -30,11 +30,13 @@ def cutout(
     haze=0.0,
     gap=None,
     backing=False,
+    inks=None,
 ):
     """Flat shapes in three tones. `haze` mixes every tone toward the paper.
 
     Shade is the full silhouette of the visible part. Body and Light are clipped
     to that same silhouette, so no darker rim is left to read as an outline.
+    `inks` replaces the mixed tones with a fixed (shade, body, light) per tone.
     """
     parts, scale = subject.parts, subject.scale
     paper = paper or PAPER["cutout"]
@@ -43,7 +45,7 @@ def cutout(
     if len(parts) > 120:
         from .shell import shell
 
-        shell(scene, subject, box, palette, paper, prefix, haze)
+        shell(scene, subject, box, palette, paper, prefix, haze, inks)
         return
     depths, owner, front = stack(parts, scale)
     seen = front > EMPTY / 2
@@ -81,6 +83,8 @@ def cutout(
         body = mix(mix(pigment, paper, 0.16 * far), paper, haze)
         dark = mix(mix(mix(pigment, SHADOW, 0.36), paper, 0.10 * far), paper, haze)
         bright = mix(body, "FFF6E6", 0.30)
+        if inks:
+            dark, body, bright = inks[part.tone]
         # Patches scale with the piece, so small proteins keep their highlight.
         patch = float(np.clip(0.055 * solid, 90, 900))
         near = cv2.dilate(mask.astype(np.uint8), np.ones((15, 15), np.uint8)) > 0

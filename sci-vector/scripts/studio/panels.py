@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from typing import Literal
 
 from harness.graph import Graph, Record
+from harness.scene import Mark, Scene
 from harness.sources import read_json, save_json
 from PIL import Image, ImageOps
 from pydantic import Field
@@ -22,7 +23,7 @@ from .advice import Suggestion
 from .edit import Result, difference
 from .history import fresh_folder, index, read, replace_sheet
 from .library import Payload, Source, inside, install, snapshot
-from .state import EditError, Sheet
+from .state import Drawing, EditError, Sheet
 
 
 class Recipe(Record):
@@ -210,7 +211,45 @@ def correct_batch(
     return snapshot(folder)
 
 
-StructureLook = Literal["auto", "ribbon", "cutout", "engraving", "darkfield"]
+StructureLook = Literal[
+    "auto",
+    "ribbon",
+    "cutout",
+    "poster",
+    "layered",
+    "porcelain",
+    "facets",
+    "pattern",
+    "embroidery",
+    "atoms",
+    "mesh",
+    "bricks",
+    "engraving",
+    "darkfield",
+]
+
+
+def _divide(scene: Scene) -> None:
+    """Give every subject its own layer in each section of a darkfield drawing.
+
+    The sections run through the whole molecule. Divided, one subject can be
+    selected, moved or put in the spotlight.
+    """
+    layers = []
+    for layer in scene.layers:
+        if layer.role != "node":
+            layers.append(layer)
+            continue
+        number = int(layer.id.split("-")[1])
+        subjects: dict[str, list[Mark]] = {}
+        for mark in layer.marks:
+            subjects.setdefault(mark.name.partition(", ")[2], []).append(mark)
+        for i, (name, marks) in enumerate(subjects.items(), 1):
+            label = f"{name}, section {number}"
+            layers.append(
+                replace(layer, id=f"{layer.id}-{i}", label=label, marks=marks)
+            )
+    scene.layers = layers
 
 
 def _structure(path: Path, look: StructureLook) -> Sheet:
@@ -223,6 +262,8 @@ def _structure(path: Path, look: StructureLook) -> Sheet:
         scene = compose(model, None, look)
     except (IndexError, KeyError, UnicodeError, OverflowError) as exc:
         raise EditError("Check the atom records in this mmCIF file.") from exc
+    if scene.look == "darkfield":
+        _divide(scene)
     notes = ["Schematic from local coordinates. Check the assembly before publication."]
     if model.doi:
         notes.append(f"Source DOI from the file · {model.doi}")
@@ -230,6 +271,7 @@ def _structure(path: Path, look: StructureLook) -> Sheet:
         graph=Graph.model_validate(scene),
         locked=frozenset(o.id for o in scene.layers if o.role == "extra"),
         warnings=tuple(notes),
+        drawing=Drawing(look=scene.look, page=scene.page),
     )
 
 

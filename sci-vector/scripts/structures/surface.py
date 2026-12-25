@@ -35,6 +35,7 @@ class Part:
     molecules: list = field(default_factory=list)  # ligands, for the ribbon look
     weight: float = 1.0
     guide: np.ndarray | None = None
+    element: np.ndarray | None = None  # chemical element of each point
 
 
 @dataclass

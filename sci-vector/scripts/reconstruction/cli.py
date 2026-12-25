@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
+
+from harness.delivery import new_output
 
 MAX_CORRECTION_BYTES = 1024 * 1024
 MAX_OUTPUT_BYTES = 96 * 1024 * 1024
@@ -153,7 +154,7 @@ def run(args) -> int:
         if path and str(path).startswith(("\\\\", "//")):
             raise ValueError("Choose a local folder.")
     out = args.out.absolute()
-    if out.exists():
+    if out.is_symlink() or out.exists():
         raise FileExistsError(f"Choose a new output directory. Already exists: {out}")
     if getattr(args, "ask", None) and args.ask.resolve().is_relative_to(out.resolve()):
         raise ValueError("Keep the question folder outside the output directory.")
@@ -171,14 +172,8 @@ def run(args) -> int:
         if reply is None:
             return 0
         result = apply_reading(result, reply)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix=".reconstruct-", dir=out.parent) as tmp:
-        folder = Path(tmp) / "result"
-        folder.mkdir()
+    with new_output(out) as folder:
         report = _export(result, folder)
-        if out.exists():
-            raise FileExistsError(str(out))
-        folder.rename(out)
     print(
         json.dumps(
             {

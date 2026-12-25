@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
+
+from harness.delivery import new_output
 
 from . import LAYOUTS
 
@@ -70,7 +71,7 @@ def run(args) -> int:
     if not args.ask and not args.out:
         raise ValueError("Supply a fresh output folder with -o.")
     dest = args.out.absolute() if args.out else None
-    if not args.ask and dest.exists():
+    if not args.ask and (dest.is_symlink() or dest.exists()):
         raise FileExistsError(f"Choose a new output directory. Already exists: {dest}")
     source = (
         read_json(args.source)
@@ -118,10 +119,7 @@ def run(args) -> int:
             k: compose(spec, k, theme=args.theme, style=style, workflow=workflow)
             for k in keys
         }
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix=".narratives-", dir=dest.parent) as tmp:
-        stage = Path(tmp) / "draft"
-        stage.mkdir()
+    with new_output(dest) as stage:
         if source is not None:
             save_json(stage / "sources.json", source)
         save_json(
@@ -152,9 +150,6 @@ def run(args) -> int:
         (stage / "review.html").write_text(
             review_html(spec, report, scenes, checks), encoding="utf8"
         )
-        if dest.exists():
-            raise FileExistsError(str(dest))
-        stage.rename(dest)
     result = {
         "review": str(dest / "review.html"),
         "audit": str(dest / "audit.json"),

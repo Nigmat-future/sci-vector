@@ -109,16 +109,37 @@ export async function work(text,fn){
   catch(error){failure(error)}
   finally{S.busy=false;$('spinner').hidden=true;document.documentElement.removeAttribute('aria-busy')}
 }
-export async function request(path,body,as='json'){
+export async function request(path,body,as='json',signal){
   const headers={'X-Sci-Vector':token};
-  const options={headers,cache:'no-store',credentials:'omit'};
+  const options={headers,signal,cache:'no-store',credentials:'omit'};
   if(body!==undefined){
     options.method='POST';
     const raw=body instanceof Blob;
     headers['Content-Type']=raw?'application/octet-stream':'application/json';
     options.body=raw?body:JSON.stringify(body);
   }
-  const response=await fetch(path,options);
+  const job=S.busy&&body!==undefined&&(/\/(deliver|recommend|import|drafts|redraw|choose)(\?|$)/.test(path));
+  let timer,stop;
+  if(job){
+    const key=crypto.randomUUID().replaceAll('-','');
+    const url='/api/jobs/'+key;
+    headers['X-SV-Job']=key;
+    const line=el('span','',$('spinner').textContent);
+    stop=button('Cancel task',async()=>{
+      stop.disabled=true;
+      try{
+        const result=await request(url+'/cancel',{});
+        line.textContent=result.active?'Stopping after this stage…':'Finishing this step…';
+      }catch(err){stop.disabled=false;failure(err)}
+    },'quiet','close');
+    $('spinner').replaceChildren(line,stop);
+    timer=setInterval(async()=>{
+      try{const info=await request(url);if(info.stage&&!stop.disabled)line.textContent=info.stage}catch{}
+    },650);
+  }
+  let response;
+  try{response=await fetch(path,options)}
+  finally{if(job){clearInterval(timer);stop.remove()}}
   if(!response.ok){
     const info=await response.json().catch(()=>({}));
     throw new Error(info.detail||'Check your input or reopen the project.');

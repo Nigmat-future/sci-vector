@@ -8,10 +8,25 @@ function saveButton(label,url,name,cls='download'){
 export function deliver(result,options){
   return work(options.mode==='motion'?'Rendering frames…':'Preparing files…',async()=>{
     const version=S.doc.revision;
+    const label=options.mode==='share'?'Scientific figure':(S.doc.name||S.doc.title||'Figure');
+    const safe=Array.from(label.replace(/[^\p{L}\p{N} _-]+/gu,' ').trim()).slice(0,55).join('')||'Figure';
+    const base=safe+'-v'+version;
     const data=await request(root()+'/deliver',{expected:version,...options});
-    result.replaceChildren(el('h3','','Version '+version),
-      saveButton('Download all files',data.zip,'Sci-Vector-v'+version+'.zip','solid wide'));
-    for(const [name,url] of Object.entries(data.files))result.append(saveButton(name,url,name));
+    result.replaceChildren(el('h3','','Version '+version));
+    const launch=(label,kind)=>button(label,()=>work('Opening…',()=>request(data.desktop+kind,{})),'outlined wide','open');
+    if(data.open_pptx)result.append(launch('Open PPTX','pptx'));
+    if(data.desktop)result.append(launch('Open folder','folder'));
+    if(data.files['figure.pptx']&&options.mode!=='share'){
+      result.append(saveButton('Download PPTX',data.files['figure.pptx'],base+'.pptx','outlined wide'));
+    }
+    result.append(saveButton('Download all files',data.zip,base+'-'+options.mode+'.zip','solid wide'),
+      button('Continue editing',()=>S.open('figure'),'quiet wide','back'));
+    if(options.mode==='share')result.append(el('p','hint','Flattened copy. Send the ZIP to include all credits.'));
+    if(options.mode==='project')result.append(el('p','hint','Keep the ZIP private. Follow REOPEN.txt to restore the history.'));
+    for(const [name,url] of Object.entries(data.files)){
+      const filename=options.mode==='office'?name:base+'-'+name;
+      result.append(saveButton(name,url,filename));
+    }
     if(data.native)result.append(el('p','hint','Check other slides and speaker notes before sharing the full deck.'));
     note('Export saved with the local project.');
     result.scrollIntoView({block:'nearest'});
@@ -65,13 +80,54 @@ function settings(area,files){
     preview.scrollIntoView({block:'nearest'});
   }),'outlined wide','check');
   inspect.id='preflight';
+  const save=button('Save preset',()=>work('Saving print settings…',async()=>{
+    await request('/api/preferences/print',options());
+    note('Print preset saved in this workspace.');
+  }),'outlined');
+  const load=button('Use saved preset',()=>work('Loading print settings…',async()=>{
+    const saved=await request('/api/preferences/print');
+    preset.value=saved.id;
+    reset();
+    width.value=saved.width_mm??width.value;dpi.value=saved.dpi??dpi.value;
+    font.value=saved.min_font_pt??font.value;line.value=saved.min_line_pt??line.value;
+    color.value=saved.color_mode??color.value;
+    files.replaceChildren();preview.replaceChildren();
+    note('Print preset applied. Run preflight to check this figure.');
+  }),'outlined');
   area.append(field('Journal and column',preset),row(field('Width (mm)',width),field('Resolution (dpi)',dpi)),more,
+    row(save,load),
     el('p','hint','Includes TIFF, PDF, PNG, SVG, PPTX, a caption and a preflight report. Check the current journal guidelines.'),inspect,preview);
   return options;
 }
+async function sharing(area,submit,files){
+  submit.disabled=true;
+  const message=el('p','hint','Checking visible labels and credits…');
+  area.append(message);
+  let data;
+  try{data=await request(root()+'/sharing?expected='+S.doc.revision)}
+  catch(error){message.textContent=error.message;return}
+  if(!message.isConnected)return;
+  message.textContent='PNG, PDF and single-slide PPTX use a flattened image on white. This removes hidden layers, source material and speaker notes. Check all visible text.';
+  if(data.paths.length){
+    area.append(el('p','hint','Remove local file paths before sharing. Check '+data.paths.slice(0,6).join(', ')+'.'));
+    return;
+  }
+  const credits=el('textarea');
+  credits.maxLength=4096;
+  credits.value=data.credits;
+  credits.placeholder='Add source, DOI, author and license as needed';
+  const confirm=input('checkbox');
+  area.append(field('Public credits in the ZIP',credits),
+    el('p','hint',data.hidden+' hidden layers excluded. '+(data.original_deck?'Only drawn objects are included. Check for missing photos and charts. ':'')+
+      'Copy any required citations from source papers and notes.'),
+    field('I checked the figure and credits',confirm,'check'));
+  confirm.onchange=()=>{submit.disabled=!confirm.checked;files.replaceChildren()};
+  credits.oninput=()=>{confirm.checked=false;confirm.onchange()};
+  submit.onclick=()=>deliver(files,{mode:'share',credits:credits.value,reviewed:confirm.checked});
+}
 export function output(){
   const panel=heading('Export','Save a copy');
-  const mode=select([['office','Editable figure'],['detail','Illustrated detail plate'],['unfold','Unfold a group'],['print','For publication'],['motion','Animation']]);
+  const mode=select([['office','Editable figure'],['share','Share a flattened copy'],['project','Private project with history'],['detail','Illustrated detail plate'],['unfold','Unfold a group'],['print','For publication'],['motion','Animation']]);
   mode.id='delivery-mode';
   const area=el('div','settings-body'),files=el('div','files');
   files.id='files';
@@ -82,6 +138,14 @@ export function output(){
     area.replaceChildren();files.replaceChildren();
     submit.hidden=mode.value==='motion';
     submit.disabled=false;
+    if(mode.value==='share'){
+      sharing(area,submit,files);return;
+    }
+    if(mode.value==='project'){
+      area.append(el('p','hint','For your own use. Includes revision history, hidden layers, input files, original slides and notes where available. Keep this copy private.'));
+      if(S.doc.scene)area.append(el('p','hint','The original scene and current projection are separate. Rebuilding from the recipe omits later edits to the projection.'));
+      submit.onclick=()=>deliver(files,{mode:'project'});return;
+    }
     if(mode.value==='unfold'){
       unfold(area,submit,files,options=>deliver(files,options));
       return;

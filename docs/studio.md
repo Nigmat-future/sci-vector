@@ -1,6 +1,6 @@
 # Sci Vector Studio
 
-To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). On Windows x64, [download Studio 1.3.1](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.1/Sci-Vector-Windows.zip). On another system, [run the source](#run-locally). Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
+To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). On Windows x64, [download Studio 1.3.2](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.2/Sci-Vector-Windows.zip). On another system, [run the source](#run-locally). Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
 
 Start with one edit. In the vesicle drawing, enter **Make the second receptor blue.** Press Enter to preview, then choose **Apply edit**. The blue receptor stays selected. Press **I** to inspect the drawing at full size.
 
@@ -10,11 +10,19 @@ Start with one edit. In the vesicle drawing, enter **Make the second receptor bl
 
 ## Edit a 2.5D scene
 
-Open **File → 2.5D scene** in Studio 1.3.1. Choose a cell, tissue block, kidney or vesicle, or start with **New scene**. The section editor runs locally in Studio. The hosted browser edition does not include it.
+Open **File → 2.5D scene** in Studio 1.3.2. Choose a cell, tissue block, kidney or vesicle, or start with **New scene**. The section editor runs locally in Studio. The hosted browser edition does not include it.
 
 [![Studio showing a cell section with camera, cutting plane, light and object controls.](media/spatial-studio.png)](../sci-vector/references/spatial.md)
 
 Drag a part to move it across the view. Use **Object** for its depth, dimensions, parent and finish. To make a wedge, add a second plane under **Section**. **Save recipe** keeps the spatial model. **Create new figure** opens a separate project with the projected paths. Flat edits stay with that project. See [Spatial sections](../sci-vector/references/spatial.md) for the geometry, lighting and export limits.
+
+**Camera → Suggest view** compares three angles for a presentation, paper or cover. Check small or hidden parts before accepting the result. Use **Compare** to see a change against the starting view. **Restore draft** recovers a saved section. A new projection keeps a link to the source project. Edits made directly on a projected figure or in PowerPoint stay separate from a new rendering.
+
+## Choose what to send
+
+- **Editable figure** keeps the curves editable. When working with an imported presentation, check for other slides and speaker notes.
+- **Share a flattened copy** creates a PNG, PDF and single-image PPTX. Review anything visible in the artwork and confirm the credits. Send the ZIP to include `CREDITS.txt`.
+- **Private project with history** preserves revisions and source material. Extract it into a new empty folder and follow `REOPEN.txt`. Keep this archive private.
 
 ## Run locally
 

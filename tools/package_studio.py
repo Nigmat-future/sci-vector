@@ -157,6 +157,20 @@ def bundle(target: Path) -> None:
             "--collect-binaries",
             "onnxruntime",
         ]
+        options.extend(["--add-data", f"{SCRIPTS / 'version.json'}:."])
+        for f in (SCRIPTS / "exploded").rglob("*.json"):
+            options.extend(["--add-data", f"{f}:{f.parent.relative_to(SCRIPTS)}"])
+        for package in (
+            "studio",
+            "reconstruction",
+            "motion",
+            "narratives",
+            "publication",
+            "structures",
+            "composition",
+            "exploded",
+        ):
+            options.extend(["--hidden-import", package + ".cli"])
         if sys.platform == "win32":
             options.extend(["--icon", str(icon)])
         # Drawing modules are chosen at runtime by a bilingual component catalogue.
@@ -189,7 +203,23 @@ def bundle(target: Path) -> None:
         guide = (ROOT / "tools/studio-start.txt").read_text(encoding="utf8")
         if sys.platform != "win32":
             guide = guide.replace("Sci Vector.exe", "Sci Vector")
-        (staged / "Start here.txt").write_text(guide, encoding="utf8")
+        import json
+
+        version = json.loads((SCRIPTS / "version.json").read_bytes())
+        (staged / "Start here.txt").write_text(
+            guide.replace("{version}", version["version"]), encoding="utf8"
+        )
+        copyfile(SCRIPTS / "version.json", staged / "version.json")
+        from package_review import skill_files
+
+        for source in skill_files():
+            dest = staged / "Skill" / source.relative_to(ROOT)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            copyfile(source, dest)
+        (staged / "Install Skill.cmd").write_text(
+            '@echo off\n"%~dp0Sci Vector.exe" --install-skill\nif errorlevel 1 (echo Installation failed.) else (echo Ready. Start a new Codex session.)\npause\n',
+            encoding="ascii",
+        )
         notices(staged)
         if sys.platform == "win32":
             match_ssl_runtime(staged / "_internal")

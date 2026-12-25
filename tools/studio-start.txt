@@ -1,10 +1,17 @@
-Sci Vector Studio 1.3.1
+Sci Vector Studio {version}
 Local figure editor
 
 Extract the whole folder. Keep Sci Vector.exe and _internal together.
 Open Sci Vector.exe and leave its terminal running while you work.
 The editor opens in your default browser on this computer. If the tab
 does not open, copy the printed address into the browser.
+
+Optional Codex Skill
+
+    Double-click Install Skill.cmd to copy a private offline runtime and
+    test an editable example. An existing Skill is backed up alongside
+    the skills folder. Restart Codex and ask for a vesicle cutaway.
+    No separate Python or API key is needed. The editor also runs alone.
 
 Try a 2.5D section
 

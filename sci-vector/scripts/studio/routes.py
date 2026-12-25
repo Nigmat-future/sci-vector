@@ -113,7 +113,46 @@ class MotionBrief(Guarded):
 
 
 def api(root: Path) -> APIRouter:
+    from bootstrap import VERSION
+
+    from . import outbox, recovery
+    from .recovery import _replace
+
     router = APIRouter(prefix="/api")
+    recovery.register(router, root)
+    outbox.register(router, root)
+
+    @router.post("/projects/{key}/remember")
+    def remember(key: Key):
+        project(root, key)
+        _replace(inside(root, "last-project.txt"), key)
+        return {"key": key}
+
+    @router.post("/spatial/recommend")
+    def suggestions(
+        content: bytes = Body(media_type="application/octet-stream"),
+        purpose: Literal["paper", "talk", "cover"] = "talk",
+        starter: bool = False,
+    ):
+        from quick import recommend
+        from spatial.model import Recipe
+
+        from .jobs import checkpoint
+
+        if len(content) > 1048576:
+            raise ValueError("Use a spatial recipe up to 1 MiB.")
+        return recommend(
+            Recipe.model_validate_json(content),
+            purpose,
+            use_finish=starter,
+            checkpoint=checkpoint,
+        )
+
+    @router.post("/guide")
+    def guide(brief: str = Body(embed=True, max_length=4000)):
+        from quick import route
+
+        return route(brief)
 
     @router.get("/projects")
     def projects():
@@ -125,6 +164,10 @@ def api(root: Path) -> APIRouter:
 
         return {
             "items": catalog(),
+            "version": VERSION,
+            "last": last.read_text(encoding="utf8")
+            if (last := inside(root, "last-project.txt")).is_file()
+            else None,
             "themes": list(THEMES),
             "profiles": profiles(),
             "assistance": model_status(),
@@ -156,7 +199,9 @@ def api(root: Path) -> APIRouter:
         }
 
     @router.post("/spatial/preview")
-    def spatial_preview(content: bytes = Body(media_type="application/octet-stream")):
+    def spatial_preview(
+        draft: bool = True, content: bytes = Body(media_type="application/octet-stream")
+    ):
         from spatial.geometry import frame
         from spatial.model import Recipe
         from spatial.render import draw
@@ -164,7 +209,7 @@ def api(root: Path) -> APIRouter:
         if len(content) > 1_048_576:
             raise ValueError("Use a spatial recipe up to 1 MiB.")
         recipe = Recipe.model_validate_json(content)
-        scene, record = draw(recipe, draft=True)
+        scene, record = draw(recipe, draft=draft)
         return {
             "svg": svg_text(scene),
             "axes": frame(recipe.camera)[:2].tolist(),
@@ -180,8 +225,24 @@ def api(root: Path) -> APIRouter:
         detail: bool = False,
         name: str = "",
         look: StructureLook = "auto",
+        parent: Key | None = None,
+        revision: int | None = None,
     ):
-        return load_file(root, kind, content, slide, ocr, detail, name, look)
+        if parent and (kind != "json" or index(project(root, parent)).head != revision):
+            raise EditError(
+                "The parent figure changed. Reopen its latest revision first."
+            )
+        return load_file(
+            root,
+            kind,
+            content,
+            slide,
+            ocr,
+            detail,
+            name,
+            look,
+            lineage={"parent": parent, "revision": revision} if parent else None,
+        )
 
     @router.post("/drafts")
     def plan(

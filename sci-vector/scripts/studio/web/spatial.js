@@ -8,7 +8,8 @@ const payload=data=>new Blob([JSON.stringify(data)],{type:'application/octet-str
 const number=value=>Math.round(value*1000)/1000;
 
 export async function spatial(){
-  const examples=await request('/api/spatial/examples');
+  const projectUrl=root(),baseRevision=S.doc.revision,baseKey=S.doc.key;
+  const [examples,recovery]=await Promise.all([request('/api/spatial/examples'),request(projectUrl+'/recovery')]);
   const simple=structuredClone(examples.cell);
   simple.title='New scene';
   simple.items=[{...simple.items[0],id:'part-1',label:'Ellipsoid',wall:0,radii:[2.7,2.3,2.7]}];
@@ -26,57 +27,188 @@ export async function spatial(){
   const menu=select(Object.entries(examples).map(([k,v])=>[k,k==='original'?'Original scene':v.title]),
                     examples.original?'original':'cell');
   menu.setAttribute('aria-label','Starting scene');
-  const close=button('Close',()=>dialog.close(),'quiet','close');
+  const close=button('Close',finish,'quiet','close');
   const save=button('Create new figure',create,'solid');
   const download=button('Save recipe',()=>{
     const a=el('a');
     a.href=URL.createObjectURL(payload(data));a.download='scene.json';
     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   },'quiet','download');
-  const reset=button('Reset',()=>load(menu.value),'quiet');
+  const reset=button('Reset',()=>restore(examples[current]),'quiet');
   header.append(el('h2','','2.5D scene'),menu,reset,download,save,close);
-  const guidance=el('p','hint','Drag a part to move it in the view plane. Use Object for depth and size. The projected figure opens as a new project.');
-  view.append(canvas,status,guidance);
+  const undo=button('Undo spatial edit',()=>move(-1),'icon','undo');
+  const redo=button('Redo spatial edit',()=>move(1),'icon','redo');
+  const recover=button('Restore draft',restoreDraft,'quiet');
+  const replace=button('Save instead',()=>{
+    if(!confirm('Replace this scene’s saved draft with your current edits?'))return;
+    track.recovered=true;recover.hidden=replace.hidden=true;track.unsaved=false;
+    queueSave(JSON.stringify(data));flush();
+  },'quiet');
+  const compare=button('Compare',compareArt,'quiet','compare');
+  const stop=button('Cancel preview',cancel,'quiet','close');
+  const saved=el('small','sp-autosave');
+  const toolbar=el('div','sp-toolbar');
+  const guidance=el('p','sp-guidance');
+  const targetName=el('span','sp-target');
+  const before=el('div','sp-before'),pictures=el('div','sp-pictures');
+  before.hidden=true;
+  pictures.append(before,canvas);
+  toolbar.append(undo,redo,compare,recover,replace,stop,saved,targetName);
+  view.append(toolbar,pictures,status,guidance);
   body.append(view,side);dialog.append(header,body);
   let data,item,axes,layers=new Map(),localAxes=new Map(),tab='Camera',timer,stamp=0,running=false,queued=false,drag,creating=false;
+  let draftTimer,serial=Promise.resolve(),writer,controller,quality=false,loading=false;
+  let current=menu.value,track;
+  const tracks=new Map(),tokens=new Map(Object.entries(recovery).map(([k,v])=>[k,v.token]));
   const controls=el('div','sp-fields'),tabs=el('div','sp-tabs');
   const choices=['Camera','Section','Light','Object'];
   for(const name of choices)tabs.append(button(name,()=>show(name)));
   side.append(tabs,controls);
   document.body.append(dialog);
-  dialog.onclose=()=>{clearTimeout(timer);stamp++;dialog.remove()};
-  dialog.oncancel=e=>{if(creating)e.preventDefault()};
-  dialog.showModal();
-  const drafts=new Map();
-  let current=menu.value;
-  menu.onchange=()=>{
-    drafts.set(current,data);current=menu.value;
-    load(current,drafts.get(current));
+  dialog.onclose=()=>{cancel();dialog.remove()};
+  dialog.oncancel=e=>{e.preventDefault();finish()};
+  dialog.onkeydown=e=>{
+    if(creating||loading||!(e.ctrlKey||e.metaKey)||e.target.closest('textarea,input:not([type=range])'))return;
+    const key=e.key.toLowerCase();
+    if(key==='z'||key==='y'){
+      e.preventDefault();move(key==='y'||e.shiftKey?1:-1);
+    }
   };
+  dialog.showModal();
+  menu.onchange=()=>{flush();load(menu.value)};
   load(menu.value);
 
+  async function finish(){
+    if(creating||loading)return;
+    flush();
+    header.inert=body.inert=true;
+    await serial;
+    header.inert=body.inert=false;
+    if([...tracks.values()].some(t=>t.error||t.unsaved)&&!confirm('There are unsaved changes. Close anyway? Choose Cancel to save your recipe first.'))return;
+    dialog.close();
+  }
+  function flush(){
+    clearTimeout(draftTimer);
+    if(!writer)return;
+    const {key,entry,recipe}=writer;
+    writer=null;
+    serial=serial.then(async()=>{
+      try{
+        const result=await request(projectUrl+'/recovery/'+key,payload({
+          revision:baseRevision,token:tokens.get(key)||'',recipe:JSON.parse(recipe)
+        }));
+        tokens.set(key,result.token);
+        entry.error='';
+      }catch(err){entry.error=err.message}
+      if(track===entry&&!writer){
+        saved.textContent=entry.error?'Draft not saved':'Draft saved';
+        saved.title=entry.error;
+        if(entry.error)message(entry.error,true);
+      }
+    });
+  }
+  function load(key){
+    current=key;
+    if(!tracks.has(key))tracks.set(key,{frames:[JSON.stringify(examples[key])],cursor:0});
+    track=tracks.get(key);
+    data=JSON.parse(track.frames[track.cursor]);
+    item=data.items[0];axes=null;layers.clear();canvas.replaceChildren();before.hidden=true;
+    targetName.textContent='';compare.setAttribute('aria-pressed','false');
+    saved.textContent=track.error?'Draft not saved':'';
+    recover.hidden=!recovery[key]||track.recovered;
+    replace.hidden=!track.unsaved;
+    recover.title=recover.hidden?'':recovery[key].title+' · v'+recovery[key].revision;
+    for(const opt of menu.options)if(recovery[opt.value]&&!opt.text.endsWith(' •'))opt.text+=' •';
+    guidance.textContent=key==='original'&&baseRevision>1?
+      'Rebuilding uses the original recipe. Changes to flat layers in v'+baseRevision+' stay in the current project. Compare before creating a copy.':
+      'Drag a part to move it. New figures open separately. A dot marks a saved draft.';
+    guidance.classList.toggle('sp-warning',key==='original'&&baseRevision>1);
+    show('Camera');update(0);
+  }
+  async function restoreDraft(){
+    const key=current;
+    loading=true;header.inert=body.inert=true;
+    try{
+      const result=await request(projectUrl+'/recovery/'+key);
+      tokens.set(key,result.token);
+      track.recovered=true;recover.hidden=replace.hidden=true;track.unsaved=false;
+      restore(result.recipe);
+    }catch(err){message(err.message,true)}
+    finally{loading=false;header.inert=body.inert=false}
+  }
+  function snapshot(coalesce){
+    const recipe=JSON.stringify(data);
+    if(recipe!==track.frames[track.cursor]){
+      if(!coalesce||!track.merging)track.cursor++;
+      track.frames.splice(track.cursor,Infinity,recipe);
+      if(track.frames.length>40){track.frames.shift();track.cursor--}
+      track.merging=coalesce;
+      queueSave(recipe);
+    }
+    undo.disabled=track.cursor===0;
+    redo.disabled=track.cursor===track.frames.length-1;
+  }
+  function queueSave(recipe){
+    if(!recover.hidden){
+      track.unsaved=true;replace.hidden=false;saved.textContent='Earlier draft kept';
+      return;
+    }
+    writer={key:current,entry:track,recipe};
+    saved.textContent='Saving…';
+    clearTimeout(draftTimer);draftTimer=setTimeout(flush,340);
+  }
+  function move(by){
+    const recipe=track.frames[track.cursor+by];
+    if(recipe===undefined||creating||loading)return;
+    track.merging=false;
+    track.cursor+=by;
+    queueSave(recipe);restore(JSON.parse(recipe));
+  }
+  function restore(recipe){
+    data=structuredClone(recipe);
+    item=data.items.find(o=>o.id===item?.id)||data.items[0];
+    show(tab);update(0);
+    if(!dialog.contains(document.activeElement))dialog.focus();
+  }
+  async function compareArt(){
+    if(!before.hidden){before.hidden=true;compare.setAttribute('aria-pressed','false');return}
+    const key=current;
+    compare.disabled=true;
+    try{
+      const text=key==='original'?
+        await request(projectUrl+'/art?revision='+baseRevision,undefined,'text'):
+        (await request('/api/spatial/preview',payload(examples[key]))).svg;
+      if(key!==current||!dialog.open)return;
+      const svg=parsed(text);
+      for(const n of svg.querySelectorAll('[id]'))n.removeAttribute('id');
+      before.replaceChildren(svg,el('small','',key==='original'?'Current figure · v'+baseRevision:'Starting scene'));
+      before.hidden=false;compare.setAttribute('aria-pressed','true');
+    }catch(err){message(err.message,true)}
+    finally{compare.disabled=false}
+  }
   function message(text,failed=false){
     status.textContent=text;status.classList.toggle('error',failed);
   }
-  function load(key,previous){
-    data=previous||structuredClone(examples[key]);
-    item=data.items[0];axes=null;layers.clear();canvas.replaceChildren();
-    show('Camera');update(0);
+  function cancel(){
+    stamp++;queued=false;clearTimeout(timer);controller?.abort();stop.hidden=true;
+    message('Preview paused. Edit a value or choose Refresh to rebuild.');
+    status.append(button('Refresh',()=>update(0),'quiet'));
   }
-  function update(delay=145){
-    stamp++;
+  function update(delay=145,full=false,coalesce=false){
+    snapshot(coalesce);
+    stamp++;quality=full;queued=false;
     clearTimeout(timer);
-    save.disabled=download.disabled=true;
+    save.disabled=true;stop.hidden=false;
     message('Updating the section…');
-    timer=setTimeout(preview,delay);
+    timer=setTimeout(()=>preview(),delay);
   }
-  async function preview(){
+  async function preview(full=false){
     if(running){queued=true;return}
     const version=stamp;
-    running=true;
+    running=true;controller=new AbortController();
     try{
-      const result=await request('/api/spatial/preview',payload(data));
-      if(stamp!==version||!dialog.open)return;
+      const result=await request('/api/spatial/preview?draft='+!full,payload(data),'json',controller.signal);
+      if(stamp!==version||!dialog.open||drag||creating)return;
       const svg=parsed(result.svg);
       layers.clear();
       localAxes=new Map(result.objects.map(p=>[p.item,p.drag]));
@@ -89,26 +221,55 @@ export async function spatial(){
       canvas.replaceChildren(svg);
       axes=result.axes;
       const hidden=result.objects.filter(part=>!part.layers.length).length;
-      message('Draft · '+result.objects.length+(result.objects.length===1?' object':' objects')+(hidden?' · '+hidden+' without a separate visible layer':''));
+      message((full?'Rendered · ':'Draft · ')+result.objects.length+(result.objects.length===1?' object':' objects')+(hidden?' · '+hidden+' without a separate visible layer':''));
       save.disabled=download.disabled=false;
     }catch(err){
       if(stamp===version)message(err.message,true);
     }finally{
       running=false;
+      if(stamp===version){
+        stop.hidden=true;
+        if(!full&&quality&&!save.disabled&&dialog.open&&!drag&&!creating){
+          timer=setTimeout(()=>{
+            if(stamp!==version||!dialog.open||drag||creating)return;
+            stop.hidden=false;message('Draft ready · refining light and shadows…');preview(true);
+          },480);
+        }
+      }
       if(queued&&dialog.open){queued=false;clearTimeout(timer);preview()}
     }
   }
   async function create(){
     creating=true;
+    clearTimeout(timer);controller?.abort();stamp++;stop.hidden=true;
     dialog.setAttribute('aria-busy','true');
     header.inert=body.inert=true;
     message('Building editable curves…');
     try{
-      const project=await request('/api/import?kind=json&name='+encodeURIComponent(data.title),payload(data));
+      flush();await serial;
+      const parent=current==='original'?'&parent='+baseKey+'&revision='+baseRevision:'';
+      const project=await request('/api/import?kind=json&name='+encodeURIComponent(data.title)+parent,payload(data));
       await S.load(project);
       dialog.close();
     }catch(err){message(err.message,true)}
     finally{header.inert=body.inert=false;creating=false;dialog.removeAttribute('aria-busy')}
+  }
+  function resettable(control,label,target,key){
+    const start=examples[current],part=start.items.find(p=>p.id===item.id);
+    const pairs=[[data,start],[data.camera,start.camera],[data.camera.target,start.camera.target],
+                 [data.light,start.light],[item,part],[item.center,part?.center],[item.rotation,part?.rotation],[item.radii,part?.radii]];
+    const source=data.cuts.includes(target)?start.cuts[data.cuts.indexOf(target)]:pairs.find(([o])=>o===target)?.[1];
+    const value=source&&key in source?source[key]:target[key];
+    const wrap=el('div','sp-resettable');
+    const action=button('Reset '+label,()=>{
+      target[key]=value;const top=controls.scrollTop;
+      show(tab);controls.scrollTop=top;dialog.focus();update(0);
+    },'icon','undo');
+    action.removeAttribute('aria-label');
+    action.append(el('span','sp-action-name','Reset '+label));
+    action.title='Reset '+label+' to '+value;
+    wrap.append(control,action);
+    return wrap;
   }
   function range(label,target,key,min,max,step=1){
     const slider=input('range',target[key],{min:Math.min(min,target[key]),max:Math.max(max,target[key]),step});
@@ -116,9 +277,13 @@ export async function spatial(){
     const wrap=field(label,slider,'field sp-range');
     const output=el('output','',String(number(target[key])));
     slider.setAttribute('aria-label',label);
-    slider.oninput=()=>{target[key]=+slider.value;output.textContent=slider.value;update()};
+    let sliding=false;
+    slider.onpointerdown=()=>{sliding=true};
+    slider.oninput=()=>{target[key]=+slider.value;output.textContent=slider.value;update(100,false,sliding)};
+    slider.onchange=()=>{track.merging=false;if(sliding)update(90,true);sliding=false};
+    slider.onpointercancel=()=>{sliding=false;track.merging=false};
     wrap.append(output);
-    return wrap;
+    return resettable(wrap,label,target,key);
   }
   function numeric(label,target,key,min=-10000){
     const v=input('number',number(target[key]),{min,max:10000,step:'any'});
@@ -126,7 +291,7 @@ export async function spatial(){
       if(!v.value||!v.validity.valid){v.value=target[key];return}
       target[key]=+v.value;update();
     };
-    return field(label,v);
+    return resettable(field(label,v),label,target,key);
   }
   function triple(label,p,min){
     return row(...['X','Y','Z'].map((axis,i)=>numeric(label+' '+axis,p,i,min)));
@@ -138,17 +303,33 @@ export async function spatial(){
   }
   function color(label,o,key){
     const chip=input('color','#'+o[key]);
-    chip.oninput=()=>{o[key]=chip.value.slice(1);update()};
-    return field(label,chip);
+    chip.oninput=()=>{o[key]=chip.value.slice(1);update(145,false,true)};
+    chip.onchange=()=>{track.merging=false};
+    return resettable(field(label,chip),label,o,key);
   }
   function material(target,inherit=false){
     const list=select(inherit?[['','Scene finish'],...finishes]:finishes,target.finish||'');
     list.onchange=()=>{target.finish=list.value||null;update()};
-    return field('Material',list);
+    return resettable(field('Material',list),'Material',target,'finish');
   }
   function angles(target,low=-90){
     controls.append(range('Azimuth (°)',target,'azimuth',-180,180),
                     range('Elevation (°)',target,'elevation',low,90));
+  }
+  async function recommend(purpose){
+    const version=++stamp;
+    controller?.abort();clearTimeout(timer);queued=false;
+    const task=new AbortController();
+    controller=task;stop.hidden=false;save.disabled=true;
+    message('Comparing views and checking visibility…');
+    try{
+      const result=await request('/api/spatial/recommend?purpose='+purpose,payload(data),'json',task.signal);
+      if(stamp!==version||!dialog.open)return;
+      restore(result.recipe);
+      targetName.textContent='Suggested view '+(result.selected+1)+' of '+result.views.length;
+    }catch(err){
+      if(stamp===version){message(err.message,true);stop.hidden=true;status.append(button('Refresh',()=>update(0),'quiet'))}
+    }
   }
   function show(name){
     tab=name;
@@ -156,6 +337,10 @@ export async function spatial(){
     controls.replaceChildren();controls.scrollTop=0;
     const {camera,light,cuts,items}=data;
     if(tab==='Camera'){
+      const purpose=select([['talk','Presentation'],['paper','Paper'],['cover','Cover']],track.purpose||'talk');
+      purpose.setAttribute('aria-label','Intended use');
+      purpose.onchange=()=>{track.purpose=purpose.value};
+      controls.append(row(purpose,button('Suggest view',()=>recommend(purpose.value),'quiet','spot')));
       angles(camera);
       controls.append(range('Vertical span',camera,'span',1,30,0.1),triple('Aim',camera.target),
         material(data),check('Paper background',!!data.paper,v=>data.paper=v?'FCF8EF':null));
@@ -186,6 +371,7 @@ export async function spatial(){
       }
       controls.append(el('p','hint','Light direction is fixed in world coordinates. The ground receives shadows when viewed from above.'));
     }else{
+      targetName.textContent=item.label+' · '+(items.find(i=>i.id===item.parent)?.label||'World');
       const list=select(items.map(o=>[o.id,o.label+' · '+o.id]),item.id);
       list.onchange=()=>{item=items.find(o=>o.id===list.value);show('Object')};
       const label=input('text',item.label,{maxLength:128});
@@ -244,10 +430,18 @@ export async function spatial(){
       controls.append(remove,field('New part',kind),add);
     }
   }
+  canvas.onpointerover=e=>{
+    if(drag)return;
+    const id=e.target.closest('[data-object]')?.dataset.object;
+    const target=data.items.find(i=>i.id===id);
+    if(target)targetName.textContent=target.label+' · '+(target.parent||target.id);
+  };
+  canvas.onpointerleave=()=>{targetName.textContent=tab==='Object'?item.label+' · '+(item.parent||item.id):''};
   canvas.onpointerdown=e=>{
     if(e.button!==0||!axes||save.disabled)return;
     const g=e.target.closest('g[data-object]');
     if(!g)return;
+    clearTimeout(timer);controller?.abort();stamp++;stop.hidden=true;
     item=data.items.find(i=>i.id===g.dataset.object);
     show('Object');
     const svg=canvas.firstElementChild;
@@ -266,7 +460,7 @@ export async function spatial(){
     drag.moved=true;
   };
   canvas.onlostpointercapture=()=>{
-    if(drag?.moved){show('Object');update(0)}
+    if(drag?.moved){show('Object');update(0,true)}
     drag=null;
   };
 }

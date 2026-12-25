@@ -136,3 +136,9 @@ footer{justify-content:space-between;border-top:var(--line);gap:12px;min-height:
  .brand img{display:none}.actions .icon{min-width:27px}
  .export .symbol{display:none}
 }
+.first-steps{display:grid;gap:5px;margin:14px 0 18px}
+#spinner button{margin-left:8px}
+#spinner:has(button){display:flex;align-items:center;gap:8px;max-width:95%}
+#spinner[hidden]{display:none}
+#strip .selection small{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:860px){#strip .selection small{display:none}}

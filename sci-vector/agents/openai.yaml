@@ -1,4 +1,4 @@
 interface:
   display_name: "Sci Vector"
   short_description: "Draw, check and animate editable scientific figures"
-  default_prompt: "Use $sci-vector to create editable scientific artwork from my brief or source, compare alternatives and verify the PowerPoint groups."
+  default_prompt: "Use $sci-vector to make an editable figure from my material, check the result and show me the recommended draft."

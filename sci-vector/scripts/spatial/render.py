@@ -245,7 +245,7 @@ def ground(scene, recipe, view, shadow, draft):
         scene.layers.pop()
 
 
-def draw(recipe, *, draft=False):
+def draw(recipe, *, draft=False, coverage=None):
     size = 540 if draft else min(1600, max(960, recipe.w, recipe.h))
     view = View.camera(recipe, size)
     bodies = []
@@ -267,6 +267,9 @@ def draw(recipe, *, draft=False):
         )
     ground(scene, recipe, view, shadow, draft)
     z = np.full((view.h, view.w), EMPTY)
+    if coverage is not None:
+        owner = np.zeros(z.shape, dtype=np.int16)
+        lookup = {item.id: i for i, item in enumerate(recipe.items, 1)}
     ids = {o.id for o in recipe.items}
     links = {o.id: [] for o in recipe.items}
 
@@ -298,6 +301,8 @@ def draw(recipe, *, draft=False):
             continue
         tones = shade(s, recipe, shadow)
         if s.body.item.opacity == 1:
+            if coverage is not None:
+                owner[s.region][mask] = lookup[s.body.item.id]
             emit(s, mask, tones)
             np.maximum(z[s.region], s.z, out=z[s.region])
         else:
@@ -326,6 +331,13 @@ def draw(recipe, *, draft=False):
         for (s, tones), rank in zip(glass, ranks):
             if n <= rank.max():
                 emit(s, (s.z > z[s.region]) & (rank == n), tones)
+    if coverage is not None:
+        counts = np.bincount(owner.ravel(), minlength=len(lookup) + 1)
+        for key, idx in lookup.items():
+            coverage[key] = int(counts[idx])
+        for s, _ in glass:
+            # A translucent surface and whatever is behind it are both visible.
+            coverage[s.body.item.id] += int(np.count_nonzero(s.z > z[s.region]))
     if not any(links.values()):
         raise ValueError(
             "Nothing is visible. Check the camera, object size and section planes."

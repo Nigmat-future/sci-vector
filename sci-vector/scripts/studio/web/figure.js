@@ -1,4 +1,4 @@
-import { $,S,el,sym,nodes,button,keyButton,field,input,select,row,current,step,heading,note,count } from './ui.js';
+import { $,S,el,sym,nodes,button,keyButton,field,input,select,row,current,step,heading,note,count,svg,request,work } from './ui.js';
 import { atlas,selectObjects } from './stage.js';
 
 function show(keys){
@@ -135,6 +135,18 @@ export function figure(){
     button(count(S.doc.objects.length,'layer'),()=>{S.scope=null;S.query='';S.open('layers')},'quiet','stack'));
   box.replaceChildren(header);
   box.append(el('h1','',atlas()?.title||S.doc.name||S.doc.title||'Untitled figure'));
+  if(S.welcome){
+    const start=el('div','first-steps');
+    const open=panel=>{S.welcome=false;S.open(panel)};
+    start.append(button('Open your figure',()=>open('files'),'outlined wide','file'),
+      button('Start with a description',()=>open('draft'),'solid wide','pen'),
+      button('Try this example',()=>{open('figure');$('request').value='Make the second receptor blue';$('request').focus()},'quiet wide','pen'));
+    box.append(start);
+  }
+  if(S.doc.lineage){
+    const {parent,revision}=S.doc.lineage;
+    box.append(button('Source project · v'+revision,()=>S.parentFigure(parent,revision),'quiet wide','back'));
+  }
   if(atlas()){
     box.append(el('p','subtitle',atlas().view),dictionary());
     box.append(el('p','legend',atlas().caption),el('p','plate-note',atlas().note));
@@ -175,7 +187,11 @@ export function strip(){
   const group=S.groups.find(g=>g.keys.length===selected.length&&g.keys.every(k=>S.selected.includes(k)));
   const label=group?.en||(selected.length===1?one.label||one.id:count(selected.length,'object'));
   const description=button('Edit selection',()=>S.open('properties'),'selection');
+  const family=S.groups.find(g=>g.keys.includes(one.id))?.en||one.group;
+  const caption=selected.length===1&&family!==label?label+' · '+family:label;
+  description.title=caption+'  ['+one.id+']';
   description.replaceChildren(el('em','',group?group.key:' '),el('strong','',label));
+  if(caption!==label)description.append(el('small','',family));
   const palette=el('div','swatches');
   const locked=selected.some(o=>o.locked),grey=selected.some(greyed);
   if(grey)palette.title='Move the spotlight here to change this colour';
@@ -196,15 +212,85 @@ export function strip(){
   if(S.doc.spotlight&&selected.every(o=>o.role==='node'))controls.prepend(spotlightButton(selected));
   band.append(description,palette,el('span','spacer'),controls);
 }
+function targetTools(panel,chosen){
+  const first=chosen[0];
+  const group=S.groups.find(g=>g.keys.includes(first.id))?.en||first.group;
+  const family=S.doc.objects.filter(o=>o.group===first.group&&o.role===first.role&&!o.hidden);
+  const unlocked=family.filter(o=>!o.locked);
+  const others=S.doc.objects.filter(o=>!o.locked&&!S.selected.includes(o.id));
+  const box=el('div','target-tools');
+  box.append(el('p','hint','Group · '+group));
+  if(family.length>1){
+    const positions=el('div','target-locations');
+    positions.setAttribute('aria-label','Object positions');
+    const {width,height}=S.doc;
+    for(const item of family.slice(0,96)){
+      const b=button(item.label+' · '+item.id,()=>selectObjects([item.id]),'target-pick');
+      const [x,y,w,h]=item.bounds;
+      const map=svg('svg',{viewBox:'0 0 '+width+' '+height,'aria-hidden':true});
+      map.append(svg('rect',{x:0,y:0,width,height,fill:'var(--bed)'}),
+        svg('rect',{x,y,width:w,height:h,fill:'#'+item.color,stroke:'var(--accent)','stroke-width':1,'vector-effect':'non-scaling-stroke'}));
+      b.replaceChildren(map);
+      b.setAttribute('aria-pressed',S.selected.includes(item.id));
+      positions.append(b);
+    }
+    box.append(positions);
+    if(family.length>96)box.append(el('p','hint','First 96 positions shown. Browse all in Layers.'));
+  }
+  const single=button('Only this object',()=>selectObjects([first.id]),'quiet');
+  single.disabled=chosen.length===1;
+  const all=button('Select similar ('+unlocked.length+')',()=>selectObjects(unlocked.map(o=>o.id)),'quiet');
+  all.disabled=unlocked.length<2;
+  all.title='Select unlocked, visible layers with the same role and group as '+first.id;
+  const lock=button('Lock other layers',()=>step('lock',{},others.map(o=>o.id)),'quiet','lock');
+  lock.disabled=!others.length;
+  if(family.length>1||chosen.length>1)box.append(row(single,all));
+  box.append(lock);panel.append(box);
+}
+function personalColors(panel,chosen){
+  const box=el('details','settings');
+  const colors=el('div','swatches personal-colors');
+  const noteText=el('p','hint','Save up to 12 colors to reuse in this workspace.');
+  const selected=[...new Set(chosen.map(o=>o.color.toUpperCase()))];
+  const save=button('Save selection colors',()=>update(selected),'quiet');
+  const clear=button('Clear palette',()=>update([]),'quiet');
+  function show(result){
+    colors.replaceChildren();
+    for(const color of result.colors){
+      const swatch=button('Apply #'+color,()=>step('recolor',{color}),'swatch');
+      swatch.replaceChildren();
+      swatch.style.setProperty('--tone','#'+color);
+      swatch.disabled=chosen.some(greyed);
+      colors.append(swatch);
+    }
+    clear.disabled=!result.colors.length;
+  }
+  async function update(next){
+    await work('Saving workspace palette…',async()=>{
+      const existing=await request('/api/palette');
+      const values=next.length?[...new Set([...next,...existing.colors])].slice(0,12):[];
+      show(await request('/api/palette',{colors:values}));
+      noteText.textContent=values.length?'Saved locally. Select a color to apply it.':'Palette cleared.';
+    });
+  }
+  box.ontoggle=async()=>{
+    if(!box.open)return;
+    try{show(await request('/api/palette'))}catch(error){noteText.textContent=error.message}
+  };
+  box.append(el('summary','','Personal palette'),colors,row(save,clear),noteText);
+  panel.append(box);
+}
 export function properties(){
   const chosen=current();
   const panel=heading('Object','Edit selection');
   if(!chosen.length){panel.append(el('p','hint','Select an object in the drawing.'));return}
   const o=chosen[0];
   panel.append(el('p','subtitle',chosen.length>1?chosen.length+' objects':o.id));
+  targetTools(panel,chosen);
   if(chosen.some(i=>i.locked)){
     panel.append(el('p','hint','Your selection includes locked objects.'),button('Unlock selection',()=>step('unlock'),'solid'));return;
   }
+  personalColors(panel,chosen);
   if(chosen.length===1){
     const rename=input('text',o.label,{maxLength:112});
     panel.append(field('Layer name',rename),button('Rename',()=>step('rename',{text:rename.value}),'quiet'));

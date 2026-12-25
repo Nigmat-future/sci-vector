@@ -1,32 +1,38 @@
 ---
 name: sci-vector
-description: Create and revise scientific figures, grouped PowerPoint drawings and vector animations from a paper, brief or schematic. Use for Sci Vector Studio, native slide edits, manuscript layouts, evidence review, journal preflight, vector components, PaperHarness, scientific posters, molecular covers and watercolor reconstruction. Preserve evidence and attribution.
+description: Create or revise scientific artwork in English or Chinese with Sci Vector. Use for editable PowerPoint, existing slides and schematic images, 2.5D cutaways, spatial recipes, exploded layers, PDB structures, manuscript evidence, Paper Harness, journal preflight, animation and Studio.
 ---
 
 # Sci Vector
 
-Work locally and keep originals intact. Resolve paths from this skill directory. Use a new output folder for each run. Install the Python 3.11 dependencies from `requirements.txt` and run `python scripts/sci_vector.py doctor`.
+Use one local workflow. Keep original evidence, files and manually edited slides intact. Respond in the user's language. Choose a new output folder for each delivery.
 
-## Choose an entry point
+## Start from the user's material
 
-- For 2.5D, cutaways, curved shells, extrusions, cross sections or schematic organs, read [Spatial sections](references/spatial.md). Run `python scripts/sci_vector.py scene cell -o art-cell` or supply a spatial recipe. Check the view, overlap and provenance. Deliver the spatial `scene.json` with the editable figures. Do not present diagram geometry as measured anatomy.
+Treat “the last figure” as the active project and its latest user-approved revision. Reuse its settings. Follow explicit subject, grouping, dimensions and style. Default to a readable presentation, a descriptive filename and editable PPTX plus preview. Ask one focused question only if a wrong target, source, scale, identity or relationship would change the result. Never ask the user to pick an internal command.
 
-- For a multi-view molecular plate, use `python scripts/sci_vector.py structures 1AOI --plate --look layered --detail chain:I -o art-plate`. Choose a chain, an author residue range such as `range:A:23-34`, or a ligand such as `ligand:A:HEM` only when supported by the supplied structure. Check the assembly, source, selection and cropped parts in `source.json`. The side view shares the reference scale. The isolated subject has an independent scale.
-- For a layered schematic with labelled parts, use `python scripts/sci_vector.py scene scene.json -o art-scene`. See the [scene recipe guide](references/scene.md). Author the recipe for the user, keep its local assets together and inspect the callout endpoints at final size. A saved figure graph records edits to the drawing separately from the recipe.
+Resolve paths from this Skill. In the examples below, `<run>` means the installed `run.cmd` on Windows or `python scripts/bootstrap.py run` for the light package. Use absolute paths for inputs and outputs. The launcher verifies a native slide and reopens the recipe on installation, environment changes or failure. For a fresh ZIP, a missing runtime, or an update, follow [setup](references/setup.md). No separate drawing Skill or API key is needed.
 
-- For an existing slide, editable diagram, English or Chinese edit request or local workbench, read [Studio](references/studio.md). Preview the complete change and check each target, lock and dependent connector. Resolve ambiguous names before saving. Export the full figure or a separate detail. A full native deck can contain other slides and notes.
-- For a schematic PNG or JPEG, use `studio open` for a project that keeps the source, or `reconstruct` for a one-off export. Check the proposed groups, arrow directions and labels. For four readings of one manuscript use `narratives` and review its source links. For a precise output width or a timeline use `publish` or `animate`. The [Studio guide](references/studio.md) connects these commands and describes their limits.
+| User intent | First action |
+| --- | --- |
+| Edit a slide or selected object | Follow [Studio](references/studio.md). Use the original PPTX or graph. Preview the named object, position, group, locks and connector changes. Resolve ambiguity before applying. Skip composition search for small edits. |
+| Make an image editable | Prefer its editable source. For a schematic use Studio import or [reconstruction](references/rebuild.md). Check labels, grouping and arrows. For quantitative charts request data when needed. |
+| Interpret a paper | Use [Paper Harness](references/harness.md). Trace claims, conditions, direction and uncertainties before ranking layouts. Never infer experimental measurements from artwork. |
+| Show a molecular structure or pull a complex apart | Use `structures` or `explode --layers` with supplied coordinates or PDB ID. Check chain selection, assembly and source credit. Mark invented display spacing as schematic. |
+| Draw or revise a section | Follow the spatial workflow below. |
+| Compose, publish, animate or use specialized styles | Open only the relevant entry in [workflow details](references/workflows.md). Substitute the installed launcher for the Python command in older guides. |
 
-- For a new research figure, poster, quantitative comparison or original vector cover, use the [Paper Harness workflow](references/harness.md). Act as the scientific reader and visual designer. Write the cited spec, render several local candidates, inspect them, fix issues and deliver the strongest checked version. Use the same pack to revise selected objects. Run the examples with `python scripts/sci_vector.py harness` in place of `python scripts/paper_harness.py`. No separate application or model credentials are needed.
+## Draw and continue a section
 
-- For a protein, nucleic acid or complex, use `python scripts/sci_vector.py structures 1UBQ -o art-1`. A library name or local mmCIF file also works. Choose `--look ribbon` to see a fold, `cutout` for a plain surface drawing, or another look that `--list` names. Add `--focus` to colour only the featured or named parts. Use `--offline` to require local coordinates. Cite the PDB ID and article in `source.json`. Check the assembly and any estimated secondary structure before reuse.
-- For a machine, shell or organelle part that should come apart in layers, use `python scripts/sci_vector.py explode motor -o apart-1`. `--list` names the recipes. A PDB ID finds its own layers, and `--layers` prints them first. If the command finds none or splits the biology in the wrong place, write a short JSON recipe on the model of `scripts/exploded/recipes/motor.json`. The set includes a two-slide deck that opens and closes with Morph. Name any drawn membrane as schematic.
-- For a biological watercolor from an idea or a paper, read [Composition](references/compose.md). Establish the question, the direction of each relationship and which parts are schematic. Use `compose` for the supported motifs. For new subjects, write a project script using the drawing primitives. Keep one top-level group per editing target.
-- For a dense molecular painting with dark outlines, read [Molecules](references/molecules.md). Use `molecules` with a neutral legend unless the source matches the documented artwork. Keep source, artist, license and changes in the slide notes.
-- For an illustration with multiple touching parts or labels, read [Reconstruction](references/rebuild.md). Prefer an editable source file if one exists. Use the source data for quantitative plots. Do not infer measurements from screenshots or trace micrographs as experimental evidence.
-- For a simple diagram or a transparent logo, use `python scripts/sci_vector.py trace figure.png --pptx -o pass-1`. Check the SVG, text, paths and [layout](references/layout.md).
-- For the original vesicle uptake cover, use `python scripts/sci_vector.py cover --parts -o cover-1`. Use `--title "" --section ""` for a text-free version. The illustration uses 2D curves and gradients.
-- If the user explicitly needs Illustrator, use `python scripts/sci_vector.py illustrator pass-1 --launch` on a Windows installation that includes Illustrator. Other workflows do not require it.
+Use `<run> quick "画一个囊泡剖面，用于组会" --purpose talk -o <new-folder>` for a schematic vesicle, cell, kidney or epithelial block. This is a starter generator with keyword hints. Parse requested details yourself and implement them in the recipe. For other shapes or precise constraints, use [spatial recipes](references/spatial.md). Do not substitute example anatomy for a specific specimen. For an explicit camera, use `scene` directly. For other commands use [workflow details](references/workflows.md).
+
+Use `--purpose paper` for print-size checks, `talk` for a larger subject or `cover` for extra space and a nacre finish. Prioritize required objects with repeated `--focus ID`. The tool compares three low-resolution views and refines one. Use `--compare` when alternatives are wanted. Inspect the rendered figure, hidden or tiny parts and print findings. Resolve incorrect content and required occlusions before delivery. If nothing works, identify the unresolved constraint.
+
+For “开口大一点，颗粒变蓝，其他别动”, inspect the current section normal, offset and exact IDs. Use `<run> quick --from <previous-folder> --cut-offset 0.6 --color cargo-0=2459B6 -o <new-folder>` for a single particle of the built-in vesicle. Repeat the color argument for each intended particle. Inspect the comparison, confirm unchanged IDs and show the new copy. Never replay a spatial change on a flat projection as if it were the original recipe. Warn about separate hand edits and preserve both versions.
+
+## Hand off
+
+Lead with the recommended preview, editable PPTX and how to continue. Keep the recipe, graph, editable source and verification log in the private project. Use Studio's flattened share export only after reviewing visible content and credits. A private project archive can include full history and original material.
 
 ## Deliver and verify
 

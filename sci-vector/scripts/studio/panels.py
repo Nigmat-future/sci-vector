@@ -346,6 +346,7 @@ def load_file(
     look: StructureLook = "auto",
     *,
     destination: Path | None = None,
+    lineage: dict | None = None,
 ) -> Payload:
     from .native import import_slide
 
@@ -377,4 +378,6 @@ def load_file(
             if scene_record is not None:
                 copyfile(path, folder / "scene.json")
                 save_json(folder / "scene-source.json", scene_record)
+                if lineage:
+                    save_json(folder / "lineage.json", lineage)
     return snapshot(dest)

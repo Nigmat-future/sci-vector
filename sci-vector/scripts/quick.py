@@ -1,0 +1,393 @@
+"""Local intent hints and a reversible, geometry-aware start for sectional figures."""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+from pathlib import Path
+
+PROFILES = {
+    "paper": (
+        0.095,
+        "paper",
+        "Check type, line weights and evidence at final print width.",
+    ),
+    "talk": (
+        0.06,
+        "gouache",
+        "Maximize visible subject size and separate editable parts.",
+    ),
+    "cover": (0.15, "nacre", "Allow room for a masthead and check the finish."),
+}
+
+
+def recommend(
+    recipe,
+    purpose="talk",
+    focus=(),
+    *,
+    use_finish=False,
+    previews=None,
+    checkpoint=None,
+):
+    """Change camera only unless choosing a finish for a new starter."""
+    from spatial.geometry import View, world_objects
+    from spatial.model import Recipe
+    from spatial.render import draw
+
+    margin, finish, _ = PROFILES[purpose]
+    targets = set(focus)
+    camera = recipe.camera
+    views = []
+    bodies = list(world_objects(recipe))
+    ids = {body.item.id for body, _ in bodies}
+    if not targets <= ids:
+        raise ValueError("Unknown or hidden focus ID. Select a visible part.")
+    for index, (azimuth, elevation) in enumerate(((0, 0), (-22, 13), (17, -10))):
+        if checkpoint:
+            checkpoint(f"Comparing view {index + 1} of 3…")
+        record = recipe.model_dump(mode="json")
+        if use_finish:
+            record["finish"] = finish
+        cam = record["camera"]
+        cam.update(
+            azimuth=(camera.azimuth + azimuth + 180) % 360 - 180,
+            elevation=max(-89, min(89, camera.elevation + elevation)),
+        )
+        candidate = Recipe.model_validate(record)
+        view = View.camera(candidate, 540)
+        scale = 0
+        for body, _ in bodies:
+            x, y, _ = view.project(body.vertices)
+            scale = max(
+                scale,
+                abs((x + 0.5) / view.w - 0.5).max(),
+                abs((y + 0.5) / view.h - 0.5).max(),
+            )
+        # Restore a purpose-specific safe margin without moving scientific objects.
+        cam["span"] = min(
+            10000, max(0.0001, round(float(camera.span * scale / (0.5 - margin)), 4))
+        )
+        candidate = Recipe.model_validate(record)
+        pixels = {}
+        try:
+            scene, source = draw(candidate, draft=True, coverage=pixels)
+        except ValueError as exc:
+            views.append(
+                {
+                    "camera": cam,
+                    "score": -10000,
+                    "missing": sorted(ids),
+                    "margin": 0,
+                    "error": str(exc),
+                }
+            )
+            continue
+
+        def margin_of(art):
+            boxes = [
+                layer.bounds
+                for layer in art.layers
+                if layer.role == "node" or layer.id == "shadow"
+            ]
+            return min(
+                min(b.x / art.w, b.y / art.h, 1 - b.right / art.w, 1 - b.bottom / art.h)
+                for b in boxes
+            )
+
+        # Mesh bounds overestimate the silhouette after clipping. Re-measure the actual section.
+        first = margin_of(scene)
+        if abs(first - margin) > 0.012 and first < 0.44:
+            cam["span"] = max(
+                0.0001,
+                min(10000, round(cam["span"] * (0.5 - first) / (0.5 - margin), 4)),
+            )
+            candidate = Recipe.model_validate(record)
+            scene, source = draw(candidate, draft=True, coverage=pixels)
+        # A floor shadow can extend beyond the projected solids. Allow it to clear the paper edge.
+        for _ in range(2):
+            if margin_of(scene) >= 0.012:
+                break
+            cam["span"] = min(10000, round(cam["span"] * 1.12, 4))
+            scene, source = draw(
+                Recipe.model_validate(record), draft=True, coverage=pixels
+            )
+        layers = {part["item"] for part in source["items"] if part["layers"]}
+        missing = sorted(k for k in ids if pixels[k] < 4 or k not in layers)
+        edge = margin_of(scene)
+        score = (
+            sum(min(1, math.sqrt(pixels[k] / 300)) for k in ids) / len(ids)
+            + sum(min(1, math.sqrt(pixels[k] / 800)) for k in targets)
+            - abs(edge - margin) * 5
+            - (30 if edge < 0.012 else 0)
+            - len(missing) * 10
+            - len(targets.intersection(missing)) * 100
+        )
+        views.append(
+            {
+                "camera": cam,
+                "score": round(score, 5),
+                "missing": missing,
+                "margin": round(edge, 4),
+            }
+        )
+        if previews is not None:
+            from harness.exports import render_png, svg_text
+
+            (previews / f"view-{index + 1}.png").write_bytes(
+                render_png(svg_text(scene), 620)
+            )
+    best = max(range(len(views)), key=lambda i: views[i]["score"])
+    winner = views[best]
+    if "error" in winner or targets.intersection(winner["missing"]):
+        raise ValueError(
+            "No clear view of required parts. Check the cut planes, focus IDs and camera."
+        )
+    record["camera"] = winner["camera"]
+    return {"recipe": record, "views": views, "selected": best}
+
+
+def route(text, source=None, purpose=None):
+    text = text.lower()
+    suffix = Path(source or "").suffix.lower()
+
+    def has(pattern):
+        return re.search(pattern, text)
+
+    if purpose is None:
+        purpose = (
+            "cover"
+            if has("封面|cover")
+            else "paper"
+            if has("投稿|论文图|期刊|journal|publication|print|for (?:a |the )?paper")
+            else "talk"
+        )
+    example = next(
+        (
+            name
+            for name, pattern in [
+                ("vesicle", "囊泡|vesicle"),
+                ("kidney", "肾脏?|kidney"),
+                ("tissue", "上皮|组织块|epitheli|tissue block"),
+                ("cell", "细胞|\\bcell\\b"),
+            ]
+            if has(pattern)
+        ),
+        None,
+    )
+    editable_copy = has(
+        r"(?:能|可|方便|以后|单独|独立|后续|在\s*(?:ppt|powerpoint))[^。！？\n]{0,16}改色|(?:can |to |individually )recolou?r"
+    )
+    if (
+        has(
+            "改成|改蓝|上一版|上一张|undo|redo|[调改]大|只改|不动|其他别动|make (?:the )?.* (?:blue|red|green)|change (?:the )?.* colou?r"
+        )
+        or (has("改色|recolou?r") and not editable_copy)
+        or suffix == ".pptx"
+    ):
+        task = "edit"
+    elif has("拆开|分解图|爆炸图|explod|disassembl"):
+        task = "explode"
+    elif suffix in (".cif", ".pdb", ".mmcif") or has(
+        r"(?<![a-z0-9])[0-9](?![0-9]{3})(?![0-9]{2}[dwph])[a-z0-9]{3}(?![a-z0-9])|\bpdb\b"
+    ):
+        task = "structures"
+    elif suffix in (".pdf", ".docx", ".md", ".txt") or has(
+        "这篇|这篇文章|from (this |the )?paper|根据论文"
+    ):
+        task = "evidence"
+    elif suffix in (".svg", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".webp") or has(
+        "这张图|重建|rebuild|trace this|convert this"
+    ):
+        task = "reconstruct"
+    elif has("剖面|剖切|切面|cutaway|cross.section|sectional|2[.]5d") or (
+        example
+        and not has(
+            "机制|通路|途径|过程|流程|转运|pathway|transport|signall?ing|mechanism|process|uptake"
+        )
+    ):
+        task = "spatial"
+    else:
+        task = "compose"
+    return {
+        "task": task,
+        "purpose": purpose,
+        "example": example if task == "spatial" else None,
+        "check": PROFILES[purpose][2],
+    }
+
+
+def register(sub):
+    p = sub.add_parser(
+        "quick",
+        help="Choose a task, draw a sectional starter or revise an existing recipe",
+    )
+    p.add_argument("brief", nargs="?", default="")
+    p.add_argument("--source", type=Path, help="Source hint for routing")
+    p.add_argument(
+        "--from",
+        dest="previous",
+        type=Path,
+        help="Previous spatial output folder or recipe",
+    )
+    p.add_argument("--purpose", choices=PROFILES)
+    p.add_argument("--focus", action="append", default=[])
+    p.add_argument("--color", action="append", default=[], metavar="ID=HEX")
+    p.add_argument("--cut-offset", type=float, help="Offset for a single section plane")
+    p.add_argument("--finish")
+    p.add_argument("--compare", action="store_true")
+    p.add_argument("--route", action="store_true")
+    p.add_argument("-o", "--out", type=Path)
+    p.set_defaults(handler=run)
+
+
+def run(args):
+    info = route(args.brief, args.source, args.purpose)
+    if args.previous:
+        info.update(task="spatial-edit", example=None)
+    if args.route:
+        print(json.dumps(info, ensure_ascii=False))
+        return 0
+    if not args.out or args.source or not (args.previous or info["example"]):
+        raise ValueError(
+            f"Suggested workflow: {info['task']}. Use --route for guidance. Drawing requires -o and a supported starter or --from spatial recipe."
+        )
+    from bootstrap import VERSION, inspect_sample
+    from harness.delivery import new_output
+    from harness.exports import write_set
+    from harness.graph import save_scene
+    from spatial.examples import EXAMPLES
+    from spatial.model import Recipe
+    from spatial.render import draw
+
+    parent = None
+    revision = 1
+    if args.previous:
+        parent = (
+            args.previous / "scene.json" if args.previous.is_dir() else args.previous
+        )
+        if parent.stat().st_size > 1048576:
+            raise ValueError("Use a spatial recipe up to 1 MiB.")
+        recipe = Recipe.model_validate_json(parent.read_bytes())
+        history = parent.with_name("project.json")
+        if history.is_file():
+            old = json.loads(history.read_bytes())
+            if old.get("format") == "sci-vector.quick/1":
+                revision = old["revision"] + 1
+                if not args.purpose and not re.search(
+                    "组会|封面|投稿|论文|talk|cover|paper|journal", args.brief.lower()
+                ):
+                    info["purpose"] = old["purpose"]
+    else:
+        recipe = EXAMPLES[info["example"]]()
+    data = recipe.model_dump(mode="json")
+    if args.cut_offset is not None:
+        if len(data["cuts"]) != 1:
+            raise ValueError("Specify a recipe with exactly one cut.")
+        data["cuts"][0]["offset"] = args.cut_offset
+    if args.finish:
+        data["finish"] = args.finish
+    objects = {o["id"]: o for o in data["items"]}
+    changes = {}
+    for change in args.color:
+        key, _, color = change.partition("=")
+        if key not in objects or not re.fullmatch(r"#?[\da-fA-F]{6}", color):
+            raise ValueError(
+                "Use an exact ID and six hex digits. Available IDs: "
+                + ", ".join(objects)
+            )
+        objects[key]["color"] = changes[key] = color.lstrip("#").upper()
+    recipe = Recipe.model_validate(data)
+    purpose = info["purpose"]
+    with new_output(args.out) as stage:
+        decision = {}
+        if not parent:
+            decision = recommend(
+                recipe,
+                purpose,
+                args.focus,
+                use_finish=not args.finish,
+                previews=stage if args.compare else None,
+            )
+            recipe = Recipe.model_validate(decision.pop("recipe"))
+        pixels = {}
+        scene, record = draw(recipe, coverage=pixels)
+        layers = {i["item"] for i in record["items"] if i["layers"]}
+        if any(
+            k not in layers or pixels[k] < 4 for k in set(args.focus) | set(changes)
+        ):
+            raise ValueError(
+                "A requested part is hidden. Check its name, camera and cut plane."
+            )
+        missing = [
+            i.id
+            for i in recipe.items
+            if i.visible and (i.id not in layers or pixels[i.id] < 4)
+        ]
+        save_scene(scene, stage / "graph.json")
+        write_set(scene, stage)
+        (stage / "scene.json").write_text(recipe.model_dump_json(), encoding="utf8")
+
+        def save(name, d):
+            (stage / name).write_text(
+                json.dumps(d, ensure_ascii=False, indent=2), encoding="utf8"
+            )
+
+        save("source.json", record)
+        groups = inspect_sample(stage)
+        report = {
+            "format": "sci-vector.quick/1",
+            "version": VERSION,
+            "revision": revision,
+            "parent": parent.resolve().as_uri() if parent else None,
+            "title": recipe.title,
+            "purpose": purpose,
+            "check": PROFILES[purpose][2],
+            "hidden_or_tiny": missing,
+            "groups": groups,
+            "office": "not tested",
+            "science": "schematic; author review required",
+            "changed_colors": changes,
+            "cut_offset": args.cut_offset,
+            "decision": decision,
+            "files": [
+                "scene.json",
+                "graph.json",
+                "source.json",
+                "figure.png",
+                "figure.pptx",
+                "figure.svg",
+                "figure.pdf",
+            ],
+        }
+        if purpose == "paper":
+            from publication import Profile, preflight
+
+            proof = preflight(scene, Profile(id="single"))
+            save("print-check.json", proof)
+            report["print"] = proof["status"]
+            report["files"].append("print-check.json")
+        if parent and parent.with_name("figure.png").is_file():
+            from PIL import Image
+
+            with (
+                Image.open(parent.with_name("figure.png")) as before,
+                Image.open(stage / "figure.png") as after,
+            ):
+                pair = Image.new("RGB", (1452, 560), "white")
+                for x, image in ((0, before), (732, after)):
+                    image.thumbnail((720, 560))
+                    pair.paste(
+                        image, (x + (720 - image.width) // 2, (560 - image.height) // 2)
+                    )
+                pair.save(stage / "comparison.png")
+            report["files"].append("comparison.png")
+        report["status"] = (
+            "review"
+            if missing or report.get("print", "pass") != "pass"
+            else "structure checked"
+        )
+        save("project.json", report)
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0

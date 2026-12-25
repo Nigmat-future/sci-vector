@@ -127,6 +127,10 @@ export async function render(){
     if(!o)continue;
     const id=identify(g);
     if(o.locked)g.dataset.fixed='true';
+    else delete g.dataset.fixed;
+    const title=g.querySelector(':scope > title')||svg('title');
+    title.textContent=(o.label||o.id)+' · '+(S.groups.find(group=>group.keys.includes(id))?.en||o.group)+'  ['+id+']';
+    if(!title.parentNode)g.prepend(title);
     S.vectors.set(id,g);
   }
   $('art').replaceChildren(art);

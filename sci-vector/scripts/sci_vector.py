@@ -18,7 +18,7 @@ if (ROOT/".deps").is_dir():
 def doctor():
     from importlib import import_module
     status = {"python":sys.executable,"system":platform.system()}
-    for name in ["numpy","scipy","PIL","cv2","vtracer","fontTools","resvg_py","rapidocr_onnxruntime","pptx","pypdf","pydantic","reportlab","lxml","fastapi","uvicorn"]:
+    for name in ["certifi","onnxruntime","pyclipper","numpy","scipy","PIL","cv2","vtracer","fontTools","resvg_py","rapidocr_onnxruntime","pptx","pypdf","pydantic","reportlab","lxml","fastapi","uvicorn"]:
         try:
             mod = import_module(name)
             if name == "vtracer" and not hasattr(mod,"Config"):
@@ -38,8 +38,23 @@ def doctor():
     except ImportError:
         status["SlimSAM"]="optional: install the base dependencies first"
     status["ffmpeg"]=shutil.which("ffmpeg") or "optional: required for MP4"
+    from bootstrap import VERSION
+    status["version"] = VERSION
+    status["PowerPoint"] = "optional: needed for desktop verification only"
+    if sys.platform == "win32":
+        try:
+            status["PowerPoint"] = winreg.QueryValue(winreg.HKEY_CLASSES_ROOT,"PowerPoint.Application\\CLSID")
+        except OSError:
+            pass
+    missing = {k for k,v in status.items() if v.startswith("ERROR:")}
+    tasks = {"spatial": "numpy scipy cv2 pydantic reportlab resvg_py pptx lxml PIL fontTools",
+             "OCR": "rapidocr_onnxruntime onnxruntime cv2 numpy",
+             "Studio": "fastapi uvicorn pydantic", "trace":"cv2 vtracer pyclipper scipy"}
+    status["missing_by_task"] = {k:sorted(missing.intersection(v.split())) for k,v in tasks.items()}
+    if missing:
+        status["repair"] = "Run scripts/bootstrap.py install from a fresh Skill ZIP or use Install Skill.cmd in Studio. Missing OCR affects text recognition only."
     print(json.dumps(status,ensure_ascii=False,indent=2))
-    return int(any(v.startswith("ERROR:") for v in status.values()))
+    return int(bool(missing))
 
 
 def dump(dest, obj):
@@ -245,21 +260,32 @@ def main():
                 stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     sub=parser.add_subparsers(dest="cmd",required=True)
-    from harness.cli import register
-    register(sub)
-    from studio import cli as studio
-    from reconstruction import cli as reconstruction
-    from motion import cli as motion
-    from narratives import cli as narratives
-    from publication import cli as publication
-    from structures import cli as structures
-    from composition import cli as composition
-    from exploded import cli as exploded
-    for name, module in (("studio",studio),("reconstruct",reconstruction),
-                         ("narratives",narratives),("publish",publication),("animate",motion),
-                         ("structures",structures),("scene",composition),("explode",exploded)):
-        module.register(sub)
-        sub.choices[name].set_defaults(handler=module.run)
+    from bootstrap import VERSION
+    parser.add_argument("--version",action="version",version=VERSION)
+    command = sys.argv[1] if len(sys.argv)>1 else ""
+    if command in ("doctor","--version"):
+        sub.add_parser("doctor",help="Check dependencies without opening Illustrator")
+        parser.parse_args()
+        return doctor()
+    import quick
+    quick.register(sub)
+    modules = {"studio":"studio","reconstruct":"reconstruction","narratives":"narratives",
+               "publish":"publication","animate":"motion","structures":"structures",
+               "scene":"composition","explode":"exploded"}
+    try:
+        from importlib import import_module
+        if command not in (*modules,"quick"):
+            from harness.cli import register
+            register(sub)
+        for name,package in modules.items():
+            if command not in (name,"","--help","-h"):
+                continue
+            module = import_module(package+".cli")
+            module.register(sub)
+            sub.choices[name].set_defaults(handler=module.run)
+    except ImportError as error:
+        print(f"{error}. Run doctor for a task-specific diagnosis.",file=sys.stderr)
+        return 2
     sub.add_parser("doctor",help="Check dependencies without opening Illustrator")
     comp=sub.add_parser("compose",help="Create original editable art from a paper, idea or scene plan")
     feed=comp.add_mutually_exclusive_group(required=True)

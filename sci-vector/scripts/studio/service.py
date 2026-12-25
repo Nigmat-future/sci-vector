@@ -34,6 +34,10 @@ def application(folder: Path) -> FastAPI:
     root = folder.expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
     token = secrets.token_urlsafe(32)
+    from .jobs import Job, current
+
+    tasks = {}
+
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
@@ -60,7 +64,19 @@ def application(folder: Path) -> FastAPI:
                 or int(size) > MAX_UPLOAD
             ):
                 return JSONResponse({"detail": "Use one local file up to 72 MB."}, 413)
-        response = await call_next(request)
+        job_id = h.get("x-sv-job", "")
+        if job_id and re.fullmatch("[a-f0-9]{32}", job_id) and request.method == "POST":
+            if job_id in tasks:
+                return JSONResponse({"detail": "Task already running."}, 409)
+            tasks[job_id] = job = Job()
+            token_job = current.set(job)
+            try:
+                response = await call_next(request)
+            finally:
+                tasks.pop(job_id, None)
+                current.reset(token_job)
+        else:
+            response = await call_next(request)
         response.headers.update(
             {
                 "Content-Security-Policy": POLICY,
@@ -71,6 +87,16 @@ def application(folder: Path) -> FastAPI:
             }
         )
         return response
+
+    @app.get("/api/jobs/{key}")
+    async def status(key: str):
+        return {"stage": tasks[key].stage if key in tasks else ""}
+
+    @app.post("/api/jobs/{key}/cancel")
+    async def cancel(key: str):
+        if key in tasks:
+            tasks[key].cancelled = True
+        return {"active": key in tasks}
 
     @app.get("/")
     def index() -> HTMLResponse:

@@ -113,6 +113,11 @@ def _render(
         for o in objects.values()
     ):
         raise EditError("The cited values need review before diagram export.")
+    from publication import Profile, preflight
+
+    from .jobs import checkpoint
+
+    checkpoint("Checking evidence and drawing four layouts…")
     layouts = variations(
         spec, theme=options.theme, style=options.style, workflow=workflow
     )
@@ -121,7 +126,15 @@ def _render(
         save_json(stage / "spec.json", spec.model_dump(mode="json"))
         if source:
             save_json(stage / "sources.json", source)
+        findings = {}
         for name, scene in layouts.items():
+            checkpoint(f"Checking {name} at print size…")
+            result = preflight(scene, Profile(id="single"))
+            findings[name] = {
+                "errors": len(result["errors"]),
+                "warnings": len(result["warnings"]),
+            }
+
             save_scene(scene, stage / (name + ".json"))
             (stage / (name + ".svg")).write_text(svg_text(scene), encoding="utf8")
     edges = []
@@ -143,6 +156,14 @@ def _render(
     return {
         "key": key,
         "layouts": list(layouts),
+        "checks": findings,
+        "suggested": None
+        if any(o["check"] for o in edges)
+        else min(
+            (name for name in layouts if not findings[name]["errors"]),
+            key=lambda name: findings[name]["warnings"],
+            default=None,
+        ),
         "summary": review["summary"],
         "changes": review["changes"],
         "title": spec.title,

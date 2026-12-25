@@ -88,6 +88,9 @@ def snapshot(folder: Path) -> Payload:
         "key": folder.name,
         "title": g.title,
         "name": read_json(inside(folder, "title.json"))["title"],
+        "lineage": read_json(p)
+        if (p := inside(folder, "lineage.json")).is_file()
+        else None,
         "width": g.w,
         "height": g.h,
         "revision": journal.head,

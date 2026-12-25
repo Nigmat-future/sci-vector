@@ -24,6 +24,7 @@ function make(kind,options={}){
 }
 export async function files(){
   const panel=heading('File','Projects');
+  panel.append(button('Start with a description',()=>S.open('draft'),'outlined wide','pen'));
   const blank=el('details','settings');
   const title=input('text','',{placeholder:'Untitled figure',maxLength:200});
   const width=input('number',1600,{min:64,max:8192}),height=input('number',1050,{min:64,max:8192});
@@ -76,7 +77,7 @@ export async function files(){
   rename.append(el('summary','','Rename this project'),field('Project name',alias),
     button('Save name',()=>{if(!alias.value.trim()){alias.focus();return}
       S.change('/name',{name:alias.value.trim()},'files')},'quiet'));
-  panel.append(rename);
+  panel.append(rename,el('p','hint','Sci Vector '+S.catalog.version+' · Local workspace'));
   const list=el('div','projects');panel.append(list);
   const items=await request('/api/projects');
   for(const item of items){
@@ -103,7 +104,7 @@ function showCandidates(info,urls){
       note(layouts[name]+' selected. Check the source and relationships in Review.');
     }));
     const img=new Image();img.src=urls[i];img.alt=layouts[name];
-    b.replaceChildren(img,el('span','',String.fromCharCode(65+i)+'  '+layouts[name]));
+    b.replaceChildren(img,el('span','',String.fromCharCode(65+i)+'  '+layouts[name]+(info.suggested===name?' · Suggested':'')));
     surface.append(b);
   });
   S.closePanel=()=>{surface.hidden=true;surface.replaceChildren();urls.forEach(url=>URL.revokeObjectURL(url))};
@@ -130,6 +131,10 @@ export function draft(){
     showCandidates(info,images.map(blob=>URL.createObjectURL(blob)));
     report.replaceChildren(el('h3','','Review the arrows'),
       el('p','hint',count(info.edges.length,'arrow')+', '+info.edges.filter(e=>e.check).length+' to check. Correct them here and redraw, or choose a composition and edit it there.'));
+    if(info.checks){
+      const text=info.suggested?layouts[info.suggested]+' has the fewest print warnings among layouts without print errors.':'Check the flagged relationships and layout before choosing.';
+      report.append(el('p','hint',text+' Scientific interpretation needs author review.'));
+    }
     for(const change of info.changes||[])report.append(el('p','finding',change));
     if(options.workflow&&!info.methods)report.append(el('p','finding','No methods were identified for this draft.'));
     if(!info.edges.length)report.append(el('p','hint','No directed relationships in this draft. Check the source before adding a connection.'));
@@ -216,7 +221,37 @@ export function draft(){
       await display(await request('/api/drafts?'+params,body),options);
     });
   }
-  panel.append(field('Brief',text),sample,row(field('Palette',palette),field('Illustrations',style)),
+  const advice=el('p','hint');
+  const purpose=select([['','From the brief'],['talk','Presentation'],['paper','Publication'],['cover','Cover']]);
+  function start(){
+    if(!text.value.trim()){text.focus();return}
+    work('Reading the brief…',async()=>{
+      const hint=await request('/api/guide',{brief:text.value.slice(0,4000)});
+      if(hint.example){
+        const scene=(await request('/api/spatial/examples'))[hint.example];
+        const payload=x=>new Blob([JSON.stringify(x)],{type:'application/octet-stream'});
+        const choice=await request('/api/spatial/recommend?starter=true&purpose='+(purpose.value||hint.purpose),payload(scene));
+        const selected=choice.views[choice.selected];
+        if(selected.missing.length){
+          advice.textContent='Some objects may be obscured. Review the section before use.';
+        }
+        $('spinner').textContent='Building editable layers…';
+        const result=await request('/api/import?kind=json&name='+encodeURIComponent(scene.title),payload(choice.recipe));
+        S.welcome=false;
+        await S.load(result);
+        note('Schematic starter · view '+(choice.selected+1)+' of 3. '+(selected.missing.length?'Check obscured parts. ':'')+'Review the content and change the cut in File → 2.5D scene.');
+      }else if(hint.task==='compose'){
+        const options=settings();
+        const params=new URLSearchParams({kind:'idea',theme:options.theme,workflow:options.workflow});
+        if(options.style)params.set('style',options.style);
+        await display(await request('/api/drafts?'+params,new Blob([text.value],{type:'application/octet-stream'})),options);
+      }else{
+        advice.textContent=({structures:'Open a local mmCIF in File or use Codex with a PDB ID.',edit:'Open the existing project and use its edit field.',evidence:'Choose the manuscript below to check the evidence.',spatial:'Open File → 2.5D scene and start with a recipe.',reconstruct:'Choose the source in File → Open a file.',explode:'Use the explode workflow in Codex with a structure or layer recipe.'})[hint.task];
+      }
+    });
+  }
+  panel.append(field('Brief',text),sample,field('Section purpose',purpose),button('Suggest a first draft',start,'wide solid','next'),
+    el('p','hint','Offline sectional starters for a vesicle, kidney, tissue block or cell. Check anatomical details before use.'),advice,row(field('Palette',palette),field('Illustrations',style)),
     field('Show cited methods when available',methods,'check'),
     button('Draw four compositions',()=>{
       if(!text.value.trim()){text.focus();return}

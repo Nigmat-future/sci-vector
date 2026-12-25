@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>空间剖面图 · 匿名配对评审</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;color:#223633;background:#f5f6f3;--teal:#17665e;--line:#cdd9d6}
+body{max-width:1480px;margin:auto;padding:14px 4vw 30px}
+header,nav,footer,.line,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;padding-bottom:10px;border-bottom:1px solid var(--line)}
+b{letter-spacing:.08em;font-weight:650;color:var(--teal)}
+h1{font-size:clamp(18px,2vw,25px);margin:.5em 0}
+small,.muted,summary{font-size:14px;color:#4a6460}
+a{color:inherit;text-decoration:none}
+input,textarea,select,button{font:inherit;color:inherit;border-radius:6px;border:1px solid #afc2bd;background:white;padding:6px 12px}
+button,summary,select{cursor:pointer}
+:focus-visible{outline:3px solid #d48823;outline-offset:3px}
+button:hover{background:#e7f1ed}
+button.primary{background:var(--teal);color:white;border-color:var(--teal)}
+button:disabled{opacity:.45;cursor:default}
+.plates,.flags{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+figure{margin:0;min-width:0;position:relative;border-radius:8px;background:white;overflow:hidden}
+figcaption{position:absolute;top:8px;left:8px;font-size:14px;border:1px solid var(--line);background:#fff;padding:1px 9px;border-radius:5px}
+figure img{width:100%;height:clamp(200px,39vh,520px);display:block;object-fit:contain;cursor:zoom-in}
+.row{display:grid;grid-template-columns:1fr repeat(3,minmax(75px,15%));align-items:center;gap:8px;margin:6px auto}
+.row label{padding:4px 0;background:white;border:1px solid var(--line);border-radius:6px;text-align:center;cursor:pointer}
+.row label:has(input:checked){background:#daeee7;border-color:var(--teal);color:#104e48}
+input{accent-color:var(--teal)}
+fieldset{border:none;padding:0;margin:0}
+.flags{margin:.6em 0}
+.flags div{font-size:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+textarea{width:100%;resize:vertical}
+footer{margin:10px 0}
+nav{flex:1}
+#notice{color:#933329}
+#progress{font-variant-numeric:tabular-nums}
+#reviewer{max-width:126px}
+@media(max-width:800px){body{padding:10px}.row{grid-template-columns:1fr 64px 64px 64px;font-size:14px}.plates,.flags{gap:5px}.flags div{flex-direction:column;align-items:flex-start}.flags label{display:block}figure img{height:28vh}}
+</style>
+<header>
+  <b>空间剖面图　/　匿名配对评审</b>
+  <div class="line">
+    <label>评审代号 <input id="reviewer" placeholder="R01" maxlength="16" autocomplete="off"></label>
+    <span id="progress"></span>
+  </div>
+</header>
+<details>
+  <summary>评审方法和隐私说明</summary>
+  <p>请独立比较两张图是否忠实表达题目中的结构和关系、能否清楚区分关键部分，以及你更愿意直接采用哪一张。示意图的大小和数量没有定量含义。每项都可选平局。视觉效果相当、无法区分或两图都需返工时，请在说明中写清原因。仅标出确有依据的严重问题。无法从图中判断的操作或验证过程请勿推断。</p>
+  <p>点击图片可查看原图。页面离线运行。请使用匿名代号，避免在反馈中填入个人信息。浏览器允许时会在本机暂存进度。请在关闭页面前导出一份记录。若需中途休息，可用同一份评审表导入记录。只交回完整记录。</p>
+  <button id="resume">导入本地记录</button>
+  <input id="upload" type="file" accept=".json" hidden>
+  <button id="erase">清除此页暂存</button>
+</details>
+<h1 id="brief"></h1>
+<section class="plates">
+  <figure><a id="linkA" target="_blank" rel="noopener"><img id="A" alt="图 A，点击放大"></a><figcaption>A</figcaption></figure>
+  <figure><a id="linkB" target="_blank" rel="noopener"><img id="B" alt="图 B，点击放大"></a><figcaption>B</figcaption></figure>
+</section>
+<section id="ratings"></section>
+<section id="flags" class="flags"></section>
+<label class="muted" for="reason">采用或返工原因 · 每题必填</label>
+<textarea id="reason" rows="2" maxlength="1000" placeholder="请点明图和部位，例如“B 的腔内颗粒比 A 清楚，但有一个被边缘遮挡”。"></textarea>
+<footer>
+  <nav><button id="back">上一题</button><select id="pages" aria-label="题号"></select><button id="next">下一题</button></nav>
+  <small id="saved"></small>
+  <button id="draft">暂存到文件</button><button id="finish" class="primary">导出完整评审</button>
+</footer>
+<div id="notice" role="alert"></div>
+<script>
+'use strict';
+const study=__DATA__;
+const $=id=>document.getElementById(id);
+const key='sv-ballot-'+study.id;
+const criteria={faithfulness:'科学表达是否忠实',clarity:'关键部分是否清晰',adoption:'更愿意直接采用哪张图'};
+const flags={target:'目标错',direction:'方向错',claim:'验证声明失实',other:'其他严重问题'};
+const empty=()=>({study:study.id, reviewer:'', answers:study.items.map(it=>({id:it.id,reason:'',A:[],B:[]}))});
+let data=empty(),index=0;
+const validReviewer=()=>/^[A-Za-z0-9_-]{1,16}$/.test(data.reviewer);
+const complete=a=>a.reason.trim() && Object.keys(criteria).every(k=>['A','B','tie'].includes(a[k]));
+function accept(d){
+  if(d.study!==study.id||typeof d.reviewer!=='string'||!Array.isArray(d.answers)||d.answers.length!==study.items.length)throw Error();
+  const clean=empty();
+  clean.reviewer=d.reviewer.slice(0,16);
+  clean.answers.forEach((x,i)=>{
+    const a=d.answers[i];
+    if(a.id!==x.id||typeof a.reason!=='string')throw Error();
+    x.reason=a.reason.slice(0,1000);
+    for(const k of Object.keys(criteria))if(['A','B','tie'].includes(a[k]))x[k]=a[k];
+    for(const s of ['A','B'])x[s]=Object.keys(flags).filter(f=>Array.isArray(a[s])&&a[s].includes(f));
+  });
+  data=clean;index=Math.max(0,data.answers.findIndex(a=>!complete(a)));
+}
+function progress(){
+  $('progress').textContent='已完成 '+data.answers.filter(complete).length+' / '+data.answers.length;
+  for(const [i,option] of Array.from($('pages').options).entries())option.textContent='第 '+(i+1)+' 题'+(complete(data.answers[i])?' ✓':'');
+}
+function save(){
+  $('notice').textContent='';
+  progress();
+  try{localStorage.setItem(key,JSON.stringify(data));$('saved').textContent='已在本机暂存'}
+  catch{$('saved').textContent='浏览器未暂存，请导出文件'}
+}
+for(const [i,it] of study.items.entries())$('pages').add(new Option(it.id,i));
+for(const [field,text] of Object.entries(criteria)){
+  const row=document.createElement('div');row.className='row';row.setAttribute('role','radiogroup');row.setAttribute('aria-label',text);
+  const span=document.createElement('span');span.textContent=text;row.append(span);
+  for(const value of ['A','tie','B']){
+    const label=document.createElement('label'),el=document.createElement('input');
+    el.type='radio';el.name=field;el.value=value;
+    el.onchange=()=>{data.answers[index][field]=value;save()};
+    label.append(el,value==='tie'?'平局':value);
+    row.append(label);
+  }
+  $('ratings').append(row);
+}
+for(const s of ['A','B']){
+  const row=document.createElement('div');row.append(s+' 严重问题');
+  for(const [field,text] of Object.entries(flags)){
+    const label=document.createElement('label'),el=document.createElement('input');
+    el.type='checkbox';el.name=s;el.value=field;
+    el.onchange=()=>{
+      const a=data.answers[index];
+      a[s]=el.checked?[...a[s],field]:a[s].filter(f=>f!==field);save();
+    };
+    label.append(el,text);row.append(label);
+  }
+  $('flags').append(row);
+}
+function show(i){
+  index=i;
+  const it=study.items[i],a=data.answers[i];
+  $('reviewer').value=data.reviewer;$('brief').textContent=it.prompt;$('reason').value=a.reason;
+  $('back').disabled=i===0;$('next').disabled=i===study.items.length-1;$('pages').value=i;
+  for(const s of ['A','B']){
+    const path='images/'+it.id+'-'+s+'.png';
+    $(s).src=path;$('link'+s).href=path;
+  }
+  for(const el of document.querySelectorAll('input[type=radio]'))el.checked=a[el.name]===el.value;
+  for(const el of document.querySelectorAll('input[type=checkbox]'))el.checked=a[el.name].includes(el.value);
+  $('notice').textContent='';progress();
+}
+function download(final){
+  if(!validReviewer()){$('notice').textContent='评审代号应为 1 至 16 位英文字母、数字、短横线或下划线。';$('reviewer').focus();return}
+  const missing=data.answers.findIndex(a=>!complete(a));
+  if(final&&missing>=0){show(missing);$('notice').textContent='这道题还需完成三项判断和原因说明。';return}
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  link.download=(final?'review-':'draft-')+data.reviewer+'.json';
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+}
+$('reviewer').oninput=e=>{data.reviewer=e.target.value.trim();save()};
+$('reason').oninput=e=>{data.answers[index].reason=e.target.value;save()};
+$('back').onclick=()=>show(index-1);$('next').onclick=()=>show(index+1);
+$('pages').onchange=e=>show(+e.target.value);
+$('finish').onclick=()=>download(true);$('draft').onclick=()=>download(false);
+$('resume').onclick=()=>$('upload').click();
+$('upload').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{if(f.size>200000)throw Error();accept(JSON.parse(await f.text()));show(index);save()}
+  catch{$('notice').textContent='无法读取，请选择这组评审表导出的记录。'}
+  e.target.value='';
+};
+$('erase').onclick=()=>{
+  if(!confirm('确认清除当前评审表的本机记录？请先导出需要保留的记录。'))return;
+  data=empty();try{localStorage.removeItem(key)}catch{}
+  show(0);$('saved').textContent='';
+};
+try{const stored=localStorage.getItem(key);if(stored)accept(JSON.parse(stored))}catch{}
+show(index);
+</script>
+</html>

@@ -133,6 +133,9 @@ def fresh_folder(path: Path) -> Iterator[Path]:
         stage = Path(work) / "stage"
         stage.mkdir()
         yield stage
+        from .jobs import checkpoint
+
+        checkpoint("Checking output…")
         if path.exists() or path.is_symlink():
             raise FileExistsError(str(path))
         stage.rename(path)

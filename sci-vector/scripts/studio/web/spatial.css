@@ -5,10 +5,20 @@
 .spatial h2{font:580 1.9rem/1.15 var(--serif);margin-right:8px}
 .spatial header select{max-width:260px;margin-right:auto}
 .sp-body{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0;flex:1}
-.sp-view{display:grid;grid-template-rows:minmax(0,1fr) auto auto;padding:20px;background:var(--bed);min-height:0;min-width:0}
-.sp-view .hint,.sp-status{font:var(--small)/1.4 var(--sans);margin:4px 0 0}
+.sp-view{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;padding:20px;background:var(--bed);min-height:0;min-width:0}
+.sp-guidance,.sp-status{font:var(--small)/1.4 var(--sans);margin:4px 0 0}
 .sp-status{margin-top:16px;color:var(--link)}
 .sp-status.error{color:var(--danger)}
+.sp-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:0 0 8px;font:var(--small)/1.4 var(--sans)}
+.sp-toolbar .quiet,.sp-toolbar .icon{font-size:var(--small);min-height:32px;padding:3px}
+.sp-toolbar [aria-pressed=true]{color:var(--accent)}
+.sp-autosave{color:var(--link)}
+.sp-target{margin-left:auto;min-width:0;max-width:40%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-warning{color:var(--danger);font-weight:600}
+.sp-pictures{display:flex;align-items:stretch;min-width:0;min-height:0;gap:12px}
+.sp-pictures>div{position:relative;min-width:0;flex:1}
+.sp-before svg{width:100%;height:100%}
+.sp-before small{position:absolute;bottom:0;left:0;background:var(--sheet);padding:4px 8px}
 .sp-canvas{min-height:0;touch-action:none;user-select:none}
 .sp-canvas svg{width:100%;height:100%}
 .sp-canvas g[data-object]{cursor:grab}
@@ -21,12 +31,37 @@
 .spatial :is(select,input:not([type=range],[type=checkbox]),textarea){min-width:0;max-width:100%;padding:6px;border:var(--hairline);background:var(--white);border-radius:0;font-size:.88rem}
 .spatial :is(input,textarea,select){accent-color:var(--accent)}
 .spatial input[type=color]{width:100%;height:40px}
+.sp-action-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sp-resettable{display:grid;grid-template-columns:minmax(0,1fr) 25px;align-items:center;flex:1;min-width:0}
+.sp-resettable .icon{width:24px;min-width:20px;opacity:.65}
+.sp-resettable .icon:hover{opacity:1}
+.sp-resettable .icon .symbol{width:14px}
+.sp-fields .row>.sp-resettable{position:relative;display:block}
+.sp-fields .row>.sp-resettable .icon{position:absolute;top:-4px;right:-3px}
+.sp-fields .row>.sp-resettable span{padding-right:18px;display:block;font-size:.78rem}
 .sp-fields .row{display:flex;align-items:center;gap:8px;justify-content:space-between}
 .sp-fields .sp-range{display:grid;grid-template-columns:1fr auto;align-items:center;margin-block:16px}
 .sp-range output{grid-row:1;grid-column:2;color:var(--accent)}
 .sp-range input{grid-column:1/-1;width:100%;margin:3px 0 0}
 .sp-fields h3{font:600 1.25rem var(--serif)}
 .sp-fields .check{font-size:var(--small)}
+@media(hover:hover){
+ #art g[data-key]:not([ph-role=ground]):not(.arranging):hover,.sp-canvas g[data-object]:hover{
+  filter:brightness(1.08) drop-shadow(0 0 3px var(--accent))
+ }
+}
+.target-tools{border-bottom:var(--hairline);padding-bottom:6px}
+.target-tools .quiet,.settings .personal-colors+.row button{font-size:var(--small);padding:4px 1px}
+.target-tools .row{flex-wrap:wrap}
+.target-locations{display:flex;flex-wrap:wrap;gap:6px;max-height:95px;overflow:auto}
+.target-pick{width:50px;height:38px;padding:2px;border:1px solid transparent}
+.target-pick:is(:hover,[aria-pressed=true]){border-color:var(--accent)}
+.target-pick svg{display:block;width:100%;height:100%}
+.personal-colors{flex-wrap:wrap}
+@media(max-width:1060px){
+ .spatial header{gap:8px}
+ .spatial header select{max-width:195px}
+}
 @media(max-width:900px){
  .spatial{width:100vw;height:100dvh;border:none}
  .spatial header{padding:8px 12px;gap:6px 12px;flex-wrap:wrap}
@@ -38,7 +73,11 @@
 }
 @media(max-width:680px){
  .sp-body{grid-template-columns:minmax(0,1fr);grid-template-rows:43% minmax(0,1fr)}
- .sp-view .hint{display:none}
+ .sp-guidance:not(.sp-warning),.sp-target,.sp-toolbar .symbol:not(.icon .symbol){display:none}
+ .sp-toolbar{gap:3px;padding-bottom:2px}
+ .sp-toolbar .quiet,.sp-autosave,.sp-guidance{font-size:.76rem}
+ .sp-before small{font-size:.7rem}
+ .sp-toolbar .icon{width:25px;min-width:20px}
  .sp-controls{border-left:none;border-top:var(--line)}
  .sp-tabs button{padding-block:10px}
  .spatial header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:3px 10px}

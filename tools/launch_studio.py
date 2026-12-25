@@ -7,11 +7,26 @@ from pathlib import Path
 
 
 def main() -> int:
-    from studio.service import serve
 
     for output in (sys.stdout, sys.stderr):
         if hasattr(output, "reconfigure") and not output.isatty():
             output.reconfigure(encoding="utf-8")
+
+    if sys.argv[1:2] == ["--skill"]:
+        import bootstrap
+
+        return bootstrap.installed()
+    if sys.argv[1:2] == ["--cli"]:
+        from sci_vector import main as cli
+
+        del sys.argv[1]
+        return cli()
+    if sys.argv[1:2] == ["--install-skill"]:
+        import bootstrap
+
+        sys.argv[1] = "install"
+        return bootstrap.entry()
+    from studio.service import serve
 
     parser = argparse.ArgumentParser(description="Sci Vector · local figure studio")
     parser.add_argument("--workspace", type=Path, default=Path.home() / "Sci Vector")

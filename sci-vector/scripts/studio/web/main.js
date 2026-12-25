@@ -66,6 +66,7 @@ S.load=async(data,panel='figure')=>{
   S.groups=legend();
   const added=data.objects.filter(o=>!previous.has(o.id)).map(o=>o.id);
   if(!same){
+    if(previous.size)S.welcome=false;
     S.selected=S.groups[0]?.keys.slice()||[];
     S.showKeys=true;S.query='';S.scope=S.expanded=null;
     $('request').value='';
@@ -81,6 +82,7 @@ S.load=async(data,panel='figure')=>{
   display(panel,same&&S.panel===panel);
   strip();
   remember(data.key);
+  if(!same)await request(root()+'/remember',{}).catch(()=>{});
   const version='Version '+data.revision+'   ·   '+count(data.objects.length,'layer');
   const advice=data.warnings.length?'See import notes in Review.':
     data.image?'Check the drawing against the source image.':same?'Saved locally.':'Select a part of the figure or its name in the key.';
@@ -148,9 +150,15 @@ async function boot(){
   const [catalog,documents]=await Promise.all([request('/api/catalog'),request('/api/projects')]);
   S.catalog=catalog;
   $('assist').hidden=!catalog.assistance?.configured;
-  const last=readLast();
+  const last=readLast()||catalog.last;
   const chosen=documents.find(item=>item.key===last)||documents[0];
+  S.welcome=!chosen;
   const data=chosen?await request('/api/projects/'+chosen.key):await request('/api/new',{kind:'sample'});
   await S.load(data);
 }
 work('Opening the plate…',boot);
+S.parentFigure=(key,revision)=>work('Opening source…',async()=>{
+  const data=await request('/api/projects/'+key);
+  await S.load(data,data.revision===revision?'figure':'history');
+  if(data.revision!==revision)note('This project has changed. Select version '+revision+' to view the source.');
+});

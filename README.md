@@ -1,29 +1,55 @@
 # Sci Vector
 
-[![Twelve molecules in three styles. Flat cutouts on cream, line engravings on white and glowing contours on navy, from an antibody to a ribosome.](docs/media/structures.jpg)](docs/structures.md)
+**Turn a PDB ID into editable PowerPoint shapes.** See one nucleosome ([PDB 1AOI](CREDITS.md#molecular-structures)) in 13 styles.
 
-**Draw molecular structures from PDB coordinates.** Use ribbons to follow a fold, or choose one of twelve surface looks to show an assembly. Each drawing opens in PowerPoint as native shapes you can recolour or pull apart.
+**[Edit in your browser](https://nigmat-future.github.io/sci-vector/molecules.html?id=1AOI&look=layered)** · [Download the PPTX](docs/media/nucleosome-dna.pptx?raw=true) · [Studio&nbsp;for&nbsp;Windows](#try-studio) · [Codex&nbsp;skill](#use-it-in-codex)
 
-[![Ten drawings of molecules: poster, layered paper, porcelain, facets, pattern, embroidery, atoms, mesh, bricks and a spotlight on DNA.](docs/media/structures-looks.jpg)](docs/structures.md)
+<a href="https://nigmat-future.github.io/sci-vector/molecules.html?id=1AOI&amp;look=layered">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/media/nucleosome-mobile.jpg">
+    <img src="docs/media/nucleosome-looks.jpg" alt="DNA wrapped around the same histone core in 13 styles, including ribbon, layered paper, porcelain, embroidery and bricks. Open the layered drawing.">
+  </picture>
+</a>
+
+**Move one DNA strand.** Turn on **Spotlight** in the browser to highlight both strands. Choose **Export → PowerPoint**. In the **Selection Pane**, select the group labelled **DNA strand, chain I** and press an arrow key. The other strand and the histones stay in place.
+
+## Draw your own structure
+
+Enter a PDB ID in the [molecule editor](https://nigmat-future.github.io/sci-vector/molecules.html) or use a local mmCIF file in [Studio](#try-studio). To reproduce the slide above from the command line, start in a fresh Python 3.11 environment.
 
 ```bash
 git clone https://github.com/Nigmat-future/sci-vector.git
 cd sci-vector
 python -m pip install -r sci-vector/requirements.txt
+python sci-vector/scripts/sci_vector.py structures 1AOI --look layered --focus -o out/dna
+```
+
+Open `out/dna/figure.pptx` in PowerPoint or `out/dna/graph.json` in Studio. The first run downloads and caches the coordinates. You can also replace `1AOI` with a local mmCIF path. Omit `--look` for automatic style selection. Use `--focus` alone for the featured parts or name a part, as in `--focus heme` for hemoglobin.
+
+[All 13 looks and command options](docs/structures.md) · [PDB entries and papers to cite](CREDITS.md#molecular-structures) · [Nine new looks and Spotlight in v1.2.1](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.2.1)
+
+<details>
+<summary><b>Compare styles on other structures</b></summary>
+
+Use `structures --list` to see the curated views. Try [ubiquitin as a ribbon](https://nigmat-future.github.io/sci-vector/molecules.html?id=1UBQ&look=ribbon) to follow the backbone, or [hemoglobin in porcelain](https://nigmat-future.github.io/sci-vector/molecules.html?id=1A3N&look=porcelain) to pick out the heme groups with Spotlight.
+
+```bash
 python sci-vector/scripts/sci_vector.py structures 1UBQ --look ribbon -o out/ubiquitin
 python sci-vector/scripts/sci_vector.py structures nucleosome --look engraving -o out/nucleosome
 python sci-vector/scripts/sci_vector.py structures hemoglobin --look porcelain --focus heme -o out/heme
 ```
 
-Use Python 3.11 in a fresh environment. `structures --list` shows the curated views. Supply a PDB ID or a local mmCIF file and omit `--look` for automatic style selection. Open the resulting `graph.json` in Studio to edit the drawing.
+[![Nine new looks and one spotlight example, from a paper nucleosome to an embroidered ion channel and a DNA double helix made of bricks.](docs/media/structures-looks.jpg)](docs/structures.md)
 
-[Looks, scenes and options](docs/structures.md) · [PDB entries and papers to cite](CREDITS.md#molecular-structures)
+[![Twelve molecules in three styles. Flat cutouts on cream, line engravings on white and glowing contours on navy, from an antibody to a ribosome.](docs/media/structures.jpg)](docs/structures.md)
+
+</details>
 
 ## One receptor, 475 shapes
 
 The blue receptor below is made of **475 shapes**. You can edit each one in PowerPoint.
 
-**[Open the drawing](https://nigmat-future.github.io/sci-vector/)** · [PNG studies](https://nigmat-future.github.io/sci-vector/studies.html) · [AI edit](#edit-with-your-own-model) · [Download Studio for Windows](https://github.com/Nigmat-future/sci-vector/releases/download/v1.2.1/Sci-Vector-Windows.zip) · [Codex skill](#use-it-in-codex)
+**[Open the drawing](https://nigmat-future.github.io/sci-vector/)** · [PNG studies](https://nigmat-future.github.io/sci-vector/studies.html) · [AI edit](#edit-with-your-own-model)
 
 [![A vesicle in section, with the blue membrane receptor enlarged at the right. Open the interactive drawing.](docs/media/browser.png)](https://nigmat-future.github.io/sci-vector/)
 
@@ -72,6 +98,8 @@ Sci Vector Studio is a local editor for scientific figures. Bring a diagram, a m
 
 On Windows x64, extract the entire [Studio v1.2.1 ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.2.1/Sci-Vector-Windows.zip) and open `Sci Vector.exe`. The portable build is unsigned. [Release notes and checksums](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.2.1)
 
+**Upgrading to v1.2.1?** Back up your library first. Earlier versions cannot open projects saved in v1.2.1.
+
 On another system, run Studio from the repository root with Python 3.11 in a fresh environment.
 
 ```bash
@@ -87,6 +115,7 @@ This is a schematic. The scale compares the two views on the page. The [Studio g
 
 | Start with | What you can do |
 | --- | --- |
+| [A local mmCIF file](docs/structures.md) | Choose **File → Draw a molecular structure**. Use **Spotlight** to highlight a part or switch it off to restore the colours. Drawings imported from `graph.json` keep their exported colours. |
 | [A PNG or JPEG diagram](docs/reconstruction.md) | Outline an object to gather its fragments. Compare the result with the original and correct boundaries or labels. |
 | [An editable slide](docs/studio.md#bring-powerpoint-edits-back) | Edit named objects, lock layers, undo a change and merge supported PowerPoint edits. [Slide reader limits](docs/office-reader.md) |
 | [A blank page](docs/motifs.md) | Choose from 80 subjects and five styles. Set the angle, number of copies and detail level. |

@@ -19,7 +19,10 @@ def skill_files():
     for name, extensions in [
         ("agents", {".yaml"}),
         ("references", {".md", ".txt"}),
-        ("scripts", {".py", ".pyw", ".html", ".js", ".css", ".woff2", ".svg", ".txt"}),
+        (
+            "scripts",
+            {".py", ".pyw", ".html", ".js", ".css", ".woff2", ".svg", ".txt", ".json"},
+        ),
     ]:
         for p in sorted((SKILL / name).rglob("*")):
             if p.suffix in extensions and p.is_file() and not p.is_symlink():
@@ -61,6 +64,7 @@ def build(folder: Path):
         for name in (
             "browser.md",
             "structures.md",
+            "exploded.md",
             "composition.md",
             "studio.md",
             "connections.md",

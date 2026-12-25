@@ -24,7 +24,7 @@ Antibodies, RNA-vesicle, Vesicle-uptake and Illustration-note are programmatic d
 
 ## Molecular structures
 
-The `structures` command draws from coordinates in the [Protein Data Bank](https://www.wwpdb.org/). PDB data files are available under [CC0 1.0](https://www.wwpdb.org/about/usage-policies). Please cite the PDB ID and the original article when you use a drawing. The command downloads the coordinates and keeps them outside this repository.
+The `structures` and `explode` commands draw from coordinates in the [Protein Data Bank](https://www.wwpdb.org/). PDB data files are available under [CC0 1.0](https://www.wwpdb.org/about/usage-policies). Please cite the PDB ID and the original article when you use a drawing. The commands download the coordinates and keep them outside this repository.
 
 | Structure | PDB ID | Original article |
 | --- | --- | --- |
@@ -44,8 +44,14 @@ The `structures` command draws from coordinates in the [Protein Data Bank](https
 | Green fluorescent protein | [1EMA](https://www.rcsb.org/structure/1EMA) | [Ormo et al. (1996), Science 273, 1392–1395](https://pubmed.ncbi.nlm.nih.gov/8703075/) |
 | Porcine insulin | [4INS](https://www.rcsb.org/structure/4INS) | [Baker et al. (1988), Philos. Trans. R. Soc. Lond. B 319, 369–456](https://pubmed.ncbi.nlm.nih.gov/2905485/) |
 | Hen egg-white lysozyme | [1LYZ](https://www.rcsb.org/structure/1LYZ) | [Diamond (1974), 10.1016/0022-2836(74)90598-1](https://doi.org/10.1016/0022-2836%2874%2990598-1) |
+| Human ATP synthase | [8H9S](https://www.rcsb.org/structure/8H9S) | [10.1016/j.molcel.2023.04.029](https://doi.org/10.1016/j.molcel.2023.04.029) |
+| Human nuclear pore complex | [7R5K](https://www.rcsb.org/structure/7R5K) | [10.1126/science.abm9506](https://doi.org/10.1126/science.abm9506) |
+| Rotavirus particle | [4V7Q](https://www.rcsb.org/structure/4V7Q) | [10.1038/emboj.2010.322](https://doi.org/10.1038/emboj.2010.322) |
+| Clathrin coat | [1XI4](https://www.rcsb.org/structure/1XI4) | [10.1038/nature03079](https://doi.org/10.1038/nature03079) |
+| AP2 adaptor core | [2VGL](https://www.rcsb.org/structure/2VGL) | [10.1016/S0092-8674(02)00735-3](https://doi.org/10.1016/S0092-8674%2802%2900735-3) |
+| Transferrin receptor with transferrin | [3S9L](https://www.rcsb.org/structure/3S9L) | [10.1073/pnas.1105786108](https://doi.org/10.1073/pnas.1105786108) |
 
-Ribbon drawings follow the deposited backbone. Where secondary structure ranges are missing, the renderer estimates them from the coordinates. The other styles show smoothed, schematic envelopes. Do not measure from these drawings. Each `source.json` lists the objects drawn, the entry, the article and what was left out. In the depth scenes, the number, position and spacing of the molecules are invented, and so is the bilayer.
+Ribbon drawings follow the deposited backbone. Where secondary structure ranges are missing, the renderer estimates them from the coordinates. The other styles show smoothed, schematic envelopes. Do not measure from these drawings. Each `source.json` lists the objects drawn, the entry, the article and what was left out. In the depth scenes, the number, position and spacing of the molecules are invented, and so is the bilayer. In the [exploded views](docs/exploded.md#what-a-drawing-shows) the chains keep one scale and their deposited shape, and the membranes are drawn.
 
 ## Manuscript excerpts
 

@@ -13,6 +13,19 @@
 
 **Move one DNA strand.** Turn on **Spotlight** in the browser to highlight both strands. Choose **Export → PowerPoint**. In the **Selection Pane**, select the group labelled **DNA strand, chain I** and press an arrow key. The other strand and the histones stay in place.
 
+## Pull an assembly apart
+
+[![Five assemblies pulled apart along one axis: a clathrin-coated vesicle, ATP synthase, the nuclear pore, a rotavirus and a nucleosome.](docs/media/exploded.jpg)](docs/exploded.md)
+
+`explode` lifts the layers of a solved structure along one axis, all at the same scale. The set includes a labelled figure and two slides that open and close with Morph in PowerPoint.
+
+```bash
+python sci-vector/scripts/sci_vector.py explode motor -o out/motor
+python sci-vector/scripts/sci_vector.py explode 7K00 -o out/ribosome
+```
+
+[Install the requirements](#draw-your-own-structure), then start with one of the five recipes, or give a PDB ID and let the command look for the layers. It runs from the command line or the Codex skill. Open the resulting `graph.json` in Studio to edit it. [Recipes, files and limits](docs/exploded.md)
+
 ## Build a figure from the gallery
 
 [Open the nucleosome plate](https://nigmat-future.github.io/sci-vector/gallery.html?plate=paired). Choose **Remix figure** to edit a copy, use **Insert** to add another drawing and select **Export → PowerPoint**. The local editor works without a model. The separate connected editor supports optional AI suggestions.

@@ -1,0 +1,42 @@
+{
+  "title": "Nucleosome core particle | Exploded axonometric",
+  "pdb": "1AOI",
+  "axis": {"along": "flat", "of": "I J"},
+  "up": "C D",
+  "turn": 0,
+  "layers": [
+    {
+      "name": "H2A and H2B, first dimer",
+      "detail": "one face of the disc",
+      "parts": [
+        {"chains": "C", "name": "Histone H2A", "ink": "ochre"},
+        {"chains": "D", "name": "Histone H2B", "ink": "clay"}
+      ]
+    },
+    {
+      "name": "H3 and H4 tetramer",
+      "detail": "the middle of the histone core",
+      "parts": [
+        {"chains": "A E", "name": "Histone H3", "ink": "slate"},
+        {"chains": "B F", "name": "Histone H4", "ink": "teal"}
+      ]
+    },
+    {
+      "name": "DNA",
+      "detail": "146 base pairs, about 1.65 turns",
+      "nested": true,
+      "parts": [
+        {"chains": "I", "name": "DNA strand 1", "ink": "mauve"},
+        {"chains": "J", "name": "DNA strand 2", "ink": "indigo"}
+      ]
+    },
+    {
+      "name": "H2A and H2B, second dimer",
+      "detail": "the other face",
+      "parts": [
+        {"chains": "G", "name": "Histone H2A", "ink": "ochre"},
+        {"chains": "H", "name": "Histone H2B", "ink": "clay"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "title": "Rotavirus particle | Exploded axonometric",
+  "pdb": "4V7Q",
+  "axis": {"along": "fold"},
+  "layers": [
+    {
+      "name": "Spikes, VP4",
+      "detail": "60 trimers in the whole particle",
+      "group": "copy",
+      "parts": [{"match": "VP4", "name": "Spike protein VP4", "ink": "vermilion", "keep": "copy", "half": "upper"}]
+    },
+    {
+      "name": "Outer shell, VP7",
+      "detail": "780 copies, set in threes",
+      "group": "copy",
+      "parts": [{"match": "VP7", "name": "Outer shell VP7", "ink": "ochre", "half": "upper"}]
+    },
+    {
+      "name": "Middle shell, VP6",
+      "detail": "780 copies, set in threes",
+      "group": "copy",
+      "parts": [{"match": "VP6", "name": "Middle shell VP6", "ink": "sage", "half": "upper"}]
+    },
+    {
+      "name": "Inner shell, VP2",
+      "detail": "120 copies around the genome",
+      "parts": [{"match": "Core scaffold", "name": "Inner shell VP2", "ink": "slate"}]
+    },
+    {
+      "name": "Lower half",
+      "detail": "the three outer layers, still nested",
+      "nested": true,
+      "parts": [
+        {"match": "VP4", "name": "Spike protein VP4", "ink": "vermilion", "keep": "copy", "half": "lower"},
+        {"match": "VP7", "name": "Outer shell VP7", "ink": "ochre", "half": "lower"},
+        {"match": "VP6", "name": "Middle shell VP6", "ink": "sage", "half": "lower"}
+      ]
+    }
+  ],
+  "drawn": "Chains are sorted into halves by their centres, so no chain is cut. The genome is not in the entry."
+}

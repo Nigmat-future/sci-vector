@@ -1,0 +1,53 @@
+{
+  "title": "Human nuclear pore complex | Exploded axonometric",
+  "pdb": "7R5K",
+  "axis": {"along": "fold"},
+  "up": "V0",
+  "layers": [
+    {
+      "name": "Cytoplasmic ring",
+      "detail": "two rings of Y-complexes with Nup358, Nup214 and Nup88",
+      "group": "copy",
+      "parts": [
+        {"chains": "00 01 02 03 04", "name": "Nup358", "ink": "mauve"},
+        {"chains": "K0 K1 L0 L1 M0 M1 N0 N1 O0 O1 P0 P1 Q0 Q1 R0 R1 S0 S1", "name": "Y-complex", "ink": "slate"},
+        {"chains": "C2 C3 A4 A5 D4 U1", "name": "Nup205, Nup93 and Nup155", "ink": "teal"},
+        {"chains": "V0 W0 J4 U0", "name": "Nup214 complex and Nup98", "ink": "ochre"}
+      ]
+    },
+    {
+      "name": "Outer nuclear membrane",
+      "detail": "upper half of the envelope, schematic",
+      "membrane": {"kind": "pore", "half": "upper", "radius": 765, "middle": -26, "pore": 424, "bend": 260, "gap": 210}
+    },
+    {
+      "name": "Inner ring and luminal ring",
+      "detail": "NDC1 and gp210 anchor them in the envelope",
+      "group": "copy",
+      "parts": [
+        {"chains": "10 11 12 13 14 15 16 17", "name": "gp210", "ink": "sage", "set": "luminal"},
+        {"chains": "E0 E1", "name": "NDC1", "ink": "vermilion"},
+        {"chains": "40 41 F0 F1 F2 F3", "name": "Aladin and Nup35", "ink": "clay"},
+        {"chains": "D0 D1 D2 D3", "name": "Nup155", "ink": "indigo"},
+        {"chains": "A0 A1 A2 A3 B0 B1 C0 C1 U2 U3 U4 U5", "name": "Nup93, Nup188 and Nup205", "ink": "ochre"},
+        {"chains": "H0 H1 H2 H3 I0 I1 I2 I3 J0 J1 J2 J3", "name": "Nup62 complex", "ink": "mauve"}
+      ]
+    },
+    {
+      "name": "Inner nuclear membrane",
+      "detail": "lower half of the envelope, schematic",
+      "membrane": {"kind": "pore", "half": "lower", "radius": 765, "middle": -26, "pore": 424, "bend": 260, "gap": 210}
+    },
+    {
+      "name": "Nuclear ring",
+      "detail": "two rings of Y-complexes with ELYS",
+      "group": "copy",
+      "parts": [
+        {"chains": "K2 K3 L2 L3 M2 M3 N2 N3 O2 O3 P2 P3 Q2 Q3 R2 R3 S2 S3", "name": "Y-complex", "ink": "slate"},
+        {"chains": "T0 T1", "name": "ELYS", "ink": "ochre"},
+        {"chains": "A6 C4 D5 U6", "name": "Nup205, Nup93 and Nup155", "ink": "teal"}
+      ]
+    }
+  ],
+  "drawn": "The envelope is not in the entry. Its waist and bend are fitted to the membrane helices of NDC1 and gp210. Away from the pore its shape is schematic."
+}

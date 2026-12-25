@@ -1,0 +1,47 @@
+{
+  "title": "Human ATP synthase | Exploded axonometric",
+  "pdb": "8H9S",
+  "axis": {"along": "fold", "of": "1 2 3 4 5 6 7 8"},
+  "up": "O",
+  "turn": 120,
+  "layers": [
+    {
+      "name": "Catalytic head",
+      "detail": "three alpha and three beta subunits, capped by OSCP",
+      "parts": [
+        {"chains": "A B C", "name": "Subunit alpha", "ink": "slate"},
+        {"chains": "D E F", "name": "Subunit beta", "ink": "teal"},
+        {"chains": "O", "name": "OSCP", "ink": "sage"},
+        {"chains": "J", "name": "Inhibitor IF1", "ink": "mauve"}
+      ]
+    },
+    {
+      "name": "Central stalk",
+      "detail": "gamma, delta and epsilon",
+      "parts": [
+        {"chains": "G", "name": "Subunit gamma", "ink": "clay"},
+        {"chains": "H", "name": "Subunit delta", "ink": "ochre"},
+        {"chains": "I", "name": "Subunit epsilon", "ink": "sand"}
+      ]
+    },
+    {
+      "name": "c-ring",
+      "detail": "eight copies of subunit c",
+      "parts": [{"chains": "1 2 3 4 5 6 7 8", "name": "Subunit c", "ink": "ochre"}]
+    },
+    {
+      "name": "Stator in the inner membrane",
+      "detail": "subunit a and the peripheral stalk",
+      "parts": [
+        {"chains": "K", "name": "Subunit b", "ink": "indigo"},
+        {"chains": "L", "name": "Coupling factor 6", "ink": "sage"},
+        {"chains": "M", "name": "Subunit d", "ink": "mauve"},
+        {"chains": "N", "name": "Subunit a", "ink": "slate"},
+        {"chains": "P Q R S T", "ink": "teal"}
+      ],
+      "membrane": {"through": "1 2 3 4 5 6 7 8 K N P Q R S T"}
+    }
+  ],
+  "accent": {"chain": "G", "head": "Subunit gamma", "text": "the shaft that turns inside the head"},
+  "drawn": "The membrane is not in the entry. It is a flat patch, placed at the most hydrophobic stretch of the chains that cross it."
+}

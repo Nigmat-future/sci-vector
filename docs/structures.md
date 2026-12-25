@@ -43,7 +43,7 @@ Omit `--look` or use `--look auto` to let the command choose. Ubiquitin, GFP, in
 | `engraving` | Swelling lines that follow the surface, in ink and one accent colour |
 | `darkfield` | Translucent sections and contour lines on a dark ground |
 
-Add `--focus` to any look to leave the featured parts in one strong colour and set the rest in grey. Name other parts after it, such as `--focus "chain B" heme`. A wrong name prints the parts to choose from. On a poster the focus takes the ink that contrasts most with the page, and the rest takes tones of the page. The [molecule page](browser.md) and [Studio](studio.md#start-from-your-own-material) have the same switch.
+Add `--focus` to any look to leave the featured parts in one strong colour and set the rest in grey. Name other parts after it, such as `--focus "chain B" heme`. A wrong name prints the parts to choose from. On a poster the focus takes the ink that contrasts most with the page, and the rest takes tones of the page. The [molecule page](browser.md) and [Studio](studio.md#start-from-your-own-material) have the same switch for structures drawn there. A `graph.json` opened in Studio keeps the colours it was exported with.
 
 `--page` sets the page of a poster: `red`, `pink`, `cobalt`, `mint`, `lilac`, `butter`, `bone` or `ink`. Without it a curated view uses its own colour and other entries use red.
 

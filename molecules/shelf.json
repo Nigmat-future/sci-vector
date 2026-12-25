@@ -3,12 +3,12 @@
   {
    "id": "1AOI",
    "name": "Nucleosome",
-   "look": "engraving"
+   "look": "layered"
   },
   {
    "id": "1IGT",
    "name": "Antibody",
-   "look": "cutout"
+   "look": "pattern"
   },
   {
    "id": "1BL8",
@@ -18,17 +18,17 @@
   {
    "id": "6VXX",
    "name": "Spike",
-   "look": "engraving"
+   "look": "porcelain"
   },
   {
    "id": "1A3N",
    "name": "Hemoglobin",
-   "look": "cutout"
+   "look": "poster"
   },
   {
    "id": "1EHZ",
    "name": "Transfer RNA",
-   "look": "cutout"
+   "look": "facets"
   },
   {
    "id": "1EMA",
@@ -38,7 +38,7 @@
   {
    "id": "1UBQ",
    "name": "Ubiquitin",
-   "look": "ribbon"
+   "look": "mesh"
   }
  ],
  "looks": [
@@ -49,6 +49,42 @@
   [
    "cutout",
    "Cutout"
+  ],
+  [
+   "poster",
+   "Poster"
+  ],
+  [
+   "layered",
+   "Layered"
+  ],
+  [
+   "porcelain",
+   "Porcelain"
+  ],
+  [
+   "facets",
+   "Facets"
+  ],
+  [
+   "pattern",
+   "Pattern"
+  ],
+  [
+   "embroidery",
+   "Embroidery"
+  ],
+  [
+   "atoms",
+   "Atoms"
+  ],
+  [
+   "mesh",
+   "Mesh"
+  ],
+  [
+   "bricks",
+   "Bricks"
   ],
   [
    "engraving",

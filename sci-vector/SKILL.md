@@ -9,6 +9,8 @@ Work locally and keep originals intact. Resolve paths from this skill directory.
 
 ## Choose an entry point
 
+- For 2.5D, cutaways, curved shells, extrusions, cross sections or schematic organs, read [Spatial sections](references/spatial.md). Run `python scripts/sci_vector.py scene cell -o art-cell` or supply a spatial recipe. Check the view, overlap and provenance. Deliver the spatial `scene.json` with the editable figures. Do not present diagram geometry as measured anatomy.
+
 - For a multi-view molecular plate, use `python scripts/sci_vector.py structures 1AOI --plate --look layered --detail chain:I -o art-plate`. Choose a chain, an author residue range such as `range:A:23-34`, or a ligand such as `ligand:A:HEM` only when supported by the supplied structure. Check the assembly, source, selection and cropped parts in `source.json`. The side view shares the reference scale. The isolated subject has an independent scale.
 - For a layered schematic with labelled parts, use `python scripts/sci_vector.py scene scene.json -o art-scene`. See the [scene recipe guide](references/scene.md). Author the recipe for the user, keep its local assets together and inspect the callout endpoints at final size. A saved figure graph records edits to the drawing separately from the recipe.
 

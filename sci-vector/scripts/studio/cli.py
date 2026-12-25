@@ -173,6 +173,18 @@ def run(args: argparse.Namespace) -> int:
     if action in {"new", "open"}:
         path = args.out
         source = None
+        spatial = None
+        if (
+            action == "open"
+            and args.input.suffix.lower() == ".json"
+            and args.input.is_file()
+            and args.input.stat().st_size <= 1048576
+        ):
+            from .panels import _JSONHeader
+
+            raw = args.input.read_bytes()
+            if _JSONHeader.model_validate_json(raw).format == "sci-vector.spatial/1":
+                spatial = raw
         if action == "new":
             if args.morpho:
                 from .morpho import specimen
@@ -191,13 +203,22 @@ def run(args: argparse.Namespace) -> int:
 
             source = args.input
             sheet = import_slide(source, args.slide)
-        elif args.input.suffix.lower() in {".png", ".jpg", ".jpeg"}:
-            from .panels import open_picture
+        elif args.input.suffix.lower() in {".png", ".jpg", ".jpeg"} or spatial:
+            from .panels import load_file, open_picture
 
             path.parent.mkdir(parents=True, exist_ok=True)
-            open_picture(
-                path.parent, args.input, not args.no_ocr, args.detail, destination=path
-            )
+            if spatial:
+                load_file(
+                    path.parent, "json", spatial, 1, False, False, destination=path
+                )
+            else:
+                open_picture(
+                    path.parent,
+                    args.input,
+                    not args.no_ocr,
+                    args.detail,
+                    destination=path,
+                )
             return emit(
                 {
                     "project": str(path.resolve()),

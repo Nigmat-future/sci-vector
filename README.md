@@ -1,5 +1,7 @@
 # Sci Vector
 
+**New in [v1.3.1](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.3.1)** · [Cut a 2.5D section](#cut-a-25d-section) · [Download four editable slides](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.1/Spatial-sections.pptx)
+
 **Turn a PDB ID into editable PowerPoint shapes.** See one nucleosome ([PDB 1AOI](CREDITS.md#molecular-structures)) in 13 styles.
 
 **[Edit in your browser](https://nigmat-future.github.io/sci-vector/molecules.html?id=1AOI&look=layered)** · [Download the PPTX](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/media/nucleosome-dna.pptx) · [Studio&nbsp;for&nbsp;Windows](#try-studio) · [Codex&nbsp;skill](#use-it-in-codex)
@@ -12,6 +14,23 @@
 </a>
 
 **Move one DNA strand.** Turn on **Spotlight** in the browser to highlight both strands. Choose **Export → PowerPoint**. In the **Selection Pane**, select the group labelled **DNA strand, chain I** and press an arrow key. The other strand and the histones stay in place.
+
+## Cut a 2.5D section
+
+[![Four schematic sections in reading order. A cell with exposed organelles, a hollow vesicle with a double rim, an epithelial tissue block and a kidney.](docs/media/spatial-sections.png)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.1/Spatial-sections.pptx)
+
+In [Studio](#try-studio), choose **File → 2.5D scene → Vesicle in oblique section**. Move the **Section → Offset** slider and watch the two rows of lipid heads follow the cut. Drag a part, turn the camera or move the light. Studio recalculates shadows and visibility after each change.
+
+Choose **Save recipe** to keep the solids and **Create new figure** to edit the projected layers. Export to PowerPoint to move or recolour individual groups. To change the cut or lighting later, reopen `scene.json` in Studio. The drawings are schematic and use illustrative dimensions.
+
+From the repository root with the [Python dependencies installed](#draw-your-own-structure), try two views of the same scene.
+
+```bash
+python sci-vector/scripts/sci_vector.py scene vesicle -o out/vesicle
+python sci-vector/scripts/sci_vector.py scene out/vesicle/scene.json --azimuth 36 --finish nacre -o out/pearl
+```
+
+[Four editable PowerPoint slides](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.1/Spatial-sections.pptx) · [Example files and recipes](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.1/Spatial-examples.zip) · [Solids, materials and limits](sci-vector/references/spatial.md)
 
 ## Pull an assembly apart
 
@@ -119,9 +138,9 @@ Open the [binary search tree](https://nigmat-future.github.io/sci-vector/studies
 
 Sci Vector Studio is a local editor for scientific figures. Bring a diagram, a manuscript or a PowerPoint slide. Describe an edit in English or Chinese, check the proposed changes and save them as one revision.
 
-On Windows x64, extract the entire [Studio v1.3.0 ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.0/Sci-Vector-Windows.zip) and open `Sci Vector.exe`. The portable build is unsigned. [Release notes and checksums](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.3.0)
+On Windows x64, extract the entire [Studio v1.3.1 ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.1/Sci-Vector-Windows.zip) and open `Sci Vector.exe`. The portable build is unsigned. [Release notes and checksums](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.3.1)
 
-**Upgrading to v1.3.0?** Close Studio and back up your library first. Keep a copy of your projects before opening them in a newer version.
+**Upgrading to v1.3.1?** Close Studio and back up your library first. Keep a copy of your projects before opening them in a newer version.
 
 On another system, run Studio from the repository root with Python 3.11 in a fresh environment.
 
@@ -138,6 +157,7 @@ This is a schematic. The scale compares the two views on the page. The [Studio g
 
 | Start with | What you can do |
 | --- | --- |
+| [A 2.5D scene](#cut-a-25d-section) | Start with a solid or a sample in **File → 2.5D scene**. Adjust up to three cutting planes, choose from eight finishes and export native PowerPoint groups. |
 | [A local mmCIF file](docs/structures.md) | Choose **File → Draw a molecular structure**. Use **Spotlight** to highlight a part or switch it off to restore the colours. Drawings imported from `graph.json` keep their exported colours. |
 | [A PNG or JPEG diagram](docs/reconstruction.md) | Outline an object to gather its fragments. Compare the result with the original and correct boundaries or labels. |
 | [An editable slide](docs/studio.md#bring-powerpoint-edits-back) | Edit named objects, lock layers, undo a change and merge supported PowerPoint edits. [Slide reader limits](docs/office-reader.md) |
@@ -261,7 +281,7 @@ The local parser recognizes tissue, membrane, antibody and vesicle scenes. It ca
 
 The Codex skill works with local files. For the [browser examples](https://nigmat-future.github.io/sci-vector/#codex), [pair the browser](docs/connections.md#use-codex-or-claude-code) without installing the skill.
 
-Extract the [v1.3.0 skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.0/sci-vector.zip) under `~/.codex/skills/`, or copy this checkout's [skill directory](sci-vector/) there. Check that `~/.codex/skills/sci-vector/SKILL.md` exists and install its requirements in the Python environment Codex uses. For the drawing workflow alone, use [Paper Harness for Codex](https://github.com/Nigmat-future/PaperHarness/tree/codex-native).
+Extract the [v1.3.1 skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.1/sci-vector.zip) under `~/.codex/skills/`, or copy this checkout's [skill directory](sci-vector/) there. Check that `~/.codex/skills/sci-vector/SKILL.md` exists and install its requirements in the Python environment Codex uses. For the drawing workflow alone, use [Paper Harness for Codex](https://github.com/Nigmat-future/PaperHarness/tree/codex-native).
 
 To run a local example after installing dependencies, start at this repository's root.
 

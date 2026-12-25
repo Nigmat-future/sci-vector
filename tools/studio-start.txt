@@ -1,10 +1,16 @@
-Sci Vector Studio 1.3.0
+Sci Vector Studio 1.3.1
 Local figure editor
 
 Extract the whole folder. Keep Sci Vector.exe and _internal together.
 Open Sci Vector.exe and leave its terminal running while you work.
 The editor opens in your default browser on this computer. If the tab
 does not open, copy the printed address into the browser.
+
+Try a 2.5D section
+
+    Choose File, then 2.5D scene. Drag a part, change the camera or cut
+    angle and choose Create new figure. Save recipe keeps the spatial
+    model. Edits made on the projected page stay in that project.
 
 Try the vesicle
 

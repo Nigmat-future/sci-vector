@@ -69,6 +69,15 @@ def exercise(base: str, mmcif: Path | None = None) -> None:
     assert moved["changed"] == ["middle"]
     assert fetch(home + "/scene", raw=True) == recipe
     print("Imported and edited a scene without changing its recipe.", flush=True)
+    examples = fetch("/api/spatial/examples")
+    assert {"cell", "tissue", "vesicle", "kidney"} <= set(examples)
+    recipe = json.dumps(examples["kidney"]).encode()
+    preview = fetch("/api/spatial/preview", recipe)
+    assert "<path" in preview["svg"] and "<image" not in preview["svg"]
+    section = fetch("/api/import?kind=json", recipe)
+    assert section["scene"] and any(o["id"] == "cortex" for o in section["objects"])
+    assert fetch("/api/projects/" + section["key"] + "/scene", raw=True) == recipe
+    print("Rendered and reopened a 2.5D mesh section.", flush=True)
     if mmcif is not None:
         protein = fetch("/api/import?kind=mmcif&look=ribbon", mmcif.read_bytes())
         assert not protein["image"]

@@ -146,6 +146,31 @@ def api(root: Path) -> APIRouter:
     def new(body: Create):
         return create(root, body)
 
+    @router.get("/spatial/examples")
+    def spatial_examples():
+        from spatial.examples import EXAMPLES
+
+        return {
+            name: factory().model_dump(mode="json")
+            for name, factory in EXAMPLES.items()
+        }
+
+    @router.post("/spatial/preview")
+    def spatial_preview(content: bytes = Body(media_type="application/octet-stream")):
+        from spatial.geometry import frame
+        from spatial.model import Recipe
+        from spatial.render import draw
+
+        if len(content) > 1_048_576:
+            raise ValueError("Use a spatial recipe up to 1 MiB.")
+        recipe = Recipe.model_validate_json(content)
+        scene, record = draw(recipe, draft=True)
+        return {
+            "svg": svg_text(scene),
+            "axes": frame(recipe.camera)[:2].tolist(),
+            "objects": record["items"],
+        }
+
     @router.post("/import")
     def upload(
         kind: Source,
@@ -257,10 +282,19 @@ def api(root: Path) -> APIRouter:
         return FileResponse(path, media_type="image/png")
 
     @router.get("/projects/{key}/scene")
-    def original_recipe(key: Key):
+    def original_recipe(key: Key, spatial: bool = False):
         path = inside(project(root, key), "scene.json")
         if not path.is_file():
             raise FileNotFoundError("No original scene recipe.")
+        if spatial:
+            from spatial.model import Recipe
+
+            from .panels import _JSONHeader
+
+            raw = path.read_bytes()
+            if _JSONHeader.model_validate_json(raw).format == "sci-vector.spatial/1":
+                return Recipe.model_validate_json(raw).model_dump(mode="json")
+            return None
         return FileResponse(path, filename="scene.json")
 
     @router.get("/projects/{key}/art")

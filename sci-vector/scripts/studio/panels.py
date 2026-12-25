@@ -282,7 +282,26 @@ class _JSONHeader(BaseModel):
 
 
 def _json_sheet(content: bytes, staging: Path) -> tuple[Sheet, Payload | None]:
-    if _JSONHeader.model_validate_json(content).format != "sci-vector.scene/1":
+    kind = _JSONHeader.model_validate_json(content).format
+    if kind == "sci-vector.spatial/1":
+        from spatial.model import Recipe as SpatialRecipe
+        from spatial.render import draw
+
+        if len(content) > 1_048_576:
+            raise EditError("Use a spatial recipe up to 1 MiB.")
+        spatial = SpatialRecipe.model_validate_json(content)
+        scene, record = draw(spatial)
+        return Sheet(
+            graph=Graph.model_validate(scene),
+            locked=frozenset({"paper"}) if spatial.paper else frozenset(),
+            warnings=(
+                (
+                    "Schematic section. Reopen the original in 2.5D to relight or recut. "
+                    "Edits to this projection stay in this project."
+                ),
+            ),
+        ), record
+    if kind != "sci-vector.scene/1":
         return Sheet(graph=Graph.model_validate_json(content)), None
 
     from composition.scene import Recipe as SceneRecipe
@@ -325,6 +344,8 @@ def load_file(
     detail: bool,
     name: str = "",
     look: StructureLook = "auto",
+    *,
+    destination: Path | None = None,
 ) -> Payload:
     from .native import import_slide
 
@@ -343,7 +364,13 @@ def load_file(
                 sheet = import_slide(path, slide)
             case "cif" | "mmcif":
                 sheet = _structure(path, look)
-        with install(root, sheet, path if sheet.native else None, name=name) as (
+        with install(
+            root,
+            sheet,
+            path if sheet.native else None,
+            name=name,
+            destination=destination,
+        ) as (
             folder,
             dest,
         ):

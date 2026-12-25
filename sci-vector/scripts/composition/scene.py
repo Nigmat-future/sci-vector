@@ -264,10 +264,42 @@ def assemble(recipe: Recipe, root: Path):
     return scene, assets, record
 
 
-def build(path: Path, out: Path):
-    if path.stat().st_size > 1_048_576:
-        raise ValueError("Keep the scene recipe under 1 MiB.")
-    recipe = Recipe.model_validate_json(path.read_bytes())
+def build(
+    path: Path, out: Path, *, draft=False, azimuth=None, elevation=None, finish=None
+):
+    from spatial.examples import EXAMPLES
+    from spatial.model import Recipe as SpatialRecipe
+    from spatial.render import draw
+
+    if str(path) in EXAMPLES and not path.exists():
+        data = EXAMPLES[str(path)]().model_dump(mode="json")
+    else:
+        if path.stat().st_size > 1_048_576:
+            raise ValueError("Keep the scene recipe under 1 MiB.")
+        data = json.loads(path.read_bytes())
+    if isinstance(data, dict) and data.get("format") == "sci-vector.spatial/1":
+        data = SpatialRecipe.model_validate(data).model_dump(mode="json")
+        for key, value in (("azimuth", azimuth), ("elevation", elevation)):
+            if value is not None:
+                data["camera"][key] = value
+        if finish is not None:
+            data["finish"] = finish
+        spatial = SpatialRecipe.model_validate(data)
+        with new_output(out) as stage:
+            scene, record = draw(spatial, draft=draft)
+            record["draft"] = draft
+            save_scene(scene, stage / "graph.json")
+            write_set(scene, stage)
+            (stage / "scene.json").write_text(
+                spatial.model_dump_json(), encoding="utf-8"
+            )
+            (stage / "source.json").write_text(
+                json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        return
+    if draft or any(value is not None for value in (azimuth, elevation, finish)):
+        raise ValueError("Camera, finish and draft options require a spatial recipe.")
+    recipe = Recipe.model_validate(data)
     with new_output(out) as stage:
         scene, assets, record = assemble(recipe, path.parent)
         save_scene(scene, stage / "graph.json")

@@ -1,5 +1,6 @@
 import { $,S,el,button,count,download,input,field,select,heading,row,work,request,note,root,step } from './ui.js';
 import { reader, citation } from './reader.js';
+import { spatial } from './spatial.js';
 
 const themes={estuary:'Estuary',marine:'Marine',umber:'Umber',nocturne:'Nocturne',graphite:'Graphite',herbarium:'Herbarium'};
 const layouts={flow:'Sequence',focus:'Focal point',panels:'Parallel views',landscape:'Landscape'};
@@ -29,6 +30,7 @@ export async function files(){
   blank.append(el('summary','','Blank figure'),field('Title',title),row(field('Width (px)',width),field('Height (px)',height)),
     button('Create figure',()=>make('blank',{title:title.value.trim()||'Untitled figure',width:+width.value,height:+height.value}),'wide outlined'));
   panel.append(button('Start with a manuscript',()=>S.open('draft'),'solid wide','pen'),
+               button('2.5D scene',()=>work('Opening the section editor…',spatial),'outlined wide','stack'),
                blank);
   panel.append(el('h3','','Open a file'));
   const number=input('number',1,{min:1,max:10000});

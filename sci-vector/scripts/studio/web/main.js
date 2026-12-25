@@ -100,6 +100,7 @@ function jump(target){
 }
 S.showFigure=()=>display('figure');
 function shortcut(e){
+  if(e.target.closest('dialog'))return;
   if(!S.doc||e.isComposing||e.defaultPrevented||S.busy)return;
   if(e.key==='Escape'){
     if(!$('proof').hidden){S.closePanel();return}

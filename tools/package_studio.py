@@ -5,7 +5,7 @@ import sys
 from importlib.metadata import PackageNotFoundError, distribution
 from io import BytesIO
 from pathlib import Path
-from shutil import copyfile
+from shutil import copyfile, copytree
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,6 +74,30 @@ def notices(folder: Path) -> None:
         ]
     )
     (destination / "Packages.txt").write_text("\n".join(lines) + "\n", encoding="utf8")
+
+
+def match_ssl_runtime(folder: Path) -> None:
+    """PyInstaller can collect mismatched OpenSSL DLLs from unrelated wheels."""
+    import ctypes
+    import ssl
+
+    # Resolve the pair already loaded by this interpreter. Do not search PATH.
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.GetModuleHandleW.restype = ctypes.c_void_p
+    for pattern in ("libcrypto-*.dll", "libssl-*.dll"):
+        for dest in folder.glob(pattern):
+            handle = kernel.GetModuleHandleW(dest.name)
+            if not handle:
+                continue
+            buf = ctypes.create_unicode_buffer(32768)
+            length = kernel.GetModuleFileNameW(ctypes.c_void_p(handle), buf, len(buf))
+            if not 0 < length < len(buf):
+                raise ctypes.WinError(ctypes.get_last_error())
+            src = Path(buf.value).resolve()
+            if not src.is_relative_to(Path(sys.base_prefix).resolve()):
+                raise RuntimeError(f"Unexpected Python runtime library at {src}")
+            copyfile(src, dest)
+    print(f"Matched the Python runtime ({ssl.OPENSSL_VERSION}).", flush=True)
 
 
 def bundle(target: Path) -> None:
@@ -167,7 +191,16 @@ def bundle(target: Path) -> None:
             guide = guide.replace("Sci Vector.exe", "Sci Vector")
         (staged / "Start here.txt").write_text(guide, encoding="utf8")
         notices(staged)
-        staged.rename(app)
+        if sys.platform == "win32":
+            match_ssl_runtime(staged / "_internal")
+            sys.path.insert(0, str(SCRIPTS))
+            from harness.delivery import new_output
+
+            # Inherit the destination ACL instead of moving the private build ACL.
+            with new_output(app) as output:
+                copytree(staged, output, dirs_exist_ok=True)
+        else:
+            staged.rename(app)
     print(app)
 
 

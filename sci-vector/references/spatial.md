@@ -7,6 +7,12 @@ Start in **File → 2.5D scene** in the local Studio built from this source. Cho
 3. In **Light**, move the directional source or show the cast shadow on a horizontal plane. Place that plane under the model. It is hidden for views at or below the horizon. In **Object**, adjust wall thickness, a tube path, an extrusion profile, colour, opacity or an individual finish.
 4. Use **Save recipe** to retain the editable solids. **Create new figure** builds a higher resolution projection as an independent Studio project. To revise it, open **File → 2.5D scene → Original scene** or import the saved JSON from **File**. Every new projection starts from the spatial recipe. Subsequent flat edits in Studio or PowerPoint belong to that projection alone. Save your recipe before resetting or closing the section editor.
 
+## Review visibility
+
+**Camera → Suggest view** adjusts the camera only. The preview and the `visibility` report in `source.json` name enabled objects with no visible surface or fewer than 24 visible pixels at draft size (540 pixels on the long edge). The final render scales its area counts to that size. The `quick` command also includes the findings in `project.json`. An object hidden by its own visibility switch or a parent's switch is excluded.
+
+In **Hidden or too small**, click a name to see the projected centre and edit the object. **Move to cut surface** proposes a nearby position on a facing section. The preview shows the current and proposed views, including any remaining visibility issues. Moving a parent carries its children. The moved part is exempt from cutting so its face remains visible. Check whether these changes preserve the intended interpretation. Use **Create moved copy** to save the result separately or **Cancel move** to leave the original and draft untouched. If there is no clear space, try changing the view or plane. A very small object may need a closer view.
+
 ## Command line
 
 Run from the skill folder with Python 3.11 and the existing requirements. Every output directory must be new.

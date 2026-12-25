@@ -7,10 +7,13 @@ from harness.scene import Box, Scene, measure, union
 from labels import hexcolor
 from scipy.ndimage import find_objects
 
+from .budget import INTERRUPTED, WORK, fit, reduction
 from .callout_labels import refine_links, repeated_names
 from .geometry import describe, endpoints, occlusions
 from .model import MAX_MARKS, MAX_OPS, Reconstruction, part_id
-from .paint import COMPLEX, compose, dominant, draw_page
+from .paint import compose, dominant, draw_page
+
+MAX_WORK_CANVASES = 48
 
 
 def _review(method, box, size, kind):
@@ -198,16 +201,39 @@ def assemble(state):
     ops = draw_page(scene, state)
     marks = int(bool(state.paper))
     cost = 0
+    interrupted = None
+    retracing = any(part.refine for part in state.parts.values())
+
+    def rebalance():
+        nonlocal ops, marks
+        if marks + len(state.labels) <= MAX_MARKS and ops <= MAX_OPS:
+            return
+        if retracing:
+            raise ValueError(
+                f"Retracing this region would exceed the drawing budget "
+                f"({ops:,}/{MAX_OPS:,} path commands, {marks + len(state.labels):,}/{MAX_MARKS:,} shapes). "
+                "Crop this region for a separate trace. Other layers were left unchanged."
+            )
+        saved, removed = fit(
+            scene.layers,
+            ops - MAX_OPS,
+            marks + len(state.labels) - MAX_MARKS,
+            min(sx, sy),
+        )
+        ops -= saved
+        marks -= removed
+
     for key, roi in _order(state):
         rows, cols = roi
         cost += state.index[roi].size
-        if cost > 12 * state.index.size:
-            raise ValueError(COMPLEX)
         healed = state.under[roi] == key
         mask = (state.index[roi] == key) | healed
         part = state.parts[key]
         part.box = (cols.start, rows.start, cols.stop, rows.stop)
         box = state.input_box(part.box)
+        skip = (interrupted or cost > MAX_WORK_CANVASES * state.index.size) and not (
+            part.stroke or part.lifted or part.refine or part.art
+        )
         members = np.unique(state.atoms[roi][mask])
         if part.method in GROUPS or (len(members) > 1 and not part.lifted):
             kind, arrow = "group", None
@@ -249,17 +275,39 @@ def assemble(state):
             if not part.color:
                 part.color = hexcolor(dominant(state.rgb[roi][mask]))
         else:
-            part.color = compose(layer, state, part, roi, mask, members, kind, arrow)
-            part.art = tuple(layer.marks)
+            if not skip:
+                try:
+                    part.color = compose(
+                        layer, state, part, roi, mask, members, kind, arrow
+                    )
+                except (MemoryError, TimeoutError):
+                    if part.refine:
+                        raise ValueError(
+                            "The detailed trace ran out of memory or time."
+                        ) from None
+                    interrupted = interrupted or layer_id
+                    layer.marks.clear()
+                    skip = True
+            if skip:
+                part.color = hexcolor(dominant(state.rgb[roi][mask]))
+                x, y, right, bottom = box
+                layer.rect(
+                    Box(x, y, right - x, bottom - y),
+                    part.color[1:],
+                    name=INTERRUPTED if interrupted else WORK,
+                )
+            if part.refine and reduction(layer.marks):
+                raise ValueError("No more detail available for this region.")
+            part.refine = False
         if arrow:
             arrows[-1]["editable_route"] = any(
                 m.name == "Route" and m.stroke for m in layer.marks
             )
-        layer.frame = layer.bounds
         marks += len(layer.marks)
         ops += sum(len(mark.ops) for mark in layer.marks)
-        if marks + len(state.labels) > MAX_MARKS or ops > MAX_OPS:
-            raise ValueError(COMPLEX)
+        # An early pass also caps the live path storage on extreme inputs.
+        if marks > MAX_MARKS * 1.25 or ops > MAX_OPS * 1.25:
+            rebalance()
         reasons = _review(part.method, box, state.size, kind)
         confidence = {
             "paint": 0.73,
@@ -289,6 +337,11 @@ def assemble(state):
             labels=[],
             **refs,
         )
+    rebalance()
+    for ident, item in items.items():
+        layer = layers[ident]
+        state.parts[item["index_value"]].art = tuple(layer.marks)
+        layer.frame = layer.bounds
     for word in state.labels:
         ref = word["layer_id"]
         box = state.input_box(word["box"])
@@ -377,11 +430,36 @@ def assemble(state):
                 item["reasons"].append("rejected OCR or ambiguous repeated shapes")
                 item["confidence"] = min(0.72, item["confidence"])
     repeated_names(state, items, layers)
+    simplified = []
+    for layer in scene.layers:
+        if change := reduction(layer.marks):
+            method, reason = change
+            simplified.append(
+                {
+                    "id": layer.id,
+                    "name": layer.label,
+                    "method": method,
+                    "reason": reason,
+                }
+            )
+            layer.label += " (simplified)"
+            if layer.id in items:
+                item = items[layer.id]
+                item["reasons"].append(reason)
+                item["confidence"] = min(0.5, item["confidence"])
     for key, item in items.items():
         item["reasons"] = list(dict.fromkeys(item["reasons"]))
         item["needs_review"] = bool(item["reasons"])
         item["shapes"] = len(layers[key].marks)
     warnings = state.warnings.copy()
+    if interrupted:
+        warnings.append(
+            f"Tracing stopped at {interrupted} due to memory or time. Remaining regions use flat fills."
+        )
+    if simplified:
+        warnings.append(
+            f"Review {len(simplified)} simplified layer(s) against the source before use."
+        )
     healed = int(np.count_nonzero(state.under))
     if healed:
         warnings.append(
@@ -400,6 +478,7 @@ def assemble(state):
         "ocr": state.ocr,
         "coordinates": "EXIF-oriented input pixels, xyxy, right and bottom excluded",
         "objects": list(items.values()),
+        "simplified": simplified,
         "families": families,
         "patterns": _patterns(families, items),
         "arrows": arrows,

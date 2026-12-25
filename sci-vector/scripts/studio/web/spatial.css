@@ -27,6 +27,19 @@
 .sp-tabs{display:flex;flex-shrink:0;border-bottom:var(--hairline);padding:0 12px;justify-content:space-between}
 .sp-tabs button{font-size:.88rem;font-weight:550;padding:15px 5px;border-bottom:3px solid transparent}
 .sp-tabs [aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.sp-issues{max-height:30%;overflow:auto;flex-shrink:0;padding:8px 16px;border-bottom:var(--hairline);font-size:var(--small)}
+.sp-issues strong{color:var(--danger)}
+.sp-issues .row,.sp-move .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.sp-issues button{font-size:var(--small);padding:4px 0;overflow-wrap:anywhere;text-align:left}
+.sp-issues button:last-child{flex-shrink:0;color:var(--link)}
+.sp-move{width:min(910px,96vw);max-height:95dvh;padding:18px;background:var(--sheet);color:var(--ink);border:var(--line);overflow-wrap:anywhere}
+.sp-move::backdrop{background:#111d306b}
+.sp-move h2{font:580 1.5rem/1.15 var(--serif)}
+.sp-move-pair{display:flex;gap:10px;margin-block:12px}
+.sp-move-pair figure{flex:1;min-width:0;margin:0}
+.sp-move-pair svg{width:100%;height:auto;max-height:42dvh}
+.sp-move-pair figcaption,.sp-move p{font:var(--small)/1.5 var(--sans)}
+.sp-move .row{margin-top:14px;flex-wrap:wrap;justify-content:flex-end}
 .sp-fields{overflow:auto;padding:8px 20px 20px;overscroll-behavior:contain}
 .spatial :is(select,input:not([type=range],[type=checkbox]),textarea){min-width:0;max-width:100%;padding:6px;border:var(--hairline);background:var(--white);border-radius:0;font-size:.88rem}
 .spatial :is(input,textarea,select){accent-color:var(--accent)}
@@ -72,6 +85,10 @@
  .sp-view{padding:10px}
 }
 @media(max-width:680px){
+ .sp-move-pair{display:block}
+ .sp-move-pair svg{max-height:26dvh}
+ .sp-move{padding:12px}
+ .sp-move .row button{font-size:.8rem;padding:6px}
  .sp-body{grid-template-columns:minmax(0,1fr);grid-template-rows:43% minmax(0,1fr)}
  .sp-guidance:not(.sp-warning),.sp-target,.sp-toolbar .symbol:not(.icon .symbol){display:none}
  .sp-toolbar{gap:3px;padding-bottom:2px}

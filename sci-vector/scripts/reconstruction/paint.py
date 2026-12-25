@@ -12,11 +12,50 @@ from relief import polygons, tones
 from scipy.ndimage import find_objects
 from vector import trace
 
+from .budget import FLAT, OUTLINE, SMOOTH, reduce_paths
 from .geometry import arrow as fit_arrow
 from .geometry import corner_radius, describe, dot_leader, simple, straight_line
-from .model import MAX_OPS
+from .model import MAX_MARKS, MAX_OPS, MAX_SHAPE_OPS
 
-COMPLEX = "Contour budget exceeded. Crop one schematic panel or disable detail."
+
+def _boundary(mask):
+    return np.count_nonzero(mask[1:] != mask[:-1]) + np.count_nonzero(
+        mask[:, 1:] != mask[:, :-1]
+    )
+
+
+def _tile(layer, mask, offset, scale, fill, alpha, detail, base):
+    """Trace a requested region as aligned native pieces with bounded path lengths."""
+    h, w = mask.shape
+    axis = int(w >= h)
+    if max(w, h) < 2 or len(layer.marks) >= MAX_MARKS:
+        raise ValueError(
+            "The selected region needs too many shapes. Crop it for a separate trace."
+        )
+    start = 0
+    for tile in np.array_split(mask, 2, axis=axis):
+        x, y, dx, dy = cv2.boundingRect(tile.astype(np.uint8))
+        if dx:
+            origin = (
+                offset[0] + x + (start if axis else 0),
+                offset[1] + y + (0 if axis else start),
+            )
+            _draw_mask(
+                layer,
+                tile[y : y + dy, x : x + dx],
+                origin,
+                scale,
+                fill,
+                alpha,
+                detail,
+                base,
+                refine=True,
+            )
+        start += tile.shape[axis]
+        if sum(len(m.ops) for m in layer.marks) > MAX_OPS:
+            raise ValueError(
+                "The selected region exceeds the path budget. Crop it for a separate trace."
+            )
 
 
 def dominant(samples):
@@ -154,7 +193,39 @@ def _bezier(mask, detail):
     return [(op[0], *((x - 2, y - 2) for x, y in op[1:])) for op in ops]
 
 
-def _draw_mask(layer, mask, offset, scale, fill, alpha, detail, base, smooth=False):
+def _flat_region(layer, mask, point, fill, alpha):
+    """Keep a coarse silhouette instead of covering neighbours with the bounding box."""
+    h, w = mask.shape
+    scale = min(1, 64 / max(w, h))
+    dx, dy = max(1, round(w * scale)), max(1, round(h * scale))
+    tile = cv2.resize(
+        mask.astype(np.uint8) * 255, (dx, dy), interpolation=cv2.INTER_AREA
+    )
+    visible = (tile > tile.max() * 0.5).astype(np.uint8)
+    visible = cv2.morphologyEx(visible, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    ops = []
+    for island in polygons(visible, False, True):
+        for contour in island:
+            ops.extend(
+                line_ops(
+                    [
+                        point(x * w / (2 * dx), y * h / (2 * dy))
+                        for x, y in contour.tolist()
+                    ],
+                    closed=True,
+                )
+            )
+    if 0 < len(ops) <= min(MAX_SHAPE_OPS, 512):
+        layer.path(FLAT, ops, fill, opacity=alpha)
+    else:
+        x, y = point(0, 0)
+        r, b = point(w, h)
+        layer.rect(Box(x, y, r - x, b - y), fill, alpha, FLAT)
+
+
+def _draw_mask(
+    layer, mask, offset, scale, fill, alpha, detail, base, smooth=False, *, refine=False
+):
     x, y = offset
     sx, sy = scale
     h, w = mask.shape
@@ -191,28 +262,41 @@ def _draw_mask(layer, mask, offset, scale, fill, alpha, detail, base, smooth=Fal
                 opacity=alpha,
             )
             return
-    if (
-        np.count_nonzero(mask[1:] != mask[:-1])
-        + np.count_nonzero(mask[:, 1:] != mask[:, :-1])
-        > MAX_OPS * 2
-    ):
-        raise ValueError(COMPLEX)
-    ops = []
-    for island in polygons(mask.astype(np.uint8), detail, base):
-        for contour in island:
-            if len(ops) + len(contour) > 12000:
-                raise ValueError(COMPLEX)
+    binary = mask.astype(np.uint8)
+    if _boundary(mask) > MAX_OPS * 2:
+        if refine:
+            return _tile(layer, mask, offset, scale, fill, alpha, detail, base)
+        binary = cv2.medianBlur(binary, 3)
+        if not binary.any() or _boundary(binary) > MAX_OPS * 2:
+            return _flat_region(layer, mask, point, fill, alpha)
+        name = SMOOTH
+
+    paths = []
+    count = 0
+    for island in polygons(binary, detail, base):
+        count += sum(len(c) + 1 for c in island)
+        if count > MAX_SHAPE_OPS and refine:
+            return _tile(layer, mask, offset, scale, fill, alpha, detail, base)
+        if count > MAX_SHAPE_OPS * 4:
+            # Bound temporary storage before converting points to Python tuples.
+            return _flat_region(layer, mask, point, fill, alpha)
+        paths.extend(island)
+    if count > MAX_SHAPE_OPS:
+        paths, count = reduce_paths(paths, MAX_SHAPE_OPS, unit=2)
+        if count > MAX_SHAPE_OPS:
+            return _flat_region(layer, mask, point, fill, alpha)
+        name = OUTLINE
+    if paths:
+        ops = []
+        for contour in paths:
             ops.extend(
                 line_ops(
                     [point(a / 2, b / 2) for a, b in contour.tolist()], closed=True
                 )
             )
-    if ops:
         layer.path(name, ops, fill, opacity=alpha)
     elif base:
-        raise ValueError(
-            "Empty contour after simplification. Check the selected region."
-        )
+        _flat_region(layer, mask, point, fill, alpha)
 
 
 def draw_page(scene, state):
@@ -262,7 +346,15 @@ def compose(layer, state, part, roi, mask, members, kind, arrow):
         if kind == "group":
             kind, arrow = describe(mask)
         return draw(
-            layer, state, rgb, roi, mask, kind, arrow, texture=part.method == "texture"
+            layer,
+            state,
+            rgb,
+            roi,
+            mask,
+            kind,
+            arrow,
+            texture=part.method == "texture",
+            refine=part.refine,
         )
     rows, cols = roi
     atoms = np.where(mask, state.atoms[roi].astype(np.int32) + 1, 0)
@@ -276,11 +368,13 @@ def compose(layer, state, part, roi, mask, members, kind, arrow):
         ]
         piece = atoms[window] == key
         kind, arrow = describe(piece)
-        draw(layer, state, state.rgb[cell], cell, piece, kind, arrow)
+        draw(
+            layer, state, state.rgb[cell], cell, piece, kind, arrow, refine=part.refine
+        )
     return hexcolor(dominant(state.rgb[roi][mask]))
 
 
-def draw(layer, state, rgb, roi, mask, kind, arrow, *, texture=False):
+def draw(layer, state, rgb, roi, mask, kind, arrow, *, texture=False, refine=False):
     rows, cols = roi
     offset = (cols.start, rows.start)
     sx, sy = state.scale
@@ -403,6 +497,7 @@ def draw(layer, state, rgb, roi, mask, kind, arrow, *, texture=False):
             state.detail,
             True,
             smooth=kind in ("contour", "branched shape"),
+            refine=refine,
         )
     else:
         limit = min(23 if state.detail else 12, 4 + round(sqrt(len(samples)) / 15))
@@ -425,5 +520,6 @@ def draw(layer, state, rgb, roi, mask, kind, arrow, *, texture=False):
                 alpha,
                 state.detail,
                 i == 0,
+                refine=refine,
             )
     return "#" + paint

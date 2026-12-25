@@ -113,8 +113,8 @@ def recommend(
             scene, source = draw(
                 Recipe.model_validate(record), draft=True, coverage=pixels
             )
-        layers = {part["item"] for part in source["items"] if part["layers"]}
-        missing = sorted(k for k in ids if pixels[k] < 4 or k not in layers)
+        visibility = source["visibility"]
+        missing = sorted(i["id"] for i in visibility["issues"])
         edge = margin_of(scene)
         score = (
             sum(min(1, math.sqrt(pixels[k] / 300)) for k in ids) / len(ids)
@@ -129,6 +129,7 @@ def recommend(
                 "camera": cam,
                 "score": round(score, 5),
                 "missing": missing,
+                "visibility": visibility,
                 "margin": round(edge, 4),
             }
         )
@@ -141,9 +142,8 @@ def recommend(
     best = max(range(len(views)), key=lambda i: views[i]["score"])
     winner = views[best]
     if "error" in winner or targets.intersection(winner["missing"]):
-        raise ValueError(
-            "No clear view of required parts. Check the cut planes, focus IDs and camera."
-        )
+        detail = winner.get("error") or winner["visibility"]["message"]
+        raise ValueError(f"No clear view of required parts. {detail}")
     record["camera"] = winner["camera"]
     return {"recipe": record, "views": views, "selected": best}
 
@@ -311,20 +311,20 @@ def run(args):
                 previews=stage if args.compare else None,
             )
             recipe = Recipe.model_validate(decision.pop("recipe"))
-        pixels = {}
-        scene, record = draw(recipe, coverage=pixels)
+        scene, record = draw(recipe)
+        visibility = record["visibility"]
+        missing = [i["id"] for i in visibility["issues"]]
         layers = {i["item"] for i in record["items"] if i["layers"]}
-        if any(
-            k not in layers or pixels[k] < 4 for k in set(args.focus) | set(changes)
-        ):
-            raise ValueError(
-                "A requested part is hidden. Check its name, camera and cut plane."
+        required = set(args.focus) | set(changes)
+        unavailable = required.difference(layers) | required.intersection(missing)
+        if unavailable:
+            names = ", ".join(
+                f"{objects[k]['label']} ({k})" if k in objects else k
+                for k in sorted(unavailable)
             )
-        missing = [
-            i.id
-            for i in recipe.items
-            if i.visible and (i.id not in layers or pixels[i.id] < 4)
-        ]
+            raise ValueError(
+                f"Requested parts hidden or too small: {names}. Check the camera and cut plane."
+            )
         save_scene(scene, stage / "graph.json")
         write_set(scene, stage)
         (stage / "scene.json").write_text(recipe.model_dump_json(), encoding="utf8")
@@ -345,6 +345,7 @@ def run(args):
             "purpose": purpose,
             "check": PROFILES[purpose][2],
             "hidden_or_tiny": missing,
+            "visibility": visibility,
             "groups": groups,
             "office": "not tested",
             "science": "schematic; author review required",

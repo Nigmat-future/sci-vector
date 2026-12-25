@@ -104,8 +104,7 @@ class ReadDiagram(unittest.TestCase):
             all(row["reason"] for row in result.report["reading"]["skipped"])
         )
         self.assertEqual(len(result.report["corrections"]), 3)
-        with self.assertRaises(ModelError):
-            task.read(json.dumps({"parts": entries * 10}))
+        self.assertEqual(len(task.read(json.dumps({"parts": entries * 10})).parts), 50)
         with self.assertRaises(ModelError):
             task.read('{"parts":[],"command":"ignored"}')
         with self.assertRaises(ValidationError):
@@ -113,6 +112,42 @@ class ReadDiagram(unittest.TestCase):
         with self.assertRaises(ValueError):
             correct(self.result, [dict(op="gather", **e) for e in entries[:4]])
         self.assertEqual(self.result.report["corrections"], [])
+
+    def test_first_160_of_each_kind_are_kept_and_overflow_is_listed(self):
+        rows = [box(f"Item {i}", 0, 0, 1, 1) for i in range(163)]
+        corrections = [{"id": f"word_{i}", "text": "A"} for i in range(162)]
+        task = reading_task(self.result)
+        short = task.read(json.dumps({"parts": rows[:71]}))
+        self.assertEqual(len(short.parts), 71)
+        reply = task.read(json.dumps({"parts": rows, "corrections": corrections}))
+        self.assertEqual(
+            [row.name for row in reply.parts], [f"Item {i}" for i in range(160)]
+        )
+        self.assertEqual(len(reply.corrections), 160)
+        result = apply_reading(self.result, reply)
+        skipped = result.report["reading"]["skipped"]
+        self.assertEqual(
+            [row["item"] for row in skipped if "item" in row],
+            [
+                "parts[160]",
+                "parts[161]",
+                "parts[162]",
+                "corrections[160]",
+                "corrections[161]",
+            ],
+        )
+        self.assertEqual(len(skipped), 325)
+
+    def test_reading_leaves_manual_history_space(self):
+        rows = [
+            {"op": "rename", "name": f"Name {i}", "ids": ["obj_001"]}
+            for i in range(512)
+        ]
+        initial = correct(self.result, rows[:320])
+        changed = correct(initial, rows[320:])
+        self.assertEqual(len(changed.report["corrections"]), 512)
+        with self.assertRaisesRegex(ValueError, "512"):
+            correct(changed, rows[:1])
 
     def test_repeated_names_and_measured_edge(self):
         im = Image.new("RGB", (240, 128), "white")

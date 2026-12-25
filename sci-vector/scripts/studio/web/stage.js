@@ -17,6 +17,15 @@ export function point(event){
   return [p.x,p.y];
 }
 export function artLayer(id) { return S.vectors.get(id) }
+let resharpen;
+function cacheFrame(){
+  // Reuse the painted diagram while the viewport moves, then rasterize at
+  // the final scale. The underlying SVG stays editable and hit-testable.
+  if(!S.doc?.image)return;
+  $('art').style.willChange='transform';
+  clearTimeout(resharpen);
+  resharpen=setTimeout(()=>$('art').style.removeProperty('will-change'),240);
+}
 export function frame(){
   const [x,y]=S.pan;
   $('art').style.transform='translate('+x+'px, '+y+'px) scale('+S.zoom+')';
@@ -24,6 +33,7 @@ export function frame(){
 }
 export function fit(){S.zoom=1;S.pan=[0,0];frame()}
 function zoom(factor){
+  cacheFrame();
   S.zoom=Math.max(.5,Math.min(8,S.zoom*factor));
   if(S.zoom<=1)S.pan=[0,0];frame()
 }
@@ -259,13 +269,16 @@ export function bindCanvas(){
   art.onpointermove=e=>{
     if(!drag)return;
     const d=drag;
-    if(d.pan){S.pan=[d.sx+e.clientX-d.px,d.sy+e.clientY-d.py];frame();return}
+    if(d.pan){cacheFrame();S.pan=[d.sx+e.clientX-d.px,d.sy+e.clientY-d.py];frame();return}
     const [x,y]=point(e);
     d.dx=Math.round((x-d.x)*100)/100;d.dy=Math.round((y-d.y)*100)/100;
     if(Math.hypot(e.clientX-d.px,e.clientY-d.py)<3){d.dx=0;d.dy=0}
     d.group.setAttribute('transform','translate('+d.dx+' '+d.dy+')');
     d.group.classList.add('arranging');
-    if(d.dx||d.dy)nodes('[data-selection],[data-ink]',art).forEach(n=>n.style.visibility='hidden');
+    if(!d.hidden&&(d.dx||d.dy)){
+      nodes('[data-selection],[data-ink]',art).forEach(n=>n.style.visibility='hidden');
+      d.hidden=true;
+    }
   };
   function stop(e){
     if(!drag)return;

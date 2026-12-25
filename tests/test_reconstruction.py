@@ -25,6 +25,7 @@ from harness.exports import render_png, svg_text
 from harness.scene import Scene, typeface
 from reconstruction import Correction, correct, reconstruct, select
 from reconstruction.geometry import describe
+from reconstruction.model import MAX_OPS, MAX_SHAPE_OPS
 
 
 class ReconstructionTests(unittest.TestCase):
@@ -262,7 +263,7 @@ class ReconstructionTests(unittest.TestCase):
             self.assertEqual(svg_text(source.scene), prior)
             self.assertEqual(len(source.report["corrections"]), 0)
         with self.assertRaises(ValueError):
-            correct(source, [Correction(op="rename", ids=k, name="A")] * 129)
+            correct(source, [Correction(op="rename", ids=k, name="A")] * 513)
 
     def test_schema_rejects_bad_or_ambiguous_commands(self):
         for data in [
@@ -401,6 +402,102 @@ class ReconstructionTests(unittest.TestCase):
             self.assertRaisesRegex(ValueError, "plot"),
         ):
             reconstruct(self.path)
+
+    def test_dense_fills_fit_the_real_scene_budget_as_editable_regions(self):
+        # Sixteen native compound fills. Without the aggregate limit their
+        # irregular pinholes require more than 440k commands.
+        img = np.full((1440, 1440, 3), 255, np.uint8)
+        for i in range(4):
+            for j in range(4):
+                cv2.circle(
+                    img,
+                    (i * 360 + 180, j * 360 + 180),
+                    170,
+                    (17 + i * 24, 80 + j * 26, 187),
+                    -1,
+                )
+        rng = np.random.default_rng(31)
+        y, x = np.mgrid[0:1440:4, 0:1440:4]
+        img[y + rng.integers(0, 4, y.shape), x + rng.integers(0, 4, x.shape)] = 255
+        result = self.get(Image.fromarray(img))
+        report = result.report
+        self.assertEqual(len(report["objects"]), 16)
+        self.assertTrue(report["simplified"])
+        self.assertLessEqual(report["path_commands"], MAX_OPS)
+        self.assertEqual(report["pictures"], 0)
+        self.assertTrue(
+            all(row["id"] in report["review"] for row in report["simplified"])
+        )
+        commands = [
+            len(mark.ops) for layer in result.scene.layers for mark in layer.marks
+        ]
+        self.assertEqual(report["path_commands"], sum(commands))
+        self.assertLessEqual(max(commands), MAX_SHAPE_OPS)
+
+    def test_retrace_splits_a_complex_fill_without_changing_its_neighbours(self):
+        im = Image.new("RGB", (440, 280), "white")
+        pen = ImageDraw.Draw(im)
+        pen.ellipse((16, 16, 255, 255), "#125A88")
+        for x in range(30, 246, 11):
+            for y in range(30, 246, 11):
+                pen.point((x, y), fill="white")
+        pen.rectangle((285, 75, 394, 188), "#BBA044")
+        pen.line((270, 53, 396, 53), fill="black", width=2)
+        with patch("reconstruction.paint.MAX_SHAPE_OPS", 500):
+            original = self.get(im)
+            (row,) = original.report["simplified"]
+            self.assertEqual(row["method"], "flat")
+            self.assertIn("simplified", original.scene.get(row["id"]).label)
+            step = Correction(op="retrace", ids=[row["id"]])
+            updated = correct(original, [step])
+            self.assertFalse(updated.report["simplified"])
+            self.assertGreater(updated.report["path_commands"], 500)
+            self.assertTrue(
+                all(len(m.ops) <= 500 for m in updated.scene.get(row["id"]).marks)
+            )
+            for layer in original.scene.layers:
+                if layer.id != row["id"]:
+                    self.assertEqual(updated.scene.get(layer.id), layer)
+            with (
+                patch("reconstruction.scene.MAX_OPS", original.report["path_commands"]),
+                self.assertRaisesRegex(ValueError, "exceed the drawing budget"),
+            ):
+                correct(original, [step])
+            self.assertEqual(len(original.report["simplified"]), 1)
+            replay = correct(self.get(im), updated.report["corrections"])
+            self.assertEqual(svg_text(updated.scene), svg_text(replay.scene))
+            with self.assertRaisesRegex(ValueError, "Only simplified"):
+                correct(updated, [step])
+
+    def test_trace_work_and_resource_limits_keep_the_finished_art(self):
+        from reconstruction.paint import compose
+
+        expected = self.two()
+        for error in (MemoryError(), TimeoutError()):
+            calls = 0
+
+            def fail_second(*args, error=error):
+                nonlocal calls
+                calls += 1
+                if calls == 2:
+                    raise error
+                return compose(*args)
+
+            with patch("reconstruction.scene.compose", side_effect=fail_second):
+                result = self.two()
+            self.assertEqual(result.scene.layers[:2], expected.scene.layers[:2])
+            self.assertEqual(len(result.report["simplified"]), 1)
+            self.assertIn(
+                result.scene.layers[-1].id, " ".join(result.report["warnings"])
+            )
+        with patch("reconstruction.scene.MAX_WORK_CANVASES", 0):
+            result = self.two()
+            self.assertEqual(len(result.report["simplified"]), 2)
+            selected = result.report["simplified"][0]["id"]
+            changed = correct(result, [Correction(op="retrace", ids=[selected])])
+            self.assertEqual(len(changed.report["simplified"]), 1)
+            self.assertEqual(changed.scene.get(selected), expected.scene.get(selected))
+            self.assertEqual(changed.scene.layers[-1], result.scene.layers[-1])
 
     def test_geometry_and_object_limits(self):
         im = Image.new("RGB", (360, 360), "white")

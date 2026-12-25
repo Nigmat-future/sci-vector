@@ -229,7 +229,14 @@ def apply(sheet: Sheet, steps: Sequence[Step]) -> Result:
             and o.target
             and (o.source in moved or o.target in moved)
         ):
-            objects[key] = reconnect(o, objects, page)
+            # Endpoints on a traced silhouette are guesses. Its closed paint
+            # paths have no shaft to stretch between two overlapping boxes.
+            if key.startswith("obj_") and all(
+                not mark.ops or mark.ops[-1][0] == "Z" for mark in o.marks
+            ):
+                review.add(key)
+            else:
+                objects[key] = reconnect(o, objects, page)
     g = sheet.graph
     result = sheet.model_copy(
         update={

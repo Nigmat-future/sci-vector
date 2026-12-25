@@ -291,6 +291,7 @@ def _json_sheet(content: bytes, staging: Path) -> tuple[Sheet, Payload | None]:
             raise EditError("Use a spatial recipe up to 1 MiB.")
         spatial = SpatialRecipe.model_validate_json(content)
         scene, record = draw(spatial)
+        visibility = record["visibility"]["message"]
         return Sheet(
             graph=Graph.model_validate(scene),
             locked=frozenset({"paper"}) if spatial.paper else frozenset(),
@@ -299,6 +300,7 @@ def _json_sheet(content: bytes, staging: Path) -> tuple[Sheet, Payload | None]:
                     "Schematic section. Reopen the original in 2.5D to relight or recut. "
                     "Edits to this projection stay in this project."
                 ),
+                *((visibility,) if visibility else ()),
             ),
         ), record
     if kind != "sci-vector.scene/1":

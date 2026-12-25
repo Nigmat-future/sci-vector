@@ -12,6 +12,7 @@ from pydantic import TypeAdapter
 from scipy.ndimage import distance_transform_edt, find_objects
 from segments import region
 
+from .budget import reduction
 from .model import (
     MAX_EDITS,
     MAX_LABELS,
@@ -323,7 +324,20 @@ def correct(result, corrections: list[Correction], *, skipped=None):
             raise ValueError("Unknown layer ID. Use the current inventory.")
         if edit.op in ("split", "color") and set(edit.ids) - set(ids):
             raise ValueError("Select a graphical layer.")
-        if edit.op == "gather":
+        if edit.op == "retrace":
+            key = ids.get(edit.ids[0])
+            if not key:
+                raise ValueError("Select a simplified graphical object to retrace.")
+            part = state.parts[key]
+            if not part.art:
+                assemble(state)
+            if not reduction(part.art):
+                raise ValueError("Only simplified regions need retracing.")
+            part.art = ()
+            part.refine = True
+            # Resolve this step before later corrections so batch replay is identical.
+            assemble(state)
+        elif edit.op == "gather":
             from .gather import gather
 
             try:

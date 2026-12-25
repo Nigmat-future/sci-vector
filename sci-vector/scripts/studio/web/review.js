@@ -139,6 +139,31 @@ function outlineTool(panel){
     $('viewport').scrollIntoView({block:'nearest'});
   }
 }
+function simplifiedRegions(panel,items){
+  if(!items?.length)return;
+  panel.append(el('h3','','Simplified regions · '+items.length),
+    el('p','hint','Compare these shapes with the source. Select a region to trace it again at higher detail.'));
+  const picked=items.find(o=>S.selected.length===1&&S.selected[0]===o.id);
+  if(picked){
+    const layer=S.layers.get(picked.id);
+    panel.append(el('p','finding',picked.reason));
+    if(picked.id==='ground'){
+      panel.append(el('p','hint','For a detailed background, crop the source and import that area separately.'));
+    }else if(layer&&!layer.hidden&&!layer.locked){
+      panel.append(button('Retrace this region',()=>S.change('/correct',
+        {change:{op:'retrace',ids:[picked.id]}},'review'),'wide outlined','pen'));
+    }else panel.append(el('p','hint','Unlock and show this layer before retracing.'));
+  }
+  const list=el('div','proposed-parts');
+  for(const item of items){
+    const layer=S.layers.get(item.id);
+    const info=item.method==='flat'?'Flat shape':'Lighter contour';
+    const link=refButton(layer?.label||item.name,layer?[item.id]:[],layer?info:'Removed');
+    link.title=item.reason;
+    list.append(link);
+  }
+  panel.append(list);
+}
 function correction(panel,data){
   const objects=data.objects.filter(o=>S.layers.has(o.id));
   const selected=objects.filter(o=>S.selected.includes(o.id));
@@ -146,6 +171,7 @@ function correction(panel,data){
   const parts=selected.filter(o=>o.role!=='label');
   const correct=(op,fields={})=>S.change('/correct',{change:{op,ids,...fields}},'review');
   panel.append(el('p','hint','Check the original first. Split or merge parts before moving or recoloring them. Shift-click to select more.'));
+  simplifiedRegions(panel,data.simplified);
   outlineTool(panel);
   pictureReader(panel,data);
   if(data.healed_pixels)panel.append(el('p','finding','Estimated paint under label lines · '+data.healed_pixels+' source pixels. Check against the original.'));

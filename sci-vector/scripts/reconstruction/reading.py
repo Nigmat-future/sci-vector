@@ -38,7 +38,7 @@ tile-local or normalized coordinates. Views overlap. Report each object once.
 Use corrections only for clear transcription errors, preserving printed spelling,
 case and symbols. Refer only to the listed label ids. Return parts and corrections.
 """
-_LIMIT = 64
+_LIMIT = 160
 
 
 class ReadingPart(BaseModel):
@@ -70,10 +70,18 @@ class Reading(BaseModel):
         skipped = []
         for field, model in (("parts", ReadingPart), ("corrections", Transcription)):
             rows = data.get(field)
-            if not isinstance(rows, list) or len(rows) > _LIMIT:
+            if not isinstance(rows, list):
                 continue
             payload[field] = []
             for i, row in enumerate(rows):
+                if i >= _LIMIT:
+                    skipped.append(
+                        {
+                            "item": f"{field}[{i}]",
+                            "reason": f"Only the first {_LIMIT} {field} are applied.",
+                        }
+                    )
+                    continue
                 try:
                     payload[field].append(model.model_validate(row))
                 except ValidationError as exc:

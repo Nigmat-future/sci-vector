@@ -163,9 +163,7 @@ def render(scripts, folder, side):
     from spatial.model import Recipe
     from spatial.render import draw
 
-    if side == "base":
-        dump(folder / "inputs.json", list(cases()))
-    else:
+    if side == "candidate":
         from quick import recommend
     inputs = json.loads((folder / "inputs.json").read_bytes())
     output = folder / side
@@ -546,6 +544,10 @@ def main():
         base = check_legacy(args.legacy)
         private = args.folder / "private"
         private.mkdir(parents=True)
+        # Freeze today's geometry once, before either isolated renderer imports
+        # its own examples. Both sides must see the same corrected cell recipe.
+        sys.path.insert(0, str(NOW))
+        dump(private / "inputs.json", list(cases()))
         launch(private, base, "base")
         launch(private, NOW, "candidate")
         package(args.folder)

@@ -183,12 +183,43 @@ def cell():
                 cut=False,
             )
         )
-    rng = np.random.default_rng(14)
-    for i in range(28):
-        a = rng.uniform(0, 2 * np.pi)
-        x, z = 3.74 * np.cos(a), 2.46 * np.sin(a)
-        p = (x, -min(2.0, 0.53 + 0.23 * x - 0.64 * z), z)
-        r = rng.uniform(0.07, 0.21)
+    cut = Cut(azimuth=-13, elevation=35, offset=0.35)
+    basis = frame(cut)
+    # Coordinates in the actual cut face. Each row places one granule per
+    # quadrant, clear of the organelle silhouettes in all three starter views.
+    # Keep these fixed so rotating the camera never redistributes particles.
+    slots = (
+        (3.70, 1.90, 0.14),
+        (-0.37, 3.13, 0.13),
+        (-0.04, -3.38, 0.18),
+        (2.79, -1.38, 0.12),
+        (4.33, 0.14, 0.12),
+        (-4.53, 0.28, 0.14),
+        (-2.82, -2.84, 0.17),
+        (4.28, -1.03, 0.13),
+        (1.84, 3.18, 0.17),
+        (-2.68, 2.57, 0.15),
+        (-1.05, -1.89, 0.13),
+        (3.76, -1.83, 0.18),
+        (2.59, 1.21, 0.13),
+        (-3.81, 1.48, 0.16),
+        (-3.14, -0.93, 0.13),
+        (1.53, -3.22, 0.16),
+        (1.73, 2.15, 0.17),
+        (-1.78, 3.09, 0.15),
+        (-1.41, -3.26, 0.17),
+        (1.80, -1.55, 0.17),
+        (4.34, 1.02, 0.14),
+        (-3.37, 2.09, 0.12),
+        (-4.62, -0.62, 0.13),
+        (4.04, -0.40, 0.17),
+        (3.00, 2.71, 0.15),
+        (-4.31, 1.09, 0.15),
+        (-0.60, -2.72, 0.16),
+        (3.33, -1.06, 0.12),
+    )
+    for i, (u, v, r) in enumerate(slots):
+        p = np.array((u, v, cut.offset + 0.6 * r)) @ basis
         items.append(
             oval(
                 f"granule-{i}",
@@ -204,7 +235,7 @@ def cell():
         items=items,
         camera=Camera(azimuth=16, elevation=23, span=10.4),
         light=Light(azimuth=-15, elevation=68, ground=-3.95),
-        cuts=(Cut(azimuth=-13, elevation=35, offset=0.35),),
+        cuts=(cut,),
     )
 
 

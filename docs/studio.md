@@ -1,6 +1,6 @@
 # Sci Vector Studio
 
-To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). On Windows x64, [download Studio 1.3.2](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.2/Sci-Vector-Windows.zip). On another system, [run the source](#run-locally). Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
+To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). On Windows x64, [download Studio 1.3.3](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/Sci-Vector-Windows.zip). On another system, [run the source](#run-locally). Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
 
 Start with one edit. In the vesicle drawing, enter **Make the second receptor blue.** Press Enter to preview, then choose **Apply edit**. The blue receptor stays selected. Press **I** to inspect the drawing at full size.
 
@@ -8,15 +8,23 @@ Start with one edit. In the vesicle drawing, enter **Make the second receptor bl
 
 [Open the receptor in PowerPoint](media/receptor.pptx?raw=true) · [Open both views on one slide](media/vesicle-detail.pptx?raw=true)
 
+## Review a dense schematic
+
+Open a PNG or JPEG from **File**, then choose **Review**. **Simplified regions** lists the contours and flat shapes that needed less detail to fit the drawing. Select a name to locate the shape, use **Compare** to check the original and choose **Retrace this region** for a closer trace. Other layers and the previous version remain available. Unlock and show the layer first. If the source is too dense for a closer trace, crop the region and import it separately.
+
+A flat replacement is an approximation. Check holes, adjacent labels and thin lines against the original. A traced arrow can be a painted silhouette with inferred endpoints. Check its position after moving nearby parts.
+
 ## Edit a 2.5D scene
 
-Open **File → 2.5D scene** in Studio 1.3.2. Choose a cell, tissue block, kidney or vesicle, or start with **New scene**. The section editor runs locally in Studio. The hosted browser edition does not include it.
+Open **File → 2.5D scene** in Studio 1.3.3. Choose a cell, tissue block, kidney or vesicle, or start with **New scene**. The section editor runs locally in Studio. The hosted browser edition does not include it.
 
 [![Studio showing a cell section with camera, cutting plane, light and object controls.](media/spatial-studio.png)](../sci-vector/references/spatial.md)
 
 Drag a part to move it across the view. Use **Object** for its depth, dimensions, parent and finish. To make a wedge, add a second plane under **Section**. **Save recipe** keeps the spatial model. **Create new figure** opens a separate project with the projected paths. Flat edits stay with that project. See [Spatial sections](../sci-vector/references/spatial.md) for the geometry, lighting and export limits.
 
-**Camera → Suggest view** compares three angles for a presentation, paper or cover. Check small or hidden parts before accepting the result. Use **Compare** to see a change against the starting view. **Restore draft** recovers a saved section. A new projection keeps a link to the source project. Edits made directly on a projected figure or in PowerPoint stay separate from a new rendering.
+**Camera → Suggest view** compares three angles for a presentation, paper or cover. Only the camera changes. Use **Compare** to see a change against the starting view. **Restore draft** recovers a saved section. A new projection keeps a link to the source project. Edits made directly on a projected figure or in PowerPoint stay separate from a new rendering.
+
+**Hidden or too small** lists parts with fewer than 24 visible pixels at draft size. Click a name to locate its centre and inspect its coordinates. **Move to cut surface** previews a possible new position beside the current view. Check whether moving the part and its attached children preserves the scientific meaning. **Create moved copy** saves a new project. **Cancel move** leaves the scene and its saved draft unchanged.
 
 ## Choose what to send
 

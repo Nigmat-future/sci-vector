@@ -19,6 +19,7 @@ from motion.timeline import bind
 from publication import preflight, profiles
 from pydantic import Field
 from reconstruction import Correction
+from reconstruction.model import MAX_EDITS
 
 from . import drafts
 from ._evidence import name_evidence
@@ -101,7 +102,7 @@ class Correct(Guarded):
 
 class Reviewed(Guarded):
     digest: str = Field(pattern=r"^[0-9a-f]{64}$")
-    changes: tuple[Correction, ...] = Field(min_length=1, max_length=128)
+    changes: tuple[Correction, ...] = Field(min_length=1, max_length=MAX_EDITS)
 
 
 class Sequence(Guarded):
@@ -214,7 +215,20 @@ def api(root: Path) -> APIRouter:
             "svg": svg_text(scene),
             "axes": frame(recipe.camera)[:2].tolist(),
             "objects": record["items"],
+            "visibility": record["visibility"],
         }
+
+    @router.post("/spatial/surface")
+    def spatial_surface(
+        item: Identifier, content: bytes = Body(media_type="application/octet-stream")
+    ):
+        from spatial.model import Recipe
+        from spatial.visibility import move_to_surface
+
+        if len(content) > 1_048_576:
+            raise ValueError("Use a spatial recipe up to 1 MiB.")
+        scene, result = move_to_surface(Recipe.model_validate_json(content), item)
+        return {"svg": svg_text(scene), **result}
 
     @router.post("/import")
     def upload(

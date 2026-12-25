@@ -18,8 +18,9 @@ MAX_SIDE = 8192
 MAX_OBJECTS = 600
 MAX_LABELS = 160
 MAX_MARKS = 3500
-MAX_OPS = 90_000
-MAX_EDITS = 128
+MAX_OPS = 360_000
+MAX_SHAPE_OPS = 48_000
+MAX_EDITS = 512
 
 Number = Annotated[float, Field(ge=0, le=MAX_SIDE, allow_inf_nan=False, strict=True)]
 Point = tuple[Number, Number]
@@ -44,7 +45,15 @@ class Correction(BaseModel):
 
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     op: Literal[
-        "split", "merge", "rename", "color", "text", "attach", "detach", "gather"
+        "split",
+        "merge",
+        "rename",
+        "color",
+        "text",
+        "attach",
+        "detach",
+        "gather",
+        "retrace",
     ]
     ids: list[LayerID] = Field(default_factory=list, max_length=MAX_OBJECTS)
     points: list[Point] = Field(default_factory=list, max_length=32)
@@ -69,6 +78,8 @@ class Correction(BaseModel):
         if self.op == "split":
             if len(self.ids) > 1 or bool(self.points) == bool(self.box):
                 raise ValueError("Split one object with points or a box.")
+        elif self.op == "retrace" and (len(self.ids) != 1 or self.name is not None):
+            raise ValueError("Retrace requires exactly one simplified layer ID.")
         elif self.op == "merge" and len(self.ids) < 2:
             raise ValueError("Merge requires at least two IDs.")
         elif self.op == "gather" and (
@@ -130,6 +141,7 @@ class Part:
     lifted: bool = False  # drawn from the source above healed paint
     extent: int = 0  # filled area of a gathered object, so inner ones draw later
     note: str = ""
+    refine: bool = False  # allow bounded tiles for an explicitly requested retrace
 
 
 def part_id(key: int) -> str:

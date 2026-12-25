@@ -183,6 +183,7 @@ def run(args) -> int:
                 **({"reading": report["reading"]} if "reading" in report else {}),
                 "arrow_candidates": len(report["arrows"]),
                 "review": len(report["review"]),
+                "simplified": report["simplified"],
                 "metrics": report["metrics"],
                 "warnings": report["warnings"],
             },

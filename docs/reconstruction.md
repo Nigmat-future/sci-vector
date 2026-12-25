@@ -20,7 +20,7 @@ Use `--no-ocr` to keep lettering as visible paths. Use `--detail` to raise the w
 
 ## Read whole objects
 
-In the [current evaluation on 12 biological diagrams](validation/readers.md), the offline reader selected and correctly named 4 of 101 objects. Independently supplied outlines and names raised this to 36 of 101. Half of the images were refused. Inspect each group and nearby arrows before reusing the drawing.
+In the [earlier evaluation on 12 biological diagrams](validation/readers.md), the offline reader selected and correctly named 4 of 101 objects. Independently supplied outlines and names raised this to 36 of 101. Half of the images were refused. Inspect each group and nearby arrows before reusing the drawing.
 
 The default command runs locally. It follows printed callouts and can group patches of paint at an unambiguous tip. A name from a leader is a suggestion. Check it against the original. A drawing with little text may still have many unnamed contours.
 
@@ -42,7 +42,7 @@ Between commands, inspect `out/question/task.json` and its PNGs. Write `out/ques
 }
 ```
 
-Use the printed wording and number repeated instances. Omit uncertain parts. A reply accepts up to 64 parts and 64 optional text corrections. `report.json` records the applied count and gives a reason for each skipped item under `reading`. Only successful edits enter `corrections.json`. The question digest binds the reply folder to the exported task. Repeat the same input and settings, including any initial `--corrections`.
+Use the printed wording and number repeated instances. Omit uncertain parts. A reply processes the first 160 parts and the first 160 optional text corrections independently. Additional rows appear under `reading.skipped` in `report.json` with their original zero-based positions. An invalid row within these limits is also skipped. Only successful edits enter `corrections.json`. The question digest binds the reply folder to the exported task. Repeat the same input and settings, including any initial `--corrections`.
 
 An explicit `--model api`, `--model claude` or `--model codex` sends visible figure pixels, recognized labels and geometry. The [local model](local-model.md) receives one view without rulers for up to 16 named boxes. Use only a connection approved for the figure. No provider is contacted by default. Choose one of `--ask`, `--reply` or `--model`.
 
@@ -108,6 +108,7 @@ All public points, boxes, arrow endpoints and Scene units refer to **EXIF-orient
 | --- | --- |
 | `split` | Provide one of `points` or `box`. An optional `ids` list specifies one graphical layer. A single point extracts a connected patch of similar paint. Two to 32 centres divide that layer's existing pixels by nearest centre. The first centre retains the layer ID. A box extracts only pixels inside the rectangle and must leave some outside. Specify an ID if the box hits multiple objects. |
 | `merge` | Give at least two current layer `ids`. Retain the first graphical ID and preserve the existing native paint paths. A text-only group uses the first ID. An optional `name` labels the group. |
+| `retrace` | Supply exactly one simplified graphical layer, for example `{"op":"retrace","ids":["obj_002"]}`. Trace the original working pixels in smaller native pieces when needed. The operation leaves neighbouring layers alone. If the full trace would exceed the drawing budget, the edit fails and the previous drawing stays intact. |
 | `gather` | Give a `name` and an `outline` of 3 to 96 source-pixel vertices. At least 60% of a paint fragment must lie inside the outline to collect it whole. A nearby colour edge may divide a straddling fragment. A rough guide alone cannot draw a seam through uniform paint. Smaller nested groups remain separately selectable above larger groups. |
 | `rename` | Supply `ids` and `name`. Several IDs receive numbered names. This changes the layer names and leaves label text intact. |
 | `color` | Give a `#RRGGBB` value in `color`. Extract matching connected patches as separate objects, optionally restricted by `ids` and a `box`. An optional `name` names the selected objects. A narrow outline can remain with a matching fill. |
@@ -149,7 +150,15 @@ Complete ovals, rings and rounded rectangles can become compact cubic paths, wit
 
 The input must be a single frame of at most 32 MiB, 18 megapixels and 8,192 pixels per side. Each side must be at least 8 pixels and the aspect ratio cannot exceed 13.3 to 1. The working long edge is at most 1,536 pixels, or 2,048 with `--detail`. The Scene retains the oriented original size.
 
-Limits include 600 graphical objects, 160 text lines, 3,500 native shapes, 90,000 path commands, 128 cumulative corrections, a 1 MiB corrections file and 96 MiB of CLI output. Repeated small marks on a larger illustrated surface can share neighbourhood layers marked `texture`. These use fewer paint tones. A pale gradient may form a `wash` layer behind the objects. Dense intermediate contours can still be rejected to bound memory and processing. Crop a single schematic panel or reduce detail when a limit is reached.
+Limits include 600 graphical objects, 160 text lines, 3,500 native shapes, 360,000 path commands per drawing, 48,000 commands per traced shape, 512 cumulative corrections, a 1 MiB corrections file and 96 MiB of CLI output. Repeated small marks on a larger illustrated surface can share neighbourhood layers marked `texture`. These use fewer paint tones. A pale gradient may form a `wash` layer behind the objects.
+
+### Check simplified regions
+
+Inspect `simplified` in `report.json` or the Studio review. Each entry gives the layer ID, name, method and reason. A `contour` entry means the boundary has been smoothed or shortened. A `flat` entry means paint was replaced with a flat, editable vector shape. This can close holes, lose small features or cover neighbouring paint. Check the comparison against the original. No bitmap is embedded.
+
+If a single mask is too dense to trace, its boundary can be smoothed first. When the whole drawing exceeds its path budget, the longest filled paths are simplified first. Live text, routed arrows and leader strokes retain their geometry. When tracing exceeds the work allowance, remaining fills use flat regions. A memory or time interruption during painting is reported with the affected layer ID. A very dense input may still exceed the initial segmentation limits.
+
+Use `retrace` to restore an individual region in the same drawing. For a simplified page background (`ground`) or a region larger than the remaining budget, crop the region from the original and trace it separately.
 
 ## Reproduce the visual benchmark
 

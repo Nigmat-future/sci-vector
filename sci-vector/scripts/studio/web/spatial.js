@@ -1,5 +1,5 @@
 /* Spatial edits rebuild from the recipe. A projected version remains independent. */
-import { S,button,el,field,input,request,root,row,select } from './ui.js';
+import { S,button,el,field,input,request,root,row,select,svg as shape } from './ui.js';
 import { parsed } from './stage.js';
 
 const finishes='gouache porcelain nacre paper etching cyanotype stipple gilt'.split(' ')
@@ -28,7 +28,7 @@ export async function spatial(){
                     examples.original?'original':'cell');
   menu.setAttribute('aria-label','Starting scene');
   const close=button('Close',finish,'quiet','close');
-  const save=button('Create new figure',create,'solid');
+  const save=button('Create new figure',()=>create(data),'solid');
   const download=button('Save recipe',()=>{
     const a=el('a');
     a.href=URL.createObjectURL(payload(data));a.download='scene.json';
@@ -63,7 +63,10 @@ export async function spatial(){
   const controls=el('div','sp-fields'),tabs=el('div','sp-tabs');
   const choices=['Camera','Section','Light','Object'];
   for(const name of choices)tabs.append(button(name,()=>show(name)));
-  side.append(tabs,controls);
+  const issues=el('section','sp-issues');
+  issues.hidden=true;
+  issues.setAttribute('aria-label','Visibility check');
+  side.append(tabs,issues,controls);
   document.body.append(dialog);
   dialog.onclose=()=>{cancel();dialog.remove()};
   dialog.oncancel=e=>{e.preventDefault();finish()};
@@ -199,6 +202,8 @@ export async function spatial(){
     stamp++;quality=full;queued=false;
     clearTimeout(timer);
     save.disabled=true;stop.hidden=false;
+    issues.hidden=true;
+    canvas.querySelector('.sp-marker')?.remove();
     message('Updating the section…');
     timer=setTimeout(()=>preview(),delay);
   }
@@ -220,8 +225,10 @@ export async function spatial(){
       for(const node of svg.querySelectorAll('[id]'))node.removeAttribute('id');
       canvas.replaceChildren(svg);
       axes=result.axes;
-      const hidden=result.objects.filter(part=>!part.layers.length).length;
-      message((full?'Rendered · ':'Draft · ')+result.objects.length+(result.objects.length===1?' object':' objects')+(hidden?' · '+hidden+' without a separate visible layer':''));
+      const warnings=result.visibility.issues;
+      visibility(warnings);
+      message((full?'Rendered · ':'Draft · ')+result.objects.length+(result.objects.length===1?' object':' objects')+
+        (warnings.length?' · '+warnings.length+' hidden or too small':''));
       save.disabled=download.disabled=false;
     }catch(err){
       if(stamp===version)message(err.message,true);
@@ -239,7 +246,68 @@ export async function spatial(){
       if(queued&&dialog.open){queued=false;clearTimeout(timer);preview()}
     }
   }
-  async function create(){
+  function locate(issue){
+    item=data.items.find(o=>o.id===issue.id);
+    show('Object');
+    canvas.querySelector('.sp-marker')?.remove();
+    const [x,y]=issue.position,r=Math.min(data.w,data.h)*.025;
+    const cx=Math.max(r,Math.min(data.w-r,x)),cy=Math.max(r,Math.min(data.h-r,y));
+    const marker=shape('g',{class:'sp-marker','pointer-events':'none',fill:'none'});
+    for(const [stroke,width] of [['white',5],['#A23219',2]]){
+      marker.append(shape('circle',{cx,cy,r,stroke,'stroke-width':width,'vector-effect':'non-scaling-stroke'}));
+    }
+    canvas.firstElementChild.append(marker);
+    message(issue.label+' · '+issue.id+((x<0||x>data.w||y<0||y>data.h)?' · outside the frame':
+      issue.reason==='hidden'?' · hidden in this view':' · too small in this view'));
+  }
+  function visibility(warnings){
+    issues.hidden=!warnings.length;
+    issues.replaceChildren();
+    if(!warnings.length)return;
+    issues.append(el('strong','','Hidden or too small · '+warnings.length));
+    for(const issue of warnings){
+      const name=button(issue.label+' · '+issue.id,()=>locate(issue),'quiet','spot');
+      const lift=button('Move to cut surface',()=>previewMove(issue),'quiet');
+      lift.disabled=!data.cuts.length;
+      if(lift.disabled)lift.title='Add a cut plane under Section first.';
+      issues.append(row(name,lift));
+    }
+    if(!data.cuts.length)issues.append(el('p','hint','Add a plane under Section to move a part to it.'));
+  }
+  async function previewMove(issue){
+    // Keep the preview separate from both the undo stack and the saved draft.
+    clearTimeout(timer);stamp++;controller?.abort();stop.hidden=true;
+    const review=el('dialog','sp-move');
+    review.setAttribute('aria-label','Preview move to cut surface');
+    const task=new AbortController(),message=el('p','','Finding space on the cut surface…');
+    const actions=el('div','row'),pictures=el('div','sp-move-pair');
+    const cancelMove=button('Cancel move',()=>review.close(),'quiet');
+    actions.append(cancelMove);
+    review.append(el('h2','',issue.label+' · '+issue.id),pictures,message,actions);
+    document.body.append(review);
+    review.onclose=()=>{task.abort();review.remove()};
+    review.showModal();
+    try{
+      const result=await request('/api/spatial/surface?item='+encodeURIComponent(issue.id),payload(data),'json',task.signal);
+      if(!review.open||!dialog.open)return;
+      for(const [title,svg] of [['Current',canvas.firstElementChild.cloneNode(true)],['Proposed',parsed(result.svg)]]){
+        const figure=el('figure');
+        svg.querySelector('.sp-marker')?.remove();
+        for(const node of svg.querySelectorAll('[id]'))node.removeAttribute('id');
+        figure.append(svg,el('figcaption','',title));
+        pictures.append(figure);
+      }
+      message.textContent='Move to plane '+result.plane+' in a new figure. Check this position before using it.'+
+        (result.exempted?' This part will be exempt from cutting.':'')+
+        (result.children?' Attached children will move with it.':'')+
+        (result.visibility.message?' '+result.visibility.message:'');
+      actions.append(button('Create moved copy',()=>{
+        review.close();
+        create(result.recipe);
+      },'solid'));
+    }catch(err){if(review.open)message.textContent=err.message}
+  }
+  async function create(recipe){
     creating=true;
     clearTimeout(timer);controller?.abort();stamp++;stop.hidden=true;
     dialog.setAttribute('aria-busy','true');
@@ -248,7 +316,7 @@ export async function spatial(){
     try{
       flush();await serial;
       const parent=current==='original'?'&parent='+baseKey+'&revision='+baseRevision:'';
-      const project=await request('/api/import?kind=json&name='+encodeURIComponent(data.title)+parent,payload(data));
+      const project=await request('/api/import?kind=json&name='+encodeURIComponent(recipe.title)+parent,payload(recipe));
       await S.load(project);
       dialog.close();
     }catch(err){message(err.message,true)}
@@ -320,7 +388,7 @@ export async function spatial(){
     const version=++stamp;
     controller?.abort();clearTimeout(timer);queued=false;
     const task=new AbortController();
-    controller=task;stop.hidden=false;save.disabled=true;
+    controller=task;stop.hidden=false;save.disabled=true;issues.hidden=true;
     message('Comparing views and checking visibility…');
     try{
       const result=await request('/api/spatial/recommend?purpose='+purpose,payload(data),'json',task.signal);
@@ -333,6 +401,7 @@ export async function spatial(){
   }
   function show(name){
     tab=name;
+    canvas.querySelector('.sp-marker')?.remove();
     for(const b of tabs.children)b.setAttribute('aria-pressed',b.textContent===name);
     controls.replaceChildren();controls.scrollTop=0;
     const {camera,light,cuts,items}=data;

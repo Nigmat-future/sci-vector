@@ -1,6 +1,6 @@
 # Sci Vector
 
-**[Sci Vector v1.3.2](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.3.2)** · [Windows Studio + offline Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.2/Sci-Vector-Windows.zip) · [Lightweight Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.2/sci-vector.zip) · [Try the editable example](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.2/Vesicle-revisions.zip)
+**[Sci Vector v1.3.3](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.3.3)** · [Windows Studio + offline Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/Sci-Vector-Windows.zip) · [Lightweight Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/sci-vector.zip) · [Try the editable example](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/Vesicle-revisions.zip)
 
 Draw an editable scientific figure from a brief, manuscript, slide or structure. Keep the source so you can change the view or revise a single object later.
 
@@ -24,9 +24,9 @@ Start a new Codex session. Try the two requests below.
 
 > Make the opening a little larger and turn all four particles blue. Keep everything else the same.
 
-[![Two schematic vesicle cutaways. The revised figure has a wider opening and four blue particles in the original positions.](docs/media/vesicle-revisions.png)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.2/Vesicle-revisions.zip)
+[![Two schematic vesicle cutaways. The revised figure has a wider opening and four blue particles in the original positions.](docs/media/vesicle-revisions.png)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/Vesicle-revisions.zip)
 
-[Download both editable figures and their recipes](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.2/Vesicle-revisions.zip). Sci Vector compares three views for the first draft. The revision keeps the camera, lighting and other objects fixed, then recalculates the section and shadows. Shapes and counts are illustrative.
+[Download both editable figures and their recipes](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/Vesicle-revisions.zip). Sci Vector compares three views for the first draft. The revision keeps the camera, lighting and other objects fixed, then recalculates the section and shadows. Shapes and counts are illustrative.
 
 You can also ask in Chinese. Try “用 $sci-vector 画一个用于组会的囊泡剖面，露出膜和内部颗粒，给我能在 PPT 里单独改色的版本。” Then follow up with “开口再大一点，内部颗粒改成蓝色，其他别动。”
 
@@ -47,7 +47,7 @@ You can also ask in Chinese. Try “用 $sci-vector 画一个用于组会的囊�
 
 ## Cut a 2.5D section
 
-[![Four schematic sections in reading order. A cell with exposed organelles, a hollow vesicle with a double rim, an epithelial tissue block and a kidney.](docs/media/spatial-sections.png)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.2/Spatial-sections.pptx)
+[![Four schematic sections in reading order. A cell with exposed organelles, a hollow vesicle with a double rim, an epithelial tissue block and a kidney.](docs/media/spatial-sections.png)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/Spatial-sections.pptx)
 
 In [Studio](#try-studio), choose **File → 2.5D scene → Vesicle in oblique section**. Move the **Section → Offset** slider and watch the two rows of lipid heads follow the cut. Drag a part, turn the camera or move the light. Studio recalculates shadows and visibility after each change.
 
@@ -60,7 +60,7 @@ python sci-vector/scripts/sci_vector.py scene vesicle -o out/vesicle
 python sci-vector/scripts/sci_vector.py scene out/vesicle/scene.json --azimuth 36 --finish nacre -o out/pearl
 ```
 
-[Four editable PowerPoint slides](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.2/Spatial-sections.pptx) · [Example files and recipes](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.2/Spatial-examples.zip) · [Solids, materials and limits](sci-vector/references/spatial.md)
+[Four editable PowerPoint slides](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/Spatial-sections.pptx) · [Example files and recipes](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/Spatial-examples.zip) · [Solids, materials and limits](sci-vector/references/spatial.md)
 
 ## Pull an assembly apart
 
@@ -168,9 +168,9 @@ Open the [binary search tree](https://nigmat-future.github.io/sci-vector/studies
 
 Sci Vector Studio is a local editor for scientific figures. Bring a diagram, a manuscript or a PowerPoint slide. Describe an edit in English or Chinese, check the proposed changes and save them as one revision.
 
-On Windows x64, extract the entire [Studio v1.3.2 ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.2/Sci-Vector-Windows.zip) and open `Sci Vector.exe`. The portable build is unsigned. [Release notes and checksums](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.3.2)
+On Windows x64, extract the entire [Studio v1.3.3 ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/Sci-Vector-Windows.zip) and open `Sci Vector.exe`. The portable build is unsigned. [Release notes and checksums](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.3.3)
 
-**Upgrading to v1.3.2?** Close Studio, back up your library and extract the new version into its own folder. Open **Start with a description** for an initial composition or choose **File → 2.5D scene** to recover a draft, compare changes and undo spatial edits.
+**Upgrading to v1.3.3?** Close Studio, back up your library and extract the new version into its own folder. For a dense illustration, open **Review → Simplified regions**. Select an entry, compare it with the source and choose **Retrace this region** to recover detail where the path budget allows. Simplified regions stay editable PowerPoint shapes. Check inferred arrows after moving their endpoints. In **File → 2.5D scene**, inspect small or hidden objects and preview a move to the cut surface before saving a new projection.
 
 In **Export**, use **Editable figure** for PowerPoint groups, **Share a flattened copy** for a visible-only copy with reviewed credits, or **Private project with history** to continue later. The private archive may contain manuscripts, hidden layers and other source material.
 
@@ -313,9 +313,9 @@ The local parser recognizes tissue, membrane, antibody and vesicle scenes. It ca
 
 The Codex skill works with local files. For the [browser examples](https://nigmat-future.github.io/sci-vector/#codex), [pair the browser](docs/connections.md#use-codex-or-claude-code) without installing the skill.
 
-**Windows x64.** Extract [Studio and the offline Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.2/Sci-Vector-Windows.zip). Double-click `Install Skill.cmd` beside `Sci Vector.exe`. It installs an independent offline runtime under the Skill and verifies a sample. The standalone editor also works without the Skill.
+**Windows x64.** Extract [Studio and the offline Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/Sci-Vector-Windows.zip). Double-click `Install Skill.cmd` beside `Sci Vector.exe`. It installs an independent offline runtime under the Skill and verifies a sample. The standalone editor also works without the Skill.
 
-**Python 3.11.** Extract the [lightweight Skill ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.2/sci-vector.zip) to a fresh directory outside the installed Skill. Open the extracted `sci-vector` directory and ask Codex to install it, or use Python 3.11 with pip and venv. The first installation downloads dependencies. For updates use the same procedure. A failed sample check restores the previous Skill. See [setup and recovery](sci-vector/references/setup.md).
+**Python 3.11.** Extract the [lightweight Skill ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/sci-vector.zip) to a fresh directory outside the installed Skill. Open the extracted `sci-vector` directory and ask Codex to install it, or use Python 3.11 with pip and venv. The first installation downloads dependencies. For updates use the same procedure. A failed sample check restores the previous Skill. See [setup and recovery](sci-vector/references/setup.md).
 
 ```bash
 python scripts/bootstrap.py install

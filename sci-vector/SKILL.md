@@ -25,7 +25,7 @@ Resolve paths from this Skill. In the examples below, `<run>` means the installe
 
 ## Sculpt a 2.5D illustration
 
-For “画一个囊泡剖面，用于组会”, run `<run> sculpt vesicle -o <new-folder>`. `cell`, `tissue`, `kidney` and `synapse` are ready too. For anything else, write a subject file. Open `references/sculpt-board.jpg` first and match that level: forms with structure, sunk and cut interiors, a quiet palette with one accent. Never deliver bare ellipsoids and pipes. Draft, look at the picture and the close-ups, fix the three worst things, and repeat at least three times. The printed review finds measurable faults and cannot tell you that a figure is good.
+For “画一个囊泡剖面，用于组会”, run `<run> sculpt vesicle -o <new-folder>`. `cell`, `plant`, `bacterium`, `neuron`, `synapse`, `tissue`, `villus`, `artery`, `alveolus` and `kidney` are ready too. When the user wants one of these changed, copy its file, edit the copy and draw that. For anything else, write a subject file. Open `references/sculpt-board.jpg` first and match that level: forms with structure, sunk and cut interiors, a quiet palette with one accent. Never deliver bare ellipsoids and pipes. Draft, look at the picture and the close-ups, fix the three worst things, and repeat at least three times. The printed review finds measurable faults and cannot tell you that a figure is good.
 
 ## Draw and continue a plain section
 

@@ -155,10 +155,34 @@ def test_fine_beads_are_painted_over_the_part_they_sit_on():
 def test_ready_subjects_describe_a_whole_scene(name):
     plan = load(name)
     ids = [p.id for p in plan["parts"]]
-    assert len(ids) == len(set(ids)) >= 12
+    assert len(ids) == len(set(ids)) >= 10
     for p in plan["parts"]:
         for ink in (p.ink, *(i for _, i in p.inks)):
-            assert ink in INKS
+            assert ink in INKS or re.fullmatch(r"([0-9A-F]{6} ){2,}[0-9A-F]{6}", ink)
+        # Extra light may be given for the first inks only.
+        assert len(p.lift) == 1 + len(p.inks)
+
+
+def test_a_wall_seen_almost_edge_on_has_no_holes():
+    def slab(p):
+        return np.abs(p[:, 2]) - 0.05
+
+    ends = ((-3, -3, -0.05), (3, 3, 0.05))
+    part = Part("wall", "Wall", "coral", slab, ends, relax=0.6)
+    tilt, step = np.radians(1.5), 1 / 300
+    sheet = march(part, Eye(frame(0, 1.5), np.zeros(3), step, 120, 120))
+    rows = (sheet.z > EMPTY / 2).all(1).sum()
+    assert rows * step == pytest.approx(6 * np.sin(tilt) + 0.1 * np.cos(tilt), rel=0.03)
+
+
+def test_a_copy_of_a_ready_subject_can_be_changed(tmp_path):
+    source = ROOT / "scripts/sculpt/subjects/vesicle.py"
+    text = source.read_text(encoding="utf-8")
+    copy = tmp_path / "mine.py"
+    copy.write_text(text.replace('"coral"', '"steel"'), encoding="utf-8")
+    inks = {p.id: p.ink for p in load(str(copy))["parts"]}
+    assert INKS[load("vesicle")["parts"][-2].ink] == INKS["coral"]
+    assert INKS[inks["cargo-6"]] == INKS["steel"]
 
 
 def test_wrong_ids_and_files_stop_early():

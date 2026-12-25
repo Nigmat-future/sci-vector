@@ -1,6 +1,6 @@
 # Sci Vector Studio
 
-To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). On Windows x64, [download Studio 1.3.3](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/Sci-Vector-Windows.zip). On another system, [run the source](#run-locally). Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
+To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). On Windows x64, [download Studio 1.3.4](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/Sci-Vector-Windows.zip). On another system, [run the source](#run-locally). Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
 
 Start with one edit. In the vesicle drawing, enter **Make the second receptor blue.** Press Enter to preview, then choose **Apply edit**. The blue receptor stays selected. Press **I** to inspect the drawing at full size.
 
@@ -14,9 +14,19 @@ Open a PNG or JPEG from **File**, then choose **Review**. **Simplified regions**
 
 A flat replacement is an approximation. Check holes, adjacent labels and thin lines against the original. A traced arrow can be a painted silhouette with inferred endpoints. Check its position after moving nearby parts.
 
+## Open a 2.5D illustration
+
+Choose **File → 2.5D illustration** and pick one of eleven subjects. Studio draws it on your computer. This takes about a minute and can be cancelled. The result opens as a new project.
+
+[![The Studio gallery with eleven finished illustrations.](media/illustration-gallery.jpg)](media/illustration-gallery.jpg)
+
+Each part is one named group, such as **Proton pump** or **Golgi apparatus**. Drag it, recolour it or hide it, then export the figure. The paper and its shadow start locked. A moved part keeps the light and the outline it was drawn with, so small moves look best. To change the cut, the light or the anatomy, [edit the subject file](../sci-vector/references/sculpt.md) and draw it again, or ask Codex to do it.
+
+The illustrations are schematic. Shapes, colours, sizes and counts are not data.
+
 ## Edit a 2.5D scene
 
-Open **File → 2.5D scene** in Studio 1.3.3. Choose a cell, tissue block, kidney or vesicle, or start with **New scene**. The section editor runs locally in Studio. The hosted browser edition does not include it.
+Open **File → 2.5D scene** when the cutting plane, the camera or the light has to stay adjustable. These scenes are plainer. Choose a cell, tissue block, kidney or vesicle, or start with **New scene**. The section editor runs locally in Studio. The hosted browser edition does not include it.
 
 [![Studio showing a cell section with camera, cutting plane, light and object controls.](media/spatial-studio.png)](../sci-vector/references/spatial.md)
 

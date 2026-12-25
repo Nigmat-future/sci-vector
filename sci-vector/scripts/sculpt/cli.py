@@ -79,7 +79,8 @@ def load(source):
         raise ValueError(
             f"{source}: use one of {', '.join(READY)}, or a .py file with build()."
         )
-    spec = importlib.util.spec_from_file_location("sculpt_subject", path)
+    # Named like a ready subject, so that a copy of one keeps its relative imports.
+    spec = importlib.util.spec_from_file_location("sculpt.subjects._own", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module.build()

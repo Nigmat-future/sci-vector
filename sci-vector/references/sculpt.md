@@ -8,7 +8,7 @@ Open [the target](sculpt-board.jpg) before you start. That is the level to reach
 
 1. **Facts.** List the parts, what sits inside what, what joins what, and which counts matter. Look up what you are unsure of. A beautiful wrong figure is worthless.
 2. **One cut.** Decide what the opening reveals, then choose one: a bowl (level cut, seen from above), a wedge (one octant lifted out), a block (front and side faces) or a half laid on its back. Turn the opening toward the viewer.
-3. **Read one ready subject in full**, the one nearest to yours. `sculpt --list` prints the paths. `cell` is a bowl, `vesicle` a wedge, `tissue` a block, `kidney` a half, `synapse` a flat section of two cells that runs off the page. Copy its structure, not its anatomy.
+3. **Read one ready subject in full**, the one nearest to yours. `sculpt --list` prints the paths. `cell` and `plant` are bowls, `vesicle` a wedge, `tissue` and `villus` blocks, `kidney` a half, `artery` a tube stepped back layer by layer, `alveolus` a cluster with two opened sacs, `bacterium` a rod cut lengthwise, `neuron` an opened body with thin branches, `synapse` a flat section of two cells that runs off the page. Copy its structure, not its anatomy.
 4. **Draft the hero alone** with `--only`, then add the rest.
 5. **Look, name the three worst things, fix them.** Do this at least three times. Open both `figure.png` and `closeups.png` each time, beside the target. The printed review finds measurable faults only. Passing it is where judging starts.
 6. **Deliver** without `--draft`. Look again: fine lines and beads change at full size.
@@ -69,7 +69,7 @@ Three joints people get wrong. The code is in `synapse`:
 - **An opened bag with a floor.** `np.maximum(d, -np.maximum(d + thickness, level - p[:, 2]))` keeps a floor at `level`, so contents can rest on it.
 - **A protein through a membrane.** One part whose waist lies in the wall, turned to the local normal. Its feet must show on the far side of the section.
 
-Inks, dark to light: `shell cyto skin head brush pearl teal` (sea greens), `steel slate vein` (blues), `violet lilac chromatin plum mauve indigo`, `coral artery cells blood pyramid` (reds), `peach rose cortex muscle stroma lumen clay` (flesh), `honey goblet plasma tail ochre fat` (golds), `moss sage` (greens), `cream sand`.
+Inks, dark to light: `shell cyto skin head brush pearl teal` (sea greens), `steel slate vein` (blues), `violet lilac chromatin plum mauve indigo`, `coral artery cells blood pyramid` (reds), `peach rose cortex muscle stroma lumen clay` (flesh), `honey goblet plasma tail ochre fat` (golds), `moss sage` (greens), `cream sand`. A colour the list lacks is one string of three or more hex values, dark to light: `"47644A 60835C 84A669 ACCA84 D2E3AA"`.
 
 | Knob on `Part` | Broad wall | Object | Beads, lines |
 | --- | --- | --- | --- |
@@ -126,6 +126,7 @@ def build():
 | Beads lost their light | `least` 1, `soften` 0.3, `detail` below 3 |
 | Thin dashes or specks on a surface | A `tint` line that is too thin. Draw it as a `cloud` or leave it out |
 | Vessel ends like thorns | Sink the end, end it on another vessel, or let it leave through the edge |
+| Vessels look like bent wire | Fork at a shallow angle, narrow each branch (0.8 of its parent) and follow the surface |
 | Pores like a golf ball | Smaller, more, shallower: radius about 3% and depth 2% of the sphere |
 | Object sits like a sticker | Sink it, or lower the floor. Check that it casts |
 | Everything shouts | Repaint the two largest parts paler, keep one accent |

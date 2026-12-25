@@ -59,6 +59,8 @@ class Part:
         if self.cut_ink is not None and self.tint is None:
             self.tint = lambda p, cut: cut.astype(np.uint8)
             self.inks = (("Section", stops(self.cut_ink)),)
+        # Inks without a word about extra light get none.
+        self.lift = (*self.lift, *[0] * (1 + len(self.inks) - len(self.lift)))
 
     def local(self, p):
         return ((p - self.at) @ self.basis / self.size).astype(np.float32)
@@ -145,7 +147,8 @@ def walk(part, eye, x, y, start, far, tol, stop):
     t = np.broadcast_to(np.asarray(start, np.float32), len(x)).copy()
     found = np.full(len(x), EMPTY, np.float32)
     live = np.flatnonzero(t > EMPTY / 2)
-    for _ in range(150):
+    # A ray along a wall needs many short steps. Stopping early leaves a hole in the wall.
+    for _ in range(1500):
         if not len(live):
             break
         d = part(o[live] + t[live, None] * toward)

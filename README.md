@@ -14,5 +14,6 @@ Molecular drawings made on request with [Sci Vector](https://github.com/Nigmat-f
 | [1Y2U](1Y2U) | Mushroom lectin with lacto-N-biose | Ribbon, cutout, engraving, darkfield |
 | [9CYE](9CYE) | Influenza H1N1 neuraminidase with antibody DA03E17 | Ribbon, cutout, engraving, darkfield |
 | [4F5S](4F5S) | Bovine serum albumin | Ribbon, cutout, engraving, darkfield |
+| [7M0M](7M0M) | Human HPK1 kinase domain with an inhibitor | Ribbon, cutout, engraving, darkfield |
 
 Released with the project under the [MIT license](https://github.com/Nigmat-future/sci-vector/blob/main/LICENSE). Please cite the PDB ID and the original article when you use a drawing.

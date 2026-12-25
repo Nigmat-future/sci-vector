@@ -1,0 +1,86 @@
+{
+  "pdb": "7M0M",
+  "title": "HPK1 IN COMPLEX WITH COMPOUND 1",
+  "doi": "10.1021/acsmedchemlett.1c00096",
+  "source": "https://files.rcsb.org/download/7M0M.cif",
+  "look": "darkfield",
+  "assembly": "1",
+  "drawn": [
+    "HPK1 kinase domain B",
+    "HPK1 kinase domain B and HPK1 kinase domain A and Swapped segment of A",
+    "HPK1 kinase domain B and Swapped segment of B and HPK1 kinase domain A and Swapped segment of A",
+    "Compound 1",
+    "HPK1 kinase domain B and Swapped segment of B and HPK1 kinase domain A",
+    "HPK1 kinase domain B and HPK1 kinase domain A",
+    "HPK1 kinase domain A",
+    "Chain trace beside the hinge",
+    "Hinge main chain, residues 91-95",
+    "Side chain of Asp101",
+    "Compound 1, chain A",
+    "Hydrogen bonds and salt bridge",
+    "Atoms that make the contacts"
+  ],
+  "note": "The kinase domain of human HPK1 (MAP4K1) with compound 1, biological assembly 1 of 7M0M: a dimer of chains A (residues 2–294) and B (residues 3–293). The construct carries Glu in place of Thr165 and Ser171. In this crystal residues 165–189 of each chain pack against the other chain; they are shown in a lighter tint, and in the engraving, which has no tints, chain B is printed in a second ink. The overview looks along the pseudo-twofold axis of the dimer. Close-up: compound 1 in chain A, the main chain of residues 91–95 (the hinge) and the side chain of Asp101, with a tube through the neighbouring Cα atoms. Dashed lines join atoms 2.7–3.1 Å apart: three hydrogen bonds to the hinge and one salt bridge to Asp101, assigned from the distances in the deposited coordinates. Water is omitted. The close-up is independently oriented and scaled.",
+  "surface": "Gaussian envelope of deposited heavy atoms. Schematic, not to be measured.",
+  "method": "X-ray diffraction",
+  "resolution_angstrom": 1.93,
+  "protein_author_residue_ranges": {
+    "A": [
+      [
+        2,
+        294
+      ]
+    ],
+    "B": [
+      [
+        3,
+        293
+      ]
+    ]
+  },
+  "swapped_segment_author_residues": [
+    165,
+    189
+  ],
+  "ligand": "YK1 (compound 1), one per chain",
+  "views": {
+    "dimer": {
+      "rotation_xyzw": [
+        0.650483612,
+        0.042417879,
+        -0.424219852,
+        -0.628577212
+      ],
+      "visible_layers": [
+        "HPK1 kinase domain B",
+        "HPK1 kinase domain B and HPK1 kinase domain A and Swapped segment of A",
+        "HPK1 kinase domain B and Swapped segment of B and HPK1 kinase domain A and Swapped segment of A",
+        "Compound 1",
+        "HPK1 kinase domain B and Swapped segment of B and HPK1 kinase domain A",
+        "HPK1 kinase domain B and HPK1 kinase domain A",
+        "HPK1 kinase domain A"
+      ],
+      "caption": "Two chains that swap segments"
+    },
+    "close_up": {
+      "rotation_xyzw": [
+        0.182360534,
+        0.818064771,
+        0.529848707,
+        -0.129518391
+      ],
+      "visible_layers": [
+        "Hinge main chain, residues 91-95",
+        "Side chain of Asp101",
+        "Compound 1, chain A"
+      ],
+      "caption": "Compound 1 in the ATP pocket of chain A"
+    }
+  },
+  "contact_distances_angstrom": {
+    "N9-Glu92.O": 2.89,
+    "N1-Cys94.N": 3.07,
+    "N22-Cys94.O": 3.07,
+    "N33-Asp101.OD2": 2.67
+  }
+}

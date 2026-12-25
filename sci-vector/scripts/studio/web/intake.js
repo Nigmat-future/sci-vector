@@ -1,4 +1,4 @@
-import { $,S,el,button,count,input,field,select,heading,row,work,request,note,root,step } from './ui.js';
+import { $,S,el,button,count,download,input,field,select,heading,row,work,request,note,root,step } from './ui.js';
 import { reader, citation } from './reader.js';
 
 const themes={estuary:'Estuary',marine:'Marine',umber:'Umber',nocturne:'Nocturne',graphite:'Graphite',herbarium:'Herbarium'};
@@ -40,7 +40,11 @@ export async function files(){
     work('Reading objects and layers…',async()=>{
       const endpoint='/api/import?'+new URLSearchParams({kind:extension(file),name:file.name.replace(/\.[^.]+$/,'' ).slice(0,160),slide:number.value||1,ocr:ocr.checked,detail:detail.checked});
       await S.load(await request(endpoint,file));
-    })),settings,el('p','hint','Use PNG or JPEG for diagrams. Keep photographs and measured data in their original form.'));
+    })),settings,
+    el('p','hint','Open a figure graph or a self-contained scene recipe as JSON.'),
+    el('p','hint','Use PNG or JPEG for diagrams. Keep photographs and measured data in their original form.'));
+  if(S.doc?.scene)panel.append(button('Download original recipe',()=>
+    work('Opening the original recipe…',()=>download(root()+'/scene','scene.json')),'wide outlined','download'));
   const structure=el('details','settings');
   const looks='ribbon cutout poster layered porcelain facets pattern embroidery atoms mesh bricks engraving darkfield'.split(' ');
   const look=select([['auto','Automatic'],...looks.map(k=>[k,k[0].toUpperCase()+k.slice(1)])]);

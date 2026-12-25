@@ -106,6 +106,7 @@ def snapshot(folder: Path) -> Payload:
         "objects": [*describe(sheet)],
         "reference": bool(reference),
         "image": (folder / "original.png").is_file(),
+        "scene": (folder / "scene.json").is_file(),
     }
 
 

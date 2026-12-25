@@ -1,0 +1,20 @@
+{
+  "format": "sci-vector.scene/1",
+  "title": "Inside a leaf",
+  "w": 1600,
+  "h": 1000,
+  "paper": "F8F8F0",
+  "items": [
+    {"id":"title","kind":"text","text":"Inside a leaf","at":[80,108],"size":73,"family":"serif","color":"1B4236"},
+    {"id":"section","kind":"text","text":"BOTANY","at":[1510,107],"size":20,"align":"right","bold":true,"color":"366E59"},
+    {"id":"leaf","kind":"motif","key":"leaf-section","box":[55,99,877,877],"style":"relief","color":"70AB72","detail":3},
+    {"id":"plastid","kind":"motif","key":"chloroplast","box":[1030,118,429,429],"style":"wash","detail":3},
+    {"id":"pore","kind":"motif","key":"stoma","box":[1090,604,300,300],"style":"atlas","color":"57A792","detail":3},
+    {"id":"surface","kind":"callout","target":"leaf","anchor":[0.253,0.089],"text":"Upper cuticle","at":[83,204],"via":[[272,204]],"size":25,"color":"1B4236"},
+    {"id":"edge","kind":"callout","target":"leaf","anchor":[0.90,0.55],"text":"Cut edge","at":[936,885],"align":"right","via":[[769,885]],"size":25,"color":"1B4236"},
+    {"id":"mesophyll","kind":"callout","target":"leaf","anchor":[0.552,0.47],"text":"Palisade cell","at":[937,204],"align":"right","via":[[743,204]],"size":25,"color":"1B4236"},
+    {"id":"chloroplast","kind":"text","text":"Chloroplast","at":[1245,530],"size":34,"align":"center","family":"serif","color":"1B4236"},
+    {"id":"stoma","kind":"text","text":"Stoma","at":[1245,932],"size":34,"align":"center","family":"serif","color":"1B4236"},
+    {"id":"note","kind":"text","text":"Schematic views at independent scales.","at":[83,940],"size":22,"color":"455E53"}
+  ]
+}

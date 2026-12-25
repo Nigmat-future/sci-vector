@@ -58,6 +58,17 @@ def exercise(base: str, mmcif: Path | None = None) -> None:
     for obj in catalog["items"]:
         assert b"<path" in fetch("/api/icons/" + obj["id"], raw=True)
     print("Loaded all artwork, profiles and fonts.", flush=True)
+    recipe = (ROOT / "examples/composition/membrane.json").read_bytes()
+    scene = fetch("/api/import?kind=json", recipe)
+    home = "/api/projects/" + scene["key"]
+    assert scene["scene"] and fetch(home + "/scene", raw=True) == recipe
+    moved = fetch(
+        home + "/edit",
+        {"expected": 1, "steps": [{"op": "move", "ids": ["middle"], "dx": 5}]},
+    )
+    assert moved["changed"] == ["middle"]
+    assert fetch(home + "/scene", raw=True) == recipe
+    print("Imported and edited a scene without changing its recipe.", flush=True)
     if mmcif is not None:
         protein = fetch("/api/import?kind=mmcif&look=ribbon", mmcif.read_bytes())
         assert not protein["image"]

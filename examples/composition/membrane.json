@@ -1,0 +1,21 @@
+{
+  "format": "sci-vector.scene/1",
+  "title": "A vesicle above a bilayer",
+  "w": 1600,
+  "h": 1020,
+  "paper": "FCFAF2",
+  "items": [
+    {"id":"section","kind":"text","text":"CELL BIOLOGY","at":[86,93],"size":20,"bold":true,"color":"1E6280"},
+    {"id":"title","kind":"text","text":"Membranes","at":[80,179],"size":89,"family":"serif"},
+    {"id":"subtitle","kind":"text","text":"A vesicle above a bilayer","at":[86,255],"size":36,"family":"serif","color":"356883"},
+    {"id":"distant","kind":"motif","key":"exosome","box":[607,133,157,157],"style":"wash","color":"92BCC0","detail":1,"angle":55,"plane":-2,"label":"Small vesicle"},
+    {"id":"middle","kind":"motif","key":"exosome","box":[465,304,240,240],"style":"atlas","color":"66A69C","angle":-58,"plane":-1,"label":"Middle vesicle"},
+    {"id":"focus","kind":"motif","key":"exosome","box":[725,40,642,642],"style":"relief","color":"DB784F","detail":3,"label":"Vesicle in section"},
+    {"id":"membrane","kind":"bilayer","points":[[92,626],[570,415],[985,1095],[1507,661]],"thickness":122,"color":"309B9B"},
+    {"id":"head","kind":"callout","target":"membrane","anchor":[0.166,0.031],"text":"Lipid head groups","at":[88,419],"via":[[220,483]],"size":25},
+    {"id":"rna","kind":"callout","target":"focus","anchor":[0.49,0.409],"text":"RNA","at":[1508,207],"via":[[1330,207]],"align":"right","size":25},
+    {"id":"protein","kind":"callout","target":"focus","anchor":[0.912,0.677],"text":"Protein","at":[1508,540],"via":[[1380,540]],"align":"right","size":25},
+    {"id":"tails","kind":"callout","target":"membrane","anchor":[0.33,0.41],"text":"Fatty acid tails","at":[87,797],"via":[[393,797]],"size":25},
+    {"id":"note","kind":"text","text":"Schematic illustration. Objects are drawn at different scales.","at":[87,942],"size":22,"color":"425E71"}
+  ]
+}

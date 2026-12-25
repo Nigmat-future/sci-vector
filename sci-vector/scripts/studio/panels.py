@@ -13,7 +13,7 @@ from harness.graph import Graph, Record
 from harness.scene import Mark, Scene
 from harness.sources import read_json, save_json
 from PIL import Image, ImageOps
-from pydantic import Field
+from pydantic import BaseModel, Field
 from reconstruction import Correction, Reconstruction, apply, correct, reconstruct
 from reconstruction.model import MAX_EDITS
 from reconstruction.reading import Reading, reading_task
@@ -275,6 +275,47 @@ def _structure(path: Path, look: StructureLook) -> Sheet:
     )
 
 
+class _JSONHeader(BaseModel):
+    """Check the format without decoding every curve in a large uploaded graph."""
+
+    format: str = ""
+
+
+def _json_sheet(content: bytes, staging: Path) -> tuple[Sheet, Payload | None]:
+    if _JSONHeader.model_validate_json(content).format != "sci-vector.scene/1":
+        return Sheet(graph=Graph.model_validate_json(content)), None
+
+    from composition.scene import Recipe as SceneRecipe
+    from composition.scene import assemble
+
+    if len(content) > 1_048_576:
+        raise EditError("Use a scene recipe up to 1 MiB.")
+    recipe = SceneRecipe.model_validate_json(content)
+    # A browser upload grants access only to this one file. Reject external
+    # inputs before layout, including any new kinds added to the CLI later.
+    if any(
+        item.kind not in {"bilayer", "motif", "text", "callout"}
+        for item in recipe.items
+    ):
+        raise EditError(
+            "This scene needs separate drawing files. From the repository run "
+            "python sci-vector/scripts/sci_vector.py scene scene.json -o out/new-scene "
+            "with your recipe path, then open out/new-scene/graph.json here."
+        )
+    scene, _, record = assemble(recipe, staging)
+    sheet = Sheet(
+        graph=Graph.model_validate(scene),
+        locked=frozenset({"paper"}) if recipe.paper else frozenset(),
+        warnings=(
+            (
+                "Schematic scene. Check the illustrative scales and callout positions after edits. "
+                "The original recipe stays unchanged."
+            ),
+        ),
+    )
+    return sheet, record
+
+
 def load_file(
     root: Path,
     kind: Source,
@@ -285,7 +326,6 @@ def load_file(
     name: str = "",
     look: StructureLook = "auto",
 ) -> Payload:
-    from .document import load_scene
     from .native import import_slide
 
     if name and (len(name) > 200 or not name.isprintable()):
@@ -293,18 +333,21 @@ def load_file(
     with TemporaryDirectory(dir=root, prefix=".read-") as stage:
         path = Path(stage) / ("input." + kind)
         path.write_bytes(content)
+        scene_record = None
         match kind:
             case "png" | "jpg" | "jpeg":
                 return open_picture(root, path, ocr, detail, name)
             case "json":
-                sheet = Sheet(graph=Graph.model_validate(load_scene(path)))
+                sheet, scene_record = _json_sheet(content, path.parent)
             case "pptx":
                 sheet = import_slide(path, slide)
             case "cif" | "mmcif":
                 sheet = _structure(path, look)
         with install(root, sheet, path if sheet.native else None, name=name) as (
-            _,
+            folder,
             dest,
         ):
-            pass
+            if scene_record is not None:
+                copyfile(path, folder / "scene.json")
+                save_json(folder / "scene-source.json", scene_record)
     return snapshot(dest)

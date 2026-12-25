@@ -256,6 +256,13 @@ def api(root: Path) -> APIRouter:
             raise FileNotFoundError("No source image.")
         return FileResponse(path, media_type="image/png")
 
+    @router.get("/projects/{key}/scene")
+    def original_recipe(key: Key):
+        path = inside(project(root, key), "scene.json")
+        if not path.is_file():
+            raise FileNotFoundError("No original scene recipe.")
+        return FileResponse(path, filename="scene.json")
+
     @router.get("/projects/{key}/art")
     def art(key: Key, revision: int | None = None):
         folder = project(root, key)

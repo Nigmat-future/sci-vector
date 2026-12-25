@@ -1,6 +1,6 @@
 # 7M0M · Human HPK1 kinase with an inhibitor
 
-HPK1 (MAP4K1) is a kinase that restrains T-cell signalling, so its inhibitors are studied for cancer immunotherapy. This is its kinase domain with the inhibitor that the PDB entry names compound 1 (ligand YK1); Vara et al. is the paper for the structure. In this crystal the two chains swap part of their activation segments and the short helix that follows: residues 165–189 of each reach across to the other chain. The overview shows the swap. The close-up shows compound 1 in the ATP pocket of chain A.
+HPK1 (MAP4K1) is a kinase that restrains T-cell signalling, so its inhibitors are studied for cancer immunotherapy. This is its kinase domain with compound 27 of Vara et al. (ligand YK1). The PDB entry title says compound 1, but in the article that number belongs to another molecule, shown in 7M0K. In this crystal the two chains swap part of their activation segments and the short helix that follows: residues 165–189 of each reach across to the other chain. The overview shows the swap. The close-up shows compound 27 in the ATP pocket of chain A.
 
 <table>
 <tr>
@@ -15,12 +15,12 @@ HPK1 (MAP4K1) is a kinase that restrains T-cell signalling, so its inhibitors ar
 
 | Contact in chain A | Distance |
 | --- | --- |
-| Carboxamide NH₂ of compound 1 to the backbone O of Glu92 | 2.89 Å |
+| Carboxamide NH₂ of compound 27 to the backbone O of Glu92 | 2.89 Å |
 | Pyrimidine N1 to the backbone NH of Cys94 | 3.07 Å |
 | NH that joins the pyrimidine to the tetrahydroisoquinoline, to the backbone O of Cys94 | 3.07 Å |
 | Tetrahydroisoquinoline nitrogen to the Asp101 side chain (salt bridge) | 2.67 Å |
 
-These contacts are assigned from distances in the deposited coordinates.
+These contacts are assigned from distances in the deposited coordinates. The article describes the same Glu92, Cys94 and Asp101 interactions for compound 1 of the series, in 7M0K.
 
 The construct has Glu in place of Thr165 and Ser171, two sites in the activation segment. Swapped dimers of HPK1 have been described before ([Wu and Wang, *Structure* 2019](https://doi.org/10.1016/j.str.2018.10.025)), including for this double mutant with another inhibitor ([Johnson et al., *J. Biol. Chem.* 2019](https://doi.org/10.1074/jbc.AC119.007466)).
 

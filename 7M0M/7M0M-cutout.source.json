@@ -10,14 +10,14 @@
     "HPK1 kinase domain B, chain B",
     "Swapped segment of B, chain B",
     "HPK1 kinase domain A, chain A",
-    "Compound 1, chain A",
+    "Compound 27, chain A",
     "Chain trace beside the hinge",
     "Hinge main chain, residues 91-95",
     "Side chain of Asp101",
     "Hydrogen bonds and salt bridge",
     "Atoms that make the contacts"
   ],
-  "note": "The kinase domain of human HPK1 (MAP4K1) with compound 1, biological assembly 1 of 7M0M: a dimer of chains A (residues 2–294) and B (residues 3–293). The construct carries Glu in place of Thr165 and Ser171. In this crystal residues 165–189 of each chain reach across to the other chain; they are shown in a lighter tint, and in the engraving, which has no tints, chain B is printed in a second ink. The overview looks along the pseudo-twofold axis of the dimer. Close-up: compound 1 in chain A, the main chain of residues 91–95 (the hinge) and the side chain of Asp101, with a tube through the neighbouring Cα atoms. Dashed lines join atoms 2.7–3.1 Å apart: three hydrogen bonds to the hinge and one salt bridge to Asp101, assigned from the distances in the deposited coordinates. Water is omitted. The close-up is independently oriented and scaled.",
+  "note": "The kinase domain of human HPK1 (MAP4K1) with compound 27 of Vara et al. (ligand YK1; the PDB entry title says compound 1, but the article gives 7M0M to compound 27), biological assembly 1 of 7M0M: a dimer of chains A (residues 2–294) and B (residues 3–293). The construct carries Glu in place of Thr165 and Ser171. In this crystal residues 165–189 of each chain reach across to the other chain; they are shown in a lighter tint, and in the engraving, which has no tints, chain B is printed in a second ink. The overview is turned 31° from the pseudo-twofold axis of the dimer, so that the inhibitor of chain A shows. Close-up: compound 27 in chain A, the main chain of residues 91–95 (the hinge) and the side chain of Asp101, with a tube through the neighbouring Cα atoms. Dashed lines join atoms 2.7–3.1 Å apart: three hydrogen bonds to the hinge and one salt bridge to Asp101, assigned from the distances in the deposited coordinates. Water is omitted. The close-up is independently oriented and scaled.",
   "surface": "Gaussian envelope of deposited heavy atoms. Schematic, not to be measured.",
   "method": "X-ray diffraction",
   "resolution_angstrom": 1.93,
@@ -39,7 +39,7 @@
     165,
     189
   ],
-  "ligand": "YK1 (compound 1), one per chain",
+  "ligand": "YK1 (compound 27 in the article), one per chain",
   "views": {
     "dimer": {
       "rotation_xyzw": [
@@ -53,7 +53,7 @@
         "HPK1 kinase domain B, chain B",
         "Swapped segment of B, chain B",
         "HPK1 kinase domain A, chain A",
-        "Compound 1, chain A"
+        "Compound 27, chain A"
       ],
       "caption": "Two chains that swap segments"
     },
@@ -67,9 +67,9 @@
       "visible_layers": [
         "Hinge main chain, residues 91-95",
         "Side chain of Asp101",
-        "Compound 1, chain A"
+        "Compound 27, chain A"
       ],
-      "caption": "Compound 1 in the ATP pocket of chain A"
+      "caption": "Compound 27 in the ATP pocket of chain A"
     }
   },
   "contact_distances_angstrom": {

@@ -2,7 +2,7 @@
 
 **Turn a PDB ID into editable PowerPoint shapes.** See one nucleosome ([PDB 1AOI](CREDITS.md#molecular-structures)) in 13 styles.
 
-**[Edit in your browser](https://nigmat-future.github.io/sci-vector/molecules.html?id=1AOI&look=layered)** · [Download the PPTX](docs/media/nucleosome-dna.pptx?raw=true) · [Studio&nbsp;for&nbsp;Windows](#try-studio) · [Codex&nbsp;skill](#use-it-in-codex)
+**[Edit in your browser](https://nigmat-future.github.io/sci-vector/molecules.html?id=1AOI&look=layered)** · [Download the PPTX](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/media/nucleosome-dna.pptx) · [Studio&nbsp;for&nbsp;Windows](#try-studio) · [Codex&nbsp;skill](#use-it-in-codex)
 
 <a href="https://nigmat-future.github.io/sci-vector/molecules.html?id=1AOI&amp;look=layered">
   <picture>
@@ -58,10 +58,10 @@ Choose **Unfold** beneath the enlarged receptor. Pick a stroke, change its colou
 The [browser edition](docs/browser.md) includes this vesicle, six reconstructed diagrams, a molecular drawing page and a local editor for your own Sci Vector graphs. To try the current checkout, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs/play` and open [the local site](http://127.0.0.1:8000/). For **your own images, slides or manuscripts**, [use Studio](#try-studio).
 
 <div align="center">
-  <a href="docs/media/receptor-parts.pptx?raw=true"><img src="docs/media/receptor-parts.gif" width="396" alt="The blue receptor opens into 19 columns and 25 rows of its own shapes. The individual pieces still suggest its silhouette."></a>
+  <a href="https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/media/receptor-parts.pptx"><img src="docs/media/receptor-parts.gif" width="396" alt="The blue receptor opens into 19 columns and 25 rows of its own shapes. The individual pieces still suggest its silhouette."></a>
 </div>
 
-**[Open the three-slide animation](docs/media/receptor-parts.pptx?raw=true)** · [Open the receptor](docs/media/receptor.pptx?raw=true) · [Try it on your own drawing](docs/studio.md#unfold-a-group)
+**[Open the three-slide animation](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/media/receptor-parts.pptx)** · [Open the receptor](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/media/receptor.pptx) · [Try it on your own drawing](docs/studio.md#unfold-a-group)
 
 Pause on slide two. Pick any one of the 475 shapes, move it or change its fill. The grid shows how the illustration was drawn. It has no biological meaning.
 
@@ -109,7 +109,7 @@ python sci-vector/scripts/sci_vector.py studio serve
 
 The first local session opens the vesicle with five red receptors. Try **“Make the second receptor blue and move it up 12 px.”** Press **Enter** and inspect the two steps. Choose **Apply edit**, then **Isolate**. Use **Make a detail plate** to place the receptor beside the original drawing.
 
-[![Vesicle in section. The selected receptor is shown at 4.66 times its size in the drawing.](docs/media/vesicle-detail.png)](docs/media/vesicle-detail.pptx?raw=true)
+[![Vesicle in section. The selected receptor is shown at 4.66 times its size in the drawing.](docs/media/vesicle-detail.png)](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/media/vesicle-detail.pptx)
 
 This is a schematic. The scale compares the two views on the page. The [Studio guide](docs/studio.md) includes keyboard controls, a reproducible command-line example and Windows build instructions. No account or Office installation is needed to create a deck. MP4 export requires FFmpeg with libx264.
 
@@ -142,10 +142,10 @@ In PowerPoint, open the **Selection Pane**, find **0940  Neutralizing antibody**
 ## Build a new cover inside Codex
 
 <div align="center">
-  <a href="docs/harness/recognition.pptx?raw=true"><img src="docs/harness/recognition.gif" width="470" alt="An original gold antibody moves away from the antigen, turns violet and returns. Every frame was exported from PowerPoint."></a>
+  <a href="https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/harness/recognition.pptx"><img src="docs/harness/recognition.gif" width="470" alt="An original gold antibody moves away from the antigen, turns violet and returns. Every frame was exported from PowerPoint."></a>
 </div>
 
-**[Pick up the antibody ↓](docs/harness/recognition.pptx?raw=true)**　·　[Original brief](examples/harness/recognition.txt)　·　[Check the move](docs/harness/edit-test.json)　·　[Get the standalone Codex skill](https://github.com/Nigmat-future/PaperHarness/tree/codex-native)
+**[Pick up the antibody ↓](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/harness/recognition.pptx)**　·　[Original brief](examples/harness/recognition.txt)　·　[Check the move](docs/harness/edit-test.json)　·　[Get the standalone Codex skill](https://github.com/Nigmat-future/PaperHarness/tree/codex-native)
 
 The gold Y is one group called `node-igg`. It contains 23 editable tone layers. The surface comes from a procedural 3D study converted into native curves. This is a conceptual illustration. It does not represent a measured structure. Every frame above was exported from PowerPoint.
 
@@ -153,7 +153,7 @@ The gold Y is one group called `node-igg`. It contains 23 editable tone layers. 
 
 ![The same five steps in four different compositions](docs/harness/cell-states.png)
 
-[Single-cell workflow ↓](docs/harness/cell-states.pptx?raw=true)　/　[Image retrieval ↓](docs/harness/retrieval.pptx?raw=true)　/　[36-inch vesicle poster ↓](docs/harness/poster.pptx?raw=true)
+[Single-cell workflow ↓](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/harness/cell-states.pptx)　/　[Image retrieval ↓](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/harness/retrieval.pptx)　/　[36-inch vesicle poster ↓](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/harness/poster.pptx)
 
 Codex writes a source-linked plan. The drawing engine produces native PPTX, SVG, PDF and PNG locally. Change one named subject, inspect the difference and keep the earlier version. The [authoring guide](sci-vector/references/harness.md) covers sources, custom curves, plots, poster layouts and review. See the [PaperHarness attribution](sci-vector/references/upstream/README.md) for the upstream workflow and the two adapted modules.
 

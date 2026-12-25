@@ -129,6 +129,10 @@ python sci-vector/scripts/sci_vector.py narratives --source rose/sources.json --
 
 `audit.json` groups review questions by object under `objects` and lists them together under `issues`. Each question includes a stable code, severity, object ID and English and Chinese messages. Checks cover missing citations, exact quotations, direction, sign, negation, uncertainty, group membership, identifiers and value–unit pairs.
 
+An offline draft keeps simple time and temperature phrases such as *after 24 hours* or *at 20 °C* with the verb. It also recognises a short Chinese condition between subject and verb, as in *甲在低光条件下激活乙*. Removing an adjacent condition can raise `condition_omitted`. Check the original wording and its scope, especially when two clauses have different conditions.
+
+For a Chinese quotation, the audit also checks short phrases around the quoted words. For example, quoting only *甲激活乙* from *我们推测，甲激活乙* can trigger both `quote_clipped` and `uncertainty_lost`. Both endpoints still have to appear in the quotation. These checks cover a limited set of constructions. Review qualifiers that span multiple sentences yourself.
+
 For authored dot plots, an estimate, its interval and its row label link to the quoted observation. Use the shortest complete quotation that names the observation and gives its values. Several estimates in one sentence can leave their ownership ambiguous.
 
 ```python

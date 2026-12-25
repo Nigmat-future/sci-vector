@@ -7,6 +7,7 @@ import re
 from semantics import lexicon
 
 from .claims import predicates, quiet
+from .language import MEASURED_CONTEXT
 from .names import Names
 
 _LEAD = re.compile(
@@ -183,6 +184,8 @@ def _conjuncts(text: str):
 
 
 def _context(text: str) -> bool:
+    if MEASURED_CONTEXT.fullmatch(text):
+        return True
     return bool(
         _CONTEXT.fullmatch(text)
         and not predicates(text)
@@ -212,13 +215,20 @@ def english_phrases(text: str, names: Names):
         flags=re.IGNORECASE,
     )[0]
     # A trailing context can apply to all coordinated objects and verbs.
-    end = re.search(r" ((?:in|within|under|during) [^,]+)$", clause, re.IGNORECASE)
+    end = re.search(
+        r" ((?:in|within|under|during|after|at|for) [^,]+)$", clause, re.IGNORECASE
+    )
     if end and not re.search(
         r"\bresult(?:s|ed)?$", clause[: end.start()], re.IGNORECASE
     ):
         # Do not salvage a preceding conjunct when the scope of a final
         # condition is unclear or another condition was already attached.
         if condition or not _context(end[1]):
+            return
+        if (
+            MEASURED_CONTEXT.fullmatch(end[1])
+            and len(_verbs(clause[: end.start()])) > 1
+        ):
             return
         clause, condition = clause[: end.start()], end[1]
     carried = ""
@@ -230,6 +240,9 @@ def english_phrases(text: str, names: Names):
         head, tail = part[: v.start], part[v.end :].strip()
         voice = _VOICE.search(head)
         subject = head[: voice.start()].strip()
+        if subject and carried and MEASURED_CONTEXT.fullmatch(condition):
+            # Do not transfer a measurement window to a second independent clause.
+            return
         left = _group(subject, names) if subject else carried
         if not left:
             return

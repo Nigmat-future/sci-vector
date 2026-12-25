@@ -185,11 +185,19 @@ def _leaders(state, regions):
                 counts = np.bincount(tile.ravel(), minlength=state.next_key)
                 counts[0] = counts[key] = 0
                 target = int(counts.argmax())
+                # A small inset can lose the window vote to its background.
+                # Preserve the unresolved line so a nearby shape cannot take
+                # the name by alignment. refine_links checks the centre again.
+                h, w = paint.shape
+                centre = int(paint[v, u]) if 0 <= u < w and 0 <= v < h else 0
                 if (
-                    counts[target] >= max(9, 0.65 * counts.sum())
-                    and not state.parts[target].lifted
+                    not target
+                    or centre not in (0, key, target)
+                    or counts[target] < max(9, 0.65 * counts.sum())
+                    or state.parts[target].lifted
                 ):
-                    matches.setdefault(words[0]["id"], []).append((target, key))
+                    target = 0
+                matches.setdefault(words[0]["id"], []).append((target, key))
             continue
         if (
             roi is None

@@ -1,8 +1,7 @@
 """How far a reconstructed picture supports the names on its shapes.
 
-An offline reconstruction borrows names from printed text. A leader that ends on
-a shape is good evidence. Text that merely sits nearby is not, so an edit that
-relies on it is put to the reader first.
+Ask before editing by a name inferred from position, a repeated design,
+uncertain lettering or a pointer without a traced endpoint.
 """
 
 from __future__ import annotations
@@ -51,7 +50,10 @@ def _background(item: Mapping[str, Any], canvas: list[int]) -> bool:
 def weigh(report: Mapping[str, Any], sheet: Sheet) -> Evidence:
     """A name given by the reader needs no more questions."""
     layers = sheet.objects
-    links = {label["id"]: label["association"] for label in report["labels"]}
+    links = {label["id"]: label for label in report["labels"]}
+    traced = {
+        line["id"] for line in report.get("leaders", ()) if len(line["tips"]) == 1
+    }
     items = [
         item
         for item in report["objects"]
@@ -63,20 +65,28 @@ def weigh(report: Mapping[str, Any], sheet: Sheet) -> Evidence:
     for item in report["objects"]:
         key = item["id"]
         if (
-            item.get("name_basis") != "label"
+            item.get("name_basis") not in ("label", "repeat")
             or item["role"] == "label"
             or key in sheet.revised
             or key not in layers
             or layers[key].label != item["name"]
         ):
             continue
-        ways = {links.get(ref) for ref in item["labels"]}
-        if (
-            "aligned" in ways
-            or "inside" in ways
-            and _background(item, report["canvas"])
-        ):
+        if item["name_basis"] == "repeat":
             guessed.add(key)
+            continue
+        for ref in item["labels"]:
+            word = links[ref]
+            way = word["association"]
+            if way == "manual":
+                continue
+            if (
+                way == "aligned"
+                or (way == "inside" and _background(item, report["canvas"]))
+                or (way == "leader" and word.get("leader_id") not in traced)
+                or (word.get("method") == "ocr" and word["confidence"] < 0.9)
+            ):
+                guessed.add(key)
     alike = {}
     if len(items) <= _PARTS:
         plain = [i for i in items if i["name_basis"] == "geometry"]

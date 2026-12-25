@@ -15,15 +15,18 @@ from .language import (
     FORWARD,
     HEDGE,
     INHIBITION,
+    MEASURED_CONTEXT,
     NEGATED,
     REVERSE,
     SENTENCE,
     UP,
+    ZH_CONTEXT,
     fold,
     literal,
     sign,
 )
 from .names import Names, neutral, split_label
+from .selection import sentence_spans
 
 _PLAIN_WORDS = frozenset(
     [
@@ -54,6 +57,17 @@ _AFTERTHOUGHT = re.compile(
     r"[;,]\s*(?:but |though |although )?(?:this|it|that|which)\b[^;,]*"
     r"\b(?:uncertain|unclear|unknown|unproven|speculative|to be (?:confirmed|determined|established))\b",
     re.IGNORECASE,
+)
+# These short reporting phrases can sit across a comma from the claim.
+# A different predicate in the neighbouring clause is not part of it.
+_ZH_HEAD = re.compile(
+    r"(?:推测|推断|提示|假设|预测|尚不清楚|是否|未(?:发现|观察到|证实|显示)|"
+    r"(?:尚?无|缺乏)(?:充分|明确|直接)?证据(?:表明|显示|证明|支持)?)\s*[，,：:]?\s*$"
+)
+_ZH_TAIL = re.compile(
+    r"^\s*[，,；;]?\s*(?:但(?:是)?|然而|不过)?(?:这[一项]?|该|此)?"
+    r"(?:结论|推测|说法|观点|结果|关系|发现|机制|假说)?(?:仍然?|还)?"
+    r"(?:尚待|有待|尚未证实|尚不清楚|不确定|[？?])"
 )
 # "A is disrupted B" says that A was disrupted, when the sentence says that B was.
 _NO_AGENT = re.compile(
@@ -280,6 +294,66 @@ def _statements(found: list[Reading], label: str) -> list[Reading]:
     ]
 
 
+def _nearby_conditions(prefix, gap, tail):
+    """Only conditions adjacent to the pair belong in this check."""
+    for pattern in (MEASURED_CONTEXT, ZH_CONTEXT):
+        for match in pattern.finditer(prefix):
+            if re.fullmatch(
+                r"\s*[,，]?\s*(?:the\s+)?", prefix[match.end() :], re.IGNORECASE
+            ):
+                yield match[0]
+    if match := ZH_CONTEXT.match(gap.lstrip()):
+        yield match[0]
+    if match := MEASURED_CONTEXT.match(tail.lstrip()):
+        yield match[0]
+
+
+def _sentence_frame(passage, left: str, right: str, label: str, flag) -> str:
+    """Restore qualifiers, never endpoints, outside a literal quotation."""
+    text = passage["text"]
+    if not CHINESE.search(text) and not MEASURED_CONTEXT.search(text):
+        return ""
+    a, b = passage.get("span", (0, len(text)))
+    for start, end in sentence_spans(text):
+        if start >= b or end <= a:
+            continue
+        lo, hi = max(start, a), min(end, b)
+        one = literal(left).search(text, lo, hi)
+        two = literal(right).search(text, lo, hi)
+        if not one or not two:
+            continue
+        if two.start() < one.start():
+            one, two = two, one
+        if one.end() > two.start():
+            continue
+        prefix = text[start : one.start()]
+        gap = text[one.end() : two.start()]
+        tail = text[two.end() : end]
+        for condition in _nearby_conditions(prefix, gap, tail):
+            # In "我们推测，在低光条件下，甲激活乙", the introductory
+            # qualifier governs the claim across its intervening condition.
+            if prefix.rstrip(" ，,").endswith(condition):
+                prefix = prefix.rstrip(" ，,").removesuffix(condition)
+            if condition.casefold() in f"{left} {label} {right}".casefold():
+                continue
+            flag(
+                "condition_omitted",
+                f"Check whether the figure preserves the condition “{condition}”.",
+                f"请核对图中是否保留了条件“{condition}”。",
+            )
+        if not CHINESE.search(text[start:end]):
+            return ""
+        frame = []
+        if head := _ZH_HEAD.search(prefix):
+            frame.append(head[0])
+        if suffix := _ZH_TAIL.match(tail):
+            frame.append(suffix[0])
+        if any(part not in text[lo:hi] for part in frame):
+            flag_as(flag, "quote_clipped")
+        return " ".join(frame)
+    return ""
+
+
 def relation(
     edge, left: str, right: str, passages, names: Names, flag, others=()
 ) -> None:
@@ -299,9 +373,12 @@ def relation(
             flag_as(flag, "quote_mismatch", "high")
             return
     copy = left + right + (edge.quote if quoted else " ".join(p["text"] for p in cited))
-    if CHINESE.search(copy) or _SYMBOL.search(copy):
+    frame = ""
+    if quoted or len(cited) == 1:
+        frame = _sentence_frame(cited[0], left, right, edge.label, flag)
+    if frame or CHINESE.search(copy) or _SYMBOL.search(copy):
         text = [{"text": edge.quote}] if quoted else cited
-        return _by_clause(edge, left, right, text, flag)
+        return _by_clause(edge, left, right, text, flag, frame)
     for p in cited:
         span = p.get("span")
         for a, b in sentences(p["text"], span):
@@ -338,6 +415,12 @@ def relation(
 def _supported_verb(edge) -> bool:
     """Question an invented operation or modifier even if its sign would fit."""
     label, quote = fold(edge.label), fold(edge.quote)
+    if (
+        (match := re.fullmatch(r"(.+?)（([^（）]+)）", label))
+        and ZH_CONTEXT.fullmatch(match[2])
+        and match[2] in quote
+    ):
+        label = match[1]
     if label.lower() in quote.lower():
         return True
     if CHINESE.search(label):
@@ -430,7 +513,7 @@ def wording_doubts(edge, left: str, right: str, names: Names, flag) -> None:
         flag_as(flag, "uncertainty_lost")
 
 
-def _by_clause(edge, left, right, passages, flag):
+def _by_clause(edge, left, right, passages, flag, frame=""):
     """Chinese text and arrow chains: use only clauses that mention both endpoints."""
     a, b = literal(left), literal(right)
     hits, directions = [], set()
@@ -531,7 +614,7 @@ def _by_clause(edge, left, right, passages, flag):
             )
     qualifiers(
         edge.label,
-        " ".join(hits),
+        " ".join([*hits, frame]),
         flag,
         directed=not neutral,
         optional=edge.kind == "optional",

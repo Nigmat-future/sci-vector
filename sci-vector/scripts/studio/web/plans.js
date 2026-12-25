@@ -26,7 +26,7 @@ function caption(ids){
 function question(payload,query){
   const choices=new Set(query.candidates);
   const box=query.guessed?margin('Selection','Is this the right shape?',
-    '“'+query.target+'” was taken from nearby text and may belong to another shape. Confirm it, or cancel and select the right one. Studio remembers a confirmed name once the edit is applied.'):
+    'The drawing suggests “'+query.target+'” for this shape. Confirm it, or cancel and select the right one. Studio remembers a confirmed name once the edit is applied.'):
     margin('Selection','Which object?',
     '“'+query.target+'” matches '+count(choices.size,'layer')+'. Choose one here or in the drawing.');
   const scratch=[];

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from .language import ZH_CONTEXT
+
 _LEAD = re.compile(
     r"^(?:(?:摘要|结果|结论|研究结果)[：:]\s*|"
     r"(?:(?:本研究|我们|研究|实验|结果|数据|研究结果|实验结果)(?:进一步|还|均)?"
@@ -13,9 +15,6 @@ _UNSAFE = re.compile(
     r"不|未|无|否|尚|或|似乎|有望|有待|猜测|推断|推测|假定|预计|认为|提示|"
     r"能否|可能|可以|可(?=直接|显著|通过|促进|激活|抑制|诱导|增强|降低|增加|上调|下调)|"
     r"如果|若|尽管|虽然|然而|但是|仅|试图|探讨|考察|比较|旨在|分别|依赖|相关|证据|有争议"
-)
-_CONDITION = re.compile(
-    r"^在[^，,。；;]{1,16}?(?:条件下|状态下|作用下|期间|下|时|中|内)"
 )
 _VERB = (
     r"正向?调控|负向?调控|激活|活化|促进|诱导|增强|升高|提高|增加|提升|上调|"
@@ -71,7 +70,7 @@ def chinese_phrases(text: str):
     condition = ""
     for clause in re.split(r"[，,]", text):
         clause = _LEAD.sub("", clause.strip())
-        if m := _CONDITION.match(clause):
+        if m := ZH_CONTEXT.match(clause):
             condition = f"（{m[0]}）"
             clause = clause[m.end() :].lstrip()
         if not clause:
@@ -84,6 +83,19 @@ def chinese_phrases(text: str):
             if (left := _noun(m[2])) and (right := _noun(m[1])):
                 yield left, m[3] + condition, right
             continue
+        # Keep a condition between subject and verb local to this clause.
+        # Never flatten two conditions into one or drop an unknown modifier.
+        local = condition
+        if m := ZH_CONTEXT.search(clause):
+            if (
+                condition
+                or not _noun(clause[: m.start()])
+                or not _ACTION.match(clause[m.end() :].lstrip())
+                or _ACTION.search(m[0])
+            ):
+                continue
+            local = f"（{m[0]}）"
+            clause = clause[: m.start()] + clause[m.end() :]
         left = ""
         for part in re.split(r"并且?|且", clause):
             # "抑制X促进Y" states an effect of inhibiting X, not X alone.
@@ -93,8 +105,10 @@ def chinese_phrases(text: str):
                 break
             head = part[: verb.start()].strip()
             if head:
+                if left and local != condition:
+                    break
                 left = _noun(head)
             if not left:
                 break
             for right in _targets(part[verb.end() :].strip()):
-                yield left, verb["verb"] + condition, right
+                yield left, verb["verb"] + local, right

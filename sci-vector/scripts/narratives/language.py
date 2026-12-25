@@ -48,6 +48,16 @@ class _Sentences:
 
 SENTENCE = _Sentences()
 
+# Keep the preposition. "After 2 h" and "for 2 h" describe different claims.
+MEASURED_CONTEXT = re.compile(
+    r"\b(?:(?:after|at|for|within) \d+(?:\.\d+)?\s*(?:hours?|minutes?|seconds?|days?|min|hr|sec|h|s)"
+    r"|at [+-]?\d+(?:\.\d+)?\s*(?:°\s*[CF]|℃|K))(?!\w)",
+    re.IGNORECASE,
+)
+ZH_CONTEXT = re.compile(
+    r"在[^，,。；;]{1,16}?(?:条件下|状态下|作用下|期间|下|时|中|内)"
+)
+
 
 def cue(english: str, chinese: str) -> re.Pattern[str]:
     # Python's \b also treats Han characters as words. CD8抑制IL-2 must match.
@@ -106,6 +116,7 @@ NEGATED = cue(
     r"not(?! only)|no|neither|never|without|failed to|lack(?:ed|s)?|"
     r"cannot|(?:did|does|was|were|is|could)n['’]t|unable to|absence of|unaffected|unchanged",
     r"未(?!处理|治疗)(?:能|见|发现|观察到|证实|显示|检测到)?|没有|不能|无(?:明显|显著|关|效|法|差异|变化)|"
+    r"(?:尚?无|缺乏)(?:充分|明确|直接)?证据|"
     r"并非|并不|否认|不(?:会|能|是|存在|导致|影响|相关|抑制|激活|促进|显著|改变|支持|增加|降低|足以)",
 )
 CONTROL = cue(

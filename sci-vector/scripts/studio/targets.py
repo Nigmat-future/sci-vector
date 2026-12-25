@@ -89,8 +89,8 @@ class Clarification(EditError):
         phrase = target if target.startswith("“") else f"“{target}”"
         if guessed:
             super().__init__(
-                f"The name {phrase} was taken from nearby text and may belong to "
-                f"another shape. Confirm {', '.join(candidates)}, or rename it first."
+                f"The drawing suggests the name {phrase} for this shape. "
+                f"Confirm {', '.join(candidates)}, or rename it first."
             )
             return
         super().__init__(
@@ -245,7 +245,7 @@ class References:
         doubtful = [k for k in ids if k in self.evidence.guessed]
         if len(doubtful) > 4:
             raise EditError(
-                f"{len(doubtful)} of these names were taken from nearby text. "
+                f"{len(doubtful)} of these names are uncertain. "
                 "Select the shapes instead."
             )
         for i, key in enumerate(doubtful, 1):

@@ -29,13 +29,21 @@ const markup = `
         <option value="responses">OpenAI Responses</option>
         <option value="messages">Anthropic Messages</option>
       </select></label>
-      <label class="field">Base URL<input id="api-base" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" value="https://api.openai.com/v1"></label>
+      <label class="field">Base URL<input id="api-base" type="url" list="api-hosts" autocomplete="off" autocapitalize="off" spellcheck="false" value="https://api.openai.com/v1"></label>
+      <datalist id="api-hosts">
+        <option value="https://api.openai.com/v1">OpenAI</option>
+        <option value="https://api.anthropic.com/v1">Anthropic</option>
+        <option value="http://127.0.0.1:1234/v1">Local Chat Completions</option>
+        <option value="http://127.0.0.1:11434/v1">Local Chat Completions</option>
+      </datalist>
       <label class="field">Model<input id="api-model" type="text" maxlength="256" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your provider’s model ID"></label>
       <div class="field">
         <div class="pair-line"><label for="api-key">API key</label><button id="forget-key">Clear key</button></div>
         <input id="api-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="4096" placeholder="Kept in page memory">
       </div>
       <p class="fine">Use a restricted key on a trusted endpoint. Closing this dialog clears the key.</p>
+      <button class="thin" id="test-model">Test connection</button>
+      <span class="fine">Sends a short test without figure data. Charges may apply.</span>
     </div>
     <div id="client-fields" hidden>
       <label class="field">Connection<select id="transfer"><option value="mcp">Local MCP connector</option><option value="copy">Copy &amp; paste</option></select></label>
@@ -338,6 +346,21 @@ export function installAssistant({ describe, render, prepare, begin }) {
     status('Key cleared.');
   };
   $('brief-detail').ontoggle = inspect;
+  $('test-model').onclick = () => {
+    run('Checking the model without sending the figure…', 30000, async (signal) => {
+      await requestModel(
+        { base: $('api-base').value, protocol: $('api-format').value,
+          key: $('api-key').value, model: $('api-model').value },
+        { rules: 'Reply only with OK.', data: { instruction: 'Connection test' } },
+        null,
+        signal,
+      );
+      if (signal.aborted) return;
+      stage('compose');
+      update();
+      status('The model returned text. No drawing data was sent.');
+    });
+  };
   $('instruction').oninput = $('edit-scope').onchange = () => {
     $('pasted').value = '';
     inspect();

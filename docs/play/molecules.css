@@ -260,7 +260,7 @@
   #molecules h1 {
     font-size: 1.25rem;
   }
-  nav .study-link[href='./'] {
+  nav .study-link[href='studies.html'] {
     display: none;
   }
 }

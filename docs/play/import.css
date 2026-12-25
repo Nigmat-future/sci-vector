@@ -170,3 +170,23 @@
     font-size: 0.76rem;
   }
 }
+.starts, #bar, #insert label, #resize label { display: flex; align-items: center; gap: 12px; }
+.starts { justify-content: center; flex-wrap: wrap; gap: 22px; margin-top: 32px; }
+#choose { margin-top: 16px; }
+#bar { margin-top: 8px; padding: 4px 0; border-block: var(--hair); flex-wrap: wrap; gap: 0 clamp(11px, 1.7vw, 28px); font-size: .88rem; }
+#bar #arrange { width: 5.4rem; }
+#bar [aria-pressed=true], #add { color: var(--blue); text-decoration: underline; text-underline-offset: 5px; }
+#bar #picked { margin-left: auto; }
+#art svg { touch-action: none; }
+#resize label, #insert label { justify-content: space-between; padding-block: 8px; border-top: var(--hair); }
+#resize input, #insert select, #resize select { font: inherit; max-width: 64%; min-width: 0; padding: 6px; border: var(--hair); }
+#insert .solid, #resize .solid { display: flex; align-items: center; margin-top: 16px; }
+#local-insert { margin-block: 8px 20px; color: var(--blue); }
+#graph footer, footer { flex-wrap: wrap; gap: 8px; }
+#art { overflow: hidden; }
+@media print {
+  body, #graph, #picture { display: block; margin: 0; padding: 0; min-height: 0; max-height: none; height: auto; }
+  header, footer, #bar, #inspector, #status, .history, #art rect { display: none !important; }
+  #art { margin: 0; height: auto; }
+  #art svg { position: static; display: block; width: 100%; height: auto; max-height: 95vh; }
+}

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#fcfcf8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <title>Open a figure graph · Sci Vector</title>
@@ -22,6 +22,7 @@
         <a href="./">Vesicle</a>
         <a href="studies.html">PNG studies</a>
         <a href="molecules.html">Molecules</a>
+        <a href="gallery.html">Gallery</a>
       </div>
       <nav aria-label="Drawing">
         <button id="open" disabled>Open graph</button>
@@ -33,16 +34,17 @@
     <input type="file" id="file" accept=".json,application/json" aria-label="Figure graph" hidden disabled />
     <main id="graph" translate="no">
       <section id="welcome">
-        <em>Local file</em>
-        <h1>Edit a figure graph</h1>
-        <p>Open a graph.json saved by Sci Vector or Studio. Move layers, adjust colours and edit live text.</p>
-        <button id="choose" class="solid" disabled>Choose graph.json</button>
+        <em>Figure editor</em>
+        <h1>Compose a figure</h1>
+        <p>Start with a title, bring in an editable plate or open a graph.json from Studio.</p>
+        <div class="starts"><button id="blank" class="solid" disabled>New figure</button><a href="gallery.html">Browse the gallery ↗</a></div>
+        <button id="choose" disabled>Choose graph.json</button>
         <p id="notice" class="fine" role="status">Or drop a JSON file here · Up to 32 MiB</p>
       </section>
       <section id="picture" class="picture" aria-labelledby="title" hidden>
         <div class="line history">
           <div class="caption">
-            <em>Local</em>
+            <em id="mode">Local</em>
             <h1 id="title"></h1>
           </div>
           <div class="line">
@@ -54,7 +56,26 @@
             </button>
           </div>
         </div>
-        <div id="art" tabindex="0" role="group" aria-label="Drawing. Drag a layer or use the arrow keys."></div>
+        <div id="bar" role="group" aria-label="Figure tools">
+          <button id="add">+ Insert</button>
+          <button id="add-text">Text</button>
+          <button id="page-size">Page</button>
+          <select id="arrange" aria-label="Arrange selection">
+            <option value="">Arrange</option>
+            <option value="duplicate">Duplicate</option>
+            <option value="front">Bring to front</option>
+            <option value="back">Send to back</option>
+            <option value="merge">Group as one layer</option>
+            <option value="left">Align left</option><option value="top">Align top</option>
+            <option value="center">Align centres horizontally</option><option value="middle">Align centres vertically</option>
+            <option value="right">Align right</option><option value="bottom">Align bottom</option>
+            <option value="larger">Enlarge 10%</option><option value="smaller">Reduce 10%</option>
+            <option value="remove">Delete selection</option>
+          </select>
+          <button id="multi" aria-pressed="false" title="Select more layers or Shift-click">Select more</button>
+          <span id="picked" class="fine"></span>
+        </div>
+        <div id="art" tabindex="0" role="group" aria-label="Drawing. Drag a layer or a selection box. Shift-click to select more."></div>
         <p id="status" role="status"></p>
       </section>
       <section id="inspector" class="detail" aria-label="Edit a layer" hidden>
@@ -100,9 +121,37 @@
       </section>
     </main>
     <footer>
-      <span>Your graph stays in this tab. No uploads or autosave.</span>
-      <span>Export before leaving.</span>
+      <span id="privacy">Local editing · No uploads or autosave. Export before leaving.</span>
+      <a id="opt-in" href="connected.html" target="_blank" rel="noopener">Optional AI editor ↗</a>
     </footer>
+    <dialog id="insert" aria-labelledby="insert-title">
+      <form method="dialog"><button aria-label="Close insert" class="exit">×</button></form>
+      <h2 id="insert-title">Insert artwork</h2>
+      <button id="local-insert">Choose a local graph.json ↗</button>
+      <input id="second" type="file" accept=".json,application/json" hidden />
+      <label>Gallery plate <select id="plate-list"></select></label>
+      <label id="look-field">Style <select id="plate-look"></select></label>
+      <p class="fine" id="insert-info" role="status"></p>
+      <button class="solid" id="place" disabled>Insert plate</button>
+    </dialog>
+    <dialog id="dimensions" aria-labelledby="size-title">
+      <form method="dialog"><button aria-label="Close page settings" class="exit">×</button></form>
+      <h2 id="size-title">Page setup</h2>
+      <form id="resize">
+        <label>Title <input id="page-name" type="text" maxlength="200" required /></label>
+        <label>Layout <select id="sizes">
+          <option value="custom">Custom</option>
+          <option value="1600,900">Slide · 16∶9</option>
+          <option value="1200,1200">Square</option>
+          <option value="890,1100">Column · 89∶110</option>
+          <option value="1830,1200">Wide · 183∶120</option>
+        </select></label>
+        <label>Width <input id="width" type="number" min="1" max="32768" required /></label>
+        <label>Height <input id="height" type="number" min="1" max="32768" required /></label>
+        <p class="fine" id="size-info" role="status"></p>
+        <button class="solid">Apply</button>
+      </form>
+    </dialog>
     <dialog id="download" aria-labelledby="export-title">
       <form method="dialog"><button aria-label="Close export" class="exit">×</button></form>
       <h2 id="export-title">Export drawing</h2>
@@ -111,6 +160,7 @@
         <button data-format="pptx">PowerPoint <span>Editable shapes</span></button>
         <button data-format="svg">SVG <span>Vector drawing</span></button>
         <button data-format="png">PNG <span>Double resolution</span></button>
+        <button id="print-pdf">Print / PDF <span>Browser print dialog</span></button>
       </div>
       <p class="fine" id="saving" role="status">Save a Studio graph to edit this drawing again.</p>
     </dialog>

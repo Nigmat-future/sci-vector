@@ -4,6 +4,23 @@
 
 Use a current browser with JavaScript, SVG and the Compression Streams API. The pages load static files from GitHub Pages. Manual edits and exports run in the tab without an account, Office or a model.
 
+## Browse the gallery
+
+[Open the gallery](https://nigmat-future.github.io/sci-vector/gallery.html?plate=paired) or run `python tools/preview_site.py` from a checkout for a local preview. The preview serves only the static site on loopback. Stop it with Ctrl+C or restart after four hours.
+
+The index includes eight structures in thirteen styles, a paired nucleosome view with a separate chain, and two schematic scenes. Choose a drawing to see the source and limitations. **Copy link** saves the plate and style. A loopback link works on this computer while the server is running. **PPTX** and **SVG** download the current drawing. **Remix figure** opens a local editable copy. Use **Open with optional AI edits** to open the same starting point in the connected editor.
+
+## Compose a figure
+
+Choose **New figure** to start with a live title. Use **Page** to set a title and page dimensions. Changing the page scales the drawing proportionally to fit and centres it. The column presets specify proportions in drawing units. Use [publication preflight](publication.md) to check physical output sizes.
+
+- **Insert** adds another Studio graph or gallery plate. The new layers start selected together. A duplicate or insert has fresh IDs and keeps links between the copied objects.
+- Draw a rectangle on open space to select enclosed layers. Shift-click to toggle an object or turn on **Select more** and tap. Drag or nudge the selection together. The inspector edits the first selected layer.
+- Use **Arrange** to change the stacking order, align, duplicate, scale or delete layers. One layer aligns to the page. Multiple layers align to their joint bounds. **Group as one layer** combines the marks into a single editing target at the frontmost selected position. Undo separates them before leaving. Linked layers are protected when a merge or deletion would break a reference.
+- **Text** adds a live label. Check the fit of long labels and the endpoints of any connecting lines after an edit. **Print / PDF** opens the browser print dialog with editing guides removed. For a dimensioned vector PDF use Studio.
+
+Save the graph to keep the edited drawing, including page size, painted paths and labels. The graph does not carry undo history, evidence files or the original recipe. Keep them separately.
+
 ## Edit a saved graph
 
 1. Choose **Open graph** on the vesicle page. Select or drop a `graph.json` exported by Studio or the browser. The editor reads `sci-vector.graph/1` files. Open source images, presentations and project folders in [Studio](studio.md).
@@ -12,13 +29,15 @@ Use a current browser with JavaScript, SVG and the Compression Streams API. The 
 4. Choose a mark in the enlarged view or the menu. Pick **Fill** or **Stroke** and a colour. **All paths** leaves live text alone. **Restore layer** returns to the file you opened. Undo and redo work across layers.
 5. Choose **Export → Studio** to save a new graph with the edits. You can also export the whole drawing as PowerPoint, SVG or PNG.
 
-Once the graph editor loads, you can go offline. It has no AI or client connection and never uploads your file. It keeps edits in memory only. Export before reloading or leaving the page.
+Once the local graph editor loads, you can go offline to edit or import another local graph. It never uploads your file. Inserting a gallery plate needs the static site. Edits live in this tab until you export them.
 
 The browser accepts up to 32 MiB, 4,000 layers, 30,000 marks and 500,000 path commands. Double-resolution PNG export requires a source page of at most 8 megapixels and 8,192 units per side. For larger graphs or PowerPoint slides with over 50,000 lines of text, use Studio.
 
 ## Optional AI editing
 
-The vesicle and PNG studies keep changes in session storage when available. On these pages, **AI edit** lets you [use your own API key, Base URL and model, or link a signed-in Codex or Claude Code client](connections.md). Check **Inspect shared data** before sending a request. By default only the selected layer and basic drawing details accompany your instruction. Review the proposed figure before choosing **Apply changes**. Your provider or client controls usage and billing.
+The [connected editor](https://nigmat-future.github.io/sci-vector/connected.html) can propose colours and changes to existing labels. To bring work from the local editor, export a graph, then open the file in the connected editor. The two editors keep separate copies. An ordinary local tab loads no model code. The vesicle and PNG study pages also support AI edits.
+
+Choose **AI edit** to [use your own API key, Base URL and model, or link a signed-in Codex or Claude Code client](connections.md). **Test connection** sends a fixed short request with the chosen model and credentials. It excludes the figure, title, selection and instruction. Your provider may charge for the test. Check **Inspect shared data** before sending an edit request. By default only the selected layer and basic drawing details accompany your instruction. The image option shares the full preview. Review the proposed figure before choosing **Apply changes**. Closing the dialog clears the key.
 
 ## Take apart a receptor
 
@@ -42,7 +61,7 @@ Use **Isolate** to see which strokes share a layer. The export menu offers the w
 
 Choose **Molecules**. Eight specimens are ready in all thirteen styles. Select a named part, change its colour and export the drawing. **Spotlight** keeps the selected part in colour and sets the rest in grey. A ribbon is a schematic of the backbone. The [structure guide](structures.md) explains the data, assembly and limitations.
 
-Enter a PDB ID or a UniProt accession. A UniProt lookup uses a prediction from AlphaFold DB. Drag to turn the backbone, or focus the drawing and use the arrow keys. Press Enter to redraw or Esc to cancel. The link records the entry, view and style. Export JSON to keep colour edits.
+Enter a PDB ID or a UniProt accession. A UniProt lookup uses a prediction from AlphaFold DB. Drag to turn the backbone, or focus the drawing and use the arrow keys. Press Enter to redraw or Esc to cancel. **Export → Copy link** includes the entry, view, style, visible colour overrides and Spotlight. Anyone with the link can read those values. **Export → Compose figure** sends a copy to the local editor in another tab on this site. Save a graph to preserve exact artwork if a structure changes later.
 
 Drawing a new entry or turning a specimen loads Pyodide and scientific packages from jsDelivr and fetches coordinates from RCSB PDB or AlphaFold DB. Those archives receive the identifier. The worker draws inside the browser. Use the local command for oversized assemblies or unpublished mmCIF files.
 
@@ -56,8 +75,12 @@ The static site lives in [play](play/). To regenerate its data, use the project 
 python tools/build_play.py
 python tools/build_studies.py
 python tools/build_molecules.py
+python sci-vector/scripts/sci_vector.py structures 1AOI --plate --look layered --detail chain:I -o out/paired
+python sci-vector/scripts/sci_vector.py scene examples/composition/membrane.json -o out/membrane
+python sci-vector/scripts/sci_vector.py scene examples/composition/leaf.json -o out/leaf
+python tools/build_gallery.py out/paired out/membrane out/leaf
 ```
 
 The `.svz` files are gzip-compressed JSON. The vesicle stores path coordinates to 0.01 drawing unit. Its detail layout comes from the same Studio routine used to generate the animation. The six studies keep the reconstruction graphs and source links. Different OCR or font environments can produce different results. The molecule build downloads missing coordinates into the structure cache. Use `python tools/build_molecules.py --engine-only` to refresh only the worker's Python archive.
 
-Use `python -m pytest tests/test_play_pptx.py` with Node.js 18+ to exercise the PowerPoint writer. For browser checks, install Playwright for Python and set `SCI_VECTOR_BROWSER=chrome` with Chrome installed, then run `python -m pytest tests/test_play.py tests/test_play_import.py`. The tests intercept static files and API responses. The graph round trip also runs with the browser offline. The MCP test starts the connector on loopback and uses a test client. No personal credentials are required.
+Use `python -m pytest tests/test_play_pptx.py` with Node.js 18+ to exercise the PowerPoint writer. For browser checks, install Playwright for Python and set `SCI_VECTOR_BROWSER=chrome` with Chrome installed, then run `python -m pytest tests/test_play.py tests/test_play_import.py tests/test_play_gallery.py tests/test_play_molecules.py`. The tests intercept static files and API responses. The graph round trip also runs with the browser offline. The MCP test starts the connector on loopback and uses a test client. No personal credentials are required.

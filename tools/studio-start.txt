@@ -1,4 +1,4 @@
-Sci Vector Studio 1.2.1
+Sci Vector Studio 1.2.2
 Local figure editor
 
 Extract the whole folder. Keep Sci Vector.exe and _internal together.
@@ -15,6 +15,8 @@ Choose Make a detail plate to set both views on one page.
 To extract the receptor, choose Export and check Selection only.
 
 Use File to open a slide, schematic, figure graph, mmCIF file or manuscript.
+To edit a self-contained scene, open its JSON file and select a layer.
+Choose File > Download original recipe to keep a copy of the input.
 For a molecule, choose a drawing style and use Spotlight to keep one part in
 colour while the rest turns grey.
 For a schematic, use Review > Read objects and labels to preview proposals

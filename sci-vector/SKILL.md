@@ -9,6 +9,9 @@ Work locally and keep originals intact. Resolve paths from this skill directory.
 
 ## Choose an entry point
 
+- For a multi-view molecular plate, use `python scripts/sci_vector.py structures 1AOI --plate --look layered --detail chain:I -o art-plate`. Choose a chain, an author residue range such as `range:A:23-34`, or a ligand such as `ligand:A:HEM` only when supported by the supplied structure. Check the assembly, source, selection and cropped parts in `source.json`. The side view shares the reference scale. The isolated subject has an independent scale.
+- For a layered schematic with labelled parts, use `python scripts/sci_vector.py scene scene.json -o art-scene`. See the [scene recipe guide](references/scene.md). Author the recipe for the user, keep its local assets together and inspect the callout endpoints at final size. A saved figure graph records edits to the drawing separately from the recipe.
+
 - For an existing slide, editable diagram, English or Chinese edit request or local workbench, read [Studio](references/studio.md). Preview the complete change and check each target, lock and dependent connector. Resolve ambiguous names before saving. Export the full figure or a separate detail. A full native deck can contain other slides and notes.
 - For a schematic PNG or JPEG, use `studio open` for a project that keeps the source, or `reconstruct` for a one-off export. Check the proposed groups, arrow directions and labels. For four readings of one manuscript use `narratives` and review its source links. For a precise output width or a timeline use `publish` or `animate`. The [Studio guide](references/studio.md) connects these commands and describes their limits.
 

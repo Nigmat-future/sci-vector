@@ -13,6 +13,16 @@
 
 **Move one DNA strand.** Turn on **Spotlight** in the browser to highlight both strands. Choose **Export → PowerPoint**. In the **Selection Pane**, select the group labelled **DNA strand, chain I** and press an arrow key. The other strand and the histones stay in place.
 
+## Build a figure from the gallery
+
+[Open the nucleosome plate](https://nigmat-future.github.io/sci-vector/gallery.html?plate=paired). Choose **Remix figure** to edit a copy, use **Insert** to add another drawing and select **Export → PowerPoint**. The local editor works without a model. The separate connected editor supports optional AI suggestions.
+
+- [Draw two views and isolate a chain, range or ligand](docs/structures.md) with `structures 1AOI --plate --detail chain:I --look layered -o out/paired`.
+- [Compose a labelled scene](docs/composition.md) from editable motifs and curves, or open a self-contained scene recipe in Studio.
+- [Check uncertain object names](docs/reconstruction.md) and [review conditional claims](docs/narratives.md) before accepting edits.
+
+[Gallery and editor guide](docs/browser.md#browse-the-gallery) · [What's new in v1.2.2](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.2.2)
+
 ## Draw your own structure
 
 Enter a PDB ID in the [molecule editor](https://nigmat-future.github.io/sci-vector/molecules.html) or use a local mmCIF file in [Studio](#try-studio). To reproduce the slide above from the command line, start in a fresh Python 3.11 environment.
@@ -55,7 +65,7 @@ The blue receptor below is made of **475 shapes**. You can edit each one in Powe
 
 Choose **Unfold** beneath the enlarged receptor. Pick a stroke, change its colour and choose **Export → Detail as shown → PowerPoint**. The [browser edition](docs/browser.md) builds the slide in your tab. Manual edits and exports need no account or API key.
 
-The [browser edition](docs/browser.md) includes this vesicle, six reconstructed diagrams, a molecular drawing page and a local editor for your own Sci Vector graphs. To try the current checkout, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs/play` and open [the local site](http://127.0.0.1:8000/). For **your own images, slides or manuscripts**, [use Studio](#try-studio).
+The [browser edition](docs/browser.md) includes this vesicle, six reconstructed diagrams, a molecular drawing page, a gallery and a local editor for your own Sci Vector graphs. To try the current checkout, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs/play` and open [the local site](http://127.0.0.1:8000/). For **your own images, slides or manuscripts**, [use Studio](#try-studio).
 
 <div align="center">
   <a href="https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/media/receptor-parts.pptx"><img src="docs/media/receptor-parts.gif" width="396" alt="The blue receptor opens into 19 columns and 25 rows of its own shapes. The individual pieces still suggest its silhouette."></a>
@@ -96,9 +106,9 @@ Open the [binary search tree](https://nigmat-future.github.io/sci-vector/studies
 
 Sci Vector Studio is a local editor for scientific figures. Bring a diagram, a manuscript or a PowerPoint slide. Describe an edit in English or Chinese, check the proposed changes and save them as one revision.
 
-On Windows x64, extract the entire [Studio v1.2.1 ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.2.1/Sci-Vector-Windows.zip) and open `Sci Vector.exe`. The portable build is unsigned. [Release notes and checksums](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.2.1)
+On Windows x64, extract the entire [Studio v1.2.2 ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.2.2/Sci-Vector-Windows.zip) and open `Sci Vector.exe`. The portable build is unsigned. [Release notes and checksums](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.2.2)
 
-**Upgrading to v1.2.1?** Back up your library first. Earlier versions cannot open projects saved in v1.2.1.
+**Upgrading to v1.2.2?** Close Studio and back up your library first. Keep a copy of your projects before opening them in a newer version.
 
 On another system, run Studio from the repository root with Python 3.11 in a fresh environment.
 
@@ -238,7 +248,7 @@ The local parser recognizes tissue, membrane, antibody and vesicle scenes. It ca
 
 The Codex skill works with local files. For the [browser examples](https://nigmat-future.github.io/sci-vector/#codex), [pair the browser](docs/connections.md#use-codex-or-claude-code) without installing the skill.
 
-Extract the [v1.2.1 skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.2.1/sci-vector.zip) under `~/.codex/skills/`, or copy this checkout's [skill directory](sci-vector/) there. Check that `~/.codex/skills/sci-vector/SKILL.md` exists and install its requirements in the Python environment Codex uses. For the drawing workflow alone, use [Paper Harness for Codex](https://github.com/Nigmat-future/PaperHarness/tree/codex-native).
+Extract the [v1.2.2 skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.2.2/sci-vector.zip) under `~/.codex/skills/`, or copy this checkout's [skill directory](sci-vector/) there. Check that `~/.codex/skills/sci-vector/SKILL.md` exists and install its requirements in the Python environment Codex uses. For the drawing workflow alone, use [Paper Harness for Codex](https://github.com/Nigmat-future/PaperHarness/tree/codex-native).
 
 To run a local example after installing dependencies, start at this repository's root.
 

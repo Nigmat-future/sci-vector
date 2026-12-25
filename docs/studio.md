@@ -1,6 +1,6 @@
 # Sci Vector Studio
 
-To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). On Windows x64, [download Studio 1.2.1](https://github.com/Nigmat-future/sci-vector/releases/download/v1.2.1/Sci-Vector-Windows.zip). On another system, [run the source](#run-locally). Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
+To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). On Windows x64, [download Studio 1.2.2](https://github.com/Nigmat-future/sci-vector/releases/download/v1.2.2/Sci-Vector-Windows.zip). On another system, [run the source](#run-locally). Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
 
 Start with one edit. In the vesicle drawing, enter **Make the second receptor blue.** Press Enter to preview, then choose **Apply edit**. The blue receptor stays selected. Press **I** to inspect the drawing at full size.
 
@@ -84,7 +84,8 @@ An imported slide has two representations. The full PPTX keeps the source packag
 
 ## Start from your own material
 
-- **File → Open PPTX, PNG, JPEG or JSON** accepts one local file. The upload limit is 72 MB. PNG and JPEG inputs must also fit within 32 MiB, 18 megapixels and 8,192 pixels per side. Set the slide number, OCR or finer tracing under **Slide and recognition settings** before opening. JSON here is a saved figure graph.
+- **File → Open PPTX, PNG, JPEG or JSON** accepts one local file. The upload limit is 72 MB. PNG and JPEG inputs must also fit within 32 MiB, 18 megapixels and 8,192 pixels per side. Set the slide number, OCR or finer tracing under **Slide and recognition settings** before opening. Choose JSON for a saved graph or a self-contained [scene recipe](composition.md).
+- To start with a scene, open [membrane.json](../examples/composition/membrane.json) or [leaf.json](../examples/composition/leaf.json). Studio turns the recipe into editable layers. **File → Download original recipe** retrieves the unchanged input. Export the edited graph to keep later revisions. The file picker accepts a single `sci-vector.scene/1` recipe up to 1 MiB with motifs, bilayers, text and callouts. For recipes that reference other files, run `python sci-vector/scripts/sci_vector.py scene scene.json -o out/new-scene` with the recipe path and a new output folder. Then open the resulting `graph.json` in Studio.
 - For [schematic reconstruction](reconstruction.md), inspect boundaries and OCR in **Review**. Correct groups before moving or recolouring them. Compare against the source. An occlusion suggestion cannot reconstruct unseen artwork. Preserve original photos, instrument images, blots and plotted measurements.
 - **Review → Outline an object** collects paint regions from a reconstructed image. Click around one subject, enter a name, then choose **Gather shapes**. Use **Undo point** to adjust the outline or **Undo** to reverse a saved correction. Paint beneath lifted label lines is an estimate.
 - **File → Draw a molecular structure** reads an uncompressed local `.cif` or `.mmcif` file. Choose an automatic view or one of the [drawing styles](structures.md). The file stays on this computer. Check the source assembly and citation.

@@ -179,6 +179,16 @@ def route(text, source=None, purpose=None):
         ),
         None,
     )
+    from sculpt.subjects import SUBJECTS
+
+    drawn = next(
+        (
+            {"name": name, "title": title}
+            for name, (title, _, words) in SUBJECTS.items()
+            if has(words)
+        ),
+        None,
+    )
     editable_copy = has(
         r"(?:能|可|方便|以后|单独|独立|后续|在\s*(?:ppt|powerpoint))[^。！？\n]{0,16}改色|(?:can |to |individually )recolou?r"
     )
@@ -203,7 +213,7 @@ def route(text, source=None, purpose=None):
     ):
         task = "reconstruct"
     elif has("剖面|剖切|切面|cutaway|cross.section|sectional|2[.]5d") or (
-        example
+        (example or drawn)
         and not has(
             "机制|通路|途径|过程|流程|转运|pathway|transport|signall?ing|mechanism|process|uptake"
         )
@@ -216,6 +226,7 @@ def route(text, source=None, purpose=None):
         **({"pdb": accession.group().upper()} if accession and task in {"structures", "explode"} else {}),
         "purpose": purpose,
         "example": example if task == "spatial" else None,
+        "illustration": drawn if task == "spatial" else None,
         "check": PROFILES[purpose][2],
     }
 
@@ -247,10 +258,12 @@ def register(sub):
 def run(args):
     info = route(args.brief, args.source, args.purpose)
     if args.previous:
-        info.update(task="spatial-edit", example=None)
+        info.update(task="spatial-edit", example=None, illustration=None)
     if args.route:
         print(json.dumps(info, ensure_ascii=False))
         return 0
+    if info["illustration"] and not info["example"]:
+        raise ValueError(f"Use sculpt {info['illustration']['name']} -o FOLDER.")
     if not args.out or args.source or not (args.previous or info["example"]):
         raise ValueError(
             f"Suggested workflow: {info['task']}. Use --route for guidance. Drawing requires -o and a supported starter or --from spatial recipe."

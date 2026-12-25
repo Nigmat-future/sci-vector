@@ -1,4 +1,4 @@
-"""Run the local exploded-view CLI in its own cancellable process tree."""
+"""Run a long local drawing command in its own cancellable process tree."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def _close_tree(job):
         job.Close()
 
 
-def _run(args, work):
+def _run(args, work, failed="The exploded view could not be drawn. Try a draft or keep the assembled view."):
     windows = sys.platform == "win32"
     with subprocess.Popen(
         args,
@@ -104,8 +104,24 @@ def _run(args, work):
             raise StructureError(
                 reason.strip()[:400]
                 if sep
-                else "The exploded view could not be drawn. Try a draft or keep the assembled view."
+                else failed
             )
+
+
+def _command() -> list[str]:
+    if getattr(sys, "frozen", False):
+        return [sys.executable, "--cli"]
+    script = Path(__file__).resolve().parents[1] / "sci_vector.py"
+    return [sys.executable, "-B", str(script)]
+
+
+def run_sculpt(name: str, folder: Path, draft: bool) -> Path:
+    """Draw a ready subject and return its graph."""
+    args = [*_command(), "sculpt", name, "--graph", "-o", str(folder / "drawing")]
+    if draft:
+        args.append("--draft")
+    _run(args, folder, "The illustration could not be drawn. Try again.")
+    return folder / "drawing" / "graph.json"
 
 
 def run_explode(cif: Path, output: Path, names: list[str], draft: bool) -> None:
@@ -121,19 +137,11 @@ def run_explode(cif: Path, output: Path, names: list[str], draft: bool) -> None:
     checkpoint(
         "Preparing an exploded draft…" if draft else "Preparing the full exploded view…"
     )
-    if getattr(sys, "frozen", False):
-        prefix = [sys.executable, "--cli"]
-    else:
-        prefix = [
-            sys.executable,
-            "-B",
-            str(Path(__file__).resolve().parents[1] / "sci_vector.py"),
-        ]
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent, prefix=".explode-") as staging:
         work = Path(staging).resolve()
         result = work / "result"
-        args = [*prefix, "explode", str(cif.resolve()), "--offline", "-o", str(result)]
+        args = [*_command(), "explode", str(cif.resolve()), "--offline", "-o", str(result)]
         if draft:
             args.append("--draft")
         if names:

@@ -116,13 +116,14 @@ class MotionBrief(Guarded):
 def api(root: Path) -> APIRouter:
     from bootstrap import VERSION
 
-    from . import molecule, outbox, recovery
+    from . import illustration, molecule, outbox, recovery
     from .recovery import _replace
 
     router = APIRouter(prefix="/api")
     recovery.register(router, root)
     outbox.register(router, root)
     molecule.register(router, root)
+    illustration.register(router, root)
 
     @router.post("/projects/{key}/remember")
     def remember(key: Key):
@@ -134,7 +135,6 @@ def api(root: Path) -> APIRouter:
     def suggestions(
         content: bytes = Body(media_type="application/octet-stream"),
         purpose: Literal["paper", "talk", "cover"] = "talk",
-        starter: bool = False,
     ):
         from quick import recommend
         from spatial.model import Recipe
@@ -146,7 +146,6 @@ def api(root: Path) -> APIRouter:
         return recommend(
             Recipe.model_validate_json(content),
             purpose,
-            use_finish=starter,
             checkpoint=checkpoint,
         )
 

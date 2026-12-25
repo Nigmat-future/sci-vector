@@ -160,10 +160,10 @@ def ground_shadow(scene, lamp, eye, k, floor, opacity=0.019, steps=16):
         scene.layers.pop()
 
 
-def back_to_front(sheets):
-    """Paint an object after everything it covers, as far as the overlaps allow."""
+def overlaps(sheets):
+    """`over[i, j]`: the pixels where part i covers part j."""
     n = len(sheets)
-    behind = [set() for _ in range(n)]
+    over = np.zeros((n, n))
     for i in range(n):
         for j in range(i):
             a, b = sheets[i], sheets[j]
@@ -174,20 +174,45 @@ def back_to_front(sheets):
             u = a.z[y - a.box[1] : q - a.box[1], x - a.box[0] : r - a.box[0]]
             v = b.z[y - b.box[1] : q - b.box[1], x - b.box[0] : r - b.box[0]]
             both = (u > EMPTY / 2) & (v > EMPTY / 2)
-            over, under = (both & (u >= v)).sum(), (both & (u < v)).sum()
-            # Masks keep any order right. Of an interwoven pair, paint the finer part last.
-            fine = (a.z > EMPTY / 2).sum() / max(1, (b.z > EMPTY / 2).sum())
-            if min(over, under) > 0.08 * max(1, over + under) and not 0.5 < fine < 2:
-                over, under = (1, 0) if fine < 1 else (0, 1)
-            if over > under:
-                behind[i].add(j)
-            elif under:
-                behind[j].add(i)
+            over[i, j], over[j, i] = (both & (u >= v)).sum(), (both & (u < v)).sum()
+    return over
+
+
+def back_to_front(sheets):
+    """Paint an object after everything it covers, as far as the overlaps allow.
+
+    A part painted early leaves a hole in the later ones it covers, which shows when somebody
+    moves it. Start from a plain sort, then put each part where the fewest such pixels remain.
+    """
+    over = overlaps(sheets)
+    n = len(sheets)
+    size = np.array([(s.z > EMPTY / 2).sum() for s in sheets])
+    for i, j in zip(*np.nonzero(over)):
+        # Masks keep any order right. Of an interwoven pair, paint the finer part last.
+        pair = over[i, j] + over[j, i]
+        if size[i] < 0.5 * size[j] and min(over[i, j], over[j, i]) > 0.08 * pair:
+            over[i, j], over[j, i] = pair, 0
+    covers = over > over.T
     left, order = set(range(n)), []
     while left:
-        i = min(left, key=lambda i: (len(behind[i] & left), sheets[i].z.max()))
+        rest = list(left)
+        i = min(left, key=lambda i: (covers[i, rest].sum(), sheets[i].z.max()))
         order.append(i)
         left.remove(i)
+    for _ in range(8):
+        before = list(order)
+        for i in before:
+            at = order.index(i)
+            others = order[:at] + order[at + 1 :]
+            # The cost at each place: what i cuts from later parts, and earlier ones from i.
+            later = np.append(np.cumsum(over[i, others][::-1])[::-1], 0)
+            earlier = np.append(0, np.cumsum(over[others, i]))
+            cost = later + earlier
+            if cost.min() < cost[at]:
+                order = others
+                order.insert(int(cost.argmin()), i)
+        if order == before:
+            break
     return order
 
 
@@ -262,6 +287,7 @@ def draw(
         round(h * scale),
     )
     sheets = []
+    log(f"Drawing {len(parts)} solids")
     for p in parts:
         tick = time.perf_counter()
         s = march(p, eye)
@@ -269,17 +295,16 @@ def draw(
             sheets.append(s)
         if time.perf_counter() - tick > 1:
             log(f"  {p.id} {time.perf_counter() - tick:.1f}s")
-    log(f"march {time.perf_counter() - start:.1f}s")
+    log(f"Drawing the light · {time.perf_counter() - start:.0f} s")
     depth = np.full((eye.h, eye.w), EMPTY, np.float32)
     for s in sheets:
         depth[s.at] = np.maximum(depth[s.at], s.z)
     lamp = Lamp(parts, SUN @ basis, round(1100 * min(1.6, scale)))
-    log(f"lamp {time.perf_counter() - start:.1f}s")
     # A few sheets at a time. The biggest first, so none is left waiting.
     with ThreadPoolExecutor(6) as pool:
         big = sorted(sheets, key=lambda s: -s.z.size)
         list(pool.map(lambda s: light(s, depth, eye, lamp, reach), big))
-    log(f"light {time.perf_counter() - start:.1f}s")
+    log(f"Drawing the washes · {time.perf_counter() - start:.0f} s")
     scene = Scene(w, h, title)
     if paper:
         scene.layer("paper", "ground", "Paper", plane=-2).rect(Box(0, 0, w, h), paper)
@@ -309,5 +334,5 @@ def draw(
         for name, ops, fill, stroke, width, alpha in marks:
             layer.path(name, ops, fill, stroke, width, alpha)
         layer.frame = layer.bounds
-    log(f"paint {time.perf_counter() - start:.1f}s")
+    log(f"Drawing finished · {time.perf_counter() - start:.0f} s")
     return scene, sheets, eye

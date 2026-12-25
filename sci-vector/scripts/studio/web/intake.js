@@ -2,6 +2,7 @@ import { structureInput } from './molecule.js';
 import { $,S,el,button,count,download,input,field,select,heading,row,work,request,note,root,step } from './ui.js';
 import { reader, citation } from './reader.js';
 import { spatial } from './spatial.js';
+import { gallery, openIllustration } from './gallery.js';
 
 const themes={estuary:'Estuary',marine:'Marine',umber:'Umber',nocturne:'Nocturne',graphite:'Graphite',herbarium:'Herbarium'};
 const layouts={flow:'Sequence',focus:'Focal point',panels:'Parallel views',landscape:'Landscape'};
@@ -32,7 +33,9 @@ export async function files(){
   blank.append(el('summary','','Blank figure'),field('Title',title),row(field('Width (px)',width),field('Height (px)',height)),
     button('Create figure',()=>make('blank',{title:title.value.trim()||'Untitled figure',width:+width.value,height:+height.value}),'wide outlined'));
   panel.append(button('Start with a manuscript',()=>S.open('draft'),'solid wide','pen'),
+               button('2.5D illustration',()=>work('Opening the gallery…',gallery),'outlined wide','stack'),
                button('2.5D scene',()=>work('Opening the section editor…',spatial),'outlined wide','stack'),
+               el('p','hint','An illustration is a finished drawing. A scene is built from simple solids that you can move, turn and cut again.'),
                blank);
   panel.append(el('h3','','Open a file'));
   const number=input('number',1,{min:1,max:10000});
@@ -215,7 +218,6 @@ export function draft(){
     });
   }
   const advice=el('div','hint');
-  const purpose=select([['','From the brief'],['talk','Presentation'],['paper','Publication'],['cover','Cover']]);
   function start(){
     if(!text.value.trim()){text.focus();return}
     work('Reading the brief…',async()=>{
@@ -225,19 +227,10 @@ export function draft(){
         form.open=true;
         advice.replaceChildren(form);
         form.querySelector('input').focus();
-      }else if(hint.example){
-        const scene=(await request('/api/spatial/examples'))[hint.example];
-        const payload=x=>new Blob([JSON.stringify(x)],{type:'application/octet-stream'});
-        const choice=await request('/api/spatial/recommend?starter=true&purpose='+(purpose.value||hint.purpose),payload(scene));
-        const selected=choice.views[choice.selected];
-        if(selected.missing.length){
-          advice.textContent='Some objects may be obscured. Review the section before use.';
-        }
-        $('spinner').textContent='Building editable layers…';
-        const result=await request('/api/import?kind=json&name='+encodeURIComponent(scene.title),payload(choice.recipe));
-        S.welcome=false;
-        await S.load(result);
-        note('Schematic starter · view '+(choice.selected+1)+' of 3. '+(selected.missing.length?'Check obscured parts. ':'')+'Review the content and change the cut in File → 2.5D scene.');
+      }else if(hint.illustration){
+        const {name,title}=hint.illustration;
+        $('spinner').textContent='Drawing '+title.toLowerCase()+'…';
+        await openIllustration(name,title);
       }else if(hint.task==='compose'){
         const options=settings();
         const params=new URLSearchParams({kind:'idea',theme:options.theme,workflow:options.workflow});
@@ -248,8 +241,8 @@ export function draft(){
       }
     });
   }
-  panel.append(field('Brief',text),sample,field('Section purpose',purpose),button('Suggest a first draft',start,'wide solid','next'),
-    el('p','hint','Offline sectional starters for a vesicle, kidney, tissue block or cell. Check anatomical details before use.'),advice,row(field('Palette',palette),field('Illustrations',style)),
+  panel.append(field('Brief',text),sample,button('Suggest a first draft',start,'wide solid','next'),
+    el('p','hint','Draws a finished illustration when the brief names one from the 2.5D gallery. Check anatomical details before use.'),advice,row(field('Palette',palette),field('Illustrations',style)),
     field('Show cited methods when available',methods,'check'),
     button('Draw four compositions',()=>{
       if(!text.value.trim()){text.focus();return}

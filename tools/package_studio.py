@@ -169,8 +169,12 @@ def bundle(target: Path) -> None:
             "structures",
             "composition",
             "exploded",
+            "sculpt",
         ):
             options.extend(["--hidden-import", package + ".cli"])
+        # Subjects are chosen by name at runtime.
+        for module in sorted((SCRIPTS / "sculpt/subjects").glob("[a-z]*.py")):
+            options.extend(["--hidden-import", f"sculpt.subjects.{module.stem}"])
         if sys.platform == "win32":
             options.extend(["--icon", str(icon)])
         # Drawing modules are chosen at runtime by a bilingual component catalogue.

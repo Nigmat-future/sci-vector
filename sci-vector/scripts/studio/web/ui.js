@@ -118,7 +118,7 @@ export async function request(path,body,as='json',signal){
     headers['Content-Type']=raw?'application/octet-stream':'application/json';
     options.body=raw?body:JSON.stringify(body);
   }
-  const job=S.busy&&body!==undefined&&(/\/(deliver|recommend|import|drafts|redraw|choose|fetch|explode)(\?|$)/.test(path));
+  const job=S.busy&&body!==undefined&&(/\/(deliver|recommend|import|drafts|redraw|choose|fetch|explode|draw)(\?|$)/.test(path));
   let timer,stop;
   if(job){
     const key=crypto.randomUUID().replaceAll('-','');

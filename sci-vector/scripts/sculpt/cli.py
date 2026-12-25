@@ -9,7 +9,9 @@ import json
 import sys
 from pathlib import Path
 
-READY = ("cell", "vesicle", "tissue", "kidney", "synapse")
+from .subjects import SUBJECTS
+
+READY = tuple(SUBJECTS)
 SIDES = {"left", "right", "top", "bottom"}
 
 
@@ -33,6 +35,11 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         "--draft",
         action="store_true",
         help="A quick look: picture, close-ups and review only",
+    )
+    parser.add_argument(
+        "--graph",
+        action="store_true",
+        help="Write graph.json alone, which opens in Studio",
     )
     parser.add_argument(
         "--only",
@@ -145,26 +152,33 @@ def run(args: argparse.Namespace) -> int:
 
     with new_output(args.out) as stage:
         scene, sheets, eye = draw(**plan, scale=0.6 if args.draft else 1.6, log=say)
-        svg = svg_text(scene)
-        large = render_png(svg, 2 * scene.w)
-        notes = review(scene, sheets, eye, plan.get("floor"), large, bleed)
-        closeups(large, sheets, eye, stage / "closeups.png", args.look)
-        if args.draft:
-            (stage / "figure.png").write_bytes(render_png(svg, scene.w))
-        else:
+        if args.graph or not args.draft:
             save_scene(scene, stage / "graph.json")
-            write_set(scene, stage)
-            (stage / "figure@2x.png").write_bytes(large)
-        record(
-            stage,
-            title=scene.title,
-            origin="schematic",
-            draft=args.draft,
-            parts=[
-                dict(id=x.id, label=x.label, paths=len(x.marks)) for x in scene.layers
-            ],
-            review=notes,
-        )
+        if not args.graph:
+            svg = svg_text(scene)
+            large = render_png(svg, 2 * scene.w)
+            notes = review(scene, sheets, eye, plan.get("floor"), large, bleed)
+            closeups(large, sheets, eye, stage / "closeups.png", args.look)
+            if args.draft:
+                (stage / "figure.png").write_bytes(render_png(svg, scene.w))
+            else:
+                say("Writing the files")
+                write_set(scene, stage)
+                (stage / "figure@2x.png").write_bytes(large)
+            record(
+                stage,
+                title=scene.title,
+                origin="schematic",
+                draft=args.draft,
+                parts=[
+                    dict(id=x.id, label=x.label, paths=len(x.marks))
+                    for x in scene.layers
+                ],
+                review=notes,
+            )
+    if args.graph:
+        print(json.dumps(dict(written=str(args.out / "graph.json"))))
+        return 0
     office = None
     if args.verify and not args.draft:
         office = verify(scene, args.out)

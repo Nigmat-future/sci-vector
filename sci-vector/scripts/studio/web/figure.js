@@ -1,6 +1,7 @@
 import { structureControls } from './molecule.js';
 import { $,S,el,sym,nodes,button,keyButton,field,input,select,row,current,step,heading,note,count,svg,request,work } from './ui.js';
 import { atlas,selectObjects } from './stage.js';
+import { gallery } from './gallery.js';
 
 function show(keys){
   const obj=keys.map(k=>S.layers.get(k));
@@ -141,6 +142,7 @@ export function figure(){
     const open=panel=>{S.welcome=false;S.open(panel)};
     start.append(button('Open your figure',()=>open('files'),'outlined wide','file'),
       button('Start with a description',()=>open('draft'),'solid wide','pen'),
+      button('2.5D illustration',()=>work('Opening the gallery…',gallery),'outlined wide','stack'),
       button('Try this example',()=>{open('figure');$('request').value='Make the second receptor blue';$('request').focus()},'quiet wide','pen'));
     box.append(start);
   }

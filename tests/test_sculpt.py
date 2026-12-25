@@ -32,7 +32,7 @@ from sculpt import (
 from sculpt.cli import READY, load
 from sculpt.critic import closeups, review
 from sculpt.march import EMPTY, Eye, frame, march
-from sculpt.wash import INKS, draw, fit
+from sculpt.wash import INKS, back_to_front, draw, fit, overlaps
 
 
 def quiet(_):
@@ -263,3 +263,17 @@ def test_closeups_of_a_transparent_drawing_stay_on_white(tmp_path):
         render_png(svg_text(scene), scene.w), sheets, view, tmp_path / "c.png", ["ball"]
     )
     assert Image.open(tmp_path / "c.png").getpixel((4, 4)) == (255, 255, 255)
+
+
+@pytest.mark.parametrize("name", ["vesicle", "tissue"])
+def test_moving_a_part_leaves_no_large_hole(name):
+    plan = load(name)
+    basis = frame(plan["azimuth"], plan["elevation"])
+    view = Eye(basis, np.array(plan["target"], float), plan["span"] / 240, 320, 240)
+    sheets = [s for p in plan["parts"] if (s := march(p, view)) is not None]
+    over, order = overlaps(sheets), back_to_front(sheets)
+    assert sorted(order) == list(range(len(sheets)))
+    for k, i in enumerate(order):
+        size = (sheets[i].z > EMPTY / 2).sum()
+        cut = over[i, order[k + 1 :]].max(initial=0)
+        assert size < 60 or cut < 0.4 * size, sheets[i].part.id

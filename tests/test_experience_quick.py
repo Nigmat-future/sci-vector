@@ -48,6 +48,18 @@ def test_routes(brief, source, task):
     assert route(brief, source)["task"] == task
 
 
+def test_a_brief_names_a_finished_illustration():
+    def drawn(brief):
+        return (route(brief)["illustration"] or {}).get("name")
+
+    assert drawn("帮我画一个囊泡剖面，用于组会") == "vesicle"
+    assert drawn("画一个突触") == "synapse"
+    assert drawn("Draw an epithelial tissue block") == "tissue"
+    assert drawn("Draw an animal cell") == "cell"
+    assert drawn("Draw a vesicle uptake pathway") is None
+    assert drawn("画1AOI，突出 DNA") is None
+
+
 def test_focus_geometry_and_margin():
     original = vesicle()
     result = recommend(original, "talk", ["cargo-1"])
@@ -152,9 +164,9 @@ def test_quick_start_and_resume(page):
         "帮我画一个囊泡剖面，用于组会。要能在 PPT 里单独改色。"
     )
     page.get_by_role("button", name="Suggest a first draft").click()
-    expect(page.locator("#art #cargo-0")).to_be_visible(timeout=75000)
-    expect(page.locator("#message")).to_contain_text("Schematic starter")
+    expect(page.locator("#art #cargo-1")).to_be_visible(timeout=150000)
+    expect(page.locator("#message")).to_contain_text("Schematic illustration")
     page.evaluate("localStorage.clear()")
     page.reload()
-    expect(page.locator("#art #cargo-0")).to_be_visible(timeout=20000)
+    expect(page.locator("#art #cargo-1")).to_be_visible(timeout=20000)
     expect(page.locator(".first-steps")).to_have_count(0)

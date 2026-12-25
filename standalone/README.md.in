@@ -7,8 +7,8 @@
 </div>
 
 <p align="center">
-  <a href="docs/harness/recognition.pptx?raw=true"><b>Download the editable cover ↓</b></a>　·　
-  <a href="examples/harness/recognition.txt">Read the brief</a>　·　
+  <a href="docs/harness/recognition.pptx?raw=true"><b>Download the editable cover ↓</b></a> ·
+  <a href="examples/harness/recognition.txt">Read the brief</a> ·
   <a href="docs/harness/edit-test.json">Inspect the move test</a>
 </p>
 
@@ -22,7 +22,7 @@ The surfaces are original conceptual illustrations. The renderer constructs an i
 
 ![Four designs of the same five-stage single-cell transcriptomics illustration](docs/harness/cell-states.png)
 
-[Open the editable figure ↓](docs/harness/cell-states.pptx?raw=true)　·　[Read the brief](examples/harness/brief.txt)　·　[Inspect the frozen plan](examples/harness/cell-states.json)
+[Open the editable figure ↓](docs/harness/cell-states.pptx?raw=true) · [Read the brief](examples/harness/brief.txt) · [Inspect the frozen plan](examples/harness/cell-states.json)
 
 > Take C. Make only the RNA strand pink. Keep the rest exactly where it is.
 

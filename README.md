@@ -20,7 +20,7 @@ For Codex, extract either package above into a fresh folder, open that folder in
 
 > Install or update Sci Vector from this folder. Preserve my assets, use the bundled Windows runtime if available and verify that the sample opens as editable PowerPoint groups.
 
-Start a new Codex session. Try the two requests below.
+Start a new Codex session. Send these two prompts in order. You can write both the initial request and follow-up edits in English or Chinese.
 
 > Use $sci-vector to draw a vesicle cutaway for a lab meeting. Show the membrane and internal particles. I want to recolour them individually in PowerPoint.
 
@@ -29,8 +29,6 @@ Start a new Codex session. Try the two requests below.
 [![Two schematic vesicle cutaways. The revised figure has a wider opening and four blue particles in the original positions.](docs/media/vesicle-revisions.png)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/Vesicle-revisions.zip)
 
 [Download both editable figures and their recipes](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/Vesicle-revisions.zip). Sci Vector compares three views for the first draft. The revision keeps the camera, lighting and other objects fixed, then recalculates the section and shadows. Shapes and counts are illustrative.
-
-You can also ask in Chinese. Try “用 $sci-vector 画一个用于组会的囊泡剖面，露出膜和内部颗粒，给我能在 PPT 里单独改色的版本。” Then follow up with “开口再大一点，内部颗粒改成蓝色，其他别动。”
 
 ## Molecular illustration
 
@@ -218,7 +216,7 @@ The [command parser](docs/editing.md) runs locally and asks you to choose when a
 
 [![A group of twelve yellow shapes leaves the molecular painting, grows, turns turquoise and returns as a single antibody.](docs/media/antibody.gif)](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Antibody-vector.pptx)
 
-**[Open the editable painting ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Antibody-vector.pptx)**　·　[All 11 PowerPoint files](https://github.com/Nigmat-future/sci-vector/releases/tag/v0.1.0)　·　[Make your own](#make-your-own)　·　[Codex skill](#use-it-in-codex)
+**[Open the editable painting ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Antibody-vector.pptx)** · [All 11 PowerPoint files](https://github.com/Nigmat-future/sci-vector/releases/tag/v0.1.0) · [Make your own](#make-your-own) · [Codex skill](#use-it-in-codex)
 
 In PowerPoint, open the **Selection Pane**, find **0940  Neutralizing antibody**, and drag it. Expand the group to edit its twelve color layers. The loop above uses frames exported from PowerPoint. The download gives you the full painting.
 
@@ -230,7 +228,7 @@ In PowerPoint, open the **Selection Pane**, find **0940  Neutralizing antibody**
   <a href="https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/harness/recognition.pptx"><img src="docs/harness/recognition.gif" width="470" alt="An original gold antibody moves away from the antigen, turns violet and returns. Every frame was exported from PowerPoint."></a>
 </div>
 
-**[Pick up the antibody ↓](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/harness/recognition.pptx)**　·　[Original brief](examples/harness/recognition.txt)　·　[Check the move](docs/harness/edit-test.json)　·　[Get the standalone Codex skill](https://github.com/Nigmat-future/PaperHarness/tree/codex-native)
+**[Pick up the antibody ↓](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/harness/recognition.pptx)** · [Original brief](examples/harness/recognition.txt) · [Check the move](docs/harness/edit-test.json) · [Get the standalone Codex skill](https://github.com/Nigmat-future/PaperHarness/tree/codex-native)
 
 The gold Y is one group called `node-igg`. It contains 23 editable tone layers. The surface comes from a procedural 3D study converted into native curves. This is a conceptual illustration. It does not represent a measured structure. Every frame above was exported from PowerPoint.
 
@@ -238,7 +236,7 @@ The gold Y is one group called `node-igg`. It contains 23 editable tone layers. 
 
 ![The same five steps in four different compositions](docs/harness/cell-states.png)
 
-[Single-cell workflow ↓](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/harness/cell-states.pptx)　/　[Image retrieval ↓](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/harness/retrieval.pptx)　/　[36-inch vesicle poster ↓](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/harness/poster.pptx)
+[Single-cell workflow ↓](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/harness/cell-states.pptx) / [Image retrieval ↓](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/harness/retrieval.pptx) / [36-inch vesicle poster ↓](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/harness/poster.pptx)
 
 Codex writes a source-linked plan. The drawing engine produces native PPTX, SVG, PDF and PNG locally. Change one named subject, inspect the difference and keep the earlier version. The [authoring guide](sci-vector/references/harness.md) covers sources, custom curves, plots, poster layouts and review. See the [PaperHarness attribution](sci-vector/references/upstream/README.md) for the upstream workflow and the two adapted modules.
 
@@ -246,9 +244,9 @@ Codex writes a source-linked plan. The drawing engine produces native PPTX, SVG,
 
 ![The source painting on the left, a PowerPoint vector reconstruction in the middle and individual watercolor fills on the right](docs/media/three-ways.jpg)
 
-**Left**　[Original watercolor](https://pdb101.rcsb.org/sci-art/goodsell-gallery/sars-cov-2-and-neutralizing-antibodies) commissioned for a *Nature* cover.  
-**Center**　[Vector deck ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Antibody-vector.pptx) with 11,330 native shapes and zero embedded pictures. Edit curves, colors and groups.  
-**Right**　[Watercolor deck ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Antibody-watercolor.pptx) with 936 individually masked image fills. Move the objects while keeping the original paper grain.
+**Left** [Original watercolor](https://pdb101.rcsb.org/sci-art/goodsell-gallery/sars-cov-2-and-neutralizing-antibodies) commissioned for a *Nature* cover.<br>
+**Center** [Vector deck ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Antibody-vector.pptx) with 11,330 native shapes and zero embedded pictures. Edit curves, colors and groups.<br>
+**Right** [Watercolor deck ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Antibody-watercolor.pptx) with 936 individually masked image fills. Move the objects while keeping the original paper grain.
 
 Both versions have **936 selectable foreground objects**. A second pass split 64 regions and joined 72 fragments. Some objects are partial contours. The number counts editing targets, and the software cannot identify every molecule or recover paint behind an overlap.
 
@@ -260,7 +258,7 @@ Both versions have **936 selectable foreground objects**. A second pass split 64
 
 ![Three original editable drawings, from left to right, antibodies between membranes, a shaded vesicle entering a membrane and the RNA vesicle described above](docs/media/originals.jpg)
 
-[01　Antibodies ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Antibodies.pptx)　 /　 [02　Vesicle uptake ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Vesicle-uptake.pptx)　 /　 [03　RNA vesicle ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/RNA-vesicle.pptx)
+[01 Antibodies ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Antibodies.pptx) / [02 Vesicle uptake ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Vesicle-uptake.pptx) / [03 RNA vesicle ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/RNA-vesicle.pptx)
 
 The sentence produces the piece on the right. Click the gold strand to move the whole chain. Each purple receptor has its own group. Even the phospholipids are individually selectable. The center piece uses 4,020 PowerPoint gradients to draw the light passing through the membrane.
 
@@ -270,7 +268,7 @@ All three start with geometry. The drawings are schematic, with no embedded pict
 
 ![Four PowerPoint redraws of an immune synapse, insulin release, myelin and neural synapses](docs/media/gallery.jpg)
 
-[01　Immune synapse ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Immune-synapse.pptx)　/　[02　Insulin release ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Insulin-release.pptx)　/　[03　Myelin ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Myelin.pptx)　/　[04　Neural synapses ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Neural-synapses.pptx)
+[01 Immune synapse ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Immune-synapse.pptx) / [02 Insulin release ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Insulin-release.pptx) / [03 Myelin ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Myelin.pptx) / [04 Neural synapses ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Neural-synapses.pptx)
 
 These four use automatic region grouping. Expect larger editable patches than in the antibody study. Adapted from David S. Goodsell’s paintings under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Sources, institutional credits and changes](CREDITS.md#paintings).
 
@@ -311,7 +309,7 @@ On Windows, run `pythonw sci-vector/scripts/compose_picker.pyw` for the desktop 
 
 ![A fictional design note rendered alongside an original illustration of three blue membrane receptors](docs/media/note.jpg)
 
-[Read the fictional input](examples/illustration.txt)　·　[Open the result ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Illustration-note.pptx)
+[Read the fictional input](examples/illustration.txt) · [Open the result ↓](https://github.com/Nigmat-future/sci-vector/releases/download/v0.1.0/Illustration-note.pptx)
 
 ```bash
 python sci-vector/scripts/sci_vector.py compose --paper examples/illustration.txt --brief "One membrane with three blue receptors" -o study

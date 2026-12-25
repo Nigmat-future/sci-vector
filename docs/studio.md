@@ -18,7 +18,7 @@ A flat replacement is an approximation. Check holes, adjacent labels and thin li
 
 Choose **File → 2.5D illustration** and pick one of eleven subjects. Studio draws it on your computer. This takes a minute or two and can be cancelled. The result opens as a new project.
 
-[![The Studio gallery with eleven finished illustrations.](media/illustration-gallery.jpg)](media/illustration-gallery.jpg)
+[![The Studio gallery of finished illustrations, with a synapse, a vesicle, a neuron, an artery wall, alveoli and a kidney in view.](media/illustration-gallery.jpg)](media/illustration-gallery.jpg)
 
 Each part is one named group, such as **Proton pump** or **Golgi apparatus**. Drag it, recolour it or hide it, then export the figure. The paper and its shadow start locked. A moved part keeps the light and the outline it was drawn with, so small moves look best. To change the cut, the light or the anatomy, [edit the subject file](../sci-vector/references/sculpt.md) and draw it again, or ask Codex to do it.
 

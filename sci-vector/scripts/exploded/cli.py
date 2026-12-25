@@ -23,6 +23,11 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         "--layers", action="store_true", help="Print the layers and draw nothing"
     )
     parser.add_argument(
+        "--names-json",
+        type=Path,
+        help="JSON array of layer names in top-to-bottom order. Leave an item blank to keep its label.",
+    )
+    parser.add_argument(
         "--assembly", default="1", help="Biological assembly of a PDB ID or file"
     )
     parser.add_argument(
@@ -55,10 +60,17 @@ def run(args: argparse.Namespace) -> int:
             raise StructureError("Supply a new output folder with --out.")
         if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
             raise StructureError(f"{args.out} is not empty. Supply a new folder.")
-    stack = library.find(args.source, assembly=args.assembly, offline=args.offline)
-    layers = [
-        dict(name=t.label, detail=t.detail, groups=len(t.forms)) for t in stack.tiers
-    ]
+    names = None
+    if args.names_json:
+        if args.names_json.stat().st_size > 65536:
+            raise StructureError("Use a layer-name file up to 64 KiB.")
+        names = json.loads(args.names_json.read_text(encoding="utf-8-sig"))
+        if not isinstance(names, list):
+            raise StructureError("Use a JSON array of layer names.")
+    stack = library.find(
+        args.source, assembly=args.assembly, offline=args.offline, layer_names=names
+    )
+    layers = library.describe(stack)
     if args.layers:
         print(
             json.dumps(

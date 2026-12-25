@@ -33,34 +33,44 @@ class Group:
     accent: bool = False
     fold: tuple[str, ...] = ()  # ribbon tones of helices, strands and loops
     sticks: bool = False  # ribbon look: draw a short peptide atom by atom
+    positions: tuple[tuple[int, int], ...] | None = (
+        None  # label_seq_id, for archive ranges
+    )
+    overlay: bool = False  # explicitly projected nonpolymer sites, independent of depth
 
 
 def group_mask(model: Model, group: Group) -> np.ndarray:
     """Coordinate sites belonging to one authored part, before projection."""
     mask = np.isin(model.comp, group.ligand) if group.ligand else model.polymer.copy()
+    if group.overlay:
+        mask &= ~model.polymer
     if group.chains is not None:
         mask &= np.isin(model.chain, group.chains)
     if group.copies is not None:
         mask &= np.isin(model.copy + 1, group.copies)
-    if group.spans is not None:
-        mask &= np.any(
-            [(model.seq >= a) & (model.seq <= b) for a, b in group.spans], axis=0
-        )
+    spans = group.positions if group.positions is not None else group.spans
+    if spans is not None:
+        seq = model.position if group.positions is not None else model.seq
+        inside = np.zeros(len(seq), dtype=bool)
+        for a, b in spans:
+            inside |= (seq >= a) & (seq <= b)
+        mask &= inside
     return mask
 
 
 def automatic(model: Model) -> tuple[Group, ...]:
     """One group per polymer entity. Nucleic acids take the ink tones."""
     protein, nucleic, result = ["clay", "ochre", "sage", "blush"], ["ink", "steel"], []
-    present = [e for e in model.names if (model.polymer & (model.entity == e)).any()]
-    if not present:
-        present = list(dict.fromkeys(model.entity[model.polymer]))
+    # Partial _entity tables are common in local exports. Keep unnamed chains.
+    observed = dict.fromkeys(model.entity[model.polymer])
+    present = [e for e in model.names if e in observed]
+    present.extend(e for e in observed if e not in model.names)
     has_protein = any("nucleotide" not in model.kinds.get(e, "") for e in present)
     for n, entity in enumerate(present):
         atoms = model.polymer & (model.entity == entity)
         chains = list(dict.fromkeys(model.chain[atoms]))
         nucleotide = "nucleotide" in model.kinds.get(entity, "")
-        label = model.names.get(entity, "").strip().capitalize() or f"Entity {entity}"
+        label = model.names.get(entity, "").strip() or f"Entity {entity}"
         tones = nucleic if nucleotide else protein
         alone = len(present) == 1
         for j, chain in enumerate(chains):
@@ -123,7 +133,7 @@ def choose(model, recipe=None, look="auto"):
     return "ribbon" if 2 <= count <= 720 else "cutout"
 
 
-def fold_groups(model, groups):
+def fold_groups(model, groups, *, include_ligands=True):
     """Colour the elements of a single fold. Mark small bound molecules separately."""
     result = []
     for group in groups:
@@ -137,6 +147,8 @@ def fold_groups(model, groups):
         elif np.unique(model.position[own]).size <= 8 and own.sum() <= 500:
             group = replace(group, tone="ink", sticks=True)
         result.append(group)
+    if not include_ligands:
+        return tuple(result)
     for comp in np.unique(model.comp):
         if comp in backbone.STANDARD:
             continue

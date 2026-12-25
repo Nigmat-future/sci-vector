@@ -246,7 +246,7 @@ class StructuresTest(unittest.TestCase):
         from studio.panels import StructureLook
 
         self.assertEqual(get_args(StructureLook), ("auto", *LOOKS))
-        page = (BASE / "scripts/studio/web/intake.js").read_text("utf-8")
+        page = (BASE / "scripts/studio/web/molecule.js").read_text("utf-8")
         self.assertIn(f"const looks='{' '.join(LOOKS)}'", page)
 
     def test_command_sets_a_focus_and_a_poster_page(self):

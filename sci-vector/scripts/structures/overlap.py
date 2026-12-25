@@ -76,8 +76,15 @@ def visible(facets: Facets, gap: float) -> dict[int, list]:
     kept = np.flatnonzero(exposed(facets)) if facets.outline else []
     if not len(kept):
         return {}
+    # A nearly edge-on facet can collapse to a line on the fixed-point grid.
+    # Keep its original index out of both subject and occluder lists.
+    paths = [_fixed(facets.outline[i]) for i in kept]
+    valid = [i for i, path in enumerate(paths) if pyclipper.Area(path)]
+    if not valid:
+        return {}
+    kept = kept[valid]
+    paths = [paths[i] for i in valid]
     facets = facets.take(kept)
-    paths = [_fixed(p) for p in facets.outline]
     for path in paths:
         if not pyclipper.Orientation(path):
             path.reverse()
@@ -138,7 +145,8 @@ def visible(facets: Facets, gap: float) -> dict[int, list]:
                 wide[j, step] = (
                     _widened(paths[j], gap * step / _STEPS) if step else [paths[j]]
                 )
-            tool.AddPaths(wide[j, step], pyclipper.PT_CLIP, True)
+            if wide[j, step]:
+                tool.AddPaths(wide[j, step], pyclipper.PT_CLIP, True)
         rest = tool.Execute(
             pyclipper.CT_DIFFERENCE, pyclipper.PFT_NONZERO, pyclipper.PFT_NONZERO
         )

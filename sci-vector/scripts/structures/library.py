@@ -143,17 +143,29 @@ def project(
         sigma = max(10.6, 1.6 * scale) if nucleic else max(13.25, 2.0 * scale)
         sigma /= detail
         part = Part(key, label, group.tone, flat[mask], sigma, nucleic, group.fold)
+        part.overlay = group.overlay
         part.weight = model.weight
         if model.element is not None:
             part.element = model.element[mask]
-        if trace:
+        if group.overlay:
+            # Split by residue, copy and chain before inferring any bonds.
+            sites = {}
+            for i in np.flatnonzero(mask):
+                site = (model.asym[i], model.seq[i], model.copy[i])
+                sites.setdefault(site, []).append(i)
+            for indices in sites.values():
+                if len(indices) <= 500 and model.element is not None:
+                    part.molecules.append(
+                        backbone.molecule(flat[indices], model.element[indices], scale)
+                    )
+        elif trace:
             _trace(part, model, group, flat, mask, scale, spans)
         else:
             atom = model.atom[mask]
             part.guide = part.points[atom == ("P" if nucleic else "CA")]
         parts.append(part)
         if group.accent:
-            accent.append(key)
+            accent.append(part.key)
     return Subject(parts, scale, tuple(accent), folds)
 
 

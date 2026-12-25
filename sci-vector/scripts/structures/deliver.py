@@ -5,7 +5,11 @@ from __future__ import annotations
 import json
 import os
 import re
+from dataclasses import replace
+from http.client import HTTPException
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+from urllib.error import HTTPError
 
 from harness.scene import Box, Scene
 
@@ -15,6 +19,7 @@ from .library import RECIPES, Recipe, choose, prepare, recipe
 from .looks import GROUNDED, draw, page_of, tones_of
 
 SOURCE = "https://files.rcsb.org/download/{}.cif"
+PDB_ID = re.compile(r"[0-9][a-z0-9]{3}|pdb_[a-z0-9]{8}", re.IGNORECASE | re.ASCII)
 # What the marks of a look stand for, where the general sentence is not enough.
 SURFACES = {
     "layered": "Each stack of sheets is the visible outline of one chain with contour "
@@ -40,7 +45,7 @@ SURFACES = {
 
 
 def urlopen(*args, **kwargs):
-    """The browser passes a local file and needs no network stack."""
+    """Import network support only when a public structure is explicitly fetched."""
     from urllib.request import urlopen as fetch
 
     return fetch(*args, **kwargs)
@@ -52,35 +57,109 @@ def cache() -> Path:
     return Path(custom) if custom else Path.home() / ".cache/sci-vector/structures"
 
 
-def locate(source: str, *, offline=False) -> Path:
-    """Return a local file. A four-character PDB ID is downloaded once and cached."""
-    path = Path(source)
-    if path.is_file():
-        return path
-    if not re.fullmatch(r"[0-9][A-Za-z0-9]{3}", source):
-        raise StructureError(f"{source} is neither a file nor a four-character PDB ID.")
-    path = cache() / f"{source.upper()}.cif"
-    if path.is_file():
-        return path
-    if offline:
-        raise StructureError(f"{source.upper()} is not in {path.parent}.")
+def _accession(source: str) -> tuple[str, str]:
+    """Canonical download name and a cache key shared by legacy/extended IDs."""
+    if not PDB_ID.fullmatch(source):
+        raise StructureError("Enter a PDB ID such as 6X18 or pdb_00006X18.")
+    code = source.upper()
+    if len(code) == 4:
+        return code, code
+    code = "pdb_" + code[4:]
+    return code, code[-4:] if re.fullmatch(r"pdb_0000[0-9]...", code) else code
+
+
+def _download(request, out, key, limit, checkpoint):
     import ssl
-    from urllib.request import Request
 
     import certifi
 
-    request = Request(
-        SOURCE.format(source.upper()), headers={"User-Agent": "structure-fetch/1.0"}
-    )
-    # The bundled roots also work where the system certificate store is damaged.
     context = ssl.create_default_context(cafile=certifi.where())
-    with urlopen(request, timeout=90, context=context) as reply:
-        data = reply.read()
+    too_big = f"{key} exceeds the {limit:,}-byte limit. Open a smaller local mmCIF."
+    try:
+        with urlopen(request, timeout=15, context=context) as reply:
+            size = getattr(reply, "headers", {}).get("Content-Length")
+            size = int(size) if size and str(size).isdigit() else None
+            if size is not None and size > limit:
+                raise StructureError(too_big)
+            receive = getattr(reply, "read1", reply.read)
+            total = f" / {size:,}" if size else ""
+            while chunk := receive(64 * 1024):
+                count = out.tell() + len(chunk)
+                if count > limit:
+                    raise StructureError(too_big)
+                out.write(chunk)
+                checkpoint(f"Downloading {key} · {count:,}{total} bytes…")
+            if size is not None and size != out.tell():
+                raise StructureError(
+                    "Incomplete RCSB download. Retry or open a local mmCIF."
+                )
+    except HTTPError as exc:
+        exc.close()
+        if exc.code in (404, 410):
+            raise StructureError(
+                f"RCSB has no entry for {key}. Check the ID or open a local mmCIF."
+            ) from exc
+        raise StructureError(
+            f"RCSB returned HTTP {exc.code}. Retry or open a local mmCIF."
+        ) from exc
+    except (OSError, HTTPException) as exc:
+        raise StructureError(
+            "Could not download from RCSB. Check your connection or open a local mmCIF."
+        ) from exc
+    out.seek(0)
+    header = out.readline(128).strip().decode("ascii", "replace")
+    if not (
+        header.lower().startswith("data_")
+        and PDB_ID.fullmatch(header[5:])
+        and _accession(header[5:])[1] == key
+    ):
+        raise StructureError(f"RCSB did not return the requested mmCIF for {key}.")
+
+
+def fetch_pdb(
+    source: str, *, checkpoint=lambda stage: None, max_bytes=72_000_000, offline=False
+) -> Path:
+    """Only an explicit ID may use this network path. Never interpret it as a file."""
+    from urllib.request import Request
+
+    code, key = _accession(source)
+    path = cache() / f"{key}.cif"
+    too_big = (
+        f"{code} exceeds the {max_bytes:,}-byte limit. Open a smaller local mmCIF."
+    )
+    if path.is_file():
+        checkpoint(f"Using cached structure {code}…")
+        if path.stat().st_size > max_bytes:
+            raise StructureError(too_big)
+        return path
+    if offline:
+        raise StructureError(f"{key} is not in {path.parent}.")
+    checkpoint(f"Contacting RCSB for {code}…")
+    request = Request(
+        SOURCE.format(code), headers={"User-Agent": "structure-fetch/1.0"}
+    )
     path.parent.mkdir(parents=True, exist_ok=True)
-    part = path.with_suffix(".part")
-    part.write_bytes(data)
-    part.replace(path)
+    part = None
+    try:
+        with NamedTemporaryFile(dir=path.parent, suffix=".part", delete=False) as out:
+            part = Path(out.name)
+            _download(request, out, key, max_bytes, checkpoint)
+        checkpoint(f"Saving {code} to the local cache…")
+        part.replace(path)
+    finally:
+        if part is not None:
+            part.unlink(missing_ok=True)
     return path
+
+
+def locate(source: str, *, offline=False) -> Path:
+    """Resolve a local coordinate path first. Only a valid PDB ID may be fetched."""
+    path = Path(source)
+    if path.is_file():
+        return path
+    if not PDB_ID.fullmatch(source):
+        raise StructureError(f"{source} is neither a file nor a PDB ID.")
+    return fetch_pdb(source, offline=offline)
 
 
 def resolve(source: str, *, offline=False) -> tuple[Model, Recipe | None]:
@@ -88,9 +167,7 @@ def resolve(source: str, *, offline=False) -> tuple[Model, Recipe | None]:
     try:
         chosen = recipe(source)
     except StructureError:
-        if not Path(source).is_file() and not re.fullmatch(
-            r"[0-9][A-Za-z0-9]{3}", source
-        ):
+        if not Path(source).is_file() and not PDB_ID.fullmatch(source):
             raise
         chosen = None
     return read(locate(chosen.pdb if chosen else source, offline=offline)), chosen
@@ -113,7 +190,14 @@ def compose(
     if chosen and chosen.preferred == "ribbon" and look != "ribbon":
         # A fold recipe must not change the original surface views of a PDB ID.
         chosen = None
-    title = chosen.label if chosen else model.title[:120]
+    info = None
+    if chosen is None and (not model.polymer.all() or len(model.names) > 1):
+        # A local CLI drawing uses the same automatic nonpolymer choices as
+        # Studio. This path never queries external annotations.
+        from .editor import recipe_for
+
+        chosen, info = recipe_for(model, look=look)
+    title = chosen.label if chosen else "Molecular structure"
     scene = Scene(side, side, f"{title} ({model.id})")
     subject = prepare(model, chosen, turn=turn, trace=look == "ribbon")
     subject.page = page
@@ -122,14 +206,24 @@ def compose(
     scene.parts = {p.label: scene.tones[p.tone] for p in subject.parts}
     scene.accent = [p.label for p in subject.parts if p.key in subject.accent]
     draw(scene, subject, look, Box(0, 0, side, side), focus=focus)
-    if not drawn(scene):
+    overlays = {part.key for part in subject.parts if part.overlay}
+    if not any(
+        layer.role == "node" and layer.id not in overlays for layer in scene.layers
+    ):
         if automatic and look == "ribbon":
+            if chosen and chosen.id == "projection":
+                chosen = replace(chosen, preferred="cutout")
             return compose(
                 model, chosen, "cutout", side=side, turn=turn, focus=focus, page=page
             )
         raise StructureError(
             f"No visible parts for {look}. Try a different look or view."
         )
+    if info is not None:
+        from .editor import _report
+
+        _report(scene, info)
+        scene.selection_info = info
     return scene
 
 
@@ -161,7 +255,7 @@ def provenance(model: Model, chosen: Recipe | None, look: str, scene: Scene) -> 
         description = (
             "Gaussian envelope of deposited heavy atoms. Schematic, not to be measured."
         )
-    return {
+    record = {
         "pdb": model.id,
         "title": model.title,
         "doi": model.doi,
@@ -172,6 +266,10 @@ def provenance(model: Model, chosen: Recipe | None, look: str, scene: Scene) -> 
         "note": chosen.note if chosen else "",
         "surface": description,
     }
+    if hasattr(scene, "selection_info"):
+        record["warnings"] = scene.selection_info["warnings"]
+        record["ligands"] = scene.selection_info["ligands"]
+    return record
 
 
 def write(scene: Scene, folder: Path, record: dict, *, preview=None) -> None:
@@ -202,4 +300,13 @@ def on_paper(scene: Scene, look: str, width=1200) -> bytes:
     return bytes(render_png(svg_text(page), width))
 
 
-__all__ = ["RECIPES", "compose", "locate", "on_paper", "provenance", "resolve", "write"]
+__all__ = [
+    "RECIPES",
+    "compose",
+    "fetch_pdb",
+    "locate",
+    "on_paper",
+    "provenance",
+    "resolve",
+    "write",
+]

@@ -110,6 +110,10 @@ def snapshot(folder: Path) -> Payload:
         "reference": bool(reference),
         "image": (folder / "original.png").is_file(),
         "scene": (folder / "scene.json").is_file(),
+        "structure": read_json(metadata)
+        if (metadata := inside(folder, "structure.json")).is_file()
+        and inside(folder, "structure.cif").is_file()
+        else None,
     }
 
 

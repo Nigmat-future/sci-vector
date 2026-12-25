@@ -116,12 +116,13 @@ class MotionBrief(Guarded):
 def api(root: Path) -> APIRouter:
     from bootstrap import VERSION
 
-    from . import outbox, recovery
+    from . import molecule, outbox, recovery
     from .recovery import _replace
 
     router = APIRouter(prefix="/api")
     recovery.register(router, root)
     outbox.register(router, root)
+    molecule.register(router, root)
 
     @router.post("/projects/{key}/remember")
     def remember(key: Key):

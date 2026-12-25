@@ -4,6 +4,12 @@ Run the commands below from the skill directory. Use Python 3.11 with `requireme
 
 ## Choose the source
 
+In **File → Draw a molecular structure**, **Open mmCIF** keeps local structures offline. An ID in a brief only fills the form. **Fetch structure** sends the ID to RCSB for coordinates and optional domain boundaries. Inspect **Structure notes** for omissions. Adjust chain visibility, style, camera, grouping, author ranges and ligand pockets in **Structure settings**. Use **Redraw as new project** to preserve manual edits. A private project contains coordinates.
+
+For complexes with separable layers, choose **Explode**, review the chain names, then preview before rendering the full drawing. Spacing is illustrative. Treat foreground ligand markers as position guides and distances as geometry. Check source numbering and assembly before sharing.
+
+For dense diagrams, review each simplified contour or flat shape under **Review → Simplified regions**. Compare with the original and retrace the selected region if needed. In a section, inspect objects flagged as hidden or tiny. Only move an object to the cut surface after confirming the position change with the user.
+
 Prefer the most editable input. A native slide preserves grouped shapes and untouched slide parts. A figure graph preserves paths and live text. A raster panel needs reconstruction and human review. Use the original data for quantitative plots. Keep measurements and observations separate from any illustrative rendering.
 
 ```bash

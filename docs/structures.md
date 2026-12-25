@@ -23,7 +23,7 @@ python sci-vector/scripts/sci_vector.py structures 4HHB --look all --turn 0 30 0
 python sci-vector/scripts/sci_vector.py structures --scene chromatin -o out/chromatin
 ```
 
-Give a name from `--list`, a four-character PDB ID or a local mmCIF file. The coordinates of the biological assembly are downloaded once and kept in `~/.cache/sci-vector/structures`. Set `SCIVECTOR_STRUCTURES` to use another folder, and `--offline` to use local and cached files only.
+Give a name from `--list`, a PDB ID such as `6X18` or `pdb_00006X18`, or a local mmCIF file. Downloaded files are kept in `~/.cache/sci-vector/structures`. Set `SCIVECTOR_STRUCTURES` to use another folder, and `--offline` to use local and cached files only. In [Studio](studio.md#draw-and-revise-a-molecular-structure), you can change the view, group chains, enter residue ranges and recover the original project.
 
 Omit `--look` or use `--look auto` to let the command choose. Ubiquitin, GFP, insulin and lysozyme open as ribbons. The other curated views open as cutouts. For entries without a recipe, small folds get ribbons and large assemblies get cutouts. Use `--look all` to draw every look in its own folder.
 
@@ -78,6 +78,18 @@ You can also supply a local mmCIF file and `--offline`. The plate's `source.json
 ## Curated views
 
 Sixteen structures have a chosen view and named parts. The four new recipes (`ubiquitin`, `gfp`, `insulin` and `lysozyme`) apply to ribbons. Their surface views retain the original orientation. For other entries the longest axis starts upright. Small protein folds are turned to reduce overlap between backbone sites. Use `--turn X Y Z` to rotate about the page axes. X points right, Y up and Z toward the viewer.
+
+## Ligand pockets
+
+Choose a site in **Structure settings → Ligand pocket** or give the plate command an unambiguous selector.
+
+```bash
+python sci-vector/scripts/sci_vector.py structures 1NSF --plate --look cutout --detail ligand:A:ATP:858@1 -o out/atp
+```
+
+The detail shows up to six of the nearest polymer residues within 4 Å of the ligand. Each distance is measured between the closest retained heavy atoms in three-dimensional assembly coordinates and rounded to 0.1 Å on the slide. The two overviews and the enlargement each have a calibrated scale bar. Check the original assembly, occupancy, residue numbering and missing atoms. Distances alone cannot determine hydrogen bonding or binding strength.
+
+In Studio, optional region boundaries use the internal sequence positions in the mmCIF file. The labels use the corresponding observed author residue numbers. Alternative insertions can share author numbers. Check the file before citing a range. A ligand drawn over a surface can be buried in the original assembly.
 
 ## Place a structure in another figure
 

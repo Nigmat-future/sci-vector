@@ -317,21 +317,6 @@ def short(name):
     return name[:1].upper() + name[1:] if name else "Unnamed part"
 
 
-def common(names):
-    """What the names of a layer share, such as 'Histone' or '60S ribosomal protein'."""
-    words = [n.split() for n in names]
-    out = []
-    for column in zip(*words):
-        if len(set(w.strip(",").lower() for w in column)) != 1:
-            break
-        out.append(column[0].strip(","))
-    text = " ".join(out)
-    text = re.sub(
-        r"\b(subunit|chain|protein|of|and|the|type|component)$", "", text
-    ).strip()
-    return text if len(text) > 3 else ""
-
-
 def title_of(model, chains):
     """Name a layer after its parts, and say how many chains it holds."""
     by = {}
@@ -339,17 +324,16 @@ def title_of(model, chains):
         by.setdefault(c.entity, []).append(c)
     ranked = sorted(by, key=lambda e: -sum(len(c.xyz) for c in by[e]))
     names = list(dict.fromkeys(short(model.names.get(e, "")) for e in ranked))
-    head = names[0]
-    if len(names) > 1:
-        shared = common(names)
-        rest = f"{names[0]} and {names[1]}"
-        if shared:
-            head = f"{shared}, {len(names)} parts"
-        elif len(names) == 2 and len(rest) < 70:
-            head = rest
-        else:
-            head = f"{names[0]} and {len(names) - 1} more"
-    count = f"{len(chains)} chains" if len(chains) > 1 else f"chain {chains[0].name}"
+    # A receptor and its peptide often share a prefix. Keep the distinguishing
+    # words, or identify the actual chains when the names won't fit the page.
+    head = " + ".join(names)
+    count = f"{len(chains)} chains"
+    if len(chains) <= 8:
+        count = ("chain " if len(chains) == 1 else "chains ") + ", ".join(
+            c.name for c in chains
+        )
+    if len(head) > 90:
+        head, count = count[:1].upper() + count[1:], f"{len(names)} distinct names"
     return head, count
 
 
@@ -568,7 +552,7 @@ def stack(model, assembly="1", *, axis=None, elevation=31.0):
         ],
     )
     return Stack(
-        f"{model.title[:110]} ({model.id}) | Exploded axonometric",
+        f"{model.id} | Exploded axonometric",
         tiers,
         notes=notes,
         sources=[source(model, "all layers")],

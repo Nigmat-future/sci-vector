@@ -18,7 +18,7 @@ Resolve paths from this Skill. In the examples below, `<run>` means the installe
 | Edit a slide or selected object | Follow [Studio](references/studio.md). Use the original PPTX or graph. Preview the named object, position, group, locks and connector changes. Resolve ambiguity before applying. Skip composition search for small edits. |
 | Make an image editable | Prefer its editable source. For a schematic use Studio import or [reconstruction](references/rebuild.md). Check labels, grouping and arrows. For quantitative charts request data when needed. |
 | Interpret a paper | Use [Paper Harness](references/harness.md). Trace claims, conditions, direction and uncertainties before ranking layouts. Never infer experimental measurements from artwork. |
-| Show a molecular structure or pull a complex apart | Use `structures` or `explode --layers` with supplied coordinates or PDB ID. Check chain selection, assembly and source credit. Mark invented display spacing as schematic. |
+| Show a molecular structure or pull a complex apart | Use [Studio](references/studio.md), `structures` or `explode --layers`. Keep local mmCIF files offline. Fetch a public ID only on request. Check chain visibility, author numbering, assembly and source credit. Mark display spacing as schematic and report pocket distances as geometry only. |
 | Draw or revise a section | Follow the spatial workflow below. |
 | Compose, publish, animate or use specialized styles | Open only the relevant entry in [workflow details](references/workflows.md). Substitute the installed launcher for the Python command in older guides. |
 

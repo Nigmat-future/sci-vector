@@ -1,3 +1,4 @@
+import { structureInput } from './molecule.js';
 import { $,S,el,button,count,download,input,field,select,heading,row,work,request,note,root,step } from './ui.js';
 import { reader, citation } from './reader.js';
 import { spatial } from './spatial.js';
@@ -48,15 +49,7 @@ export async function files(){
     el('p','hint','Use PNG or JPEG for diagrams. Keep photographs and measured data in their original form.'));
   if(S.doc?.scene)panel.append(button('Download original recipe',()=>
     work('Opening the original recipe…',()=>download(root()+'/scene','scene.json')),'wide outlined','download'));
-  const structure=el('details','settings');
-  const looks='ribbon cutout poster layered porcelain facets pattern embroidery atoms mesh bricks engraving darkfield'.split(' ');
-  const look=select([['auto','Automatic'],...looks.map(k=>[k,k[0].toUpperCase()+k.slice(1)])]);
-  structure.append(el('summary','','Draw a molecular structure'),field('Drawing style',look),
-    chooser('Open mmCIF','.cif,.mmcif',file=>work('Drawing the structure…',async()=>{
-      const params=new URLSearchParams({kind:extension(file),look:look.value,name:file.name.replace(/\.[^.]+$/,'').slice(0,160)});
-      await S.load(await request('/api/import?'+params,file));
-    })),el('p','hint','Choose a local, uncompressed PDBx/mmCIF file. Check the assembly and cite the original structure.'));
-  panel.append(structure);
+  panel.append(structureInput(chooser));
   if(S.doc){
     const entry=select([['','Read from the presentation'],...S.doc.versions.slice().reverse().map(r=>[r.id,'Version '+r.id+'  '+r.title])]);
     const sync=el('details','settings');
@@ -221,13 +214,18 @@ export function draft(){
       await display(await request('/api/drafts?'+params,body),options);
     });
   }
-  const advice=el('p','hint');
+  const advice=el('div','hint');
   const purpose=select([['','From the brief'],['talk','Presentation'],['paper','Publication'],['cover','Cover']]);
   function start(){
     if(!text.value.trim()){text.focus();return}
     work('Reading the brief…',async()=>{
       const hint=await request('/api/guide',{brief:text.value.slice(0,4000)});
-      if(hint.example){
+      if(['structures','explode'].includes(hint.task)){
+        const form=structureInput(chooser,hint.pdb||'');
+        form.open=true;
+        advice.replaceChildren(form);
+        form.querySelector('input').focus();
+      }else if(hint.example){
         const scene=(await request('/api/spatial/examples'))[hint.example];
         const payload=x=>new Blob([JSON.stringify(x)],{type:'application/octet-stream'});
         const choice=await request('/api/spatial/recommend?starter=true&purpose='+(purpose.value||hint.purpose),payload(scene));
@@ -246,7 +244,7 @@ export function draft(){
         if(options.style)params.set('style',options.style);
         await display(await request('/api/drafts?'+params,new Blob([text.value],{type:'application/octet-stream'})),options);
       }else{
-        advice.textContent=({structures:'Open a local mmCIF in File or use Codex with a PDB ID.',edit:'Open the existing project and use its edit field.',evidence:'Choose the manuscript below to check the evidence.',spatial:'Open File → 2.5D scene and start with a recipe.',reconstruct:'Choose the source in File → Open a file.',explode:'Use the explode workflow in Codex with a structure or layer recipe.'})[hint.task];
+        advice.textContent=({edit:'Open the existing project and use its edit field.',evidence:'Choose the manuscript below to check the evidence.',spatial:'Open File → 2.5D scene and start with a recipe.',reconstruct:'Choose the source in File → Open a file.'})[hint.task];
       }
     });
   }

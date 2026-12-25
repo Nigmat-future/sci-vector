@@ -154,6 +154,8 @@ def archive_history(folder: Path, journal: Journal, archive: ZipFile):
         "title.json",
         "scene.json",
         "scene-source.json",
+        "structure.cif",
+        "structure.json",
         "original.png",
         "input.bin",
         "lineage.json",

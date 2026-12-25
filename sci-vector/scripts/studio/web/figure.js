@@ -1,3 +1,4 @@
+import { structureControls } from './molecule.js';
 import { $,S,el,sym,nodes,button,keyButton,field,input,select,row,current,step,heading,note,count,svg,request,work } from './ui.js';
 import { atlas,selectObjects } from './stage.js';
 
@@ -143,6 +144,7 @@ export function figure(){
       button('Try this example',()=>{open('figure');$('request').value='Make the second receptor blue';$('request').focus()},'quiet wide','pen'));
     box.append(start);
   }
+  if(S.doc.structure||S.doc.spotlight)structureControls(box);
   if(S.doc.lineage){
     const {parent,revision}=S.doc.lineage;
     box.append(button('Source project · v'+revision,()=>S.parentFigure(parent,revision),'quiet wide','back'));

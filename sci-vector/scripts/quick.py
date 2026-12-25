@@ -155,6 +155,9 @@ def route(text, source=None, purpose=None):
     def has(pattern):
         return re.search(pattern, text)
 
+    accession = has(
+        r"(?<![a-z0-9])(?:pdb_[a-z0-9]{8}|[0-9](?![0-9]{3})(?![0-9]{2}[dwph])[a-z0-9]{3})(?![a-z0-9])"
+    )
     if purpose is None:
         purpose = (
             "cover"
@@ -187,11 +190,9 @@ def route(text, source=None, purpose=None):
         or suffix == ".pptx"
     ):
         task = "edit"
-    elif has("拆开|分解图|爆炸图|explod|disassembl"):
+    elif has("拉开|拆开|分解图|爆炸图|explod|disassembl"):
         task = "explode"
-    elif suffix in (".cif", ".pdb", ".mmcif") or has(
-        r"(?<![a-z0-9])[0-9](?![0-9]{3})(?![0-9]{2}[dwph])[a-z0-9]{3}(?![a-z0-9])|\bpdb\b"
-    ):
+    elif suffix in (".cif", ".pdb", ".mmcif") or accession or has(r"\bpdb\b"):
         task = "structures"
     elif suffix in (".pdf", ".docx", ".md", ".txt") or has(
         "这篇|这篇文章|from (this |the )?paper|根据论文"
@@ -212,6 +213,7 @@ def route(text, source=None, purpose=None):
         task = "compose"
     return {
         "task": task,
+        **({"pdb": accession.group().upper()} if accession and task in {"structures", "explode"} else {}),
         "purpose": purpose,
         "example": example if task == "spatial" else None,
         "check": PROFILES[purpose][2],

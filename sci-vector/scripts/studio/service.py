@@ -30,7 +30,7 @@ POLICY: Final = (
 
 
 def application(folder: Path) -> FastAPI:
-    """No external requests, directory listings, user-supplied paths or remote viewers."""
+    """Local files stay offline. Fetch structure sends the requested PDB ID to RCSB."""
     root = folder.expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
     token = secrets.token_urlsafe(32)

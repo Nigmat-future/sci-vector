@@ -100,7 +100,16 @@ def draw(
     if ground and look in GROUNDED:
         sheet = scene.layer(prefix + "ground", "extra", GROUNDED[look])
         sheet.rect(Box(0, 0, scene.w, scene.h), page)
+    markers = [part for part in subject.parts if part.overlay]
+    if markers:
+        subject = replace(
+            subject, parts=[part for part in subject.parts if not part.overlay]
+        )
     LOOKS[look](scene, subject, box, **options)
+    if markers:
+        from .bound import paint
+
+        paint(scene, subject, markers, box, prefix, tones_of(look, subject))
     drawn = scene.layers[before:]
     if focus is not None:
         keys = {prefix + key for key in subject.accent}

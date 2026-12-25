@@ -23,7 +23,7 @@ from .advice import Suggestion
 from .edit import Result, difference
 from .history import fresh_folder, index, read, replace_sheet
 from .library import Payload, Source, inside, install, snapshot
-from .state import Drawing, EditError, Sheet
+from .state import EditError, Sheet
 
 
 class Recipe(Record):
@@ -237,7 +237,7 @@ def _divide(scene: Scene) -> None:
     """
     layers = []
     for layer in scene.layers:
-        if layer.role != "node":
+        if layer.role != "node" or not layer.id.startswith("section-"):
             layers.append(layer)
             continue
         number = int(layer.id.split("-")[1])
@@ -250,29 +250,6 @@ def _divide(scene: Scene) -> None:
                 replace(layer, id=f"{layer.id}-{i}", label=label, marks=marks)
             )
     scene.layers = layers
-
-
-def _structure(path: Path, look: StructureLook) -> Sheet:
-    """Read only the upload. A local file may differ from its published assembly."""
-    from structures.cif import read
-    from structures.deliver import compose
-
-    try:
-        model = read(path)
-        scene = compose(model, None, look)
-    except (IndexError, KeyError, UnicodeError, OverflowError) as exc:
-        raise EditError("Check the atom records in this mmCIF file.") from exc
-    if scene.look == "darkfield":
-        _divide(scene)
-    notes = ["Schematic from local coordinates. Check the assembly before publication."]
-    if model.doi:
-        notes.append(f"Source DOI from the file · {model.doi}")
-    return Sheet(
-        graph=Graph.model_validate(scene),
-        locked=frozenset(o.id for o in scene.layers if o.role == "extra"),
-        warnings=tuple(notes),
-        drawing=Drawing(look=scene.look, page=scene.page),
-    )
 
 
 class _JSONHeader(BaseModel):
@@ -366,7 +343,15 @@ def load_file(
             case "pptx":
                 sheet = import_slide(path, slide)
             case "cif" | "mmcif":
-                sheet = _structure(path, look)
+                from .molecule import Projection, draw
+
+                return draw(
+                    root,
+                    path,
+                    Projection(look=look),
+                    name=name,
+                    destination=destination,
+                )
         with install(
             root,
             sheet,

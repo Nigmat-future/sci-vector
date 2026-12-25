@@ -4,6 +4,8 @@
 
 Draw an editable scientific figure from a brief, manuscript, slide or structure. Keep the source so you can change the view or revise a single object later.
 
+**New in v1.3.3** · [Draw from a PDB ID](#draw-your-own-structure), [review a dense diagram](docs/studio.md#review-a-dense-schematic) or [find hidden parts in a section](docs/studio.md#edit-a-25d-scene). The Windows download includes Studio and the offline Codex Skill.
+
 ## Choose how to start
 
 | What you want to do | Open | First task |
@@ -73,7 +75,7 @@ python sci-vector/scripts/sci_vector.py explode motor -o out/motor
 python sci-vector/scripts/sci_vector.py explode 7K00 -o out/ribosome
 ```
 
-[Install the requirements](#draw-your-own-structure), then start with one of the five recipes, or give a PDB ID and let the command look for the layers. It runs from the command line or the Codex skill. Open the resulting `graph.json` in Studio to edit it. [Recipes, files and limits](docs/exploded.md) · [What's new in v1.3.0](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.3.0)
+In Studio, fetch `6X18` and select **Explode**. Check the proposed layers, change their names and choose **Preview exploded view**. If the draft reads clearly, choose **Render full view**. For a single chain or an assembly without clear layers, Studio explains why separation is unavailable. The [CLI and Codex Skill](docs/exploded.md) also support custom layer recipes. Treat the spacing as illustrative.
 
 ## Build a figure from the gallery
 
@@ -87,7 +89,15 @@ python sci-vector/scripts/sci_vector.py explode 7K00 -o out/ribosome
 
 ## Draw your own structure
 
-Enter a PDB ID in the [molecule editor](https://nigmat-future.github.io/sci-vector/molecules.html) or use a local mmCIF file in [Studio](#try-studio). To reproduce the slide above from the command line, start in a fresh Python 3.11 environment.
+In [Studio](#try-studio), choose **File → Draw a molecular structure**. Enter a public PDB ID and choose **Fetch structure**. Studio sends the ID to RCSB to retrieve coordinates and optional region boundaries. **Open mmCIF** keeps local structures offline. You can also [try the browser editor](https://nigmat-future.github.io/sci-vector/molecules.html).
+
+Try `1NSF`. In **Structure settings**, choose **Cutout** and the ATP 858 pocket on chain A, copy 1. Select **Redraw as new project**. The original project keeps its manual edits.
+
+[![Two projections of the NSF hexamer and a close-up of ATP 858 showing six distances to nearby residues.](docs/media/1nsf-pocket.png)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/1NSF-pocket.pptx)
+
+[Edit this slide in PowerPoint](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.3/1NSF-pocket.pptx) · [Numbering and distance limits](docs/structures.md#ligand-pockets) · [Structure and article credits](CREDITS.md#molecular-structures)
+
+For a command-line drawing, start in a fresh Python 3.11 environment.
 
 ```bash
 git clone https://github.com/Nigmat-future/sci-vector.git

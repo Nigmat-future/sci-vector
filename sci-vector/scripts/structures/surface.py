@@ -36,6 +36,7 @@ class Part:
     weight: float = 1.0
     guide: np.ndarray | None = None
     element: np.ndarray | None = None  # chemical element of each point
+    overlay: bool = False
 
 
 @dataclass

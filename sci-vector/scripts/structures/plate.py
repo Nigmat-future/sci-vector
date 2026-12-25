@@ -13,7 +13,7 @@ from scipy.spatial.transform import Rotation
 from .cif import Model, StructureError
 from .deliver import locate, provenance
 from .library import Recipe, camera, choose, project, projected
-from .looks import draw, page_of
+from .looks import draw, page_of, tones_of
 from .selection import Group, automatic, fold_groups, group_mask
 from .surface import SIDE
 
@@ -169,19 +169,20 @@ def build(
     recipe: Recipe | None,
     look: str,
     *,
-    source: str,
+    source: str | None,
     turn_degrees=None,
     focus=None,
     page=None,
     detail=None,
+    chains=None,
 ) -> tuple[Scene, dict]:
     """Build the plate without changing the input model, and record a portable replay."""
     automatic_look = look == "auto"
     look = choose(model, recipe, look)
     page = page or (recipe.page if recipe else "red")
-    path = locate(recipe.pdb if recipe else source, offline=True)
-    local = recipe is None and Path(source).is_file()
-    title = recipe.label if recipe else model.title
+    path = locate(recipe.pdb if recipe else source, offline=True) if source else None
+    local = path is None or (recipe is None and Path(source).is_file())
+    title = recipe.label if recipe else "Molecular structure"
     if not title or measure(title, 34, "serif") > 1100:
         title = "Molecular structure"
     if recipe and recipe.preferred == "ribbon" and look != "ribbon":
@@ -193,25 +194,47 @@ def build(
             raise StructureError("Give finite angles for --turn.")
         reference = Rotation.from_euler("xyz", turn_degrees, degrees=True) * reference
     views = [reference, Rotation.from_euler("y", 90, degrees=True) * reference]
+    ligand = selection = None
+    if detail and detail.startswith("ligand:"):
+        from .pocket import annotate, draw_pocket, locate_site
+
+        ligand, selection = select(whole, detail)
+        if chains is not None and str(ligand.chain[0]) not in chains:
+            raise StructureError("Select a ligand in one of the displayed chains.")
+        title = f"{ligand.comp[0]} {ligand.seq[0]} and nearby residues"
+        if recipe is None:
+            # Include the requested site in both overviews using the normal
+            # Studio projection and palette, even for an otherwise hidden ion.
+            from .editor import recipe_for
+
+            recipe, _ = recipe_for(
+                model,
+                look=look,
+                chains=chains,
+                ligands=[str(ligand.comp[0])],
+                angle="fixed",
+            )
     subjects = [projected(whole, recipe, v, trace=trace) for v in views]
     shared = min(s.scale for s in subjects)
     captions = [("reference", "Reference view"), ("side", "Rotated 90° about Y")]
-    selection = None
     if detail is not None:
-        part, selection = _detail(whole, detail, reference, trace, recipe)
+        part = None
+        if ligand is None:
+            part, selection = _detail(whole, detail, reference, trace, recipe)
         views.append(reference)
         subjects.append(part)
         captions.append(("detail", selection["label"]))
     for subject in subjects:
-        subject.page = page
+        if subject is not None:
+            subject.page = page
     side = (WIDTH - 2 * MARGIN + GAP) // len(views) - GAP
     assembly = (recipe.assembly if recipe else "1") if model.assemblies else None
-    scene = Scene(WIDTH, side + 300, f"{title} ({model.id})")
+    extra = 160 if ligand is not None else 0
+    scene = Scene(WIDTH, side + 300 + extra, f"{title} ({model.id})")
     scene.look = look
     entry = model.id if local else f"PDB {model.id}"
-    ink = _page(
-        scene, title, entry, assembly, model.doi, page_of(look, subjects[0]), side
-    )
+    paper = page_of(look, subjects[0])
+    ink = _page(scene, title, entry, assembly, model.doi, paper, side + extra)
     records = {}
     for i, (view, sub, (key, label)) in enumerate(
         zip(views, subjects, captions, strict=True)
@@ -219,15 +242,33 @@ def build(
         center = MARGIN + i * (side + GAP) + side / 2
         extent = side if key == "detail" else side * shared / sub.scale
         box = Box(center - extent / 2, 132 + (side - extent) / 2, extent, extent)
-        layers = draw(
-            scene,
-            sub,
-            look,
-            box,
-            prefix=key + "-",
-            ground=False,
-            focus=None if key == "detail" else focus,
-        )
+        if sub is None:
+            layers, projection_scale = draw_pocket(
+                scene,
+                whole,
+                ligand,
+                selection,
+                reference,
+                recipe.groups,
+                tones_of(look, subjects[0]),
+                paper,
+                ink,
+                box,
+                chains,
+            )
+        else:
+            layers = draw(
+                scene,
+                sub,
+                look,
+                box,
+                prefix=key + "-",
+                ground=False,
+                focus=None if key == "detail" else focus,
+            )
+            projection_scale = float(sub.scale * extent / SIDE)
+            if ligand is not None:
+                locate_site(scene, key, box, sub, whole, ligand, recipe.groups, ink, paper)
         visible = [item.label for item in layers if item.role == "node" and item.marks]
         if not visible:
             if automatic_look and trace:
@@ -240,31 +281,35 @@ def build(
                     focus=focus,
                     page=page,
                     detail=detail,
+                    chains=chains,
                 )
             raise StructureError(
                 f"No visible parts in the {key} view. Try another look."
             )
         caption = scene.layer(f"caption-{key}", "extra", f"{key.capitalize()} caption")
         _text(caption, label, side, center, side + 155, 32, ink, family="serif")
-        if key == "detail":
+        if key == "detail" and ligand is None:
             caption.text("Isolated, independent scale", center, side + 192, 21, ink)
         records[key] = {
             "rotation_xyzw": view.as_quat().tolist(),
             "visible_layers": visible,
             "caption": label,
             "box": list(box.coords()),
-            "projection_scale": float(sub.scale * extent / SIDE),
+            "projection_scale": projection_scale,
         }
+    if ligand is not None:
+        annotate(scene, records, selection["pocket"], side, MARGIN, GAP, paper, ink)
     record = provenance(model, recipe, look, scene)
     if local:
-        record["source"] = path.name
+        record["source"] = path.name if path else None
         record["pdb"] = None
         record["entry_id"] = model.id
-    with path.open("rb") as stream:
-        record["source_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
+    if path:
+        with path.open("rb") as stream:
+            record["source_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
     replay = [
         "structures",
-        path.name if local else source,
+        path.name if local and path else source,
         "--offline",
         "--plate",
         "--look",
@@ -286,9 +331,16 @@ def build(
         assembly=assembly,
         views=records,
         selection=selection,
-        replay_args=replay,
+        replay_args=replay if path else [],
         composition="Reference and side share a projection scale. The isolated view, when "
         "present, is redrawn independently from the assembly. Spotlight only affects the "
         "overviews. Selections can include sites hidden or omitted in the overviews.",
     )
+    if ligand is not None:
+        record["warnings"] = selection["pocket"]["warnings"].copy()
+        record["composition"] = (
+            "Reference and side share a projection scale. The close-up uses the reference rotation "
+            "and its own calibrated scale bar. Distances are from 3D coordinates. "
+            "Sticks are schematic. Dashed guides indicate measured pairs only."
+        )
     return scene, record

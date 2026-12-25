@@ -28,6 +28,7 @@ The `structures` and `explode` commands draw from coordinates in the [Protein Da
 
 | Structure | PDB ID | Original article |
 | --- | --- | --- |
+| NSF D2 domain with ATP | [1NSF](https://www.rcsb.org/structure/1NSF) | [10.1038/1843](https://doi.org/10.1038/1843) |
 | Nucleosome | [1AOI](https://www.rcsb.org/structure/1AOI) | [10.1038/38444](https://doi.org/10.1038/38444) |
 | Antibody, IgG2a | [1IGT](https://www.rcsb.org/structure/1IGT) | [10.1021/bi962514+](https://doi.org/10.1021/bi962514+) |
 | SARS-CoV-2 spike | [6VXX](https://www.rcsb.org/structure/6VXX) | [10.1016/j.cell.2020.02.058](https://doi.org/10.1016/j.cell.2020.02.058) |

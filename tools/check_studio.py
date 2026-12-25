@@ -88,7 +88,7 @@ def exercise(base: str, mmcif: Path | None = None) -> None:
         assert b"<path" in svg and b"<image" not in svg
         print("Imported local mmCIF as an editable ribbon.", flush=True)
         # Every look is a module of its own that the build has to include.
-        page = fetch("/assets/intake.js", raw=True).decode()
+        page = fetch("/assets/molecule.js", raw=True).decode()
         for look in re.search(r"const looks='([^']+)'", page)[1].split():
             drawing = fetch("/api/import?kind=mmcif&look=" + look, mmcif.read_bytes())
             home = "/api/projects/" + drawing["key"]

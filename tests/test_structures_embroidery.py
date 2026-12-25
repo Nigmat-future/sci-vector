@@ -14,7 +14,15 @@ BASE = ROOT / "sci-vector"
 sys.path.insert(0, str(BASE / "scripts"))
 
 from harness.scene import Box, Scene
-from structures.embroidery import INSET, PALETTE, PAPER, WIDTH, Silk, embroidery
+from structures.embroidery import (
+    INSET,
+    PALETTE,
+    PAPER,
+    WIDTH,
+    Patch,
+    Silk,
+    embroidery,
+)
 from structures.library import Subject
 from structures.shapes import stage
 from structures.surface import SIDE, Part
@@ -229,6 +237,19 @@ class EmbroideryTests(unittest.TestCase):
             [(m.name, m.stroke, m.ops) for a in again.layers for m in a.marks],
             [(m.name, m.stroke, m.ops) for a in drawn_pair().layers for m in a.marks],
         )
+
+    def test_a_large_part_is_sampled_in_batches(self):
+        # OpenCV fails on 32,768 points or more in one call.
+        y, x = np.mgrid[0:60, 0:80].astype(np.float32)
+        field = np.dstack([x, 2 * y - x])
+        nothing = np.zeros(1)
+        patch = Patch([], np.array([100, 200]), *[nothing] * 5)
+        points = np.random.default_rng(3).uniform((101, 201), (179, 259), (40, 1000, 2))
+        found = patch.at(field, points)
+        self.assertEqual(found.shape, (40, 1000, 2))
+        spot = points - (100.5, 200.5)
+        wanted = np.stack([spot[..., 0], 2 * spot[..., 1] - spot[..., 0]], -1)
+        np.testing.assert_allclose(found, wanted, atol=0.1)
 
     def test_prefix_for_scenes(self):
         self.assertEqual(placed_pair().layers[0].id, "far-right")

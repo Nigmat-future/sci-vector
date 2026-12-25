@@ -43,6 +43,7 @@ GAP = 1.8  # cloth between two parts, covered by a cord
 REACH = 3.6  # half the width of a crack that the underlay closes
 INSET = 0.6  # from the outline to the edge of the underlay
 FINE = 2  # pixels per style unit in the coverage raster
+BATCH = 30_000  # points sampled in one call
 
 
 @dataclass
@@ -60,15 +61,19 @@ class Patch:
     def at(self, field, points):
         """Bilinear value of a field at canvas points."""
         spot = (np.asarray(points, float) - self.corner - 0.5).astype(np.float32)
-        x, y = spot[..., 0], spot[..., 1]
-        flat = cv2.remap(
-            field,
-            x.reshape(-1, 1),
-            y.reshape(-1, 1),
-            cv2.INTER_LINEAR,
-            borderMode=cv2.BORDER_REPLICATE,
-        )
-        return flat.reshape(*x.shape, *field.shape[2:])
+        spot, shape = spot.reshape(-1, 1, 2), spot.shape[:-1]
+        # OpenCV reads fewer than 32,768 points at once. A large part needs more.
+        flat = [
+            cv2.remap(
+                field,
+                spot[i : i + BATCH],
+                None,
+                cv2.INTER_LINEAR,
+                borderMode=cv2.BORDER_REPLICATE,
+            )
+            for i in range(0, len(spot), BATCH)
+        ]
+        return np.concatenate(flat).reshape(*shape, *field.shape[2:])
 
     def heading(self, points):
         """Unit vector of the stitch direction, one of the two along the line."""

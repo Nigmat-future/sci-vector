@@ -24,7 +24,7 @@ python sci-vector/scripts/sci_vector.py explode motor -o out/motor
 python sci-vector/scripts/sci_vector.py explode 7K00 -o out/ribosome
 ```
 
-[Install the requirements](#draw-your-own-structure), then start with one of the five recipes, or give a PDB ID and let the command look for the layers. It runs from the command line or the Codex skill. Open the resulting `graph.json` in Studio to edit it. [Recipes, files and limits](docs/exploded.md)
+[Install the requirements](#draw-your-own-structure), then start with one of the five recipes, or give a PDB ID and let the command look for the layers. It runs from the command line or the Codex skill. Open the resulting `graph.json` in Studio to edit it. [Recipes, files and limits](docs/exploded.md) · [What's new in v1.3.0](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.3.0)
 
 ## Build a figure from the gallery
 
@@ -119,9 +119,9 @@ Open the [binary search tree](https://nigmat-future.github.io/sci-vector/studies
 
 Sci Vector Studio is a local editor for scientific figures. Bring a diagram, a manuscript or a PowerPoint slide. Describe an edit in English or Chinese, check the proposed changes and save them as one revision.
 
-On Windows x64, extract the entire [Studio v1.2.2 ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.2.2/Sci-Vector-Windows.zip) and open `Sci Vector.exe`. The portable build is unsigned. [Release notes and checksums](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.2.2)
+On Windows x64, extract the entire [Studio v1.3.0 ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.0/Sci-Vector-Windows.zip) and open `Sci Vector.exe`. The portable build is unsigned. [Release notes and checksums](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.3.0)
 
-**Upgrading to v1.2.2?** Close Studio and back up your library first. Keep a copy of your projects before opening them in a newer version.
+**Upgrading to v1.3.0?** Close Studio and back up your library first. Keep a copy of your projects before opening them in a newer version.
 
 On another system, run Studio from the repository root with Python 3.11 in a fresh environment.
 
@@ -261,7 +261,7 @@ The local parser recognizes tissue, membrane, antibody and vesicle scenes. It ca
 
 The Codex skill works with local files. For the [browser examples](https://nigmat-future.github.io/sci-vector/#codex), [pair the browser](docs/connections.md#use-codex-or-claude-code) without installing the skill.
 
-Extract the [v1.2.2 skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.2.2/sci-vector.zip) under `~/.codex/skills/`, or copy this checkout's [skill directory](sci-vector/) there. Check that `~/.codex/skills/sci-vector/SKILL.md` exists and install its requirements in the Python environment Codex uses. For the drawing workflow alone, use [Paper Harness for Codex](https://github.com/Nigmat-future/PaperHarness/tree/codex-native).
+Extract the [v1.3.0 skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.0/sci-vector.zip) under `~/.codex/skills/`, or copy this checkout's [skill directory](sci-vector/) there. Check that `~/.codex/skills/sci-vector/SKILL.md` exists and install its requirements in the Python environment Codex uses. For the drawing workflow alone, use [Paper Harness for Codex](https://github.com/Nigmat-future/PaperHarness/tree/codex-native).
 
 To run a local example after installing dependencies, start at this repository's root.
 

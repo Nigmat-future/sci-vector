@@ -106,9 +106,24 @@ def test_history_recovery_and_comparison(page):
     expect(rotation).to_have_value("17")
     action("Close").click()
     expect(modal).to_have_count(0)
+    # Hold the receipt for the recent-project write while opening the editor.
+    page.add_init_script("""
+        const send = window.fetch.bind(window);
+        window.fetch = async (...args) => {
+          const result = await send(...args);
+          if (String(args[0]).endsWith('/remember')) {
+            document.documentElement.dataset.pendingRecent = 'true';
+            await new Promise(resolve => { window.resumeRecent = resolve });
+          }
+          return result;
+        };
+    """)
     page.reload()
     expect(page.locator("#art #receptor-1")).to_be_visible()
+    expect(page.locator("html")).to_have_attribute("data-pending-recent", "true")
+    assert page.locator("html").get_attribute("aria-busy") != "true"
     open_scene()
+    page.evaluate("window.resumeRecent()")
     action("Restore draft").click()
     expect(rotation).to_have_value("17")
     action("Compare").click()

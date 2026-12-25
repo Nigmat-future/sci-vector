@@ -12,7 +12,12 @@ const panels={figure,layers,properties,components,files,draft,help,history,expor
 const mobile=()=>matchMedia('(max-width:860px)').matches;
 const localKey='sci-vector.last';
 const readLast=()=>{try{return localStorage.getItem(localKey)}catch{return null}};
-function remember(key){try{localStorage.setItem(localKey,key)}catch{/* Local storage may be disabled. */}}
+// Keep writes in navigation order without delaying the newly rendered controls.
+let recentWrite=Promise.resolve();
+function remember(key){
+  try{localStorage.setItem(localKey,key)}catch{/* Local storage may be disabled. */}
+  recentWrite=recentWrite.then(()=>request('/api/projects/'+key+'/remember',{})).catch(()=>{});
+}
 
 function dispose(){
   S.stamp++;
@@ -81,8 +86,7 @@ S.load=async(data,panel='figure')=>{
   if(same&&added.length)S.focus=true;
   display(panel,same&&S.panel===panel);
   strip();
-  remember(data.key);
-  if(!same)await request(root()+'/remember',{}).catch(()=>{});
+  if(!same)remember(data.key);
   const version='Version '+data.revision+'   ·   '+count(data.objects.length,'layer');
   const advice=data.warnings.length?'See import notes in Review.':
     data.image?'Check the drawing against the source image.':same?'Saved locally.':'Select a part of the figure or its name in the key.';

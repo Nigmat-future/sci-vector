@@ -8,6 +8,8 @@ const tones = ['ink', 'blue', 'teal', 'vermilion', 'amber', 'purple'];
 const pdb = /^[0-9][A-Z0-9]{3}$/;
 const uniprot = /^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})$/;
 const drawings = new Map();
+const incoming = new URLSearchParams(location.hash.slice(1));
+let restoreLink;
 // Large graphs contain thousands of curves. Keep a few recent views, not every
 // structure visited during a session.
 function remember(key, drawing) {
@@ -133,6 +135,7 @@ function focus() {
   $('inks').inert = !selected;
   $('inks').style.opacity = selected ? 1 : 0.35;
   $('reset').disabled = !Object.keys(now.colours).length;
+  address();
 }
 function choose(name) {
   selected = name === selected ? null : name;
@@ -150,13 +153,30 @@ function heading(text) {
 function address() {
   const q = new URLSearchParams({ id: now.id, look: now.look });
   if (!same(now.turn)) q.set('turn', now.turn.map((v) => v.toFixed(4)).join(','));
-  history.replaceState(null, '', '?' + q);
+  // Edits travel in the fragment. A host only needs the public entry and view.
+  const edits = new URLSearchParams();
+  if (spotlight) edits.set('focus', '1');
+  // Use part identities rather than row offsets. A different ordering must never recolour a neighbour.
+  if (selected) edits.set('selected', selected);
+  for (const key of now.parts.keys())
+    if (Object.hasOwn(now.colours, key)) edits.set('ink.' + key, now.colours[key]);
+  history.replaceState(null, '', '?' + q + (edits.size ? '#' + edits : ''));
 }
 function show(drawing, { id, look, turn, name, colours = {} }) {
   const { record } = drawing;
   look = record.look || look;
   now = { drawing, id, look, turn, name, colours, title: name || heading(record.title || id) };
   Object.assign(now, collect(drawing, look));
+  if (restoreLink?.id === id && (!restoreLink.look || restoreLink.look === look)) {
+    restoreLink = null;
+    spotlight = incoming.get('focus') === '1';
+    press($('spotlight'), spotlight);
+    for (const key of now.parts.keys()) {
+      if (incoming.get('selected') === key) selected = key;
+      const colour = incoming.get('ink.' + key);
+      if (/^[0-9A-F]{6}$/.test(colour)) now.colours[key] = colour;
+    }
+  }
   if (selected && !now.parts.has(selected)) selected = null;
   $('code').textContent = id;
   $('title').textContent = $('title').title = now.title;
@@ -181,7 +201,6 @@ function show(drawing, { id, look, turn, name, colours = {} }) {
   paint();
   settle();
   $('export').disabled = false;
-  address();
 }
 function cite(record, id) {
   const link = (text, href) => {
@@ -386,6 +405,34 @@ $('ask').onsubmit = (e) => {
 };
 $('export').onclick = () => $('download').showModal();
 $('about').onclick = () => $('guide').showModal();
+$('share-view').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    $('saving').textContent = 'Link copied. The view, Spotlight and visible colours are included.';
+  } catch { $('saving').textContent = 'Copy this view from the address bar.'; }
+};
+$('compose-figure').onclick = () => {
+  if (!globalThis.BroadcastChannel || !crypto.randomUUID) {
+    $('saving').textContent = 'Download a Studio graph and open it in the local editor.';
+    return;
+  }
+  const graph = painted();
+  const key = crypto.randomUUID();
+  const channel = new BroadcastChannel('sci-vector-' + key);
+  const timeout = setTimeout(() => {
+    channel.close();
+    $('saving').textContent = 'The new tab did not answer. Allow pop-ups or download a Studio graph.';
+  }, 20000);
+  channel.onmessage = ({ data }) => {
+    if (data !== 'ready') return;
+    clearTimeout(timeout);
+    channel.postMessage(graph);
+    channel.close();
+    $('download').close();
+  };
+  $('saving').textContent = 'Opening a copy in another tab…';
+  window.open('import.html#receive=' + key, '_blank', 'noopener');
+};
 $('reset').onclick = () => {
   now.colours = {};
   paint();
@@ -465,7 +512,10 @@ async function begin() {
   const length = turn.length === 4 ? Math.hypot(...turn) : 0;
   const valid = turn.length === 4 && length > 0.5 && length < 2;
   const first = shelf[0];
-  await open({ id: first.id, look: first.look });
+  if (incoming.size) restoreLink = { id: id || first.id, look };
+  const direct = !valid && id === first.id && look;
+  await open({ id: first.id, look: direct || first.look });
+  if (direct) return;
   if (latest === 1 && (pdb.test(id) || uniprot.test(id)) && (id !== first.id || look || valid)) {
     const item = shelf.find((s) => s.id === id);
     await open({ id, look: look || item?.look || 'auto', turn: valid ? turn.map((v) => v / length) : still });

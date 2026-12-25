@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+    <title>Figure gallery · Sci Vector</title>
+    <link rel="icon" href="sign.svg" />
+    <link rel="stylesheet" href="play.css" />
+    <link rel="stylesheet" href="gallery.css" />
+    <script src="gallery.js" type="module"></script>
+  </head>
+  <body>
+    <header class="library">
+      <a class="identity" href="./"><img src="sign.svg" width="36" height="36" alt="" />Sci Vector</a>
+      <div class="collection">
+        <a href="./">Vesicle</a><a href="studies.html">PNG studies</a>
+        <a href="molecules.html">Molecules</a><a href="import.html">Open graph</a>
+      </div>
+      <nav><a href="import.html?new=1">New figure</a></nav>
+    </header>
+    <main>
+      <section class="picture">
+        <div class="line caption"><em id="number">Gallery</em><h1 id="name">Figure gallery</h1></div>
+        <div id="print" aria-busy="true"></div>
+        <div class="line tools">
+          <label id="style">Style <select id="looks" aria-label="Drawing style"></select></label>
+          <a id="remix" class="solid">Remix figure ↗</a>
+          <button data-format="pptx">PPTX ↓</button>
+          <button data-format="svg">SVG ↓</button>
+          <button id="share">Copy link</button>
+        </div>
+        <p id="status" role="status">Opening the collection…</p>
+        <div id="sources"></div>
+      </section>
+      <section id="library" aria-label="Gallery index">
+        <div class="line"><h2>Figure index</h2><span class="fine" id="total"></span></div>
+        <div id="index"></div>
+      </section>
+    </main>
+    <footer><span>Remix opens an editable copy. Your changes stay in the tab.</span><a href="connected.html" id="connected">Open with optional AI edits ↗</a></footer>
+  </body>
+</html>

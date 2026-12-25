@@ -735,7 +735,9 @@ fieldset input {
   }
   .collection {
     justify-content: space-between;
-    font-size: 0.86rem;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    font-size: clamp(.76rem, 3.45vw, .86rem);
   }
   .collection .study-link span {
     display: inline;

@@ -1,0 +1,46 @@
+body { height: auto; }
+main { height: auto; max-height: none; grid-template-columns: minmax(0, 1fr) clamp(320px, 31%, 480px); }
+.picture { align-self: start; position: sticky; top: 0; }
+h1 { margin: 0; font-size: clamp(2rem, 3.6vw, 3.8rem); }
+#number { display: inline; color: var(--blue); white-space: nowrap; }
+#print { margin-block: 14px; height: clamp(300px, 100svh - 410px, 810px); }
+#print svg { display: block; width: 100%; height: 100%; }
+#print[aria-busy=true] { opacity: .6; }
+.tools { border-top: var(--rule); padding-top: 12px; font-size: .92rem; gap: 4px clamp(14px, 2.1vw, 36px); flex-wrap: wrap; }
+#style { margin-right: auto; color: var(--soft); }
+#looks { margin-left: 7px; color: var(--ink); font-size: 1rem; }
+#remix { display: inline-flex; align-items: center; padding-inline: 16px; background: var(--blue); }
+#remix:not([href]) { opacity: .5; }
+#remix:hover { color: var(--paper); background: var(--ink); text-decoration: none; }
+#status { margin: 8px 0 0; min-height: 1.5em; }
+#sources { max-width: 80ch; font-size: .87rem; color: var(--soft); }
+#sources p { margin: 5px 0; }
+#sources a { color: var(--blue); }
+#library { padding-top: 24px; }
+#library .line { justify-content: space-between; padding-bottom: 8px; border-bottom: var(--rule); }
+#library h2 { margin: 0; font: 500 1.5rem var(--serif); }
+#index button { width: 100%; border-bottom: var(--hair); display: grid; grid-template-columns: 1.3em 20% 1fr auto; align-items: center; gap: 12px; padding: 8px 0; color: var(--soft); text-align: left; font-size: .83rem; font-variant-numeric: tabular-nums; }
+#index img { width: 100%; aspect-ratio: 1.48; object-fit: contain; }
+#index span { font: 500 clamp(1.1rem, 1.55vw, 1.55rem) / 1.14 var(--serif); color: var(--ink); letter-spacing: -.025em; }
+#index small { font-size: .8rem; }
+#index button:is([aria-pressed=true],:hover) span { color: var(--blue); }
+#index button[aria-pressed=true] { border-color: var(--blue); color: var(--blue); }
+footer { flex-wrap: wrap; gap: 8px; }
+@media(max-width: 880px) {
+  main { display: flex; flex-direction: column; gap: 0; }
+  .picture { width: 100%; position: static; padding-bottom: 0; }
+  #print { height: clamp(220px, 76vw, 44svh); }
+  #index img { max-height: 58px; }
+  #index span { font-size: 1.35rem; }
+  #index button { gap: 8px; }
+  .tools { justify-content: space-between; }
+  #style { flex-basis: 48%; }
+}
+@media(max-width: 480px) {
+  .tools { font-size: .84rem; gap: 3px 9px; }
+  #remix { padding-inline: 10px; }
+  #style { display: flex; align-items: center; }
+  #looks { max-width: 106px; font-size: .88rem; }
+  .caption { flex-wrap: wrap; }
+  #number { font-size: 1.15rem; }
+}

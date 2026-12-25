@@ -30,7 +30,7 @@
     <header>
       <a class="identity" href="./"><img src="sign.svg" alt="" width="36" height="36" />Sci Vector</a>
       <nav aria-label="Drawing">
-        <a href="./" class="study-link">Vesicle</a>
+        <a href="gallery.html" class="study-link">Gallery</a>
         <a href="studies.html" class="study-link" aria-label="PNG studies">PNG<span> studies</span></a>
         <button id="about">Guide</button>
         <a
@@ -109,7 +109,8 @@
       </p>
       <p>
         <b>Export</b> gives you native PowerPoint shapes, SVG, PNG or a Studio file. The address of this page
-        leads back to the same entry, style and view. Colour edits stay in your export.
+        leads back to the entry, style, view and visible part colours. Choose <b>Compose figure</b>
+        to work with a copy in the local editor. The exported graph keeps the exact paths.
       </p>
       <p class="fine">
         Your first own drawing downloads the engine once, about <span id="weight">40</span> MB from jsDelivr.
@@ -125,6 +126,8 @@
         <button data-format="svg">SVG <span>Vector drawing</span></button>
         <button data-format="png">PNG <span>Double resolution</span></button>
         <button data-format="json">Studio <span>Figure graph · JSON</span></button>
+        <button id="compose-figure">Compose figure <span>Open in the local editor ↗</span></button>
+        <button id="share-view">Copy link <span>View, colours and Spotlight</span></button>
       </div>
       <p class="fine" id="saving" role="status">Files are built in this browser.</p>
     </dialog>

@@ -1,0 +1,8 @@
+*.pdf binary
+*.tif binary
+*.pptx binary
+*.zip binary
+*.png binary
+*.svg text eol=lf
+*.json text eol=lf
+*.md text eol=lf

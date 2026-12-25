@@ -1,6 +1,6 @@
 # Sci Vector gallery
 
-Molecular drawings made on request with [Sci Vector](https://github.com/Nigmat-future/sci-vector). Every file is vector art. Open the SVG in Illustrator, Inkscape or Figma, or the PPTX in PowerPoint, and edit the shapes directly.
+Molecular drawings made on request with [Sci Vector](https://github.com/Nigmat-future/sci-vector). Each entry includes editable vector art. Open the SVG in Illustrator, Inkscape or Figma, or the PPTX in PowerPoint, and edit the shapes directly.
 
 | Entry | Molecule | Looks |
 | --- | --- | --- |
@@ -15,5 +15,6 @@ Molecular drawings made on request with [Sci Vector](https://github.com/Nigmat-f
 | [9CYE](9CYE) | Influenza H1N1 neuraminidase with antibody DA03E17 | Ribbon, cutout, engraving, darkfield |
 | [4F5S](4F5S) | Bovine serum albumin | Ribbon, cutout, engraving, darkfield |
 | [7M0M](7M0M) | Human HPK1 kinase domain with an inhibitor | Ribbon, cutout, engraving, darkfield |
+| [1RCX](1RCX) | Spinach RuBisCO large subunits with RuBP | All 13 styles |
 
 Released with the project under the [MIT license](https://github.com/Nigmat-future/sci-vector/blob/main/LICENSE). Please cite the PDB ID and the original article when you use a drawing.

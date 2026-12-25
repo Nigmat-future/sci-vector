@@ -1,0 +1,101 @@
+{
+  "pdb": "1RCX",
+  "title": "NON-ACTIVATED SPINACH RUBISCO IN COMPLEX WITH ITS SUBSTRATE RIBULOSE-1,5-BISPHOSPHATE",
+  "doi": "10.1006/jmbi.1996.0738",
+  "source": "https://files.rcsb.org/download/1RCX.cif",
+  "look": "ribbon",
+  "assembly": "1",
+  "drawn": [
+    "RbcL, chain L",
+    "RbcL, chain B",
+    "RuBP L 476, projected above the protein",
+    "RuBP B 476, projected above the protein",
+    "Four short interatomic distances in the 3D model",
+    "Side chain of Thr65, RbcL B",
+    "Side chain of Asn123, RbcL B",
+    "Side chain of Lys334, RbcL L",
+    "Side chain of His327, RbcL L",
+    "RuBP, L 476"
+  ],
+  "note": "One of the four RbcL dimers in biological assembly 1 of spinach RuBisCO, non-activated. The dimer is drawn along its twofold axis. Both buried substrates are projected on top of the protein. The inset has its own camera and scale. It shows one RuBP and selected side chains, including their alpha carbons. Sticks show connectivity without bond orders or hydrogens. Dashed lines mark four short heavy-atom distances in the deposited model. No interaction energy or bond assignment is inferred. The six remaining large subunits, eight small subunits, six other RuBP molecules and all waters are omitted.",
+  "surface": "Backbone ribbons. Short turns are loops. Secondary structure uses deposited ranges where available and geometry otherwise. Ligand bonds are inferred from distances.",
+  "method": "X-ray diffraction",
+  "resolution_angstrom": 2.4,
+  "organism": "Spinacia oleracea",
+  "input_sha256": "29477b25cb118681d8210759db3934504ae143f3a312f6c399839dcee8201ee5",
+  "reference": "Taylor TC and Andersson I. J Mol Biol 265, 432–444 (1997).",
+  "author_chains": {
+    "L": "RbcL, residues 9–475, label asym A",
+    "B": "RbcL, residues 9–475, label asym C"
+  },
+  "ligands": [
+    "RUB L 476 (label asym Q)",
+    "RUB B 476 (label asym R)"
+  ],
+  "ligand_name": "D-ribulose 1,5-bisphosphate (RuBP)",
+  "dimer": {
+    "rotation_xyzw": [
+      0.348175624069752,
+      -0.5860047383870945,
+      0.3018364312545748,
+      0.666533532659096
+    ],
+    "angstrom_to_page": 7.4,
+    "centre_transformed": [
+      -60.60593486364166,
+      -5.242757831643669,
+      -77.61301924017559
+    ],
+    "centre_page": [
+      395,
+      462
+    ],
+    "ligand_overlay": true,
+    "style": "ribbon",
+    "palette": [
+      "227E70",
+      "D29A31",
+      "CF3E32"
+    ]
+  },
+  "close_up": {
+    "rotation_xyzw": [
+      0.4024359940779113,
+      -0.02609924999993984,
+      0.8019718012119091,
+      -0.4406873380083549
+    ],
+    "angstrom_to_page": 37.1,
+    "site": "RUB L 476",
+    "selected_contacts": [
+      {
+        "author_chain": "B",
+        "residue": "Thr65",
+        "atom": "OG1",
+        "RuBP_atom": "O1P",
+        "angstrom": 2.581
+      },
+      {
+        "author_chain": "B",
+        "residue": "Asn123",
+        "atom": "ND2",
+        "RuBP_atom": "O4",
+        "angstrom": 2.465
+      },
+      {
+        "author_chain": "L",
+        "residue": "Lys334",
+        "atom": "NZ",
+        "RuBP_atom": "O3P",
+        "angstrom": 2.843
+      },
+      {
+        "author_chain": "L",
+        "residue": "His327",
+        "atom": "ND1",
+        "RuBP_atom": "O5P",
+        "angstrom": 2.598
+      }
+    ]
+  }
+}

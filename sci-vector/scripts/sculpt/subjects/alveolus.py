@@ -156,7 +156,9 @@ def web(i):
         )
     paths = []
     for a, b in sorted(edges):
-        q = np.linspace(mesh.vertices[a], mesh.vertices[b], 24)
+        ends = mesh.vertices[a], mesh.vertices[b]
+        # Points closer than a third of the radius, or the vessel shows its beads.
+        q = np.linspace(*ends, max(24, int(r * length(ends[1] - ends[0]) / 0.016)))
         q = q / length(q)[:, None]
         q = q * (r + 0.012)
         q += 0.053 * np.sin(q * 4 + q[:, [1, 2, 0]] * 2)

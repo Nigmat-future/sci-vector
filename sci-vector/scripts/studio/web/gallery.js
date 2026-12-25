@@ -25,7 +25,7 @@ export async function gallery(){
     grid.append(card);
   }
   dialog.append(header,
-    el('p','hint','Choose one to draw it on this computer. It takes up to a minute and opens as a new project. Shapes, colours and counts are schematic.'),grid);
+    el('p','hint','Choose one to draw it on this computer. It takes a minute or two and opens as a new project. Shapes, colours and counts are schematic.'),grid);
   dialog.onclose=()=>dialog.remove();
   document.body.append(dialog);
   dialog.showModal();

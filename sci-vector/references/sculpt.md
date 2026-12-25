@@ -126,6 +126,7 @@ def build():
 | Beads lost their light | `least` 1, `soften` 0.3, `detail` below 3 |
 | Thin dashes or specks on a surface | A `tint` line that is too thin. Draw it as a `cloud` or leave it out |
 | Vessel ends like thorns | Sink the end, end it on another vessel, or let it leave through the edge |
+| A tube shows its beads or ripples | Points of the line closer together: at most a third of the radius |
 | Vessels look like bent wire | Fork at a shallow angle, narrow each branch (0.8 of its parent) and follow the surface |
 | Pores like a golf ball | Smaller, more, shallower: radius about 3% and depth 2% of the sphere |
 | Object sits like a sticker | Sink it, or lower the floor. Check that it casts |

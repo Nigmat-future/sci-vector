@@ -49,7 +49,7 @@ Start a new Codex session. Send these two prompts in order. You can write both t
 
 [![Eleven schematic illustrations on cream paper: a neuron, an animal cell, a plant cell, a bacterium, a synapse, a vesicle, an artery wall, pulmonary alveoli, an intestinal villus, lining tissue and a kidney.](docs/media/illustrations.jpg)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/Illustrations.zip)
 
-In [Studio](#try-studio), choose **File → 2.5D illustration** and pick a subject. Studio draws it on your computer in about a minute and opens it as a project. Each part is one named group. You can move it, recolour it and export the figure to PowerPoint, SVG, PDF or PNG.
+In [Studio](#try-studio), choose **File → 2.5D illustration** and pick a subject. Studio draws it on your computer in a minute or two and opens it as a project. Each part is one named group. You can move it, recolour it and export the figure to PowerPoint, SVG, PDF or PNG.
 
 In Codex, ask for a subject that is not in the gallery. The Skill describes it as solid forms, looks at its own drafts and corrects them before it delivers. Codex drew six of the eleven illustrations with that guide. Two of them received small corrections.
 

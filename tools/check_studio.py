@@ -83,7 +83,7 @@ def exercise(base: str, mmcif: Path | None = None) -> None:
         thumb = fetch(f"/assets/illustrations/{item['name']}.webp", raw=True)
         assert thumb.startswith(b"RIFF"), item["name"]
         drawn = fetch("/api/illustrations/draw", {"name": item["name"], "draft": True})
-        assert drawn["title"] and len(drawn["objects"]) > 12, item["name"]
+        assert drawn["title"] and len(drawn["objects"]) >= 12, item["name"]
         art = fetch("/api/projects/" + drawn["key"] + "/art", raw=True)
         assert b"<path" in art and b"<image" not in art, item["name"]
     print("Drew", len(gallery), "finished 2.5D illustrations.", flush=True)

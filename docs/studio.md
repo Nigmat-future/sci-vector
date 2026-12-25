@@ -16,7 +16,7 @@ A flat replacement is an approximation. Check holes, adjacent labels and thin li
 
 ## Open a 2.5D illustration
 
-Choose **File → 2.5D illustration** and pick one of eleven subjects. Studio draws it on your computer. This takes about a minute and can be cancelled. The result opens as a new project.
+Choose **File → 2.5D illustration** and pick one of eleven subjects. Studio draws it on your computer. This takes a minute or two and can be cancelled. The result opens as a new project.
 
 [![The Studio gallery with eleven finished illustrations.](media/illustration-gallery.jpg)](media/illustration-gallery.jpg)
 

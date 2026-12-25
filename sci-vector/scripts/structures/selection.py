@@ -35,6 +35,20 @@ class Group:
     sticks: bool = False  # ribbon look: draw a short peptide atom by atom
 
 
+def group_mask(model: Model, group: Group) -> np.ndarray:
+    """Coordinate sites belonging to one authored part, before projection."""
+    mask = np.isin(model.comp, group.ligand) if group.ligand else model.polymer.copy()
+    if group.chains is not None:
+        mask &= np.isin(model.chain, group.chains)
+    if group.copies is not None:
+        mask &= np.isin(model.copy + 1, group.copies)
+    if group.spans is not None:
+        mask &= np.any(
+            [(model.seq >= a) & (model.seq <= b) for a, b in group.spans], axis=0
+        )
+    return mask
+
+
 def automatic(model: Model) -> tuple[Group, ...]:
     """One group per polymer entity. Nucleic acids take the ink tones."""
     protein, nucleic, result = ["clay", "ochre", "sage", "blush"], ["ink", "steel"], []

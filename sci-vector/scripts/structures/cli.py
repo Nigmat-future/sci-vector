@@ -47,6 +47,16 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     )
     parser.add_argument("--page", choices=PAGES, help="Page colour of the poster look")
     parser.add_argument(
+        "--plate",
+        action="store_true",
+        help="Place the reference and side views on one slide",
+    )
+    parser.add_argument(
+        "--detail",
+        metavar="SELECTION",
+        help="Add an isolated detail to --plate, e.g. chain:I, range:A:23-34 or ligand:A:HEM",
+    )
+    parser.add_argument(
         "--turn",
         type=float,
         nargs=3,
@@ -61,6 +71,10 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
 def run(args: argparse.Namespace) -> int:
     from .cif import StructureError
 
+    if args.detail is not None and not args.plate:
+        raise StructureError("--detail requires --plate.")
+    if args.plate and (args.list or args.scene):
+        raise StructureError("--plate applies to a single structure.")
     if args.list:
         from .library import RECIPES
 
@@ -95,20 +109,34 @@ def run(args: argparse.Namespace) -> int:
             raise StructureError("--page applies to --look poster.")
         # Page axes: x right, y up, z toward the viewer.
         turn = None
-        if args.turn:
+        if args.turn and not args.plate:
             turn = Rotation.from_euler("xyz", args.turn, degrees=True)
         model, chosen = resolve(args.source, offline=args.offline)
         written = []
         for look in LOOKS if args.look == "all" else (args.look,):
             folder = args.out / look if args.look == "all" else args.out
-            scene = compose(
-                model, chosen, look, turn=turn, focus=args.focus, page=args.page
-            )
-            record = provenance(model, chosen, look, scene)
-            if args.turn:
-                record["turn"] = args.turn
-            if args.focus is not None:
-                record["focus"] = args.focus or scene.accent
+            if args.plate:
+                from .plate import build
+
+                scene, record = build(
+                    model,
+                    chosen,
+                    look,
+                    source=args.source,
+                    turn_degrees=args.turn,
+                    focus=args.focus,
+                    page=args.page,
+                    detail=args.detail,
+                )
+            else:
+                scene = compose(
+                    model, chosen, look, turn=turn, focus=args.focus, page=args.page
+                )
+                record = provenance(model, chosen, look, scene)
+                if args.turn:
+                    record["turn"] = args.turn
+                if args.focus is not None:
+                    record["focus"] = args.focus or scene.accent
             write(scene, folder, record, preview=scene.look)
             written.append(folder)
     print(json.dumps({"written": [str(p) for p in written]}, ensure_ascii=False))

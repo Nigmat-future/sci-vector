@@ -14,7 +14,7 @@ from scipy.spatial.transform import Rotation
 
 from . import backbone
 from .cif import Model, StructureError, assemble
-from .selection import Group, automatic, choose, fold_groups, indexed, slug
+from .selection import Group, automatic, choose, fold_groups, group_mask, indexed, slug
 from .surface import SIDE, VOXEL, Part
 
 
@@ -92,18 +92,7 @@ def project(
             groups = fold_groups(model, groups)
     nucleotides = model.nucleic()
     for group in groups:
-        if group.ligand:
-            mask = np.isin(model.comp, group.ligand)
-        else:
-            mask = model.polymer.copy()
-        if group.chains is not None:
-            mask &= np.isin(model.chain, group.chains)
-        if group.copies is not None:
-            mask &= np.isin(model.copy + 1, group.copies)
-        if group.spans is not None:
-            mask &= np.any(
-                [(model.seq >= a) & (model.seq <= b) for a, b in group.spans], axis=0
-            )
+        mask = group_mask(model, group)
         if not mask.any():
             raise StructureError(
                 f"{model.id} has no atoms for the group {group.label!r}."
@@ -188,6 +177,14 @@ def prepare(
     trace=False,
 ) -> Subject:
     """Apply a recipe, or the automatic grouping and view when there is none."""
+    whole, view = camera(model, recipe, trace=trace)
+    return projected(whole, recipe, turn * view if turn else view, trace=trace)
+
+
+def camera(
+    model: Model, recipe: Recipe | None, *, trace=False
+) -> tuple[Model, Rotation]:
+    """Resolve the assembly and orientation once for all views of a structure."""
     whole = assemble(model, recipe.assembly if recipe else "1")
     if trace:
         sites = np.isin(whole.atom, ["CA", "P"]) & whole.polymer
@@ -201,12 +198,20 @@ def prepare(
         view = principal_view(whole)
         if trace:
             view = backbone.open_view(whole, view)
-        return project(whole, None, turn * view if turn else view, trace=trace)
-    view = Rotation.from_quat(recipe.view)
+        return whole, view
+    return whole, Rotation.from_quat(recipe.view)
+
+
+def projected(
+    whole: Model, recipe: Recipe | None, view: Rotation, *, trace=False
+) -> Subject:
+    """Draw the same parts in a different orientation of an assembled model."""
+    if recipe is None:
+        return project(whole, None, view, trace=trace)
     subject = project(
         whole,
         recipe.groups,
-        turn * view if turn else view,
+        view,
         fill=recipe.fill,
         detail=recipe.detail,
         folds=recipe.folds,

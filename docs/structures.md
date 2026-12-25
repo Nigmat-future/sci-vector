@@ -51,6 +51,30 @@ Three scenes, `chromatin`, `membrane` and `translation`, place cutout molecules 
 
 Open the output folder or its `graph.json` in Studio to edit the drawing. Each folder also holds `figure.svg`, `figure.pptx`, `figure.pdf`, `figure.png`, a `preview.png` on the page colour and `source.json`. Drawings have a transparent background and one named group for each visible chain or domain, so you can move or recolour a chain on its own. Poster and darkfield include their own ground. Darkfield groups its sections by depth.
 
+## Compare two views and isolate a detail
+
+Add `--plate` to place two projections of one assembly on a single editable slide. The second view turns the first by 90° about the page's vertical axis. Both use the same projection scale. Use `--turn X Y Z` to change the starting angle for the entire plate.
+
+```bash
+python sci-vector/scripts/sci_vector.py structures 1AOI --plate --look layered --detail chain:I -o out/dna-plate
+python sci-vector/scripts/sci_vector.py structures 1UBQ --plate --look ribbon --detail range:A:23-34 -o out/fold-plate
+python sci-vector/scripts/sci_vector.py structures 1A3N --plate --look ribbon --detail ligand:A:HEM -o out/heme-plate
+python sci-vector/scripts/sci_vector.py structures 1EMA --plate --turn 0 30 0 -o out/two-views
+```
+
+Open `figure.pptx` and select a part in the Selection Pane. The `reference-`, `side-` and `detail-` prefixes distinguish the three drawings. Each caption is live text. The paper, heading and credit are separate layers. The slide includes the entry ID and the primary article DOI when available.
+
+| Optional third view | Selection in the assembled coordinates |
+| --- | --- |
+| `chain:I` | The retained polymer sites of author chain I. Chain names are case-sensitive. |
+| `range:A:23-34` | Polymer sites with author residue numbers 23 through 34 inclusive. Use `range:A:23-23` for a single number. An interval can include gaps. Insertion codes are not distinguished. |
+| `ligand:A:HEM` | One nonpolymer site with component ID HEM on author chain A. When more than one matches, give its author number, as in `ligand:A:HEM:142`. |
+| `chain:A@2` | The second assembly operator copy. Append `@2` to any of the selectors above if that copy exists. Ambiguous requests stop before export. |
+
+The isolated view uses the reference angle and its own scale. It is redrawn from retained coordinates, so it can reveal parts obscured or cropped in the overviews. It inherits a group's base colours when the whole selection belongs to that one group. Spotlight applies to the two overviews. In ribbon mode, ligands and selections shorter than three residue numbers use sticks with distance-inferred bonds. Very small selections may not produce visible marks in every look. These drawings are schematic.
+
+You can also supply a local mmCIF file and `--offline`. The plate's `source.json` records the input SHA-256, camera rotations, visible layers and any observed residue numbers in the selection. Its `replay_args` list starts with `structures` and omits the output path. Use those arguments with the same version of Sci Vector, the same cached entry or local file and a fresh `-o` directory. For local inputs, the list keeps the file name only. Review the title, ID and credit before sharing a private structure.
+
 ## Curated views
 
 Sixteen structures have a chosen view and named parts. The four new recipes (`ubiquitin`, `gfp`, `insulin` and `lysozyme`) apply to ribbons. Their surface views retain the original orientation. For other entries the longest axis starts upright. Small protein folds are turned to reduce overlap between backbone sites. Use `--turn X Y Z` to rotate about the page axes. X points right, Y up and Z toward the viewer.

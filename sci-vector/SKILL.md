@@ -1,6 +1,6 @@
 ---
 name: sci-vector
-description: Create or revise scientific artwork in English or Chinese with Sci Vector. Use for editable PowerPoint, existing slides and schematic images, 2.5D cutaways, spatial recipes, exploded layers, PDB structures, manuscript evidence, Paper Harness, journal preflight, animation and Studio.
+description: Create or revise scientific artwork in English or Chinese with Sci Vector. Use for editable PowerPoint, existing slides and schematic images, sculpted 2.5D illustrations and cutaways, spatial recipes, exploded layers, PDB structures, manuscript evidence, Paper Harness, journal preflight, animation and Studio.
 ---
 
 # Sci Vector
@@ -19,12 +19,17 @@ Resolve paths from this Skill. In the examples below, `<run>` means the installe
 | Make an image editable | Prefer its editable source. For a schematic use Studio import or [reconstruction](references/rebuild.md). Check labels, grouping and arrows. For quantitative charts request data when needed. |
 | Interpret a paper | Use [Paper Harness](references/harness.md). Trace claims, conditions, direction and uncertainties before ranking layouts. Never infer experimental measurements from artwork. |
 | Show a molecular structure or pull a complex apart | Use [Studio](references/studio.md), `structures` or `explode --layers`. Keep local mmCIF files offline. Fetch a public ID only on request. Check chain visibility, author numbering, assembly and source credit. Mark display spacing as schematic and report pocket distances as geometry only. |
-| Draw or revise a section | Follow the spatial workflow below. |
+| Draw a 2.5D illustration: a cell, tissue, organ, vesicle, organism or device, opened or whole | Use `sculpt` and follow [sculpted illustrations](references/sculpt.md). This is the default for any 2.5D figure that will be shown to people. |
+| Revise a spatial recipe, or keep moving simple solids in Studio | Follow the spatial workflow below. |
 | Compose, publish, animate or use specialized styles | Open only the relevant entry in [workflow details](references/workflows.md). Substitute the installed launcher for the Python command in older guides. |
 
-## Draw and continue a section
+## Sculpt a 2.5D illustration
 
-Use `<run> quick "画一个囊泡剖面，用于组会" --purpose talk -o <new-folder>` for a schematic vesicle, cell, kidney or epithelial block. This is a starter generator with keyword hints. Parse requested details yourself and implement them in the recipe. For other shapes or precise constraints, use [spatial recipes](references/spatial.md). Do not substitute example anatomy for a specific specimen. For an explicit camera, use `scene` directly. For other commands use [workflow details](references/workflows.md).
+For “画一个囊泡剖面，用于组会”, run `<run> sculpt vesicle -o <new-folder>`. `cell`, `tissue`, `kidney` and `synapse` are ready too. For anything else, write a subject file. Open `references/sculpt-board.jpg` first and match that level: forms with structure, sunk and cut interiors, a quiet palette with one accent. Never deliver bare ellipsoids and pipes. Draft, look at the picture and the close-ups, fix the three worst things, and repeat at least three times. The printed review finds measurable faults and cannot tell you that a figure is good.
+
+## Draw and continue a plain section
+
+Only for a user who asks for simple solids that stay movable in Studio, or who continues such a figure. It looks much plainer than `sculpt`, so never choose it for a talk, paper or cover by yourself. Use `<run> quick "一个能在 Studio 里继续改切面的囊泡" --purpose talk -o <new-folder>` for a schematic vesicle, cell, kidney or epithelial block. This is a starter generator with keyword hints. Parse requested details yourself and implement them in the recipe. For other shapes or precise constraints, use [spatial recipes](references/spatial.md). Do not substitute example anatomy for a specific specimen. For an explicit camera, use `scene` directly. For other commands use [workflow details](references/workflows.md).
 
 Use `--purpose paper` for print-size checks, `talk` for a larger subject or `cover` for extra space and a nacre finish. Prioritize required objects with repeated `--focus ID`. The tool compares three low-resolution views and refines one. Use `--compare` when alternatives are wanted. Inspect the rendered figure, hidden or tiny parts and print findings. Resolve incorrect content and required occlusions before delivery. If nothing works, identify the unresolved constraint.
 

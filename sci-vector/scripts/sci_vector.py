@@ -271,7 +271,7 @@ def main():
     quick.register(sub)
     modules = {"studio":"studio","reconstruct":"reconstruction","narratives":"narratives",
                "publish":"publication","animate":"motion","structures":"structures",
-               "scene":"composition","explode":"exploded"}
+               "scene":"composition","explode":"exploded","sculpt":"sculpt"}
     try:
         from importlib import import_module
         if command not in (*modules,"quick"):

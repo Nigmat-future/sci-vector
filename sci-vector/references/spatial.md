@@ -1,5 +1,7 @@
 # Spatial sections
 
+These are plain working diagrams whose solids stay movable in Studio. For a finished illustration use [sculpt](sculpt.md).
+
 Start in **File → 2.5D scene** in the local Studio built from this source. Choose **New scene** for a single solid or try a cell, epithelial tissue, kidney or vesicle. All four are original schematic illustrations. The positions, anatomy, colours, dimensions and numbers of parts are illustrative.
 
 1. Drag a visible part in the preview, or choose a part by name in **Object**. Position and rotation are relative to the selected parent. **Coordinates relative to** reinterprets the numeric fields in a different frame. Detach children before deleting a parent. A hidden parent hides its children.

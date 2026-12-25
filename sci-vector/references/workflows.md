@@ -1,6 +1,7 @@
 # Workflow details
 
-- For 2.5D, cutaways, curved shells, extrusions, cross sections or schematic organs, read [Spatial sections](spatial.md). Run `<run> scene cell -o art-cell` or supply a spatial recipe. Check the view, overlap and provenance. Deliver the spatial `scene.json` with the editable figures. Do not present diagram geometry as measured anatomy.
+- For a 2.5D illustration that people will see, read [Sculpted illustrations](sculpt.md) and run `<run> sculpt cell -o art-cell` or your own subject file.
+- For a plain 2.5D section whose solids stay movable in Studio, read [Spatial sections](spatial.md). Run `<run> scene cell -o plain-cell` or supply a spatial recipe. Check the view, overlap and provenance. Deliver the spatial `scene.json` with the editable figures. Do not present diagram geometry as measured anatomy.
 
 - For a multi-view molecular plate, use `<run> structures 1AOI --plate --look layered --detail chain:I -o art-plate`. Choose a chain, an author residue range such as `range:A:23-34`, or a ligand such as `ligand:A:HEM` only when supported by the supplied structure. Check the assembly, source, selection and cropped parts in `source.json`. The side view shares the reference scale. The isolated subject has an independent scale.
 - For a layered schematic with labelled parts, use `<run> scene scene.json -o art-scene`. See the [scene recipe guide](scene.md). Author the recipe for the user, keep its local assets together and inspect the callout endpoints at final size. A saved figure graph records edits to the drawing separately from the recipe.

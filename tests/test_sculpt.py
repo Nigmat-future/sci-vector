@@ -1,0 +1,265 @@
+"""Sculpted scenes: the fields, the light, the paths and what the review can catch."""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1] / "sci-vector"
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from harness.exports import render_png, svg_text
+from harness.graph import Graph
+from sci_vector import main
+from sculpt import (
+    Cloud,
+    Part,
+    ball,
+    bore,
+    cli,
+    cloud,
+    egg,
+    merge,
+    protein,
+    smin,
+    spline,
+)
+from sculpt.cli import READY, load
+from sculpt.critic import closeups, review
+from sculpt.march import EMPTY, Eye, frame, march
+from sculpt.wash import INKS, draw, fit
+
+
+def quiet(_):
+    pass
+
+
+def eye(size=160, span=6):
+    return Eye(frame(0, 0), np.zeros(3), span / size, size, size)
+
+
+def ground(r=1.0):
+    return Part(
+        "ball", "Ball", "coral", lambda p: ball(p, (0, 0, 0), r), ((-r,) * 3, (r,) * 3)
+    )
+
+
+def test_rays_meet_a_ball_where_they_should():
+    sheet = march(ground(), eye())
+    z = np.full((160, 160), EMPTY)
+    z[sheet.at] = sheet.z
+    assert z[80, 80] == pytest.approx(1, abs=0.01)
+    assert z[80, 101] == pytest.approx(np.sqrt(1 - (21.5 * 6 / 160) ** 2), abs=0.02)
+    assert z[80, 120] < EMPTY / 2
+    middle = sheet.n[80 - sheet.box[1], 80 - sheet.box[0]]
+    assert middle @ (0, -1, 0) == pytest.approx(1, abs=0.01)
+
+
+def test_carving_exposes_a_marked_flat_face():
+    part = ground()
+    part.carve = lambda p: -p[:, 1]
+    sheet = march(part, eye())
+    row, col = 80 - sheet.box[1], 80 - sheet.box[0]
+    assert sheet.z[row, col] == pytest.approx(0, abs=0.01)
+    assert sheet.cut[row, col]
+
+
+def test_a_sampled_line_is_a_smooth_tube_and_beads_stay_apart():
+    line = np.column_stack([np.linspace(-1, 1, 21), np.zeros(21), np.zeros(21)])
+    p = np.column_stack(
+        [np.linspace(-0.9, 0.9, 200), np.full(200, 0.4), np.zeros(200)]
+    ).astype(np.float32)
+    assert np.ptp(Cloud(line, 0.2)(p)) < 1e-3
+    beads = Cloud(line[::5], 0.1)
+    assert beads(np.float32([[0.25, 0, 0]]))[0] == pytest.approx(0.15, abs=1e-3)
+
+
+def test_fillets_pieces_and_open_ends():
+    p = np.float32([[0, 0, 0], [3, 0, 0]])
+    a, b = ball(p, (-1, 0, 0), 1), ball(p, (1, 0, 0), 1)
+    assert smin(a, b, 0.4)[0] < min(a[0], b[0])
+    assert merge(a, b)[1].tolist() == [0, 1]
+    line = spline([(0, 0, 0), (2, 0, 0)], 0.05)
+    carve, pick = bore(line, 0.3)
+    assert carve(np.float32([[0.2, 0, 0]]))[0] > 0  # Hollow just inside the mouth.
+    assert carve(np.float32([[0.2, 0, 0.28]]))[0] < 0  # The wall is kept.
+    assert pick(np.float32([[0.2, 0, 0.0]]))[0] == 1
+
+
+def pictured(parts, **more):
+    plan = (
+        dict(title="Study", parts=parts, span=8, floor=-1.4, scale=0.4, log=quiet)
+        | more
+    )
+    scene, sheets, view = draw(**plan)
+    png = render_png(svg_text(scene), scene.w)
+    return scene, {
+        n["check"]: n for n in review(scene, sheets, view, plan["floor"], png)
+    }
+
+
+def test_the_review_tells_eggs_and_stickers_from_forms():
+    bare = [
+        Part(
+            f"egg-{i}",
+            "Egg",
+            "coral",
+            lambda p: egg(p, (1.2, 0.9, 0.9)),
+            ((-1.3,) * 3, (1.3,) * 3),
+            at=(2.7 * i - 2.7, 0, 0.6),
+        )
+        for i in range(3)
+    ]
+    _, notes = pictured(bare)
+    assert not notes["bare ellipsoids"]["ok"]
+    assert notes["floating parts"]["value"] == ["egg-0", "egg-1", "egg-2"]
+    lumpy = [
+        protein(
+            f"p-{i}",
+            "Protein",
+            (2.7 * i - 2.7, 0, -0.35),
+            1.0,
+            "violet",
+            seed=i,
+            lobes=11,
+        )
+        for i in range(3)
+    ]
+    scene, notes = pictured(lumpy)
+    assert notes["bare ellipsoids"]["ok"] and notes["floating parts"]["ok"]
+    Graph.model_validate(scene)
+    assert "<image" not in svg_text(scene) and "Gradient" not in svg_text(scene)
+    assert {x.id for x in scene.layers} == {"paper", "shadow", "p-0", "p-1", "p-2"}
+
+
+def test_fine_beads_are_painted_over_the_part_they_sit_on():
+    block = Part(
+        "block",
+        "Block",
+        "shell",
+        lambda p: ball(p, (0, 0, 0), 1.5),
+        ((-1.5,) * 3, (1.5,) * 3),
+    )
+    dots = np.array([(np.sin(a), -1.0, np.cos(a)) for a in np.linspace(0, 6, 14)])
+    scene, _ = pictured([cloud("dots", "Dots", dots * 1.06, 0.12, "coral"), block])
+    order = [x.id for x in scene.layers]
+    assert order.index("dots") > order.index("block")
+
+
+@pytest.mark.parametrize("name", READY)
+def test_ready_subjects_describe_a_whole_scene(name):
+    plan = load(name)
+    ids = [p.id for p in plan["parts"]]
+    assert len(ids) == len(set(ids)) >= 12
+    for p in plan["parts"]:
+        for ink in (p.ink, *(i for _, i in p.inks)):
+            assert ink in INKS
+
+
+def test_wrong_ids_and_files_stop_early():
+    with pytest.raises(ValueError, match="own id"):
+        draw("Twice", [ground(), ground()], log=quiet)
+    with pytest.raises(ValueError, match="build"):
+        load("nothing.txt")
+
+
+def test_the_example_in_the_guide_draws(tmp_path, monkeypatch, capsys):
+    guide = (ROOT / "references/sculpt.md").read_text(encoding="utf-8")
+    subject = tmp_path / "sac.py"
+    subject.write_text(
+        re.search(r"```python\n(.*?)```", guide, re.S)[1], encoding="utf-8"
+    )
+    out = tmp_path / "draft"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["sci_vector.py", "sculpt", str(subject), "--draft", "-o", str(out)],
+    )
+    assert not main()
+    assert json.loads(capsys.readouterr().out)["look_at"]
+    assert {f.name for f in out.iterdir()} == {
+        "figure.png",
+        "closeups.png",
+        "report.json",
+    }
+    # Every ink the guide names exists.
+    named = re.search(r"Inks, dark to light: (.*)", guide)[1]
+    words = {w for group in re.findall(r"`([a-z ]+)`", named) for w in group.split()}
+    assert len(words) > 30 and words <= set(INKS)
+
+
+def test_a_subject_without_a_camera_fills_the_page():
+    part = ground()
+    part.at = np.array([5.0, 2.0, -1.0])
+    basis = frame(25, 40)
+    span, target = fit([part], basis, 400, 300)
+    assert span == pytest.approx(2 / 0.84, rel=0.03)
+    assert (basis @ (np.array(target) - part.at))[:2] == pytest.approx([0, 0], abs=0.03)
+    # With a chosen target the farthest edge decides.
+    wider, _ = fit([part], basis, 400, 300, target=part.at + basis[1])
+    assert wider == pytest.approx(4 / 0.84, rel=0.03)
+
+
+def test_colours_may_be_a_list_and_open_sides_are_not_a_fault():
+    part = Part("a", "A", ["#7E2E20", "#D8805E", "#FAE0CC"], ground().f, ground().box)
+    assert part.ink == "7E2E20 D8805E FAE0CC"
+    scene, sheets, view = draw("Study", [part], span=1.6, scale=0.3, log=quiet)
+    png = render_png(svg_text(scene), scene.w)
+    for sides, ok in ((), False), (cli.SIDES, True):
+        notes = {
+            n["check"]: n["ok"] for n in review(scene, sheets, view, None, png, sides)
+        }
+        assert notes["framing"] is ok
+
+
+def test_a_failed_powerpoint_test_keeps_the_drawing(tmp_path, monkeypatch, capsys):
+    from harness import gate
+
+    subject = tmp_path / "one.py"
+    subject.write_text(
+        "from sculpt import Part, ball\n"
+        "def build():\n"
+        "    f = lambda p: ball(p, (0, 0, 0), 1)\n"
+        "    return dict(title='One', w=320, h=240, parts=[Part('a', 'A', 'coral', f, ((-1,) * 3, (1,) * 3))])\n"
+    )
+    answers = [AttributeError("<unknown>.Open"), dict(application="PowerPoint")]
+
+    def office(scene, folder):
+        assert (folder / "figure.pptx").is_file() and scene.layers
+        if isinstance(answer := answers.pop(0), Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(gate, "verify_office", office)
+    out = tmp_path / "out"
+
+    def call(*args):
+        monkeypatch.setattr(sys, "argv", ["sci_vector", "sculpt", *map(str, args)])
+        return main()
+
+    assert call(subject, "--verify", "-o", out) == 1
+    report = json.loads((out / "report.json").read_text("utf-8"))
+    assert not report["office"]["ok"] and "Open" in report["office"]["error"]
+    drawn = (out / "figure.pptx").read_bytes()
+    assert call(out, "--verify") == 0
+    report = json.loads((out / "report.json").read_text("utf-8"))
+    assert report["office"]["ok"] and report["parts"]
+    assert (out / "figure.pptx").read_bytes() == drawn
+    assert call(subject, "--draft", "--only", "b", "-o", tmp_path / "no")
+    assert "No part is called b. Use: a." in capsys.readouterr().err
+
+
+def test_closeups_of_a_transparent_drawing_stay_on_white(tmp_path):
+    from PIL import Image
+
+    plan = dict(span=4, scale=0.3, paper=None, log=quiet)
+    scene, sheets, view = draw("Study", [ground()], **plan)
+    closeups(
+        render_png(svg_text(scene), scene.w), sheets, view, tmp_path / "c.png", ["ball"]
+    )
+    assert Image.open(tmp_path / "c.png").getpixel((4, 4)) == (255, 255, 255)

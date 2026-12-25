@@ -1,6 +1,6 @@
 # 7M0M · Human HPK1 kinase with an inhibitor
 
-HPK1 (MAP4K1) is a kinase that restrains T-cell signalling, so its inhibitors are studied for cancer immunotherapy. This is its kinase domain with compound 1 of Vara et al. In this crystal the two chains swap part of their activation segments: residues 165–189 of each pack against the other chain. The overview shows the swap. The close-up shows compound 1 in the ATP pocket of chain A.
+HPK1 (MAP4K1) is a kinase that restrains T-cell signalling, so its inhibitors are studied for cancer immunotherapy. This is its kinase domain with compound 1 of Vara et al. In this crystal the two chains swap part of their activation segments: residues 165–189 of each reach across to the other chain. The overview shows the swap. The close-up shows compound 1 in the ATP pocket of chain A.
 
 <table>
 <tr>
@@ -24,7 +24,7 @@ These contacts are assigned from distances in the deposited coordinates.
 
 The construct has Glu in place of Thr165 and Ser171, two sites in the activation segment. Swapped dimers of HPK1 have been described before ([Wu and Wang, *Structure* 2019](https://doi.org/10.1016/j.str.2018.10.025)), including for this double mutant with another inhibitor ([Johnson et al., *J. Biol. Chem.* 2019](https://doi.org/10.1074/jbc.AC119.007466)).
 
-The drawings show biological assembly 1: chain A, residues 2–294, and chain B, residues 3–293. Water is left out. The overview is turned 31° from the pseudo-twofold axis so that the inhibitor in chain A shows; the one in chain B is on the far side and mostly hidden. Ribbon, cutout and darkfield give the swapped segments a lighter tint. The engraving has no tints, so it prints chain B in a second ink. The close-up is oriented and scaled on its own. Cutout, engraving and darkfield use smoothed envelopes of the atomic model, so use the original coordinates for measurements.
+The drawings show biological assembly 1: chain A, residues 2–294, and chain B, residues 3–293. Water is left out. The overview is turned 31° from the pseudo-twofold axis so that the inhibitor in chain A shows; the one in chain B is turned away and mostly hidden. Ribbon, cutout and darkfield give the swapped segments a lighter tint. The engraving has no tints, so it prints chain B in a second ink. The close-up is oriented and scaled on its own. Cutout, engraving and darkfield use smoothed envelopes of the atomic model, so use the original coordinates for measurements.
 
 [PDB 7M0M](https://www.rcsb.org/structure/7M0M) · [Vara et al., *ACS Med. Chem. Lett.* **12**, 653–661 (2021)](https://doi.org/10.1021/acsmedchemlett.1c00096) ([free full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC8040257/))
 

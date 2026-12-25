@@ -1,0 +1,77 @@
+{
+  "pdb": "1Y2U",
+  "title": "Crystal structure of the common edible mushroom (Agaricus bisporus) lectin in complex with Lacto-N-biose",
+  "doi": "10.1074/jbc.M411989200",
+  "source": "https://files.rcsb.org/download/1Y2U.cif",
+  "look": "ribbon",
+  "assembly": "1",
+  "drawn": [
+    "Subunit A1, chain A",
+    "Subunit B1, chain B",
+    "Subunit A2, chain A",
+    "Subunit B2, chain B",
+    "Lacto-N-biose, chain C, copy 1",
+    "Lacto-N-biose, chain D, copy 1",
+    "Lacto-N-biose, chain C, copy 2",
+    "Lacto-N-biose, chain D, copy 2"
+  ],
+  "note": "The lectin of the common mushroom Agaricus bisporus with lacto-N-biose (Galβ1-3GlcNAc), biological assembly 1 of 1Y2U: a tetramer built from chains A and B and their crystallographic copies. Residues 2–143 are modelled in each subunit. One disaccharide is bound to each. By comparison of coordinates with 1Y2X, it sits in the site that binds the T antigen there. The second site, which holds N-acetylglucosamine alone in 1Y2X, is empty here. Water is omitted. The right view is turned 90° about the vertical axis at the same scale.",
+  "surface": "Backbone ribbons follow deposited Cα coordinates and secondary-structure ranges. Ligand bonds are inferred from distances.",
+  "method": "X-ray diffraction",
+  "resolution_angstrom": 1.85,
+  "protein_author_residue_ranges": {
+    "A": [
+      [
+        2,
+        143
+      ]
+    ],
+    "B": [
+      [
+        2,
+        143
+      ]
+    ]
+  },
+  "ligand": "Galβ1-3GlcNAc, four copies",
+  "views": {
+    "face": {
+      "rotation_xyzw": [
+        -0.114358871,
+        0.697798,
+        0.697798,
+        -0.114358871
+      ],
+      "visible_layers": [
+        "Subunit A1, chain A",
+        "Subunit B1, chain B",
+        "Subunit A2, chain A",
+        "Subunit B2, chain B",
+        "Lacto-N-biose, chain C, copy 1",
+        "Lacto-N-biose, chain D, copy 1",
+        "Lacto-N-biose, chain C, copy 2",
+        "Lacto-N-biose, chain D, copy 2"
+      ],
+      "caption": "Along a twofold axis"
+    },
+    "side": {
+      "rotation_xyzw": [
+        0.412553765,
+        0.412553765,
+        0.574281631,
+        -0.574281631
+      ],
+      "visible_layers": [
+        "Subunit A1, chain A",
+        "Subunit B1, chain B",
+        "Subunit A2, chain A",
+        "Subunit B2, chain B",
+        "Lacto-N-biose, chain C, copy 1",
+        "Lacto-N-biose, chain D, copy 1",
+        "Lacto-N-biose, chain C, copy 2",
+        "Lacto-N-biose, chain D, copy 2"
+      ],
+      "caption": "Turned 90°"
+    }
+  }
+}

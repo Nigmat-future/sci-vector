@@ -1,0 +1,112 @@
+{
+  "pdb": "9CYE",
+  "title": "Cryo-EM structure of DA03E17 Fab in complex with influenza virus neuraminidase from A/California/07/2009 (H1N1)",
+  "doi": "10.1038/s41467-025-62174-2",
+  "source": "https://files.rcsb.org/download/9CYE.cif",
+  "look": "engraving",
+  "assembly": "1",
+  "drawn": [
+    "NA subunit A, chain A",
+    "NA subunit B, chain B",
+    "NA subunit C, chain C",
+    "NA subunit D, chain D",
+    "Antibody heavy chain, chain H",
+    "Antibody heavy chain, chain E",
+    "Antibody heavy chain, chain F",
+    "Antibody heavy chain, chain G",
+    "Antibody light chain, chain L",
+    "Antibody light chain, chain I",
+    "Antibody light chain, chain J",
+    "Antibody light chain, chain K",
+    "CDR H3 loop",
+    "D100b of CDR H3",
+    "R100c of CDR H3",
+    "Arg118 of NA",
+    "Asp151 of NA",
+    "Glu227 of NA",
+    "Arg292 of NA",
+    "Arg371 of NA",
+    "Salt bridges"
+  ],
+  "note": "The head of the neuraminidase (NA) of influenza A/California/07/2009 (H1N1), a stabilised tetramer construct, bound by the variable domains of four DA03E17 antibody fragments (biological assembly 1 of 9CYE, EMD-46041). Only the variable domains of each Fab have coordinates. NA is numbered by the N2 scheme and the antibody by the Kabat scheme, so gaps and repeats in residue numbers are not breaks in the chains. N-linked GlcNAc residues and calcium ions are omitted. Close-up: the tip of CDR H3 of one heavy chain (Kabat 99–100f, a tube through its Cα atoms) with the side chains of D100b and R100c, and the NA side chains they meet: D100b with R118, R292 and R371, and R100c with D151 and E227. Dashed lines join the closest charged atoms of each pair, all within 3.4 Å. The close-up is independently oriented and scaled.",
+  "surface": "Gaussian envelope of deposited heavy atoms. Schematic, not to be measured.",
+  "method": "Cryo-electron microscopy",
+  "resolution_angstrom": 2.7,
+  "emdb": "EMD-46041",
+  "numbering": {
+    "neuraminidase": "N2",
+    "antibody": "Kabat"
+  },
+  "views": {
+    "above": {
+      "rotation_xyzw": [
+        -0.197177125,
+        0.980367881,
+        -7e-08,
+        2.58e-07
+      ],
+      "visible_layers": [
+        "NA subunit A, chain A",
+        "NA subunit B, chain B",
+        "NA subunit C, chain C",
+        "NA subunit D, chain D",
+        "Antibody heavy chain, chain H",
+        "Antibody heavy chain, chain E",
+        "Antibody heavy chain, chain F",
+        "Antibody heavy chain, chain G",
+        "Antibody light chain, chain L",
+        "Antibody light chain, chain I",
+        "Antibody light chain, chain J",
+        "Antibody light chain, chain K"
+      ],
+      "caption": "Down the fourfold axis"
+    },
+    "side": {
+      "rotation_xyzw": [
+        0.707105099,
+        -0.001580682,
+        0.001580344,
+        0.70710493
+      ],
+      "visible_layers": [
+        "NA subunit A, chain A",
+        "NA subunit B, chain B",
+        "NA subunit C, chain C",
+        "NA subunit D, chain D",
+        "Antibody heavy chain, chain H",
+        "Antibody heavy chain, chain E",
+        "Antibody heavy chain, chain F",
+        "Antibody heavy chain, chain G",
+        "Antibody light chain, chain I",
+        "Antibody light chain, chain J",
+        "Antibody light chain, chain K"
+      ],
+      "caption": "From the side, antibodies on top"
+    },
+    "close_up": {
+      "rotation_xyzw": [
+        0.9109922,
+        -0.02678669,
+        -0.408869726,
+        0.046917282
+      ],
+      "visible_layers": [
+        "D100b of CDR H3",
+        "R100c of CDR H3",
+        "Arg118 of NA",
+        "Asp151 of NA",
+        "Glu227 of NA",
+        "Arg292 of NA",
+        "Arg371 of NA"
+      ],
+      "caption": "CDR H3 inside one active site"
+    }
+  },
+  "salt_bridge_distances_angstrom": {
+    "D100b-118": 2.75,
+    "D100b-292": 3.34,
+    "D100b-371": 2.45,
+    "R100c-151": 3.36,
+    "R100c-227": 2.8
+  }
+}

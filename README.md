@@ -11,5 +11,8 @@ Molecular drawings made on request with [Sci Vector](https://github.com/Nigmat-f
 | [1ECE, chain A](1ECE) | Endocellulase E1 catalytic domain | Ribbon, cutout, engraving, darkfield |
 | [5AMO](5AMO) | Mouse olfactomedin-1 C-terminal dimer | Ribbon, cutout, engraving, darkfield |
 | [6EZ8](6EZ8) | Human huntingtin with HAP40 | Ribbon, cutout, engraving, darkfield |
+| [1Y2U](1Y2U) | Mushroom lectin with lacto-N-biose | Ribbon, cutout, engraving, darkfield |
+| [9CYE](9CYE) | Influenza H1N1 neuraminidase with antibody DA03E17 | Ribbon, cutout, engraving, darkfield |
+| [4F5S](4F5S) | Bovine serum albumin | Ribbon, cutout, engraving, darkfield |
 
 Released with the project under the [MIT license](https://github.com/Nigmat-future/sci-vector/blob/main/LICENSE). Please cite the PDB ID and the original article when you use a drawing.

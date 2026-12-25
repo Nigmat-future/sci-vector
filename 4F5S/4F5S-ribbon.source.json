@@ -1,0 +1,69 @@
+{
+  "pdb": "4F5S",
+  "title": "Crystal Structure of Bovine Serum Albumin",
+  "doi": "10.1107/S0907444912027047",
+  "source": "https://files.rcsb.org/download/4F5S.cif",
+  "look": "ribbon",
+  "assembly": "1",
+  "drawn": [
+    "Domain I, chain A",
+    "Domain II, chain A",
+    "Domain III, chain A"
+  ],
+  "note": "Bovine serum albumin, chain A of 4F5S (biological assembly 1). All 583 residues are modelled. Domain boundaries follow the SCOP annotation shown by RCSB: residues 1–195, 196–387 and 388–583. One triethylene glycol molecule and water are omitted. The second copy in the crystal (chain B, assembly 2) is not drawn. The right view is turned 90° about the vertical axis at the same scale.",
+  "surface": "Backbone ribbons follow deposited Cα coordinates and secondary-structure ranges. Ligand bonds are inferred from distances.",
+  "method": "X-ray diffraction",
+  "resolution_angstrom": 2.47,
+  "protein_author_residue_ranges": {
+    "A": [
+      [
+        1,
+        583
+      ]
+    ]
+  },
+  "domains_chain_A": {
+    "Domain I": [
+      1,
+      195
+    ],
+    "Domain II": [
+      196,
+      387
+    ],
+    "Domain III": [
+      388,
+      583
+    ]
+  },
+  "views": {
+    "face": {
+      "rotation_xyzw": [
+        -0.506973279,
+        -0.25491145,
+        -0.484222029,
+        -0.665978434
+      ],
+      "visible_layers": [
+        "Domain I, chain A",
+        "Domain II, chain A",
+        "Domain III, chain A"
+      ],
+      "caption": "The heart-shaped face"
+    },
+    "side": {
+      "rotation_xyzw": [
+        -0.700880923,
+        -0.651167482,
+        0.016087563,
+        -0.290668252
+      ],
+      "visible_layers": [
+        "Domain I, chain A",
+        "Domain II, chain A",
+        "Domain III, chain A"
+      ],
+      "caption": "Turned 90°, edge on"
+    }
+  }
+}

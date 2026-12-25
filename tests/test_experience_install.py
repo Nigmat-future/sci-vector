@@ -36,6 +36,22 @@ def release(tmp_path_factory):
     return archive
 
 
+def test_the_package_holds_every_file_of_the_skill(release):
+    """A new kind of file, such as a picture in the guide, is easily left out."""
+    done = subprocess.run(
+        ["git", "-c", "core.quotepath=off", "ls-files", "sci-vector"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf8",
+        check=False,
+    )
+    if done.returncode or not done.stdout:
+        pytest.skip("Needs a Git checkout")
+    with ZipFile(release) as z:
+        assert set(done.stdout.split("\n")) - {""} <= set(z.namelist())
+
+
 @pytest.fixture
 def package(release, tmp_path):
     with ZipFile(release) as z:
@@ -211,7 +227,9 @@ def test_reject_overlap_unrelated_directory_and_concurrent_install(package, tmp_
 
 
 @pytest.mark.parametrize("override", [False, True])
-def test_installed_skill_finds_retained_models(package, tmp_path, monkeypatch, override):
+def test_installed_skill_finds_retained_models(
+    package, tmp_path, monkeypatch, override
+):
     """Frozen CLI looks outside its runtime for models left by a Python install."""
     from types import SimpleNamespace
 

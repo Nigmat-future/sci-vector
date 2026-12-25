@@ -59,6 +59,7 @@ python scripts/sci_vector.py sculpt final-01 --verify
 | Combine | `np.minimum` joins, `np.maximum(a,-b)` cuts, `smin/smax(a,b,k)` do so with a fillet, `merge(a,b,…,k=)` also says which piece each point belongs to |
 | Lines and beads | `spline(points,step)`, `tube(points,radius)`, `Cloud(list_of_point_arrays, radius_or_list)`, `lattice(n)` for even points on a sphere, `wave(p,size,seed)` for noise near -1 to 1 |
 | Ready objects | `nucleus` `mitochondrion` `golgi` `lysosome` (any opened sac: set `label`, `ink`, `contents`) `centriole` `protein` (`seed`, `lobes`, `stretch`) `cloud` `vessel` |
+| Other imports | `numpy`, `scipy.spatial`, `scipy.ndimage`, `scipy.interpolate` and common standard modules work in every installation. |
 | Object | `Part(id, label, ink, f, (lo, hi), at=, turn=(x,y,z degrees), size=, tint=, inks=, …)`. `lo, hi` must enclose the solid in its own frame. |
 
 `tint(p, cut)` returns an ink number per point: 0 is the part's own ink, 1 the first of `inks=(("Name","ink"), …)`. `carve=lambda p: p[:,2]-0.3` removes the world above 0.3 and marks the face as `cut`.

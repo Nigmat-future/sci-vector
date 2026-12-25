@@ -175,6 +175,18 @@ def bundle(target: Path) -> None:
         # Subjects are chosen by name at runtime.
         for module in sorted((SCRIPTS / "sculpt/subjects").glob("[a-z]*.py")):
             options.extend(["--hidden-import", f"sculpt.subjects.{module.stem}"])
+            # `sculpt --list` names these files, so that a new subject can start as a copy.
+            options.extend(["--add-data", f"{module}:sculpt/subjects"])
+        # What a new subject file may import beside numpy.
+        for name in (
+            "colorsys",
+            "random",
+            "scipy.interpolate",
+            "scipy.ndimage",
+            "scipy.spatial",
+            "scipy.spatial.transform",
+        ):
+            options.extend(["--hidden-import", name])
         if sys.platform == "win32":
             options.extend(["--icon", str(icon)])
         # Drawing modules are chosen at runtime by a bilingual component catalogue.

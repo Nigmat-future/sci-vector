@@ -26,7 +26,7 @@ Start a new Codex session. Send these two prompts in order. You can write both t
 
 > Make the opening a little larger and turn the cargo blue. Keep everything else the same.
 
-[![The same vesicle drawn twice. In the revision the opening is wider and the six cargo proteins are blue. The camera, the light and every other object are unchanged.](docs/media/vesicle-revisions.jpg)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/Vesicle-revisions.zip)
+[![The same vesicle drawn twice. In the revision the opening is wider and the cargo proteins are blue. The camera, the light and every other object are unchanged.](docs/media/vesicle-revisions.jpg)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/Vesicle-revisions.zip)
 
 [Download both editable figures and their sources](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/Vesicle-revisions.zip). The first drawing is a ready subject. The revision changes two lines in a copy of its Python file, then Sci Vector recalculates the section, the light and the shadows. Shapes and counts are illustrative.
 
@@ -51,7 +51,7 @@ Start a new Codex session. Send these two prompts in order. You can write both t
 
 In [Studio](#try-studio), choose **File → 2.5D illustration** and pick a subject. Studio draws it on your computer in a minute or two and opens it as a project. Each part is one named group. You can move it, recolour it and export the figure to PowerPoint, SVG, PDF or PNG.
 
-In Codex, ask for a subject that is not in the gallery. The Skill describes it as solid forms, looks at its own drafts and corrects them before it delivers. Codex drew six of the eleven illustrations with that guide. Two of them received small corrections.
+In Codex, ask for a subject that is not in the gallery. The Skill describes it as solid forms, looks at its own drafts and corrects them before it delivers. Codex drew six of the eleven illustrations with that guide. Three of them received small corrections.
 
 > Use $sci-vector to draw a skeletal muscle fibre in 2.5D for a review figure. Open the sarcolemma so the myofibrils, mitochondria and sarcoplasmic reticulum are visible.
 

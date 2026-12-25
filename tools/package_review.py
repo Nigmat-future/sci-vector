@@ -18,10 +18,21 @@ def skill_files():
     yield SKILL / "requirements.txt"
     for name, extensions in [
         ("agents", {".yaml"}),
-        ("references", {".md", ".txt"}),
+        ("references", {".md", ".txt", ".jpg"}),
         (
             "scripts",
-            {".py", ".pyw", ".html", ".js", ".css", ".woff2", ".svg", ".txt", ".json"},
+            {
+                ".py",
+                ".pyw",
+                ".html",
+                ".js",
+                ".css",
+                ".woff2",
+                ".svg",
+                ".webp",
+                ".txt",
+                ".json",
+            },
         ),
     ]:
         for p in sorted((SKILL / name).rglob("*")):

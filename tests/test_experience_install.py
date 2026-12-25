@@ -224,9 +224,12 @@ def test_installed_skill_finds_retained_models(package, tmp_path, monkeypatch, o
     models.mkdir(parents=True)
     monkeypatch.setattr(module, "DESKTOP", package / ".runtime")
     monkeypatch.setattr(sys, "argv", ["Sci Vector.exe", "--skill", "doctor"])
-    monkeypatch.delenv("SCIVECTOR_MODEL", raising=False)
+    # installed() can create the variable even when it was absent on entry.
+    # Keep its temporary model path out of subsequent segmentation tests.
+    monkeypatch.setattr(os, "environ", os.environ.copy())
+    os.environ.pop("SCIVECTOR_MODEL", None)
     if override:
-        monkeypatch.setenv("SCIVECTOR_MODEL", str(tmp_path / "custom"))
+        os.environ["SCIVECTOR_MODEL"] = str(tmp_path / "custom")
 
     def probe():
         expected = tmp_path / "custom" if override else models

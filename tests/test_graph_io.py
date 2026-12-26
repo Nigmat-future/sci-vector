@@ -49,6 +49,22 @@ def test_bad_interior_control_point_is_never_ignored(v):
         _box_for([("M", (0, 0)), ("C", (2, 1), (v, 5), (6, 7))])
 
 
+@pytest.mark.parametrize(
+    "bad", [[], [[]], ["X"], ["M"], ["Z", [1, 2]], ["L", [0, 1e7]], ["C", [1, 2]]]
+)
+def test_command_dispatch_rejects_malformed_json_and_python_records(bad):
+    import json
+
+    from harness.graph import Graph
+
+    value = Graph.model_validate(specimen()).model_dump(mode="json")
+    value["layers"][0]["marks"][0]["ops"].append(bad)
+    with pytest.raises(ValueError):
+        Graph.model_validate(value)
+    with pytest.raises(ValueError):
+        Graph.model_validate_json(json.dumps(value))
+
+
 def test_paths_text_and_opacity_survive_roundtrip(tmp_path: Path) -> None:
     from studio.document import load_scene, save_scene
 

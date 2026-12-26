@@ -12,9 +12,11 @@ from typing import Annotated, Final, Literal, Self
 from pydantic import (
     BaseModel,
     ConfigDict,
+    Discriminator,
     Field,
     SerializeAsAny,
     StringConstraints,
+    Tag,
     model_validator,
 )
 
@@ -33,11 +35,22 @@ Color = Annotated[str, StringConstraints(pattern=r"^[a-fA-F0-9]{6}$")]
 Coordinate = Annotated[float, Field(ge=-1e6, le=1e6, allow_inf_nan=False)]
 Length = Annotated[float, Field(ge=0, le=2e6, allow_inf_nan=False)]
 Point = tuple[Coordinate, Coordinate]
-Command = (
-    tuple[Literal["M", "L"], Point]
-    | tuple[Literal["C"], Point, Point, Point]
-    | tuple[Literal["Z"]]
-)
+
+
+def _opcode(value):
+    # Select one schema before validating coordinates. Both the Python tuple
+    # and its JSON array representation still pass through the same checks.
+    if isinstance(value, (tuple, list)) and value and isinstance(value[0], str):
+        return "L" if value[0] == "M" else value[0]
+    return None
+
+
+Command = Annotated[
+    Annotated[tuple[Literal["M", "L"], Point], Tag("L")]
+    | Annotated[tuple[Literal["C"], Point, Point, Point], Tag("C")]
+    | Annotated[tuple[Literal["Z"]], Tag("Z")],
+    Discriminator(_opcode),
+]
 
 
 class Record(BaseModel):

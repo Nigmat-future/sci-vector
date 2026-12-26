@@ -68,7 +68,7 @@ def exercise(base: str, mmcif: Path | None = None) -> None:
     restored = fetch("/api/restore", fetch(archive["zip"], raw=True))
     assert restored["project"]["key"] != sheet["key"]
     assert restored["project"]["objects"] == sheet["objects"]
-    print("Opened the V1.4.0 tools and restored an independent teaching project.", flush=True)
+    print("Opened Studio tools and restored an independent teaching project.", flush=True)
     recipe = (ROOT / "examples/composition/membrane.json").read_bytes()
     scene = fetch("/api/import?kind=json", recipe)
     home = "/api/projects/" + scene["key"]

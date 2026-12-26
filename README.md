@@ -1,10 +1,14 @@
 # Sci Vector
 
-## Sci Vector V1.4.0
+## Sci Vector V1.4.1
+
+Version 1.4.1 speeds up 3D drawing, material comparisons, Studio editing and vector export. Large crystal structures and molecules reuse paths during rotation. You can cancel longer jobs during rendering or export without replacing an earlier result. See the [Windows performance measurements](docs/performance-p0-p1.md) and [run the current source](docs/studio.md#run-locally).
+
+### Packaged downloads for v1.4.0
 
 **[Sci Vector v1.4.0](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.4.0)** · [Windows Studio + offline Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.0/Sci-Vector-Windows.zip) · [Lightweight Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.0/sci-vector.zip) · [Examples and guides](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.0/Examples-and-guides.zip)
 
-This release adds crystal structures, small molecules, editable material studies and motion, publication proofs, evidence review and offline project transfer. Open **Tools** in Studio. See [the Windows guide](docs/v1.4.0.md) ([中文指南](docs/v1.4.0-zh.md)) for workflows and data boundaries, and the [acceptance record](docs/v1.4.0-acceptance.md) for results. Extract the Windows bundle into its own folder. Back up existing projects before an upgrade. The [previous release](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.3.5) stays available.
+The v1.4.0 Windows guide ([English](docs/v1.4.0.md) · [中文](docs/v1.4.0-zh.md)) covers crystal structures, small molecules, material studies, motion, publication proofs, evidence review and offline project transfer. See the [v1.4.0 acceptance record](docs/v1.4.0-acceptance.md) for results. Extract the Windows bundle into its own folder. Back up existing projects before an upgrade.
 
 Draw an editable scientific figure from a brief, manuscript, slide or structure. Keep the source so you can change the view or revise a single object later.
 

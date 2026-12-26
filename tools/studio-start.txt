@@ -21,7 +21,7 @@ Optional Codex Skill
     the skills folder. Restart Codex and ask for a vesicle cutaway.
     No separate Python or API key is needed. The editor also runs alone.
 
-Find the V1.4.0 tools
+Find the V{version} tools
 
     Choose Tools for Cutaway studies, Editions, Orbit, Layer Explorer,
     Atlas & assemblies, Multi-panel figure and Publication proof.

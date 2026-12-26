@@ -4,11 +4,11 @@
 
 Version 1.4.1 speeds up 3D drawing, material comparisons, Studio editing and vector export. Large crystal structures and molecules reuse paths during rotation. You can cancel longer jobs during rendering or export without replacing an earlier result. See [rendering and Studio measurements](docs/performance-p0-p1.md), [memory, export and interaction results](docs/performance-p2.md), or [run the current source](docs/studio.md#run-locally).
 
-### Packaged downloads for v1.4.0
+### Downloads for v1.4.1
 
-**[Sci Vector v1.4.0](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.4.0)** · [Windows Studio + offline Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.0/Sci-Vector-Windows.zip) · [Lightweight Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.0/sci-vector.zip) · [Examples and guides](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.0/Examples-and-guides.zip)
+**[Sci Vector v1.4.1](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.4.1)** · [Windows Studio + offline Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.1/Sci-Vector-Windows.zip) · [Lightweight Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.1/sci-vector.zip) · [Examples and guides](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.1/Examples-and-guides.zip)
 
-The v1.4.0 Windows guide ([English](docs/v1.4.0.md) · [中文](docs/v1.4.0-zh.md)) covers crystal structures, small molecules, material studies, motion, publication proofs, evidence review and offline project transfer. See the [v1.4.0 acceptance record](docs/v1.4.0-acceptance.md) for results. Extract the Windows bundle into its own folder. Back up existing projects before an upgrade.
+Back up your projects and extract the Windows bundle into a new folder. See the [Windows guide](docs/v1.4.0.md) for the 1.4 workflows, the [中文入门指南](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.1/Windows-quickstart.md) for upgrade instructions and the [1.4.1 test results](docs/performance-p2.md) for compatibility checks.
 
 Draw an editable scientific figure from a brief, manuscript, slide or structure. Keep the source so you can change the view or revise a single object later.
 
@@ -248,7 +248,7 @@ Open the [binary search tree](https://nigmat-future.github.io/sci-vector/studies
 
 Sci Vector Studio is a local editor for scientific figures. Bring a diagram, a manuscript or a PowerPoint slide. Describe an edit in English or Chinese, check the proposed changes and save them as one revision.
 
-On Windows x64, download and extract the complete V1.4.0 [`Sci-Vector-Windows.zip`](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.0/Sci-Vector-Windows.zip) into its own folder and open `Sci Vector.exe`. The portable build is unsigned. Check the ZIP against [`SHA256SUMS.txt`](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.0/SHA256SUMS.txt). See the [Windows guide](docs/v1.4.0.md).
+On Windows x64, download and extract the complete V1.4.1 [`Sci-Vector-Windows.zip`](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.1/Sci-Vector-Windows.zip) into its own folder and open `Sci Vector.exe`. The portable build is unsigned. Check the ZIP against [`SHA256SUMS.txt`](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.1/SHA256SUMS.txt). See the [Windows guide](docs/v1.4.0.md).
 
 **Using the previous release?** Close Studio, back up your library and extract the new version into its own folder. Open **Colour** to try a palette or **File → 2.5D scene** for the new starters. The [eleven finished illustrations](#draw-a-25d-illustration) are under **File → 2.5D illustration**. To update an installed Skill, also run **Install Skill.cmd** and start a new Codex session.
 
@@ -394,9 +394,9 @@ The local parser recognizes tissue, membrane, antibody and vesicle scenes. It ca
 
 The Codex skill works with local files. For the [browser examples](https://nigmat-future.github.io/sci-vector/#codex), [pair the browser](docs/connections.md#use-codex-or-claude-code) without installing the skill.
 
-**Windows x64.** Extract the V1.4.0 [`Sci-Vector-Windows.zip`](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.0/Sci-Vector-Windows.zip). Double-click `Install Skill.cmd` beside `Sci Vector.exe`. It installs an independent offline runtime under the Skill and verifies a sample. The standalone editor also works without the Skill.
+**Windows x64.** Extract the V1.4.1 [`Sci-Vector-Windows.zip`](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.1/Sci-Vector-Windows.zip). Double-click `Install Skill.cmd` beside `Sci Vector.exe`. It installs an independent offline runtime under the Skill and verifies a sample. The standalone editor also works without the Skill.
 
-**Python 3.11.** Extract the V1.4.0 lightweight Skill [`sci-vector.zip`](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.0/sci-vector.zip) to a fresh directory outside the installed Skill. Open the extracted `sci-vector` directory and ask Codex to install it, or use Python 3.11 with pip and venv. The first installation downloads dependencies. For updates use the same procedure. A failed sample check restores the previous Skill. See [setup and recovery](sci-vector/references/setup.md).
+**Python 3.11.** Extract the V1.4.1 lightweight Skill [`sci-vector.zip`](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.1/sci-vector.zip) to a fresh directory outside the installed Skill. Open the extracted `sci-vector` directory and ask Codex to install it, or use Python 3.11 with pip and venv. The first installation downloads dependencies. For updates use the same procedure. A failed sample check restores the previous Skill. See [setup and recovery](sci-vector/references/setup.md).
 
 ```bash
 python scripts/bootstrap.py install

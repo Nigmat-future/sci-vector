@@ -8,9 +8,9 @@ Two large subunits of spinach RuBisCO form a pair with two binding sites. Each s
 
 ## How the whole enzyme assembles
 
-[![Four steps of assembly. Raf1 holds RbcL dimers, four dimers form the L8 core, BSD2 takes over from Raf1, and RbcS replaces BSD2](1RCX-assembly.png)](1RCX-assembly.mp4)
+[![Looping video of the assembly in four steps. Raf1 holds RbcL dimers, four dimers form the L8 core, BSD2 takes over from Raf1, and RbcS replaces BSD2](1RCX-assembly.webp)](1RCX-assembly.mp4?raw=true)
 
-**[Watch the video](1RCX-assembly.mp4)** · [Download MP4](1RCX-assembly.mp4?raw=true) (28 seconds, 1080 × 1350, no sound)
+**[Download the full-size video](1RCX-assembly.mp4?raw=true)** (MP4, 28 seconds, 1080 × 1350, no sound)
 
 The complete enzyme, L₈S₈, has eight large subunits (RbcL, green and ochre) and eight small ones (RbcS, purple). The video follows the current assembly model for plants. The helper proteins Raf1 (rose) and BSD2 (navy) leave before the enzyme is finished.
 

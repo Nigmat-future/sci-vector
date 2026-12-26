@@ -7,8 +7,9 @@ import { files,draft,help,history } from './intake.js';
 import { output } from './export.js';
 import { review } from './review.js';
 import { motion } from './motion.js';
+import { palette } from './palette.js';
 
-const panels={figure,layers,properties,components,files,draft,help,history,export:output,review,motion};
+const panels={figure,layers,properties,components,files,draft,help,history,export:output,review,motion,palette};
 const mobile=()=>matchMedia('(max-width:860px)').matches;
 const localKey='sci-vector.last';
 const readLast=()=>{try{return localStorage.getItem(localKey)}catch{return null}};
@@ -56,7 +57,10 @@ S.refresh=()=>{
     const mode=$('delivery-mode');mode.value=previous;mode.onchange();
   }
   else if(['figure','layers','properties','review','motion','export'].includes(S.panel))display(S.panel,true);
-  else annotate();
+  else {
+    if(S.panel==='palette')S.refreshPalette?.();
+    annotate();
+  }
   strip();
 };
 S.load=async(data,panel='figure')=>{

@@ -2,7 +2,7 @@
 import { S,button,el,field,input,request,root,row,select,svg as shape } from './ui.js';
 import { parsed } from './stage.js';
 
-const finishes='gouache porcelain nacre paper etching cyanotype stipple gilt'.split(' ')
+const finishes='gouache porcelain nacre paper etching cyanotype stipple gilt halo lacquer woodcut contour'.split(' ')
   .map(v=>[v,v[0].toUpperCase()+v.slice(1)]);
 const payload=data=>new Blob([JSON.stringify(data)],{type:'application/octet-stream'});
 const number=value=>Math.round(value*1000)/1000;

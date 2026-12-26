@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from .collection import COLLECTION
 from .geometry import frame
 from .model import Camera, Cut, Ellipsoid, Extrusion, Light, Mesh, Recipe, Tube
 
@@ -421,4 +422,4 @@ def kidney():
     )
 
 
-EXAMPLES = {"cell": cell, "tissue": tissue, "kidney": kidney, "vesicle": vesicle}
+EXAMPLES = {"cell": cell, "tissue": tissue, "kidney": kidney, "vesicle": vesicle, **COLLECTION}

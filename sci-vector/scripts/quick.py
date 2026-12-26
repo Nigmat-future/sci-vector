@@ -171,6 +171,12 @@ def route(text, source=None, purpose=None):
             name
             for name, pattern in [
                 ("vesicle", "囊泡|vesicle"),
+                ("chloroplast", r"叶绿体|\bchloroplasts?\b"),
+                ("mitochondrion", r"线粒体|\bmitochondri(?:on|a)\b"),
+                ("planet", r"岩质行星|岩石行星|\brocky planet\b"),
+                ("cable", r"电缆|\b(?:power |seven.conductor )?cable\b"),
+                ("spiral", r"对数螺旋|\blogarithmic (?:chamber )?spiral\b"),
+                ("weave", r"平纹织物|平纹编织|\bplain weave\b"),
                 ("kidney", "肾脏?|kidney"),
                 ("tissue", "上皮|组织块|epitheli|tissue block"),
                 ("cell", "细胞|\\bcell\\b"),

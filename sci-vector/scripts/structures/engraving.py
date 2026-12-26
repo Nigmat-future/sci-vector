@@ -20,7 +20,15 @@ from .surface import EMPTY, SIDE, blur, blur_inside, dilate, normals, slopes
 INK, SPOT = "1A1E2B", "C23B26"
 LIGHT = np.array([-0.55, -0.6, 0.58]) / np.linalg.norm([-0.55, -0.6, 0.58])
 # Direction of the lines per tone, in degrees, so neighbours separate without colour.
-HATCH = {"ink": 0, "steel": 0, "clay": 20, "ochre": 70, "sage": -35, "blush": 100}
+HATCH = {
+    "ink": 0,
+    "steel": 0,
+    "clay": 20,
+    "ochre": 70,
+    "sage": -35,
+    "blush": 100,
+    "stone": 45,
+}
 PITCH = 4.2  # preferred distance between lines, in style units
 FINE = PITCH / 4  # distance between the finest level curves that may appear
 RANKS = 8  # doublings of FINE that cover the steepest slopes

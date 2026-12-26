@@ -86,6 +86,26 @@ def verify(archive: Path, work: Path):
     assert command("--version") == release["version"]
     assert not any(json.loads(command("doctor"))["missing_by_task"].values())
     assert json.loads(command("explode", "--list"))["recipes"]
+    assert "chloroplast" in command("scene", "--list")
+    assert "--looks" in command("atlas", "--help")
+    command(
+        "editions", "planet", "--finishes", "halo", "contour", "--draft", "-o", "looks"
+    )
+    assert (work / "looks/editions.pptx").is_file()
+    command("orbit", "planet", "--frames", "3", "--keys", "2", "--draft", "-o", "sweep")
+    assert (work / "sweep/index.html").is_file()
+    command("axial", "optics", "-o", "lens")
+    command("layer-explorer", "lens", "-o", "lesson.html")
+    command("colour-proof", "lens", "-o", "colour")
+    command("journal-sheet", "lens", "--widths-mm", "85", "180", "-o", "sizes")
+    for name in (
+        "lens/open-close.html",
+        "lesson.html",
+        "colour/proof.pdf",
+        "sizes/index.html",
+    ):
+        assert (work / name).stat().st_size > 0
+    print("Checked comparisons, motion, assembly, layers and proofs.", flush=True)
     receipt = installed / ".verified.json"
     first = receipt.stat().st_mtime_ns
     t = time.perf_counter()

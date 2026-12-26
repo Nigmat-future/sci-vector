@@ -271,16 +271,24 @@ def main():
     quick.register(sub)
     modules = {"studio":"studio","reconstruct":"reconstruction","narratives":"narratives",
                "publish":"publication","animate":"motion","structures":"structures",
-               "scene":"composition","explode":"exploded","sculpt":"sculpt"}
+               "scene":"composition","explode":"exploded","sculpt":"sculpt",
+               "orbit":"spatial_motion","atlas":"structure_atlas","editions":"editions"}
+    commands = {name: package + ".cli" for name, package in modules.items()}
+    commands.update({
+        "axial": "exploded.recipes.axial",
+        "colour-proof": "figure_tools.colour_proof",
+        "journal-sheet": "figure_tools.journal_sheet",
+        "layer-explorer": "figure_tools.layer_explorer",
+    })
     try:
         from importlib import import_module
-        if command not in (*modules,"quick"):
+        if command not in (*commands,"quick"):
             from harness.cli import register
             register(sub)
-        for name,package in modules.items():
+        for name,path in commands.items():
             if command not in (name,"","--help","-h"):
                 continue
-            module = import_module(package+".cli")
+            module = import_module(path)
             module.register(sub)
             sub.choices[name].set_defaults(handler=module.run)
     except ImportError as error:

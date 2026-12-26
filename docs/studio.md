@@ -1,12 +1,16 @@
 # Sci Vector Studio
 
-To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). On Windows x64, [download Studio 1.3.4](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/Sci-Vector-Windows.zip). On another system, [run the source](#run-locally). Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
+To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). On Windows x64, [download Studio 1.3.5](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/Sci-Vector-Windows.zip). On another system, [run the source](#run-locally). Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
 
 Start with one edit. In the vesicle drawing, enter **Make the second receptor blue.** Press Enter to preview, then choose **Apply edit**. The blue receptor stays selected. Press **I** to inspect the drawing at full size.
 
 [![The upper right receptor turns blue in an otherwise unchanged vesicle drawing.](media/studio.png)](media/studio.png)
 
 [Open the receptor in PowerPoint](media/receptor.pptx?raw=true) · [Open both views on one slide](media/vesicle-detail.pptx?raw=true)
+
+## Coordinate colours
+
+Choose **Colour** to preview a palette on the whole drawing or selected layers. **Save map** keeps the replacements for another figure. Check the greyscale proof and legend, then apply the preview as one revision. [Colour guide](studio-palette.md)
 
 ## Review a dense schematic
 

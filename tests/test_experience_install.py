@@ -88,6 +88,51 @@ def run(source, *args, stdlib=False, cli=False, expected=0):
     return result
 
 
+def test_figure_commands_work_outside_the_checkout(package, tmp_path):
+    help_text = run(package, "--help", cli=True).stdout
+    for name in (
+        "scene",
+        "editions",
+        "orbit",
+        "atlas",
+        "axial",
+        "layer-explorer",
+        "colour-proof",
+        "journal-sheet",
+    ):
+        assert name in help_text
+    scripts = package / "scripts"
+    assert (scripts / "spatial_motion/player.html").is_file()
+    assert (scripts / "studio/web/palette.js").is_file()
+    assert (scripts / "studio/web/palette.css").is_file()
+    assert (scripts / "exploded/recipes/assemblies/bearing.json").is_file()
+    lens = tmp_path / "光学组件"
+    run(package, "axial", "optics", "-o", lens, cli=True)
+    assert json.loads((lens / "verification.json").read_bytes())["status"] == "pass"
+    assert (lens / "open-close.html").is_file()
+    with ZipFile(lens / "open-close.pptx") as z:
+        assert "ppt/slides/slide2.xml" in z.namelist()
+    page = tmp_path / "lesson.html"
+    run(package, "layer-explorer", lens, "--lang", "zh", "-o", page, cli=True)
+    assert 'lang="zh-CN"' in page.read_text("utf8")
+    proof = tmp_path / "colours"
+    run(package, "colour-proof", lens, "-o", proof, cli=True)
+    assert (proof / "proof.pdf").read_bytes().startswith(b"%PDF")
+    sizes = tmp_path / "sizes"
+    run(
+        package,
+        "journal-sheet",
+        lens,
+        "--widths-mm",
+        "85",
+        "180",
+        "-o",
+        sizes,
+        cli=True,
+    )
+    assert json.loads((sizes / "report.json").read_bytes())["summary"]["blocked"] == 0
+
+
 def test_stdlib_doctor_unpacked_without_dependency_imports(package):
     manifest = json.loads((package / "scripts/version.json").read_bytes())
     assert (

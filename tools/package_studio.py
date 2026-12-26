@@ -144,6 +144,16 @@ def bundle(target: Path) -> None:
             f"{web}:studio/web",
             "--add-data",
             f"{SCRIPTS / 'motion/player.html'}:motion",
+            "--add-data",
+            f"{SCRIPTS / 'spatial_motion/player.html'}:spatial_motion",
+            "--hidden-import",
+            "figure_tools.colour_proof",
+            "--hidden-import",
+            "figure_tools.journal_sheet",
+            "--hidden-import",
+            "figure_tools.layer_explorer",
+            "--hidden-import",
+            "exploded.recipes.axial",
             "--collect-submodules",
             "uvicorn",
             "--collect-submodules",
@@ -170,6 +180,9 @@ def bundle(target: Path) -> None:
             "composition",
             "exploded",
             "sculpt",
+            "editions",
+            "structure_atlas",
+            "spatial_motion",
         ):
             options.extend(["--hidden-import", package + ".cli"])
         # Subjects are chosen by name at runtime.

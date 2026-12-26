@@ -1,0 +1,12 @@
+{
+  "format": "sci-vector.axial/1",
+  "title": "Thrust ball bearing",
+  "series": "01    /    MECHANICS",
+  "accent": "994324",
+  "layers": [
+    {"kind":"upper", "name":"Shaft washer", "detail":"The upper raceway faces down towards the balls.", "open":330, "closed":-77},
+    {"kind":"balls", "name":"Rolling elements", "detail":"Twelve steel balls follow the circular raceway.", "open":655, "closed":0},
+    {"kind":"cage", "name":"Ball cage", "detail":"Brass pockets keep the balls evenly spaced.", "open":977, "closed":-11},
+    {"kind":"lower", "name":"Housing washer", "detail":"The lower raceway supports the rolling elements.", "open":1300, "closed":35}
+  ]
+}

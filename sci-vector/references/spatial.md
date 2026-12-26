@@ -9,6 +9,8 @@ Start in **File → 2.5D scene** in the local Studio built from this source. Cho
 3. In **Light**, move the directional source or show the cast shadow on a horizontal plane. Place that plane under the model. It is hidden for views at or below the horizon. In **Object**, adjust wall thickness, a tube path, an extrusion profile, colour, opacity or an individual finish.
 4. Use **Save recipe** to retain the editable solids. **Create new figure** builds a higher resolution projection as an independent Studio project. To revise it, open **File → 2.5D scene → Original scene** or import the saved JSON from **File**. Every new projection starts from the spatial recipe. Subsequent flat edits in Studio or PowerPoint belong to that projection alone. Save your recipe before resetting or closing the section editor.
 
+Additional schematic starters include `chloroplast`, `mitochondrion`, `planet`, `cable`, `spiral` and `weave`. Use `scene --list` to see all available names. All dimensions, counts and placements are illustrative.
+
 ## Review visibility
 
 **Camera → Suggest view** adjusts the camera only. The preview and the `visibility` report in `source.json` name enabled objects with no visible surface or fewer than 24 visible pixels at draft size (540 pixels on the long edge). The final render scales its area counts to that size. The `quick` command also includes the findings in `project.json`. An object hidden by its own visibility switch or a parent's switch is excluded.
@@ -56,7 +58,7 @@ Use an arbitrary shared unit for lengths. Z points up. At zero angles the camera
 | `w`, `h`, `paper` | Page width and height in pixels, 240–4096 each. Six hexadecimal digits or null for a transparent page. |
 | `camera` | `azimuth`, `elevation`, vertical `span` and `target` [x, y, z]. |
 | `light` | `azimuth`, `elevation` (5–90), `ambient` (0–1), `shadows` and optional `ground` height. |
-| `finish` | gouache, porcelain, nacre, paper, etching, cyanotype, stipple or gilt. A per-object finish takes precedence. |
+| `finish` | gouache, porcelain, nacre, paper, etching, cyanotype, stipple, gilt, halo, lacquer, woodcut or contour. A per-object finish takes precedence. |
 | `items` | One to 128 solids. Use a unique `id` and a readable `label`. Reserve paper and shadow. |
 | Shared controls | `center`, `rotation` (X then Y then Z), uniform `scale`, optional earlier `parent`, `visible`, `cut`, `color`, `section` colour and `opacity` (above 0 through 1). |
 | `ellipsoid` | Three positive `radii`. An optional `wall` subtracts a concentric ellipsoid with each radius reduced by that amount. Zero makes a solid. Optional `heads` places 0–64 illustrative lipid heads per cut rim. |

@@ -256,6 +256,7 @@ export function help(){
   for(const [title,body] of [
     ['Select and move','Select a part or its letter. Drag to move it. Shift-click to select more, use the arrow keys to nudge and Alt-drag to pan. Press I to isolate the selection.'],
     ['Make a local edit','Combine instructions in English or Chinese. If a name matches several objects, choose one in the figure or the margin. Review the steps and affected layers before applying them together.'],
+    ['Coordinate colours','In Colour, choose the whole figure or your selection. Pick a preset or enter new layer colours. Preview, check the legend and apply them together. Save a map to reuse it on another figure.'],
     ['Return to a version','Edits are saved locally. Ctrl Z undoes, Ctrl Y redoes. The figure number opens version history.'],
     ['Continue in PowerPoint','Export the full editable deck. After saving in PowerPoint, go to File and choose Merge PowerPoint edits.'],
     ['Look inside a group','Select a drawing and choose Export, then Unfold a group. Preview the animation or drag the slider to see each shape separately.'],

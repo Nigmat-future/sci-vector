@@ -62,12 +62,36 @@ def shade(s, recipe, shadow):
         value = 0.78 * value + 0.38 * spec**12 + 0.18 * (1 - facing) ** 3
     elif finish == "gouache":
         value = 0.03 + 0.94 * value + 0.07 * spec**8
+    elif finish == "halo":
+        # Bright silhouettes depend on the view normal, including along section rims.
+        value = 0.10 + 0.50 * value + 0.82 * (1 - facing) ** 2 + 0.17 * spec**6
+    elif finish == "lacquer":
+        value = 0.07 + 0.69 * value**1.45 + 0.62 * spec**54 + 0.28 * (1 - facing) ** 4
+    elif finish == "woodcut":
+        value = 0.10 + 0.87 * value
     tones = np.zeros_like(s.z, np.float32)
     tones[ok] = np.clip(value, 0, 1)
     return tones
 
 
 def palette(color, finish, t):
+    if finish == "woodcut":
+        return (
+            "1D2630",
+            mix(color, "222035", 0.45),
+            mix(color, "FFE1AA", 0.32),
+            "FFF4CE",
+        )[round(3 * t)]
+    if finish == "halo":
+        if t < 0.57:
+            return mix("0A1230", color, t / 0.57)
+        return mix(color, "ABFFFF", (t - 0.57) / 0.43)
+    if finish == "lacquer":
+        if t < 0.78:
+            return mix("140E23", color, (t / 0.78) ** 0.78)
+        return mix(color, "FFFBFA", (t - 0.78) / 0.22)
+    if finish == "contour":
+        return mix(mix(color, "153040", 0.58), "FFEFCA", t**1.4)
     if finish == "cyanotype":
         return mix("092954", "C9F1F0", t**1.6)
     if finish == "etching":
@@ -120,9 +144,17 @@ def paint(layer, s, visible, tones, recipe, draft):
     k = s.view.w / recipe.w
     plate = SimpleNamespace(k=k, u=s.bounds[0], v=s.bounds[1], draft=draft)
     finish = item.finish or recipe.finish
-    count = {"paper": 5, "porcelain": 14, "nacre": 16, "etching": 6, "stipple": 6}.get(
-        finish, 10
-    )
+    count = {
+        "paper": 5,
+        "porcelain": 14,
+        "nacre": 16,
+        "etching": 6,
+        "stipple": 6,
+        "woodcut": 4,
+        "lacquer": 14,
+        "halo": 13,
+        "contour": 8,
+    }.get(finish, 10)
     level = np.minimum((tones * count).astype(int), count - 1)
     transparent = item.opacity < 1
     for face in (False, True):
@@ -145,12 +177,23 @@ def paint(layer, s, visible, tones, recipe, draft):
             if ops:
                 fill = palette(color, finish, i / (count - 1))
                 layer.path(f"{name} {i + 1}", ops, fill, opacity=item.opacity)
+                if finish == "contour" and not transparent and i > levels[0]:
+                    layer.path(
+                        f"Tone boundary {i}",
+                        ops,
+                        stroke="FFF5DD",
+                        width=1.25,
+                        opacity=0.85,
+                    )
     if not transparent and finish in (
         "etching",
         "stipple",
         "gilt",
         "paper",
         "cyanotype",
+        "woodcut",
+        "contour",
+        "halo",
     ):
         texture(layer, plate, s, visible, tones, finish)
 
@@ -209,11 +252,19 @@ def texture(layer, plate, s, visible, tones, finish):
     if finish != "stipple":
         ops = path(plate, visible)
         if ops:
-            color = {"gilt": "EBC575", "cyanotype": "AEF5FF", "paper": "FFEDCC"}.get(
-                finish, "213B4C"
-            )
+            color = {
+                "gilt": "EBC575",
+                "cyanotype": "AEF5FF",
+                "paper": "FFEDCC",
+                "halo": "BFFFFF",
+                "contour": "203F46",
+                "woodcut": "171E25",
+            }.get(finish, "213B4C")
             layer.path(
-                "Cut edge", ops, stroke=color, width=2 if finish == "gilt" else 1.3
+                "Cut edge",
+                ops,
+                stroke=color,
+                width={"woodcut": 3.1, "gilt": 2}.get(finish, 1.3),
             )
 
 

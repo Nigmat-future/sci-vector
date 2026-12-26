@@ -1,0 +1,13 @@
+{
+  "format": "sci-vector.axial/1",
+  "title": "Imaging optics",
+  "series": "02    /    OPTICS",
+  "accent": "056761",
+  "layers": [
+    {"kind":"bezel", "name":"Retaining ring", "detail":"The front ring holds the first element in its seat.", "open":295, "closed":-134},
+    {"kind":"front", "name":"Front element", "detail":"A curved glass element admits incoming light.", "open":561, "closed":-98},
+    {"kind":"iris", "name":"Iris diaphragm", "detail":"Eight blades define the aperture between the lenses.", "open":843, "closed":-26},
+    {"kind":"rear", "name":"Rear element", "detail":"The second lens sits behind the diaphragm.", "open":1112, "closed":17},
+    {"kind":"sensor", "name":"Image sensor", "detail":"A pixel array occupies the centre of the sensor board.", "open":1383, "closed":119}
+  ]
+}

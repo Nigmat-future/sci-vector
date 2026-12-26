@@ -20,7 +20,18 @@ Label = Annotated[
     ),
 ]
 Finish = Literal[
-    "gouache", "porcelain", "nacre", "paper", "etching", "cyanotype", "stipple", "gilt"
+    "gouache",
+    "porcelain",
+    "nacre",
+    "paper",
+    "etching",
+    "cyanotype",
+    "stipple",
+    "gilt",
+    "halo",
+    "lacquer",
+    "woodcut",
+    "contour",
 ]
 
 

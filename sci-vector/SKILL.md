@@ -23,6 +23,15 @@ Resolve paths from this Skill. In the examples below, `<run>` means the installe
 | Revise a spatial recipe, or keep moving simple solids in Studio | Follow the spatial workflow below. |
 | Compose, publish, animate or use specialized styles | Open only the relevant entry in [workflow details](references/workflows.md). Substitute the installed launcher for the Python command in older guides. |
 
+## Compare, animate and check figures
+
+Use [the command guide](references/editions.md) for examples. Keep the editable sources and use a fresh output location for each command.
+
+- For a chloroplast, mitochondrion, rocky planet, cable, logarithmic spiral or plain weave, use `scene` with the matching schematic starter. Use `editions` to compare finishes and palettes with the camera fixed. Use `orbit` to sweep a camera, light or cut plane and keep editable keyframes.
+- Use `atlas` with local mmCIF or cached coordinates for a fixed-scale comparison. For a teaching model of a bearing or optical stack, use `axial`. Use `explode` for molecular assemblies.
+- In Studio, **Colour** previews a whole figure or selection and can save the colour map. Use `layer-explorer` to export an offline viewer from a graph.
+- For rendered PNGs, use `colour-proof` to flag boundaries to inspect. Use `journal-sheet` with graphs to compare publication widths. Report unresolved warnings and confirm the intended journal's requirements separately.
+
 ## Sculpt a 2.5D illustration
 
 For “画一个囊泡剖面，用于组会”, run `<run> sculpt vesicle -o <new-folder>`. `cell`, `plant`, `bacterium`, `neuron`, `synapse`, `tissue`, `villus`, `artery`, `alveolus` and `kidney` are ready too. When the user wants one of these changed, copy its file, edit the copy and draw that. For anything else, write a subject file. Open `references/sculpt-board.jpg` first and match that level: forms with structure, sunk and cut interiors, a quiet palette with one accent. Never deliver bare ellipsoids and pipes. Draft, look at the picture and the close-ups, fix the three worst things, and repeat at least three times. The printed review finds measurable faults and cannot tell you that a figure is good.

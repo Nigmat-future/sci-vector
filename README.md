@@ -1,10 +1,10 @@
 # Sci Vector
 
-**[Sci Vector v1.3.4](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.3.4)** · [Windows Studio + offline Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/Sci-Vector-Windows.zip) · [Lightweight Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/sci-vector.zip) · [Try the editable example](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/Vesicle-revisions.zip)
+**[Sci Vector v1.3.5](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.3.5)** · [Windows Studio + offline Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/Sci-Vector-Windows.zip) · [Lightweight Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/sci-vector.zip) · [Offline examples](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/Figure-studies.zip)
 
 Draw an editable scientific figure from a brief, manuscript, slide or structure. Keep the source so you can change the view or revise a single object later.
 
-**New in v1.3.4** · [Eleven finished 2.5D illustrations](#draw-a-25d-illustration), from an opened cell to an artery wall, and a guide that lets Codex draw new subjects at the same level. The Windows download includes Studio and the offline Codex Skill.
+**[New in v1.3.5](#compare-animate-and-check-figures)** · Compare eight treatments of one chloroplast, move the cut through a vesicle, or try the new **Colour** panel in Studio. [Download the examples](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/Figure-studies.zip) to explore the results offline.
 
 ## Choose how to start
 
@@ -13,6 +13,45 @@ Draw an editable scientific figure from a brief, manuscript, slide or structure.
 | Edit a sample in a browser | [Try the vesicle](https://nigmat-future.github.io/sci-vector/) | Select a receptor, change its colour and export before closing the tab. No account required. |
 | Work with a local image, presentation or manuscript | [Windows Studio](#try-studio) | Open your figure, start with a description or try the sample. |
 | Ask Codex to draw and revise | [Install one Skill](#use-it-in-codex) | Describe the source, what matters and where the figure will appear. |
+
+## Compare, animate and check figures
+
+[![The same chloroplast in Halo, Lacquer, Woodcut and Contour. The top row uses the original colours and the bottom row uses Dusk.](docs/media/chloroplast-editions.png)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/Figure-studies.zip)
+
+The camera, lights and section stay fixed across these eight drawings. Extract the [offline examples](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/Figure-studies.zip) and open `editions/index.html`. Pick a reference on the left, choose a version on the right and drag the divider. Open `editions.pptx` to edit the projected shapes.
+
+| Task | Where to start | What to try |
+| --- | --- | --- |
+| [Cut a spatial scene](sci-vector/references/spatial.md) | Studio → File → 2.5D scene | Choose a chloroplast, mitochondrion, rocky planet, seven-conductor cable, logarithmic spiral or plain weave. |
+| [Compare materials](sci-vector/references/editions.md) | `editions` | Combine Halo, Lacquer, Woodcut and Contour with different palettes. Keep selected objects unchanged with `--keep`. |
+| [Move a section](docs/spatial-motion.md) | `orbit` | Animate the camera, cut and light. Scrub the offline player or edit the keyframes in PowerPoint. |
+| [Compare molecular structures](docs/structure-atlas.md) | `atlas` | Compare styles and angles at the same scale using a local mmCIF or cached structure. |
+| [Recolour layers](docs/studio-palette.md) | Studio → Colour | Preview a selection or the whole figure, save a colour map and apply the changes in one revision. |
+| [Take an assembly apart](docs/new-exploded-recipes.md) | `axial` | Slide a thrust bearing or optical stack open and export a two-slide PowerPoint animation. |
+| [Explore layers](docs/figure-review.md#explore-layers) | `layer-explorer` | Search, isolate and identify parts in an offline viewer with an optional quiz. |
+| [Check colour separation](docs/colour-proof.md) | `colour-proof` | Compare a PNG with greyscale and three colour-vision simulations on one A4 sheet. |
+| [Check publication sizes](docs/figure-review.md#check-print-sizes) | `journal-sheet` | Compare figures at multiple widths and review text size, line weight and colour warnings. |
+
+### Try it on your own computer
+
+With the [Python dependencies installed](#try-studio), run these commands from the repository root. Choose new output folders. In Windows Command Prompt, use `"Sci Vector.exe" --cli` from the portable folder in place of `python sci-vector/scripts/sci_vector.py`. With the installed Windows Skill, use `run.cmd` in its folder.
+
+```sh
+python sci-vector/scripts/sci_vector.py editions chloroplast --finishes halo lacquer woodcut contour --palettes original dusk --workers 2 -o out/leaf
+python sci-vector/scripts/sci_vector.py orbit vesicle --turn -47 --cut-from 3.96 --cut-to 0.45 --frames 32 --keys 4 -o out/sweep
+python sci-vector/scripts/sci_vector.py axial optics -o out/lens
+python sci-vector/scripts/sci_vector.py layer-explorer out/lens -o out/lens.html
+python sci-vector/scripts/sci_vector.py colour-proof out/lens --views -o out/colour
+python sci-vector/scripts/sci_vector.py journal-sheet out/lens --widths-mm 85 180 --proof-pdf -o out/print
+```
+
+For a structure, replace `model.cif` with your local file and run `python sci-vector/scripts/sci_vector.py atlas model.cif --looks ribbon cutout poster --angles 0 95 -o out/atlas`. The atlas does not fetch coordinates. The optional `orbit --mp4` export needs ffmpeg with libx264. GIF and HTML work without it.
+
+For Codex, try this with the updated Skill.
+
+> Use $sci-vector to draw a chloroplast in section. Keep the cut and camera fixed. Show me Halo and Woodcut in the original palette and Dusk. Give me the comparison page and editable slides.
+
+The scenes and exploded assemblies are schematic. Check scientific colour encodings, labels and dimensions against your source. The print and colour reports flag items for review. Confirm the journal's current requirements before submission.
 
 ## From a brief to a revised figure
 
@@ -26,9 +65,9 @@ Start a new Codex session. Send these two prompts in order. You can write both t
 
 > Make the opening a little larger and turn the cargo blue. Keep everything else the same.
 
-[![The same vesicle drawn twice. In the revision the opening is wider and the cargo proteins are blue. The camera, the light and every other object are unchanged.](docs/media/vesicle-revisions.jpg)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/Vesicle-revisions.zip)
+[![The same vesicle drawn twice. In the revision the opening is wider and the cargo proteins are blue. The camera, the light and every other object are unchanged.](docs/media/vesicle-revisions.jpg)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/Vesicle-revisions.zip)
 
-[Download both editable figures and their sources](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/Vesicle-revisions.zip). The first drawing is a ready subject. The revision changes two lines in a copy of its Python file, then Sci Vector recalculates the section, the light and the shadows. Shapes and counts are illustrative.
+[Download both editable figures and their sources](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/Vesicle-revisions.zip). The first drawing is a ready subject. The revision changes two lines in a copy of its Python file, then Sci Vector recalculates the section, the light and the shadows. Shapes and counts are illustrative.
 
 ## Molecular illustration
 
@@ -47,7 +86,7 @@ Start a new Codex session. Send these two prompts in order. You can write both t
 
 ## Draw a 2.5D illustration
 
-[![Eleven schematic illustrations on cream paper: a neuron, an animal cell, a plant cell, a bacterium, a synapse, a vesicle, an artery wall, pulmonary alveoli, an intestinal villus, lining tissue and a kidney.](docs/media/illustrations.jpg)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/Illustrations.zip)
+[![Eleven schematic illustrations on cream paper: a neuron, an animal cell, a plant cell, a bacterium, a synapse, a vesicle, an artery wall, pulmonary alveoli, an intestinal villus, lining tissue and a kidney.](docs/media/illustrations.jpg)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/Illustrations.zip)
 
 In [Studio](#try-studio), choose **File → 2.5D illustration** and pick a subject. Studio draws it on your computer in a minute or two and opens it as a project. Each part is one named group. You can move it, recolour it and export the figure to PowerPoint, SVG, PDF or PNG.
 
@@ -62,7 +101,7 @@ python sci-vector/scripts/sci_vector.py sculpt --list
 python sci-vector/scripts/sci_vector.py sculpt neuron -o out/neuron
 ```
 
-[Download all eleven as editable PowerPoint slides](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/Illustrations.zip) · [How a new subject is made](sci-vector/references/sculpt.md)
+[Download all eleven as editable PowerPoint slides](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/Illustrations.zip) · [How a new subject is made](sci-vector/references/sculpt.md)
 
 The illustrations are schematic. Proportions, colours and counts are not measurements. A moved part keeps the light it was drawn with. To change the cut or the light, edit the subject file and draw it again.
 
@@ -108,9 +147,9 @@ In [Studio](#try-studio), choose **File → Draw a molecular structure**. Enter 
 
 Try `1NSF`. In **Structure settings**, choose **Cutout** and the ATP 858 pocket on chain A, copy 1. Select **Redraw as new project**. The original project keeps its manual edits.
 
-[![Two projections of the NSF hexamer and a close-up of ATP 858 showing six distances to nearby residues.](docs/media/1nsf-pocket.png)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/1NSF-pocket.pptx)
+[![Two projections of the NSF hexamer and a close-up of ATP 858 showing six distances to nearby residues.](docs/media/1nsf-pocket.png)](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/1NSF-pocket.pptx)
 
-[Edit this slide in PowerPoint](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/1NSF-pocket.pptx) · [Numbering and distance limits](docs/structures.md#ligand-pockets) · [Structure and article credits](CREDITS.md#molecular-structures)
+[Edit this slide in PowerPoint](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/1NSF-pocket.pptx) · [Numbering and distance limits](docs/structures.md#ligand-pockets) · [Structure and article credits](CREDITS.md#molecular-structures)
 
 For a command-line drawing, start in a fresh Python 3.11 environment.
 
@@ -193,9 +232,9 @@ Open the [binary search tree](https://nigmat-future.github.io/sci-vector/studies
 
 Sci Vector Studio is a local editor for scientific figures. Bring a diagram, a manuscript or a PowerPoint slide. Describe an edit in English or Chinese, check the proposed changes and save them as one revision.
 
-On Windows x64, extract the entire [Studio v1.3.4 ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/Sci-Vector-Windows.zip) and open `Sci Vector.exe`. The portable build is unsigned. [Release notes and checksums](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.3.4)
+On Windows x64, extract the entire [Studio v1.3.5 ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/Sci-Vector-Windows.zip) and open `Sci Vector.exe`. The portable build is unsigned. [Release notes and checksums](https://github.com/Nigmat-future/sci-vector/releases/tag/v1.3.5)
 
-**Upgrading to v1.3.4?** Close Studio, back up your library and extract the new version into its own folder. Existing projects open unchanged. The new gallery is under **File → 2.5D illustration**, and the section editor stays under **File → 2.5D scene**.
+**Upgrading to v1.3.5?** Close Studio, back up your library and extract the new version into its own folder. Open **Colour** to try a palette or **File → 2.5D scene** for the new starters. The [eleven finished illustrations](#draw-a-25d-illustration) are under **File → 2.5D illustration**. To update an installed Skill, also run **Install Skill.cmd** and start a new Codex session.
 
 In **Export**, use **Editable figure** for PowerPoint groups, **Share a flattened copy** for a visible-only copy with reviewed credits, or **Private project with history** to continue later. The private archive may contain manuscripts, hidden layers and other source material.
 
@@ -339,9 +378,9 @@ The local parser recognizes tissue, membrane, antibody and vesicle scenes. It ca
 
 The Codex skill works with local files. For the [browser examples](https://nigmat-future.github.io/sci-vector/#codex), [pair the browser](docs/connections.md#use-codex-or-claude-code) without installing the skill.
 
-**Windows x64.** Extract [Studio and the offline Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/Sci-Vector-Windows.zip). Double-click `Install Skill.cmd` beside `Sci Vector.exe`. It installs an independent offline runtime under the Skill and verifies a sample. The standalone editor also works without the Skill.
+**Windows x64.** Extract [Studio and the offline Skill](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/Sci-Vector-Windows.zip). Double-click `Install Skill.cmd` beside `Sci Vector.exe`. It installs an independent offline runtime under the Skill and verifies a sample. The standalone editor also works without the Skill.
 
-**Python 3.11.** Extract the [lightweight Skill ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.4/sci-vector.zip) to a fresh directory outside the installed Skill. Open the extracted `sci-vector` directory and ask Codex to install it, or use Python 3.11 with pip and venv. The first installation downloads dependencies. For updates use the same procedure. A failed sample check restores the previous Skill. See [setup and recovery](sci-vector/references/setup.md).
+**Python 3.11.** Extract the [lightweight Skill ZIP](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/sci-vector.zip) to a fresh directory outside the installed Skill. Open the extracted `sci-vector` directory and ask Codex to install it, or use Python 3.11 with pip and venv. The first installation downloads dependencies. For updates use the same procedure. A failed sample check restores the previous Skill. See [setup and recovery](sci-vector/references/setup.md).
 
 ```bash
 python scripts/bootstrap.py install

@@ -26,6 +26,7 @@ COOL = {
     "ochre": ("2C98A4", "D9FFFA"),
     "sage": ("349C98", "DEFFF3"),
     "blush": ("5088BC", "E6F1FF"),
+    "stone": ("667C90", "E6EBF0"),
 }
 WARM = {
     "ink": ("D0603A", "FFF0C2"),
@@ -34,6 +35,7 @@ WARM = {
     "ochre": ("CE8034", "FFF3C4"),
     "sage": ("C98436", "FFF5CE"),
     "blush": ("D4664E", "FFE8CC"),
+    "stone": ("B47C60", "F7E9D8"),
 }
 LINES = 0.105  # contour length per unit of visible area, in style units
 NEAREST, WIDEST = 5.5, 15.0  # limits for the distance between two planes

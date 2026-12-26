@@ -256,6 +256,25 @@ def test_domain_masks_use_internal_positions_and_leave_a_separate_remainder(tmp_
         recipe_for(model, regions=regions * 2)
 
 
+def test_every_look_draws_the_residues_outside_the_regions(tmp_path):
+    from structures.deliver import compose
+    from structures.editor import recipe_for
+    from structures.looks import LOOKS
+
+    local = tmp_path / "split.cif"
+    local.write_text(cif(rod()), encoding="utf-8")
+    model = read(local)
+    regions = [{"chain": "H", "name": "First", "spans": [[1, 25]]}]
+    # Darkfield keeps a second set of colours for the parts in focus.
+    for look, focus in [*((k, None) for k in LOOKS), ("darkfield", ["Other residues"])]:
+        recipe, _ = recipe_for(model, look=look, regions=regions, angle="fixed")
+        assert "Other residues" in [g.label for g in recipe.groups]
+        scene = compose(model, recipe, look, focus=focus)
+        names = [m.name for layer in scene.layers for m in layer.marks]
+        names += [layer.label for layer in scene.layers]
+        assert any("Other residues" in str(name) for name in names), look
+
+
 def test_entity_grouping_keeps_chain_specific_regions_separate(tmp_path):
     from structures.editor import recipe_for
 

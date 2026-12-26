@@ -19,6 +19,19 @@ Try a 2.5D section
     angle and choose Create new figure. Save recipe keeps the spatial
     model. Edits made on the projected page stay in that project.
 
+Compare and check figures
+
+    Open Colour to preview a palette, save a map or check greyscale.
+    In File, choose 2.5D scene to cut a chloroplast or a rocky planet.
+    From this folder, try these commands in Command Prompt with new outputs.
+
+    "Sci Vector.exe" --cli axial optics -o lens
+    "Sci Vector.exe" --cli layer-explorer lens -o lens.html
+    "Sci Vector.exe" --cli colour-proof lens -o colours
+    "Sci Vector.exe" --cli journal-sheet lens --widths-mm 85 180 -o print
+
+    See Skill/sci-vector/references/editions.md for editions, orbit and atlas.
+
 Try the vesicle
 
     Make the second receptor blue and move it up 12 px.

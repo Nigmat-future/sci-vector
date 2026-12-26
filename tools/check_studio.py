@@ -70,7 +70,20 @@ def exercise(base: str, mmcif: Path | None = None) -> None:
     assert fetch(home + "/scene", raw=True) == recipe
     print("Imported and edited a scene without changing its recipe.", flush=True)
     examples = fetch("/api/spatial/examples")
-    assert {"cell", "tissue", "vesicle", "kidney"} <= set(examples)
+    assert {
+        "cell",
+        "tissue",
+        "vesicle",
+        "kidney",
+        "chloroplast",
+        "mitochondrion",
+        "planet",
+        "cable",
+        "spiral",
+        "weave",
+    } <= set(examples)
+    assert b"export function palette" in fetch("/assets/palette.js", raw=True)
+    assert fetch("/assets/palette.css", raw=True)
     recipe = json.dumps(examples["kidney"]).encode()
     preview = fetch("/api/spatial/preview", recipe)
     assert "<path" in preview["svg"] and "<image" not in preview["svg"]

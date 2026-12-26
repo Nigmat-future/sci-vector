@@ -9,7 +9,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Annotated, Final, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializeAsAny,
+    StringConstraints,
+    model_validator,
+)
 
 from .scene import Box, Layer, Mark, Scene
 
@@ -58,7 +65,9 @@ class Paint(Record):
     stroke: Color | None = None
     width: Length = 1
     opacity: float = Field(default=1, ge=0, le=1)
-    ops: tuple[Command, ...] = ()
+    # Validate the command union on input. Frozen tuples of scalars need no
+    # repeated union dispatch when saving an unchanged path in a new revision.
+    ops: SerializeAsAny[tuple[Command, ...]] = ()
     text: Content = ""
     size: Length = 0
     family: Literal["cjk", "serif", "sans"] = "sans"

@@ -5,10 +5,10 @@ from __future__ import annotations
 import math
 import os
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Iterable
 
 from fontTools.pens.basePen import BasePen
 from fontTools.svgLib.path import parse_path
@@ -187,13 +187,18 @@ def fit(text, width, height, size, minimum, family="sans", bold=False, leading=1
 
 
 def _box_for(ops):
-    pts = [point for op in ops for point in op[1:]]
-    if not pts:
+    # Include every control point. Avoid transposing large contours twice.
+    x = y = math.inf
+    r = b = -math.inf
+    for op in ops:
+        for u, v in op[1:]:
+            if not (-1e6 <= u <= 1e6 and -1e6 <= v <= 1e6):
+                raise ValueError("Non-finite or unbounded path.")
+            # Four min/max calls per point dominate dense illustrations.
+            x, r = (u if u < x else x), (u if u > r else r)  # noqa: FURB136
+            y, b = (v if v < y else y), (v if v > b else b)  # noqa: FURB136
+    if x == math.inf:
         raise ValueError("A path must have coordinates.")
-    x, y = map(min, zip(*pts))
-    r, b = map(max, zip(*pts))
-    if not all(math.isfinite(n) and abs(n) <= 1e6 for pair in pts for n in pair):
-        raise ValueError("Non-finite or unbounded path.")
     return Box(x, y, max(0.001, r - x), max(0.001, b - y))
 
 
@@ -243,8 +248,8 @@ def line_ops(points, closed=False, smooth: float = 0):
             b = p[i]
             c = p[(i + 1) % len(p)]
             d = p[(i + 2) % len(p)] if closed or i + 2 < len(p) else p[-1]
-            u = tuple(x + (z - y) * smooth / 6 for x, y, z in zip(b, a, c))
-            v = tuple(x - (z - y) * smooth / 6 for x, y, z in zip(c, b, d))
+            u = (b[0] + (c[0] - a[0]) * smooth / 6, b[1] + (c[1] - a[1]) * smooth / 6)
+            v = (c[0] - (d[0] - b[0]) * smooth / 6, c[1] - (d[1] - b[1]) * smooth / 6)
             ops.append(("C", u, v, c))
     else:
         ops.extend(("L", pt) for pt in p[1:])
@@ -275,9 +280,20 @@ def coord(v):
 
 
 def d_path(ops):
-    return " ".join(
-        op[0] + " ".join(coord(x) + " " + coord(y) for x, y in op[1:]) for op in ops
-    )
+    # The common commands carry exactly one or three points. Avoid creating
+    # a slice and an inner generator for every command in a compound path.
+    def point(p):
+        return coord(p[0]) + " " + coord(p[1])
+
+    parts = []
+    for op in ops:
+        if len(op) == 4:
+            parts.append(op[0] + point(op[1]) + " " + point(op[2]) + " " + point(op[3]))
+        elif len(op) == 2:
+            parts.append(op[0] + point(op[1]))
+        else:
+            parts.append(op[0] + " ".join(map(point, op[1:])))
+    return " ".join(parts)
 
 
 @dataclass

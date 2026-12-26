@@ -23,6 +23,32 @@ def specimen() -> Scene:
     return scene
 
 
+def test_frozen_commands_keep_their_wire_format_and_control_points():
+    from harness.graph import Graph
+    from harness.scene import Box, _box_for, d_path
+
+    ops = [("M", (-0.0001, 0)), ("L", (5, 4)), ("C", (-3, 7), (12, -4), (2, 1)), ("Z",)]
+    assert _box_for(ops) == Box(-3, -4, 15, 11)
+    assert d_path(ops) == "M-0 0 L5 4 C-3 7 12 -4 2 1 Z"
+    scene = Scene(120, 120, "α")
+    scene.layer("node", "node", "β").path("curve", ops, "111111")
+    graph = Graph.model_validate(scene)
+    data = graph.model_dump_json()
+    assert (
+        '"ops":[["M",[-0.0001,0.0]],["L",[5.0,4.0]],["C",[-3.0,7.0],[12.0,-4.0],[2.0,1.0]],["Z"]]'
+        in data
+    )
+    assert Graph.model_validate_json(data) == graph
+
+
+@pytest.mark.parametrize("v", [float("nan"), float("inf"), -1000001, 1000001])
+def test_bad_interior_control_point_is_never_ignored(v):
+    from harness.scene import _box_for
+
+    with pytest.raises(ValueError, match="unbounded"):
+        _box_for([("M", (0, 0)), ("C", (2, 1), (v, 5), (6, 7))])
+
+
 def test_paths_text_and_opacity_survive_roundtrip(tmp_path: Path) -> None:
     from studio.document import load_scene, save_scene
 

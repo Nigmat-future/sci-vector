@@ -44,7 +44,10 @@ def test_studio_round_trip_and_offline_exports(page, tmp_path):
     node["marks"][1].update(owner="export", family="cjk", bold=True)
     data["layers"][10].update(source="export", target="obj_002")
     original = Graph.model_validate(data)
-    page.goto(demo.ORIGIN + "import.html#codex")
+    # Chrome asks for the tab icon after the load event. Wait for it here so the
+    # request log below starts once the page has everything it needs.
+    with page.expect_request(demo.ORIGIN + "icon.svg"):
+        page.goto(demo.ORIGIN + "import.html#codex")
     page.evaluate("document.fonts.ready")
     assert not page.locator("#ai-edit, #assistant").count()
     assert not page.evaluate(

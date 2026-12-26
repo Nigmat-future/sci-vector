@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from io import BytesIO
-from math import ceil, radians, sqrt
+from math import ceil, sqrt
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +13,7 @@ from harness.scene import Box, Layer, Scene
 from motion import Keyframe, Timeline, animate, bind
 from PIL import Image
 
+from .brand import imprint
 from .detail import (
     BLUE,
     INK,
@@ -36,9 +37,8 @@ def _plate(subject: Layer, settings: DetailSettings) -> Scene:
     scene = Scene(W, H, title)
     scene.layer("sheet", "ground", "Paper").rect(Box(0, 0, W, H), PAPER)
     brand = scene.layer("imprint", "extra", "Sci Vector")
-    for rx in (17, 12.3, 7.5, 2.6):
-        brand.oval(91, 70, rx, 22, None, BLUE, 1.9, a=radians(-34), name="Imprint")
-    brand.text("Sci Vector", 127, 67, 41, INK, True, "serif", "left")
+    imprint(brand, 86, 67)
+    brand.text("Sci Vector", 111, 67, 41, INK, True, "serif", "left")
     if settings.folio.strip():
         _caption(brand, settings.folio, W - 70, 67, 600, 34, INK, align="right")
     brand.line([(70, 117), (W - 70, 117)], INK, 2.3)

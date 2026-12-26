@@ -1,0 +1,118 @@
+"""Prepare the public Sci Vector site for a direct Cloudflare Pages upload."""
+
+import argparse
+import json
+import re
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PLAY = ROOT / "docs" / "play"
+GITHUB = "https://nigmat-future.github.io"
+STATIC_ONLY = {".nojekyll", "cod-ids.svz", "cod.js", "crystals.js"}
+
+
+def build(output: Path, domain: str) -> None:
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.pages\.dev", domain):
+        raise ValueError("Supply the assigned Pages production hostname.")
+    origin = "https://" + domain
+    tracked = subprocess.check_output(
+        ["git", "ls-files", "-z", "--", "docs/play"], cwd=ROOT
+    ).decode("utf8")
+    names = {
+        path.removeprefix("docs/play/") for path in tracked.split("\0") if path
+    } - STATIC_ONLY
+    # Only this public application is staged. Exclude personal inputs, tests,
+    # build folders and the snapshot lookup used by the GitHub Pages version.
+    names.update(("crystals.html", "crystals.css", "chemistry.html"))
+    names.update(
+        "chemistry/" + item
+        for item in (
+            "app.js",
+            "diagram.js",
+            "engine.js",
+            "lookup.js",
+            "model.js",
+            "style.css",
+            "validate.js",
+            "ocl/openchemlib.js",
+            "ocl/resources.json",
+            "ocl/LICENSE.txt",
+        )
+    )
+    names.update(
+        "crystal/" + p.name
+        for p in (PLAY / "crystal").iterdir()
+        if p.suffix in {".js", ".css"}
+    )
+    output.mkdir(parents=True, exist_ok=False)
+    for name in sorted(names):
+        source = PLAY / name
+        if (
+            not source.resolve().is_relative_to(PLAY)
+            or source.is_symlink()
+            or source.suffix
+            not in {
+                ".css",
+                ".html",
+                ".js",
+                ".mjs",
+                ".txt",
+                ".svg",
+                ".svz",
+                ".png",
+                ".pyz",
+                ".woff2",
+                ".json",
+            }
+        ):
+            raise ValueError("Unexpected public asset " + name)
+        target = output / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        data = source.read_bytes()
+        if source.suffix in {".html", ".js", ".mjs"}:
+            text = data.decode("utf8")
+            if source.suffix == ".html":
+                text = text.replace(GITHUB + "/sci-vector/", origin + "/")
+                text = text.replace(" https://datasets-server.huggingface.co/rows", "")
+                for page in ("molecules", "crystals", "chemistry", "studies"):
+                    text = text.replace(
+                        origin + "/" + page + ".html", origin + "/" + page
+                    )
+            if name == "sci-vector.mjs":
+                # Retain the connector's single trusted origin.
+                text = text.replace(
+                    "const origin = '" + GITHUB + "';",
+                    "const origin = '" + origin + "';",
+                )
+            for page in ("molecules", "crystals", "chemistry"):
+                text = text.replace('href="' + page + '.html"', 'href="/' + page + '"')
+            data = text.encode("utf8")
+        target.write_bytes(data)
+
+    launcher = (ROOT / "tools/crystal_entry.js").read_text(encoding="utf8")
+    launcher = launcher.replace(GITHUB + "/sci-vector/molecules.html", "/molecules")
+    launcher = launcher.replace("https://sci-vector.pages.dev/chemistry", "/chemistry")
+    (output / "crystals.js").write_text(launcher, encoding="utf8")
+    (output / "_worker.js").write_bytes((ROOT / "tools/crystal_pages.mjs").read_bytes())
+    routes = {"version": 1, "include": ["/api/*"], "exclude": []}
+    (output / "_routes.json").write_text(json.dumps(routes) + "\n", encoding="utf8")
+    (output / "404.html").write_text(
+        '<!doctype html><html lang="en"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<title>Page missing · Sci Vector</title><link rel="stylesheet" href="/play.css">'
+        '<h1>Page not found</h1><p>Go to <a href="/">Sci Vector</a>, '
+        '<a href="/molecules">Molecules</a>, <a href="/crystals">Crystals</a> '
+        'or <a href="/chemistry">Chemistry</a>.</p></html>\n',
+        encoding="utf8",
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, help="New, empty output directory")
+    parser.add_argument(
+        "--domain", required=True, help="Production hostname without https://"
+    )
+    args = parser.parse_args()
+    build(args.output, args.domain)

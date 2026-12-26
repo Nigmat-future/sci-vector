@@ -1,4 +1,7 @@
 interface:
   display_name: "Sci Vector"
   short_description: "Draw, check and animate editable scientific figures"
+  icon_small: "./scripts/studio/web/icon.svg"
+  icon_large: "./scripts/studio/web/sign.svg"
+  brand_color: "#1D42AB"
   default_prompt: "Use $sci-vector to make an editable figure from my material, check the result and show me the recommended draft."

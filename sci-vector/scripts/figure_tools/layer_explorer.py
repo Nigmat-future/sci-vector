@@ -8,6 +8,7 @@ from pathlib import Path
 
 from harness.exports import svg_text
 from harness.graph import Graph, load_graph
+from studio.brand import SIGN
 
 
 def render(graph: Graph, *, language: str = "en") -> str:
@@ -21,6 +22,7 @@ def render(graph: Graph, *, language: str = "en") -> str:
     head, tail = _PAGE.split("<!-- ARTWORK -->")
     title = escape(graph.title.strip() or "Untitled")
     head = head.replace("@LANG@", "zh-CN" if language == "zh" else "en")
+    head = head.replace("@SIGN@", SIGN.read_text(encoding="utf8"))
     head = head.replace("@TITLE@", title)
     return head + svg_text(graph.scene()) + tail
 
@@ -78,9 +80,8 @@ _PAGE = r"""<!doctype html>
 :root{--line:#d5dcd8;--teal:#00675e;--muted:#586e71;--paper:#fff}
 header,.bar,.tools,.details,.row,.heading,.actions,.quizbar{display:flex;align-items:center;gap:10px}
 header{height:64px;border-bottom:1px solid var(--line);padding:0 3vw;background:white;gap:16px}
-.logo{display:inline-grid;grid-template-columns:repeat(3,7px);transform:skewY(-29deg);gap:2px}
-.logo b{background:#03685e;height:19px}.logo b:nth-child(2){background:#38a9a0}.logo b:last-child{background:#c66c3b}
-.brand{font-size:19px;font-weight:650;letter-spacing:-.6px}.sep{height:18px;width:1px;background:var(--line)}
+.logo{flex:none;width:38px;margin:0 -17px 0 -7px}.logo svg{display:block;width:100%}
+.brand{font:700 20px/1 Georgia,serif;letter-spacing:-.4px;white-space:nowrap}.sep{height:18px;width:1px;background:var(--line)}
 .small,small,.count,.index,.meta{font:12px/1.45 Consolas,"Courier New",monospace;color:var(--muted)}
 .small{letter-spacing:1.6px;font-weight:700}.push{margin-left:auto}
 button,input{font:inherit;color:inherit;border:1px solid #ccd6d3;background:#fff;border-radius:6px;padding:8px 13px}
@@ -129,7 +130,7 @@ h2{font-size:17px;margin:0;letter-spacing:-.25px}
 .quizbar{margin-top:20px;flex-wrap:wrap}.quizbar button{margin-left:auto}.quiz p{color:#3c5a58}
 footer{display:flex;gap:14px;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-top:13px}
 @media(max-width:950px){.workspace{grid-template-columns:minmax(0,1fr) 290px;gap:12px}.details{flex-wrap:wrap;gap:7px}.detail-text{flex-basis:100%}.details .actions{width:100%}.small{letter-spacing:1px}}
-@media(max-width:740px){header{height:55px;gap:10px}.heading{margin:15px 0}.heading .count,.sep,.header-text{display:none}
+@media(max-width:740px){header{height:55px;gap:10px}.logo{margin-right:-11px}.heading{margin:15px 0}.heading .count,.sep,.header-text{display:none}
 .workspace{display:flex;flex-direction:column;height:auto}.viewer{height:clamp(430px,68dvh,680px)}aside{height:440px}
 .actions button{font-size:12px;padding:8px 9px}.details{padding:12px}.bar{padding:7px 10px;min-height:46px}.tools{gap:4px}
 footer{flex-direction:column;align-items:start;gap:4px}h1{font-size:26px}.quiz h3{margin-bottom:12px}.quiz{padding:13px 17px}}
@@ -138,7 +139,7 @@ footer{flex-direction:column;align-items:start;gap:4px}h1{font-size:26px}.quiz h
 </head>
 <body>
 <header>
-<span class="logo" aria-hidden="true"><b></b><b></b><b></b></span>
+<span class="logo" aria-hidden="true">@SIGN@</span>
 <span class="brand">Sci Vector</span><span class="sep"></span>
 <span class="small header-text" data-t="LAYER EXPLORER|图层探索"></span>
 <button class="push" data-c="lang"></button>

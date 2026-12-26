@@ -1,5 +1,6 @@
 /* The only network action here is an explicit request for a public PDB ID. */
 import { S,button,el,field,input,note,request,root,row,select,work } from './ui.js';
+import { localCore,crystalControls } from './crystals.js';
 
 const looks='ribbon cutout poster layered porcelain facets pattern embroidery atoms mesh bricks engraving darkfield'.split(' ');
 function style(value='auto'){
@@ -20,6 +21,7 @@ export function structureInput(chooser,prefill=''){
     field('Drawing style',look),fetch,
     el('p','hint','Fetch sends only this ID to RCSB for coordinates and region boundaries. Saved files are reused.'),
     chooser('Open mmCIF','.cif,.mmcif',file=>work('Drawing the structure…',async()=>{
+      if(await localCore(file))return true;
       const params=new URLSearchParams({kind:'mmcif',look:look.value,name:file.name.replace(/\.[^.]+$/,'').slice(0,160)});
       await S.load(await request('/api/import?'+params,file));
     })),el('p','hint','Local mmCIF files stay offline. Check the assembly and cite the original structure.'));
@@ -144,6 +146,7 @@ export function separation(panel,source){
 }
 export function structureControls(panel){
   const source=S.doc.structure;
+  if(source?.format==='sci-vector.crystal/1')return crystalControls(panel);
   if(!source){
     const redraw=button('Redraw as new project',()=>{},'wide outlined');
     redraw.disabled=true;

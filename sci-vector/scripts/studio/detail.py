@@ -8,7 +8,6 @@ in PowerPoint without changing the figure on the left.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import radians
 from pathlib import Path
 from typing import Literal
 
@@ -18,6 +17,7 @@ from harness.scene import Box, Layer, Scene, measure, union
 from motion import Keyframe, Timeline, animate
 from pydantic import Field
 
+from .brand import imprint
 from .history import fresh_folder
 from .state import EditError, Record, Sheet
 
@@ -161,9 +161,8 @@ def compose(
     paper = scene.layer(unique("sheet"), "ground", "Paper")
     paper.rect(Box(0, 0, W, H), PAPER)
     brand = scene.layer(unique("imprint"), "extra", "Sci Vector")
-    for rx in (17, 12.3, 7.5, 2.6):
-        brand.oval(89, 65, rx, 22, None, BLUE, 1.9, a=radians(-34), name="Imprint")
-    _caption(brand, "Sci Vector", 125, 61, 320, 39, INK, bold=True)
+    imprint(brand, 84, 61)
+    _caption(brand, "Sci Vector", 109, 61, 320, 39, INK, bold=True)
     if settings.folio.strip():
         _caption(brand, settings.folio, 1851, 62, 595, 33, INK, align="right")
     brand.line([(68, 112), (1852, 112)], INK, 2.2)

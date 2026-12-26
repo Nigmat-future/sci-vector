@@ -4,8 +4,10 @@ body{background:var(--sheet);color:var(--ink)}
 #workbench{max-width:1920px;min-height:100svh;margin:auto;padding:0 clamp(24px,3.4vw,64px);display:grid;grid-template-rows:auto 1fr auto}
 .mast,.actions,.brand,nav,.row,.folio,.zoom,.export,#command,#proposal,#strip,footer,.heading,.value,.split,.key,.returns{display:flex;align-items:center}
 .mast{border-bottom:2px solid var(--ink);justify-content:space-between;gap:20px;padding:23px 0 17px}
-.brand{font:720 2.55rem/.95 var(--serif);letter-spacing:-.055em;gap:10px;white-space:nowrap}
-.brand img{margin-top:-6px}
+.brand{font-size:2.55rem;gap:.2em;flex:none}
+/* Trim the square around the mark so the S meets the header rule. */
+.brand img{width:1.15em;height:auto;margin:-.1em -.21em}
+.brand .wordmark{width:4em;margin:0}
 nav{gap:clamp(16px,2.8vw,45px)}
 nav button{height:38px;font-weight:480}
 nav button[aria-pressed=true]{color:var(--accent);font-weight:680;text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px}
@@ -104,7 +106,7 @@ footer{justify-content:space-between;border-top:var(--line);gap:12px;min-height:
  .mast{padding:14px 0 10px}.brand{font-size:2.18rem}.folio{padding:4px 0}#margin{padding-top:16px}#strip{margin-top:8px;min-height:42px;padding:4px 0}#command{padding:4px 0}
 }
 @media(max-width:1000px){
- #workbench{padding:0 24px}.brand{font-size:2rem;gap:6px}.brand img{width:28px}.export{margin-left:9px}
+ #workbench{padding:0 24px}.brand{font-size:2rem}.export{margin-left:9px}
  nav{gap:18px}.spread{gap:24px;grid-template-columns:minmax(0,1fr) 284px}#strip{gap:7px}
  .swatches{gap:3px}.swatch{width:21px}.swatch::before{width:16px;height:16px}
 }
@@ -115,7 +117,7 @@ footer{justify-content:space-between;border-top:var(--line);gap:12px;min-height:
  #viewport{min-height:0;flex:none;height:clamp(245px,69vw,460px)}
  #revision span{display:none}.folio{padding:4px 0}.folio .row{gap:9px}#command{padding:4px 0}
  #command input{font-size:1rem}#strip{padding:4px 0;min-height:42px;margin-top:6px;gap:5px}
- .export{padding:0 12px;height:35px}.brand{font-size:1.85rem}.brand img{width:25px;margin-top:-3px}
+ .export{padding:0 12px;height:35px}.brand{font-size:1.85rem}
  footer{padding:8px 0}.table{scroll-margin-top:5px}
 }
 @media(max-width:535px){
@@ -133,7 +135,7 @@ footer{justify-content:space-between;border-top:var(--line);gap:12px;min-height:
  nav button{font-size:.82rem}.folio .row{gap:6px}.brand{gap:4px}
 }
 @media(max-width:355px){
- .brand img{display:none}.actions .icon{min-width:27px}
+ .brand{font-size:1.4rem}.actions .icon{min-width:27px}
  .export .symbol{display:none}
 }
 .first-steps{display:grid;gap:5px;margin:14px 0 18px}

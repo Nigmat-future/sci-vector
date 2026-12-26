@@ -126,15 +126,19 @@ header {
   border-bottom: 5px double var(--ink);
 }
 .identity {
-  white-space: nowrap;
-  font: 650 clamp(34px, 3.45vw, 52px) / 1 var(--serif);
-  gap: 0.24em;
-  letter-spacing: -0.06em;
+  font-size: clamp(34px, 3.45vw, 52px);
+  flex: none;
+  gap: 0.2em;
 }
 .identity img {
-  width: 0.84em;
-  height: 0.84em;
-  margin-top: -0.12em;
+  width: 1.15em;
+  height: auto;
+  /* Trim the square around the mark so the S meets the header rule. */
+  margin: -0.1em -0.21em;
+}
+.identity .wordmark {
+  width: 4em;
+  margin: 0;
 }
 .identity:hover {
   text-decoration: none;
@@ -620,18 +624,20 @@ fieldset input {
     justify-content: space-between;
   }
 }
-@media (max-width: 960px) {
+@media (max-width: 1400px) {
   .library {
     flex-wrap: wrap;
     padding-bottom: 0;
     column-gap: 6px;
   }
   .collection {
+    flex-wrap: wrap;
+    row-gap: 0;
     order: 1;
     flex-basis: 100%;
     margin-top: 10px;
     border-top: var(--hair);
-    gap: clamp(20px, 4vw, 38px);
+    column-gap: clamp(15px, 3vw, 38px);
     font-size: 0.9rem;
   }
   .collection a {
@@ -894,4 +900,15 @@ fieldset input {
   .eyebrow button {
     min-width: 28px;
   }
+}
+
+@media (max-width: 580px) {
+  .library .collection {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 0 10px;
+  }
+  .library .collection a:nth-child(3n+2) { text-align: center; }
+  .library .collection a:nth-child(3n) { text-align: right; }
 }

@@ -116,15 +116,20 @@ def bundle(target: Path) -> None:
     with TemporaryDirectory(dir=target, prefix=".build-") as work:
         dist = Path(work) / "dist"
         icon = Path(work) / "studio.ico"
-        graphic = resvg_py.svg_to_bytes(
-            svg_string=(web / "sign.svg").read_text(encoding="utf8"), width=256
-        )
-        with Image.open(BytesIO(graphic)) as image:
-            image.save(
-                icon,
-                format="ICO",
-                sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)],
+        # The small drawing keeps its cut open in the taskbar and title bar.
+        frames = []
+        for size in (256, 128, 64, 48, 32, 24, 16):
+            source = web / ("sign.svg" if size > 32 else "icon.svg")
+            graphic = resvg_py.svg_to_bytes(
+                svg_string=source.read_text(encoding="utf8"), width=size
             )
+            frames.append(Image.open(BytesIO(graphic)))
+        frames[0].save(
+            icon,
+            format="ICO",
+            sizes=[frame.size for frame in frames],
+            append_images=frames[1:],
+        )
         options = [
             "--name",
             "Sci Vector",

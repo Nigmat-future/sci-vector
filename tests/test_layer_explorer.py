@@ -21,7 +21,9 @@ def test_standalone_escapes_authored_content():
     page = render(graph(), language="zh")
     assert '<html lang="zh-CN">' in page
     assert page.count("<script>") == 1
-    assert page.count("<svg ") == 1
+    header, content = page.split("</header>")
+    assert header.count("<svg ") == 1 and header.count("<path ") == 4
+    assert content.count("<svg ") == 1
     assert "A &amp; B &lt;/title&gt;" in page
     assert "Alpha &quot;A&quot; &lt;unsafe&gt;" in page
     assert "Beta • 贝塔" in page

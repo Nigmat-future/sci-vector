@@ -105,7 +105,8 @@ def build(destination: Path) -> None:
         if source.name.endswith((".woff2", "-LICENSE.txt")):
             copyfile(source, destination / "fonts" / source.name)
     copyfile(ROOT / "LICENSE", destination / "LICENSE.txt")
-    copyfile(web / "sign.svg", destination / "sign.svg")
+    for name in ("sign.svg", "icon.svg", "wordmark.svg"):
+        copyfile(web / name, destination / name)
     data = artwork()
     (destination / "vesicle.svz").write_bytes(data)
     print(f"Built {destination} ({len(data):,} bytes of compressed artwork)")

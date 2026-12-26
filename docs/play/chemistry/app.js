@@ -1,0 +1,455 @@
+import { vector, outer } from '../drawing.js';
+import { downloadFile } from '../files.js';
+import { still, about, times } from '../crystal/projection.js';
+import { tile, materials, swatch, prepareModel, drawModel } from './model.js';
+import { readDiagram, drawDiagram, pens } from './diagram.js';
+import { classify, lookup, compute, examples } from './lookup.js';
+
+import { checkMolecule } from './validate.js';
+
+const $ = (id) => document.getElementById(id);
+const press = (button, on) => button.setAttribute('aria-pressed', String(on));
+const twoDigits = (n) => String(n).padStart(2, '0');
+const viewNames = { '2d': '2D structure', ball: 'Ball-and-stick', space: 'Space-filling' };
+const inputs = {
+  name: ['Compound name', 'Search PubChem by name', 'text'],
+  cid: ['PubChem CID', 'Enter a PubChem CID, e.g. 2244', 'numeric'],
+  smiles: ['SMILES', 'Paste SMILES, e.g. CCO · processed locally', 'text'],
+};
+let mode = 'name',
+  view = '2d',
+  pen = 0,
+  material = 0,
+  turn = still,
+  focus = '';
+let record, model, current, request, drag, frame, samples, editor, sketchJob;
+const stage = $('stage');
+const flat = () => view === '2d';
+const style = () => (flat() ? pens[pen] : materials[material]);
+
+function status(message = '', error = false) {
+  $('status').textContent = message;
+  $('status').classList.toggle('error', error);
+}
+function inputMode(next, clear = false) {
+  mode = next;
+  for (const button of $('modes').children) press(button, button.dataset.mode === mode);
+  const [label, placeholder, inputMode] = inputs[mode];
+  const field = $('entry');
+  field.setAttribute('aria-label', label);
+  field.placeholder = placeholder;
+  field.inputMode = inputMode;
+  if (clear) {
+    field.value = '';
+    field.focus();
+  }
+}
+
+function preview(graph) {
+  const pic = vector(graph);
+  const marks = graph.layers.filter((layer) => layer.id !== 'paper').flatMap((layer) => layer.marks);
+  const { x, y, w, h } = outer(marks);
+  const margin = Math.max(w, h) * 0.078;
+  pic.setAttribute('viewBox', [x - margin, y - margin, w + 2 * margin, h + 2 * margin].join(' '));
+  pic.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+  pic.setAttribute('aria-hidden', 'true');
+  return pic;
+}
+function thumbnails() {
+  const looks = $('looks');
+  const items = flat() ? pens : materials;
+  looks.classList.toggle('materials', !flat());
+  looks.replaceChildren(
+    ...items.map((f, i) => {
+      const button = document.createElement('button'),
+        thumb = document.createElement('span');
+      button.className = 'look';
+      button.dataset.look = f.id;
+      thumb.className = 'thumb';
+      thumb.style.background = '#' + f.page;
+      const card = flat() ? drawDiagram(samples[2].plain, f, { title: f.name }) : tile(f);
+      thumb.append(preview(card));
+      button.append(thumb, document.createTextNode(f.name));
+      button.onclick = () => {
+        if (flat()) pen = i;
+        else material = i;
+        paint();
+        legend();
+      };
+      return button;
+    }),
+  );
+}
+function legend() {
+  if (flat()) return;
+  const elements = [...new Set(model.atoms.map((a) => a[1]))].sort();
+  $('legend').replaceChildren(
+    ...elements.map((e) => {
+      const button = document.createElement('button'),
+        dot = document.createElement('i');
+      dot.style.backgroundColor = '#' + swatch(style(), e);
+      button.title = 'Spotlight ' + e;
+      button.append(dot, document.createTextNode(e));
+      press(button, focus === e);
+      button.onclick = () => {
+        focus = focus === e ? '' : e;
+        for (const b of $('legend').children) press(b, b.textContent === focus);
+        paint();
+      };
+      return button;
+    }),
+  );
+}
+function paint(quick = false) {
+  if (!record) return;
+  cancelAnimationFrame(frame);
+  frame = 0;
+  const active = flat() ? pen : material,
+    f = style(),
+    clear = $('clear').checked;
+  const source = record.cid ? 'PubChem CID ' + record.cid : 'Local SMILES';
+  const method = flat()
+    ? '2D structure'
+    : 'Computed conformer · OpenChemLib' + (record.spatial.optimized ? ' + MMFF94s' : '');
+  const title = [record.title.slice(0, 180), source, flat() ? null : method, viewNames[view], f.name]
+    .filter(Boolean)
+    .join(' · ');
+  const graph = flat()
+    ? drawDiagram($('cip').checked ? record.stereo : record.plain, f, {
+        title,
+        weight: Number($('weight').value) / 100,
+        clear,
+      })
+    : drawModel(model, f, { title, turn, space: view === 'space', clear, focus, mini: quick });
+  const svg = vector(graph);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', title);
+  $('art').replaceChildren(svg);
+  if (quick) return;
+  current = graph;
+  const num = twoDigits(active + 1);
+  $('count').textContent = num + ' / ' + twoDigits($('looks').childElementCount);
+  [...$('looks').children].forEach((b, i) => press(b, i === active));
+  $('finish').textContent = f.name;
+  $('hint').textContent = flat() ? '' : 'Drag to turn';
+  $('defaultWeight').textContent = $('weight').value + '%';
+  $('method').textContent = flat()
+    ? record.reason ||
+      (record.isotope
+        ? 'Isotopes are shown on the drawing.'
+        : record.unspecified
+          ? 'Some stereochemistry is unspecified.'
+          : '')
+    : method +
+      (record.unspecified
+        ? ' · One possible stereoisomer'
+        : view === 'space'
+          ? ' · Approx. van der Waals radii'
+          : '');
+  stage.style.setProperty('--surface', '#' + f.page);
+  stage.style.setProperty('--tone', '#' + f.ink);
+  stage.classList.toggle('transparent', clear);
+  stage.classList.toggle('dark', parseInt(f.page.slice(0, 2), 16) < 90);
+}
+function display(next) {
+  const changed = flat() !== (next === '2d');
+  view = next;
+  if (!flat()) model = prepareModel(record.spatial, $('hydrogen').checked);
+  for (const button of $('views').children) {
+    press(button, button.dataset.view === view);
+    button.disabled = !!record.reason && button.dataset.view !== '2d';
+    button.title = button.disabled ? record.reason : '';
+  }
+  $('reset').hidden = $('modelOptions').hidden = flat();
+  $('cipRow').hidden = $('lineWeight').hidden = !flat();
+  stage.classList.toggle('spatial', !flat());
+  stage.tabIndex = flat() ? -1 : 0;
+  stage.setAttribute(
+    'aria-label',
+    flat() ? '2D diagram' : 'Drag or use the arrow keys to rotate. Double-click to reset.',
+  );
+  if (changed || !$('looks').childElementCount) thumbnails();
+  legend();
+  paint();
+}
+
+function ready(info, drawing) {
+  const stereo = readDiagram(drawing.cip);
+  const unspecified = stereo.some((node) => node.localName === 'text' && node.textContent === '?');
+  return { ...info, ...drawing, plain: readDiagram(drawing.svg), stereo, unspecified };
+}
+function show(next) {
+  record = next;
+  focus = '';
+  drag = null;
+  stage.classList.remove('held');
+  turn = still;
+  $('subject').textContent = record.title;
+  $('notation').textContent = record.smiles;
+  const q = record.charge;
+  $('formula').textContent =
+    record.formula.replace(/\d/g, (n) => '₀₁₂₃₄₅₆₇₈₉'[n]) +
+    (q
+      ? (Math.abs(q) === 1 ? '' : String(Math.abs(q)).replace(/\d/g, (n) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[n])) +
+        (q > 0 ? '⁺' : '⁻')
+      : '');
+  $('mass').textContent = Number.isFinite(record.weight) ? record.weight.toFixed(2) + ' g/mol' : '';
+  $('mass').title = 'Molar mass calculated from the structure';
+  $('source').removeAttribute('href');
+  if (record.cid) {
+    $('source').textContent = 'PubChem CID ' + record.cid + ' ↗';
+    $('source').href = 'https://pubchem.ncbi.nlm.nih.gov/compound/' + record.cid;
+  } else $('source').textContent = record.edited ? 'Local sketch' : 'Local SMILES';
+  for (const b of $('samples').children) press(b, Number(b.dataset.cid) === record.cid);
+  display('2d');
+  $('edit').disabled = $('export').disabled = false;
+}
+function cancel() {
+  request?.abort();
+  request = null;
+  $('export').disabled = $('edit').disabled = !record;
+  stage.removeAttribute('aria-busy');
+  status();
+}
+async function work(message, run) {
+  cancel();
+  const task = new AbortController();
+  request = task;
+  $('edit').disabled = $('export').disabled = true;
+  stage.setAttribute('aria-busy', 'true');
+  status(message);
+  try {
+    await run(task.signal);
+    if (!task.signal.aborted) status();
+  } catch (error) {
+    if (task.signal.aborted) return;
+    const problem =
+      error.name === 'TimeoutError'
+        ? 'The PubChem request timed out.'
+        : error instanceof TypeError
+          ? 'Cannot reach PubChem. Check your connection or paste SMILES.'
+          : error.message;
+    status(problem + (record ? ' Still showing ' + record.title + '.' : ''), true);
+  } finally {
+    if (request === task) {
+      stage.removeAttribute('aria-busy');
+      $('edit').disabled = $('export').disabled = !record;
+      request = null;
+    }
+  }
+}
+function find(query) {
+  const local = query.mode === 'smiles';
+  inputMode(query.mode);
+  $('entry').value = query.value;
+  return work(local ? 'Drawing locally…' : 'Looking up the compound at PubChem…', async (signal) => {
+    const info = await lookup(
+      query,
+      local ? signal : AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+    );
+    const drawing = await compute(info.smiles, '2d', signal);
+    signal.throwIfAborted();
+    show(ready(info, drawing));
+  });
+}
+for (const button of $('modes').children)
+  button.onclick = () => {
+    cancel();
+    inputMode(button.dataset.mode, true);
+  };
+$('entry').oninput = () => {
+  if (record) cancel();
+};
+$('lookup').onsubmit = (e) => {
+  e.preventDefault();
+  try {
+    find(classify($('entry').value, mode));
+  } catch (error) {
+    status(error.message, true);
+  }
+};
+for (const button of $('views').children)
+  button.onclick = () => {
+    const next = button.dataset.view;
+    if (!record) return;
+    if (next === '2d' || record.spatial) {
+      cancel();
+      display(next);
+      return;
+    }
+    work('Computing a 3D conformer on this device…', async (signal) => {
+      const spatial = await compute(record.smiles, '3d', signal);
+      signal.throwIfAborted();
+      record.spatial = spatial;
+      display(next);
+    });
+  };
+
+function schedule() {
+  if (!frame) frame = requestAnimationFrame(() => paint(true));
+}
+stage.onpointerdown = (e) => {
+  if (flat() || e.button !== 0 || drag || e.target.closest('button')) return;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, turn };
+  stage.setPointerCapture(e.pointerId);
+  stage.classList.add('held');
+};
+stage.onpointermove = (e) => {
+  if (drag?.id !== e.pointerId) return;
+  const x = e.clientX - drag.x,
+    y = e.clientY - drag.y;
+  turn = times(about([-y, x, 0], Math.hypot(x, y) * 0.4), drag.turn);
+  schedule();
+};
+stage.onpointerup =
+  stage.onpointercancel =
+  stage.onlostpointercapture =
+    (e) => {
+      if (drag?.id !== e.pointerId) return;
+      drag = null;
+      stage.classList.remove('held');
+      paint();
+    };
+stage.onkeydown = (e) => {
+  if (flat()) return;
+  const axis = { ArrowLeft: [0, -1, 0], ArrowRight: [0, 1, 0], ArrowUp: [1, 0, 0], ArrowDown: [-1, 0, 0] }[
+    e.key
+  ];
+  if (!axis) return;
+  e.preventDefault();
+  turn = times(about(axis, e.shiftKey ? 1 : 5), turn);
+  paint();
+};
+$('reset').onclick = stage.ondblclick = () => {
+  if (!flat()) {
+    turn = still;
+    paint();
+  }
+};
+$('clear').onchange = $('cip').onchange = $('weight').oninput = () => paint();
+$('defaultWeight').onclick = () => {
+  $('weight').value = 100;
+  paint();
+};
+$('hydrogen').onchange = () => {
+  focus = '';
+  display(view);
+};
+$('copy').onclick = async () => {
+  if (!record) return;
+  try {
+    await navigator.clipboard.writeText(record.smiles);
+    $('copy').textContent = 'Copied';
+    setTimeout(() => {
+      $('copy').textContent = 'Copy';
+    }, 1600);
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents($('notation'));
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    status('SMILES selected. Copy the selection using your device.');
+  }
+};
+$('about').onclick = () => $('guide').showModal();
+$('export').onclick = () => {
+  paint();
+  $('saving').textContent = current.title;
+  $('download').showModal();
+};
+for (const button of $('choices').children)
+  button.onclick = async () => {
+    const file = ['chemistry', record.cid || 'local', view, style().id].join('-');
+    try {
+      button.disabled = true;
+      $('saving').textContent = 'Preparing export…';
+      $('saving').textContent = 'Exported ' + (await downloadFile(current, button.dataset.format, file));
+      $('download').close();
+    } catch {
+      $('saving').textContent = 'Export failed. Try another format.';
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+$('edit').onclick = async () => {
+  $('sketchError').textContent = '';
+  $('apply').disabled = $('blank').disabled = true;
+  $('sketch').showModal();
+  try {
+    const { CanvasEditor, Molecule } = await import('./ocl/openchemlib.js');
+    if (!$('sketch').open) return;
+    editor = new CanvasEditor($('editor'), { initialMode: 'molecule' });
+    editor.setMolecule(Molecule.fromSmiles(record.smiles));
+    $('apply').disabled = $('blank').disabled = false;
+  } catch {
+    $('sketchError').textContent = 'The sketch editor could not open. You can still edit SMILES.';
+  }
+};
+$('blank').onclick = () => editor.clearAll();
+$('sketch').onclose = () => {
+  sketchJob?.abort();
+  editor?.destroy();
+  editor = null;
+  $('editor').replaceChildren();
+};
+$('apply').onclick = async () => {
+  try {
+    if (editor.getMode() !== 'molecule') throw Error();
+    const molecule = editor.getMolecule();
+    checkMolecule(molecule);
+    const smiles = molecule.toIsomericSmiles();
+    if (!smiles) throw Error();
+    $('apply').disabled = true;
+    $('sketchError').textContent = '';
+    const job = new AbortController();
+    sketchJob = job;
+    const drawing = await compute(smiles, '2d', job.signal);
+    if (job.signal.aborted || !$('sketch').open) return;
+    const next = ready({ smiles, edited: true, title: 'Edited structure' }, drawing);
+    inputMode('smiles');
+    $('entry').value = smiles;
+    show(next);
+    $('sketch').close();
+    status();
+  } catch (error) {
+    if (error.name !== 'AbortError')
+      $('sketchError').textContent = 'Draw a complete molecule and check atom valences before applying.';
+  } finally {
+    $('apply').disabled = false;
+  }
+};
+
+async function start() {
+  $('lookup').inert = true;
+  try {
+    const drawings = await compute(
+      examples.map((e) => e.smiles),
+      'examples',
+      new AbortController().signal,
+    );
+    samples = drawings.map((d, i) => ready(examples[i], d));
+    for (const item of samples) {
+      const button = document.createElement('button');
+      const graph = drawDiagram(item.plain, pens[0], { title: item.title, clear: true });
+      const image = preview(graph);
+      button.dataset.cid = item.cid;
+      button.append(image, document.createTextNode(item.title));
+      button.onclick = () => {
+        cancel();
+        inputMode('name');
+        $('entry').value = '';
+        show(item);
+      };
+      $('samples').append(button);
+    }
+    show(samples[0]);
+    status();
+  } catch (error) {
+    status(error.message + ' Reload to try again.', true);
+  } finally {
+    $('lookup').inert = false;
+  }
+}
+start();

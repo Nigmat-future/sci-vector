@@ -6,7 +6,7 @@ const looks='ribbon cutout layered poster darkfield porcelain facets pattern emb
 export async function draw(){
   const panel=heading('Structure desk','Atlas & assemblies','Use local coordinates or choose a schematic assembly. Each new drawing gets a separate project.');
   const stage=preview(),body=el('div','plate-form');
-  const source=S.doc.structure,stamp=S.stamp;
+  const source=S.doc.structure?.format==='sci-vector.crystal/1'?null:S.doc.structure,stamp=S.stamp;
   const [models,prior]=await Promise.all([request('/api/plates/axial'),request(root()+'/axial')]);
   if(stamp!==S.stamp||S.panel!=='atlas')return;
   const packs=S.content?.('assembly')||[];

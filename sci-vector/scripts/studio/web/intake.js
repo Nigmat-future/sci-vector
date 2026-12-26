@@ -1,4 +1,5 @@
 import { structureInput } from './molecule.js';
+import { crystalInput } from './crystals.js';
 import { $,S,el,button,count,download,input,field,select,heading,row,work,request,note,root,step } from './ui.js';
 import { reader, citation } from './reader.js';
 import { spatial } from './spatial.js';
@@ -52,7 +53,7 @@ export async function files(){
     el('p','hint','Use PNG or JPEG for diagrams. Keep photographs and measured data in their original form.'));
   if(S.doc?.scene)panel.append(button('Download original recipe',()=>
     work('Opening the original recipe…',()=>download(root()+'/scene','scene.json')),'wide outlined','download'));
-  panel.append(structureInput(chooser));
+  panel.append(crystalInput(),structureInput(chooser));
   if(S.doc){
     const entry=select([['','Read from the presentation'],...S.doc.versions.slice().reverse().map(r=>[r.id,'Version '+r.id+'  '+r.title])]);
     const sync=el('details','settings');

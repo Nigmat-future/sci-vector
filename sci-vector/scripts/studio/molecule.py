@@ -66,7 +66,9 @@ def _read(path: Path):
         raise EditError("Check the atom records in this mmCIF file.") from exc
 
 
-def _source(folder: Path, expected: int | None = None):
+def _source(folder: Path, expected: int | None = None, *, crystal: bool = False):
+    from .crystal import FORMAT
+
     if expected is not None and index(folder).head != expected:
         raise EditError("The source changed. Reopen its latest version first.")
     coordinates = inside(folder, "structure.cif")
@@ -83,6 +85,8 @@ def _source(folder: Path, expected: int | None = None):
         raise EditError(
             "The stored coordinates changed. Open the original mmCIF again."
         )
+    if (record.get("format") == FORMAT) != crystal:
+        raise EditError("Open this project with its original structure controls.")
     return coordinates, record
 
 
@@ -180,6 +184,9 @@ def draw(
 
 
 def register(router: APIRouter, root: Path):
+    from . import crystal
+
+    crystal.register(router, root)
     @router.post("/structures/fetch")
     def fetch(body: Fetch):
         from structures.deliver import fetch_pdb

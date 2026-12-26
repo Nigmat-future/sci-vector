@@ -75,13 +75,21 @@ Start a new Codex session. Send these two prompts in order. You can write both t
 
 [Download both editable figures and their sources](https://github.com/Nigmat-future/sci-vector/releases/download/v1.3.5/Vesicle-revisions.zip). The first drawing is a ready subject. The revision changes two lines in a copy of its Python file, then Sci Vector recalculates the section, the light and the shadows. Shapes and counts are illustrative.
 
+## Small-molecule drawings
+
+Open [Chemistry](https://sci-vector.pages.dev/chemistry) to draw a compound by name, PubChem CID or SMILES. Edit rings and bonds, compare the 2D diagram with a computed 3D conformer and export native PowerPoint shapes. [Examples, methods and limits](docs/chemistry.md)
+
+## Crystal structures
+
+Enter a COD ID or open a [small-molecule CIF](https://sci-vector.pages.dev/crystals). A CCDC ID opens a saved file or links to the archive for download. In Studio choose **File → Crystal structure · CIF**. Start in Porcelain, compare all 12 styles at the same angle and export editable PowerPoint shapes. [Views, file support and credits](docs/crystals.md)
+
 ## Molecular illustration
 
 **Turn a PDB ID into editable PowerPoint shapes.** See one nucleosome ([PDB 1AOI](CREDITS.md#molecular-structures)) in 13 styles.
 
-**[Edit in your browser](https://nigmat-future.github.io/sci-vector/molecules.html?id=1AOI&look=layered)** · [Download the PPTX](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/media/nucleosome-dna.pptx) · [Studio&nbsp;for&nbsp;Windows](#try-studio) · [Codex&nbsp;skill](#use-it-in-codex)
+**[Edit in your browser](https://sci-vector.pages.dev/molecules?id=1AOI&look=layered)** · [Download the PPTX](https://raw.githubusercontent.com/Nigmat-future/sci-vector/main/docs/media/nucleosome-dna.pptx) · [Studio&nbsp;for&nbsp;Windows](#try-studio) · [Codex&nbsp;skill](#use-it-in-codex)
 
-<a href="https://nigmat-future.github.io/sci-vector/molecules.html?id=1AOI&amp;look=layered">
+<a href="https://sci-vector.pages.dev/molecules?id=1AOI&amp;look=layered">
   <picture>
     <source media="(max-width: 640px)" srcset="docs/media/nucleosome-mobile.jpg">
     <img src="docs/media/nucleosome-looks.jpg" alt="DNA wrapped around the same histone core in 13 styles, including ribbon, layered paper, porcelain, embroidery and bricks. Open the layered drawing.">
@@ -149,7 +157,7 @@ In Studio, fetch `6X18` and select **Explode**. Check the proposed layers, chang
 
 ## Draw your own structure
 
-In [Studio](#try-studio), choose **File → Draw a molecular structure**. Enter a public PDB ID and choose **Fetch structure**. Studio sends the ID to RCSB to retrieve coordinates and optional region boundaries. **Open mmCIF** keeps local structures offline. You can also [try the browser editor](https://nigmat-future.github.io/sci-vector/molecules.html).
+In [Studio](#try-studio), choose **File → Draw a molecular structure**. Enter a public PDB ID and choose **Fetch structure**. Studio sends the ID to RCSB to retrieve coordinates and optional region boundaries. **Open mmCIF** keeps local structures offline. You can also [try the browser editor](https://sci-vector.pages.dev/molecules).
 
 Try `1NSF`. In **Structure settings**, choose **Cutout** and the ATP 858 pocket on chain A, copy 1. Select **Redraw as new project**. The original project keeps its manual edits.
 
@@ -173,7 +181,7 @@ Open `out/dna/figure.pptx` in PowerPoint or `out/dna/graph.json` in Studio. The 
 <details>
 <summary><b>Compare styles on other structures</b></summary>
 
-Use `structures --list` to see the curated views. Try [ubiquitin as a ribbon](https://nigmat-future.github.io/sci-vector/molecules.html?id=1UBQ&look=ribbon) to follow the backbone, or [hemoglobin in porcelain](https://nigmat-future.github.io/sci-vector/molecules.html?id=1A3N&look=porcelain) to pick out the heme groups with Spotlight.
+Use `structures --list` to see the curated views. Try [ubiquitin as a ribbon](https://sci-vector.pages.dev/molecules?id=1UBQ&look=ribbon) to follow the backbone, or [hemoglobin in porcelain](https://sci-vector.pages.dev/molecules?id=1A3N&look=porcelain) to pick out the heme groups with Spotlight.
 
 ```bash
 python sci-vector/scripts/sci_vector.py structures 1UBQ --look ribbon -o out/ubiquitin

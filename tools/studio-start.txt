@@ -6,6 +6,14 @@ Open Sci Vector.exe and leave its terminal running while you work.
 The editor opens in your default browser on this computer. If the tab
 does not open, copy the printed address into the browser.
 
+Crystal structures
+
+    Choose File > Crystal structure > Open CIF to draw a small-molecule CIF.
+    Enter a COD ID and choose Draw to fetch a public structure. For CCDC,
+    choose Find, complete the archive checks and open the downloaded CIF.
+    Switch between 12 styles, starting in Porcelain. Create a project to
+    keep an editable drawing and the original coordinates on this device.
+
 Optional Codex Skill
 
     Double-click Install Skill.cmd to copy a private offline runtime and

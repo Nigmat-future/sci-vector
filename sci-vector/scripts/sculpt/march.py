@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from collections.abc import Callable
 
 import cv2
 import numpy as np
@@ -144,18 +144,20 @@ def walk(part, eye, x, y, start, far, tol, stop):
     """Depth at which each ray comes within `stop` of the solid, or EMPTY."""
     toward = eye.basis[2].astype(np.float32)
     o = eye.rays(x, y).astype(np.float32)
-    t = np.broadcast_to(np.asarray(start, np.float32), len(x)).copy()
+    t = np.broadcast_to(np.asarray(start, np.float32), len(x))
     found = np.full(len(x), EMPTY, np.float32)
     live = np.flatnonzero(t > EMPTY / 2)
+    t = t[live]
     # A ray along a wall needs many short steps. Stopping early leaves a hole in the wall.
     for _ in range(1500):
         if not len(live):
             break
-        d = part(o[live] + t[live, None] * toward)
+        d = part(o[live] + t[:, None] * toward)
         hit = d < stop
-        found[live[hit]] = t[live[hit]]
-        t[live] -= np.maximum(d - stop * 0.9, tol) * part.relax
-        live = live[~hit & (t[live] > far - 0.01)]
+        found[live[hit]] = t[hit]
+        t -= np.maximum(d - stop * 0.9, tol) * part.relax
+        keep = ~hit & (t > far - 0.01)
+        live, t = live[keep], t[keep]
     return found
 
 
@@ -249,6 +251,22 @@ def spiral(n):
     )
 
 
+def surface_batches(mask, seed):
+    """Project whole rows, then pack only surface pixels into a short remap row."""
+    # Keeping the original row width avoids changing matrix rounding when a
+    # strip contains just one hit. Include covered parts so they remain editable.
+    rng = np.random.default_rng(seed)
+    rows = max(1, 24_000 // mask.shape[1])  # cv2.remap needs both axes below 32767.
+    for top in range(0, len(mask), rows):
+        band = slice(top, top + rows)
+        # Empty pixels still consume their original random angles.
+        spin = rng.uniform(0, 2 * np.pi, mask[band].shape).astype(np.float32)
+        y, x = np.nonzero(mask[band])
+        if len(y):
+            at = y[None, :], x[None, :]
+            yield band, at, spin[at]
+
+
 class Lamp:
     """Soft shadows: the further the blocker, the wider the edge."""
 
@@ -279,14 +297,14 @@ class Lamp:
             borderValue=EMPTY,
         )
 
-    def on(self, p):
+    def on(self, p, *, at=Ellipsis, spin=None):
         """Share of the light that is kept from each point of an image of points."""
         step = self.eye.step
         soft, widest, bias = self.soft, self.widest, 0.03 + 2.5 * step
-        x, y, z = (a.astype(np.float32) for a in self.eye.project(p))
-        spin = (
-            np.random.default_rng(5).uniform(0, 2 * np.pi, x.shape).astype(np.float32)
-        )
+        x, y, z = (a[at].astype(np.float32) for a in self.eye.project(p))
+        if spin is None:
+            rng = np.random.default_rng(5)
+            spin = rng.uniform(0, 2 * np.pi, p.shape[:-1])[at].astype(np.float32)
         c, s = np.cos(spin), np.sin(spin)
 
         def around(offsets, radius):
@@ -311,33 +329,33 @@ class Lamp:
 def recess(sheet, depth, eye, reach, count=16, seed=2):
     """Ambient occlusion from the depth buffer of the whole picture."""
     m = sheet.z > EMPTY / 2
-    h, w = m.shape
     x0, y0 = sheet.box[:2]
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    spin = np.random.default_rng(seed).uniform(0, 2 * np.pi, (h, w)).astype(np.float32)
-    c, s = np.cos(spin), np.sin(spin)
-    n = sheet.n @ eye.basis.T.astype(np.float32)
-    total = np.zeros((h, w), np.float32)
-
-    def one(uv):
-        u, v = uv * reach
-        dx, dy = u * c - v * s, u * s + v * c
-        z = cv2.remap(
-            depth,
-            (xx + x0 + dx / eye.step).astype(np.float32),
-            (yy + y0 - dy / eye.step).astype(np.float32),
-            cv2.INTER_NEAREST,
-            borderValue=EMPTY,
-        )
-        dz = np.minimum(z - sheet.z, 3 * reach)
-        d2 = dx * dx + dy * dy + dz * dz
-        facing = (dx * n[..., 0] + dy * n[..., 1] + dz * n[..., 2]) - 0.02 * reach
-        near = np.maximum(0, 1 - d2 / (2.2 * reach) ** 2)
-        return np.maximum(0, facing) / np.sqrt(d2 + 1e-4) * near
-
-    for uv in spiral(count).astype(np.float32):
-        total += one(uv)
+    offsets = spiral(count).astype(np.float32)
+    total = np.zeros(m.shape, np.float32)
+    basis = eye.basis.T.astype(np.float32)
+    for band, at, spin in surface_batches(m, seed):
+        y, x = at
+        xx, yy = x.astype(np.float32) + x0, (y + band.start).astype(np.float32) + y0
+        c, s = np.cos(spin), np.sin(spin)
+        n = (sheet.n[band] @ basis)[at]
+        surface = sheet.z[band][at]
+        value = np.zeros(spin.shape, np.float32)
+        for uv in offsets:
+            u, v = uv * reach
+            dx, dy = u * c - v * s, u * s + v * c
+            z = cv2.remap(
+                depth,
+                (xx + dx / eye.step).astype(np.float32),
+                (yy - dy / eye.step).astype(np.float32),
+                cv2.INTER_NEAREST,
+                borderValue=EMPTY,
+            )
+            dz = np.minimum(z - surface, 3 * reach)
+            d2 = dx * dx + dy * dy + dz * dz
+            facing = (dx * n[..., 0] + dy * n[..., 1] + dz * n[..., 2]) - 0.02 * reach
+            near = np.maximum(0, 1 - d2 / (2.2 * reach) ** 2)
+            value += np.maximum(0, facing) / np.sqrt(d2 + 1e-4) * near
+        total[band][at] = value * 2 / count
     f = m.astype(np.float32)
-    total = np.where(m, total * 2 / count, 0)
     sigma = max(1.0, 0.10 * reach / eye.step)
     return np.where(m, blur(total, sigma) / np.maximum(1e-3, blur(f, sigma)), 0)

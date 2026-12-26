@@ -28,10 +28,22 @@ from sculpt import (
     protein,
     smin,
     spline,
+    wave,
 )
 from sculpt.cli import READY, load
 from sculpt.critic import closeups, review
-from sculpt.march import EMPTY, Eye, frame, march
+from sculpt.march import (
+    EMPTY,
+    SUN,
+    Eye,
+    Lamp,
+    Sheet,
+    frame,
+    march,
+    recess,
+    surface_batches,
+    walk,
+)
 from sculpt.wash import INKS, back_to_front, draw, fit, overlaps
 
 
@@ -58,6 +70,63 @@ def test_rays_meet_a_ball_where_they_should():
     assert z[80, 120] < EMPTY / 2
     middle = sheet.n[80 - sheet.box[1], 80 - sheet.box[0]]
     assert middle @ (0, -1, 0) == pytest.approx(1, abs=0.01)
+
+
+def test_walk_keeps_ray_indices_when_hits_and_misses_drop_out():
+    part, view = ground(), eye()
+    x = np.array([80, 85, 120, 72, 104, 81])
+    y = np.full_like(x, 80)
+    start = np.float32([EMPTY, 3, 2, 0.5, 1.5, 2])
+    expected = [
+        walk(part, view, x[i : i + 1], y[i : i + 1], t, -2, 0.004, 0.004)[0]
+        for i, t in enumerate(start)
+    ]
+    assert expected[0] == expected[2] == EMPTY and expected[3] == 0.5
+    np.testing.assert_array_equal(
+        walk(part, view, x, y, start, -2, 0.004, 0.004), expected
+    )
+
+
+def test_fixed_wave_seeds_repeat_but_generators_advance():
+    p = np.float32([[1, 2, 3], [0.3, -0.5, 0.6]])
+    for size, seed in [(2.4, 3), (1.2, 3), (1.2, 4), (2.4, 3)]:
+        rng = np.random.default_rng(seed)
+        fixed = wave(p, size, seed)
+        np.testing.assert_array_equal(fixed, wave(p, size, rng))
+        assert not np.array_equal(fixed, wave(p, size, rng))
+
+
+def test_sparse_lighting_matches_the_whole_grid_across_empty_rows(monkeypatch):
+    # An empty band, many surface pixels, and a lone pixel at the bottom.
+    h, w = 240, 300
+    y, x = np.mgrid[:h, :w]
+    mask = (y >= 80) & (y < 160) & (x % 3 != 0)
+    mask[-1, -1] = True
+    part = ground()
+    view = Eye(frame(17, 32), np.zeros(3), 0.012, 320, 260)
+    lamp = Lamp([part], SUN, size=120)
+    p = view.rays(x + 7, y + 9)
+    dense = lamp.on(p)
+    sparse = np.zeros_like(dense)
+    for band, at, spin in surface_batches(mask, 5):
+        sparse[band][at] = lamp.on(p[band], at=at, spin=spin)
+    assert np.any(sparse)
+    np.testing.assert_array_equal(sparse, np.where(mask, dense, 0))
+
+    rng = np.random.default_rng(7)
+    depth = rng.uniform(-0.3, 0.3, (view.h, view.w)).astype(np.float32)
+    z = np.where(mask, 0, EMPTY).astype(np.float32)
+    n = (mask[..., None] * view.basis[2]).astype(np.float32)
+    sheet = Sheet(part, (7, 9, w + 7, h + 9), z, n)
+    batched = recess(sheet, depth, view, 0.32)
+
+    def whole_grid(mask, seed):
+        spin = np.random.default_rng(seed).uniform(0, 2 * np.pi, mask.shape)
+        yield slice(0, len(mask)), (y, x), spin.astype(np.float32)
+
+    monkeypatch.setattr("sculpt.march.surface_batches", whole_grid)
+    assert np.any(batched)
+    np.testing.assert_array_equal(batched, recess(sheet, depth, view, 0.32))
 
 
 def test_carving_exposes_a_marked_flat_face():

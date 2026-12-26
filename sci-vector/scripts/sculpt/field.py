@@ -5,6 +5,8 @@ Negative is inside. Fields may be a little off a true distance; `Part.relax` cov
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
@@ -64,18 +66,30 @@ def plane(p, normal, offset=0.0):
     return p @ (n / np.linalg.norm(n)) - offset
 
 
-def wave(p, size, seed=0):
-    """Smooth noise around zero, about -1 to 1, with features of `size`."""
+def _wave_terms(size, seed):
     rng = np.random.default_rng(seed)
-    total = 0
+    terms = []
     for i in range(3):
         k = rng.normal(size=3)
         k *= (0.8 + 0.5 * i) * 2 * np.pi / size / np.linalg.norm(k) / 1.6
         j = np.roll(k, 1) * rng.choice([-1, 1], 3)
         a, b = rng.uniform(0, 6.28, 2)
-        total = total + np.sin(p @ k.astype(np.float32) + a) * np.cos(
-            p @ j.astype(np.float32) * 0.7 + b
-        )
+        terms.append((k.astype(np.float32), j.astype(np.float32), a, b))
+    return terms
+
+
+_seeded_wave_terms = lru_cache(maxsize=64, typed=True)(_wave_terms)
+
+
+def wave(p, size, seed=0):
+    """Smooth noise around zero, about -1 to 1, with features of `size`."""
+    # Fixed seeds give the same three waves at every ray step. A Generator
+    # or None must still draw fresh coefficients on each call.
+    fixed = isinstance(seed, (int, np.integer)) and np.isscalar(size)
+    terms = _seeded_wave_terms(size, seed) if fixed else _wave_terms(size, seed)
+    total = 0
+    for k, j, a, b in terms:
+        total = total + np.sin(p @ k + a) * np.cos(p @ j * 0.7 + b)
     return total / 1.7
 
 

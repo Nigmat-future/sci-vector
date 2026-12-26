@@ -10,7 +10,7 @@ import numpy as np
 from exploded.paint import INKS, outline, pigment, ramp
 from harness.scene import Box, Scene
 
-from .march import EMPTY, SUN, Eye, Lamp, blur, frame, march, recess
+from .march import EMPTY, SUN, Eye, Lamp, blur, frame, march, recess, surface_batches
 
 PAPER = "F5EFE0"
 INKS.update(
@@ -47,14 +47,17 @@ def light(sheet, depth, eye, lamp, reach, direction=SUN):
     part = sheet.part
     m = sheet.z > EMPTY / 2
     x0, y0, x1, y1 = sheet.box
-    xx, yy = np.meshgrid(np.arange(x0, x1, dtype=float), np.arange(y0, y1, dtype=float))
-    p = eye.rays(xx, yy) + np.where(m, sheet.z, 0)[..., None] * eye.basis[2]
+    yy, xx = np.ogrid[y0:y1, x0:x1]
     n = sheet.n
     sun = direction @ eye.basis
-    shade = lamp.on(p + n * 0.03)
+    shade = np.zeros(m.shape, np.float32)
+    for band, at, spin in surface_batches(m, 5):
+        z = np.where(m[band], sheet.z[band], 0)
+        p = eye.rays(xx, yy[band]) + z[..., None] * eye.basis[2]
+        shade[band][at] = lamp.on(p + n[band] * 0.03, at=at, spin=spin)
     f = m.astype(np.float32)
     s = 1.3 * eye.w / 1440
-    shade = blur(shade * f, s) / np.maximum(1e-3, blur(f, s))
+    shade = blur(shade, s) / np.maximum(1e-3, blur(f, s))
     lit = np.clip((n @ sun + 0.22) / 1.22, 0, 1) ** 1.15
     up = n @ eye.basis[1]
     facing = n @ eye.basis[2]
@@ -142,11 +145,16 @@ def paint(sheet, visible, k, seed):
 
 
 def ground_shadow(scene, lamp, eye, k, floor, opacity=0.019, steps=16):
-    xx, yy = np.meshgrid(np.arange(eye.w, dtype=float), np.arange(eye.h, dtype=float))
-    o = eye.rays(xx, yy)
-    p = o + ((floor - o[..., 2]) / eye.basis[2, 2])[..., None] * eye.basis[2]
-    x, y, z = lamp.eye.project(p)
-    hard = (lamp.look(x, y) > z + 0.02).astype(np.float32)
+    # Only the shadow mask needs a full page. Project the floor in strips.
+    hard = np.empty((eye.h, eye.w), np.float32)
+    xx = np.arange(eye.w, dtype=float)[None, :]
+    rows = 64
+    for top in range(0, eye.h, rows):
+        yy = np.arange(top, min(top + rows, eye.h), dtype=float)[:, None]
+        o = eye.rays(xx, yy)
+        p = o + ((floor - o[..., 2]) / eye.basis[2, 2])[..., None] * eye.basis[2]
+        x, y, z = lamp.eye.project(p)
+        hard[top : top + rows] = lamp.look(x, y) > z + 0.02
     f = 0.5 * blur(hard, 13 * k) + 0.5 * blur(hard, 40 * k)
     page = Page(k, (0, 0, eye.w, eye.h))
     layer = scene.layer("shadow", "extra", "Cast shadow", plane=-1)

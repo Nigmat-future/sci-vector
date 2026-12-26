@@ -12,6 +12,19 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "sci-vector" / "scripts"
 
 
+def startup_art(folder: Path) -> None:
+    """Pre-render the built-in drawing with the exact exporter shipped in this build."""
+    from hashlib import sha256
+
+    from harness.exports import svg_text
+    from harness.graph import Graph
+    from studio.plate import specimen
+
+    graph = Graph.model_validate(specimen())
+    digest = sha256(graph.model_dump_json().encode("utf8")).hexdigest()
+    (folder / f"plate-{digest}.svg").write_bytes(svg_text(graph.scene()).encode("utf8"))
+
+
 def notices(folder: Path) -> None:
     """Keep license files from the runtime wheels without copying installer metadata."""
     from packaging.requirements import Requirement
@@ -255,9 +268,10 @@ def bundle(target: Path) -> None:
             encoding="ascii",
         )
         notices(staged)
+        sys.path.insert(0, str(SCRIPTS))
+        startup_art(staged / "_internal/studio")
         if sys.platform == "win32":
             match_ssl_runtime(staged / "_internal")
-            sys.path.insert(0, str(SCRIPTS))
             from harness.delivery import new_output
 
             # Inherit the destination ACL instead of moving the private build ACL.

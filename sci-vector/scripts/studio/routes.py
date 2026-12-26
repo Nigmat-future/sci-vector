@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
@@ -53,6 +54,8 @@ from .panels import (
     preview_picture,
 )
 from .state import EditError, Step
+
+BUILTIN_ART = Path(__file__).resolve().parent if getattr(sys, "frozen", False) else None
 
 
 class Choose(Record):
@@ -399,11 +402,16 @@ def api(root: Path) -> APIRouter:
     @router.get("/projects/{key}/art")
     def art(key: Key, revision: int | None = None):
         folder = project(root, key)
-        sheet = (
-            read(folder, index(folder), revision)
-            if revision is not None
-            else active(folder)
-        )
+        journal = index(folder)
+        number = revision if revision is not None else journal.head
+        sheet = read(folder, journal, number)
+        # The desktop build includes one exact SVG beside the application code.
+        # Never read SVG from a project. Check the graph and view settings first.
+        if BUILTIN_ART and not sheet.hidden and not sheet.drawing:
+            digest = journal.items[number - 1].graph_hash
+            cached = BUILTIN_ART / f"plate-{digest}.svg"
+            if cached.is_file():
+                return Response(cached.read_bytes(), media_type="image/svg+xml")
         return Response(svg_text(sheet.visible()), media_type="image/svg+xml")
 
     @router.post("/projects/{key}/suggest-names")

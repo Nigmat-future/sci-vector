@@ -71,6 +71,39 @@ def test_private_workspace_rejects_foreign_origins(tmp_path: Path) -> None:
         assert app.get("/", headers={"Origin": "http://bad.invalid"}).status_code == 403
 
 
+def test_builtin_preview_requires_verified_graph_and_visible_layers(
+    local, tmp_path, monkeypatch
+):
+    from studio import routes
+    from studio.history import index
+
+    path = create(local)
+    folder = tmp_path / path.rsplit("/", 1)[1]
+    local.post(
+        path + "/add", json={"expected": 1, "item": {"key": "neuron"}}
+    ).raise_for_status()
+    expected = local.get(path + "/art").content
+    digest = index(folder).current.graph_hash
+    file = f"plate-{digest}.svg"
+    (folder / file).write_bytes(b"untrusted")
+    preview = tmp_path / "application"
+    preview.mkdir()
+    monkeypatch.setattr(routes, "BUILTIN_ART", preview)
+    assert local.get(path + "/art").content == expected
+    (preview / file).write_bytes(expected)
+    with monkeypatch.context() as mp:
+        mp.setattr(
+            routes, "svg_text", lambda _: pytest.fail("Redrew the bundled preview")
+        )
+        assert local.get(path + "/art?revision=2").content == expected
+    step = {"op": "hide", "ids": ["neuron-1"]}
+    local.post(path + "/edit", json={"expected": 2, "steps": [step]}).raise_for_status()
+    assert index(folder).current.graph_hash == digest
+    assert "neuron-1" not in local.get(path + "/art").text
+    (folder / "revisions/000002/graph.json").write_bytes(b"{}")
+    assert local.get(path + "/art?revision=2").status_code == 400
+
+
 def test_library_preview_matches_selected_detail(local) -> None:
     from studio.author import icon
 

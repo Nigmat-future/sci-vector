@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from io import BytesIO
+from pathlib import Path
+from textwrap import dedent
 from zipfile import ZipFile
 
 import numpy as np
@@ -46,6 +50,38 @@ def front(r):
     z = np.full((301, 301), -np.inf)
     z[s.region] = s.z
     return z
+
+
+def test_parallel_projection_of_large_point_clouds():
+    # Isolate native crashes and stalls so the rest of the suite can still run.
+    probe = dedent("""
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        import numpy as np
+        from spatial.geometry import View
+
+        barrier = Barrier(2)
+        def project(seed):
+            rng = np.random.default_rng(seed)
+            basis, _ = np.linalg.qr(rng.normal(size=(3, 3)))
+            view = View(basis, rng.normal(size=3), 0.25, 640, 480)
+            points = rng.normal(size=(100_000, 3))
+            x, y, z = ((points[:32] - view.origin) @ basis.T).T
+            expected = (x * 4 + 319.5, 239.5 - y * 4, z)
+            for _ in range(32):
+                barrier.wait(timeout=10)
+                result = view.project(points)
+                np.testing.assert_allclose([a[:32] for a in result], expected, atol=1e-12)
+
+        with ThreadPoolExecutor(2) as pool:
+            list(pool.map(project, range(2)))
+    """)
+    subprocess.run(
+        [sys.executable, "-X", "faulthandler", "-c", probe],
+        cwd=Path(__file__).resolve().parents[1] / "sci-vector/scripts",
+        check=True,
+        timeout=40,
+    )
 
 
 def test_cap_shell_and_wedge():

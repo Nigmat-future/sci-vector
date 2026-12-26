@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .geometry import frame, unit
+from .geometry import frame, transform, unit
 from .model import Ellipsoid
 
 EMPTY = -np.inf
@@ -89,10 +89,8 @@ class Surface:
             for z in ((-b + extent) / a, (-b - extent) / a):
                 win = self.hit(z, d >= 0)
                 if self.normal is not None and win.any():
-                    normal = (
-                        unit((start[win] + z[win, None] * direction) / radii)
-                        @ body.rotation.T
-                    )
+                    local = unit((start[win] + z[win, None] * direction) / radii)
+                    normal = transform(local, body.rotation.T)
                     self.normal[win] = -normal if inset else normal
                 if not self.planes:
                     return

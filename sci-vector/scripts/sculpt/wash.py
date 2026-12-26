@@ -10,7 +10,19 @@ import numpy as np
 from exploded.paint import INKS, outline, pigment, ramp
 from harness.scene import Box, Scene
 
-from .march import EMPTY, SUN, Eye, Lamp, blur, frame, march, recess, surface_batches
+from .march import (
+    EMPTY,
+    SUN,
+    Eye,
+    Lamp,
+    bands,
+    blur,
+    blur_surface,
+    frame,
+    march,
+    recess,
+    surface_batches,
+)
 
 PAPER = "F5EFE0"
 INKS.update(
@@ -55,17 +67,26 @@ def light(sheet, depth, eye, lamp, reach, direction=SUN):
         z = np.where(m[band], sheet.z[band], 0)
         p = eye.rays(xx, yy[band]) + z[..., None] * eye.basis[2]
         shade[band][at] = lamp.on(p + n[band] * 0.03, at=at, spin=spin)
-    f = m.astype(np.float32)
-    s = 1.3 * eye.w / 1440
-    shade = blur(shade, s) / np.maximum(1e-3, blur(f, s))
+    blur_surface(shade, m, 1.3 * eye.w / 1440)
+    near = recess(sheet, depth, eye, reach * 0.22, 14)
+    wide = recess(sheet, depth, eye, reach, 16, 3)
+    # Keep the double-precision lighting terms for only a strip of rows.
+    # Each strip can replace its own shadow samples once both recesses are known.
+    for band in bands(len(m)):
+        value = _light_values(
+            n[band], sun, eye, part.base, shade[band], near[band], wide[band]
+        )
+        shade[band] = np.where(m[band], value, 0)
+    sheet.value = shade
+
+
+def _light_values(n, sun, eye, base, shade, near, wide):
     lit = np.clip((n @ sun + 0.22) / 1.22, 0, 1) ** 1.15
     up = n @ eye.basis[1]
     facing = n @ eye.basis[2]
     sky = 0.5 + 0.30 * up + 0.20 * facing
-    near = recess(sheet, depth, eye, reach * 0.22, 14)
-    wide = recess(sheet, depth, eye, reach, 16, 3)
     open_ = np.clip(1 - 0.75 * near - 0.95 * wide, 0, 1)
-    floor, a, b = part.base
+    floor, a, b = base
     value = floor * (0.4 + 0.6 * open_) + a * lit * (1 - 0.86 * shade) * (
         0.55 + 0.45 * open_
     )
@@ -73,7 +94,7 @@ def light(sheet, depth, eye, lamp, reach, direction=SUN):
     value += (
         0.13 * np.maximum(0, -n[..., 2]) * (0.4 + 0.6 * open_)
     )  # Light back from the page.
-    sheet.value = np.where(m, value, 0).astype(np.float32)
+    return value
 
 
 class Page:
@@ -89,8 +110,12 @@ class Page:
         x = (np.arange(w) + self.u) / self.k * 0.5 + seed * 71
         g = pigment()
         n = len(g) - 2
-        xx, yy = np.meshgrid((x % n).astype(np.float32), (y % n).astype(np.float32))
-        return cv2.remap(g, xx, yy, cv2.INTER_LINEAR)
+        x, y = (x % n).astype(np.float32), (y % n).astype(np.float32)
+        field = np.empty(self.shape, g.dtype)
+        for band in bands(h):
+            xx, yy = np.meshgrid(x, y[band])
+            cv2.remap(g, xx, yy, cv2.INTER_LINEAR, dst=field[band])
+        return field
 
 
 def washes(page, name, value, mask, ink, count, part):
@@ -112,13 +137,10 @@ def paint(sheet, visible, k, seed):
     page = Page(k, sheet.box)
     value = sheet.value + part.grain * page.grain(seed)
     if part.lift:
-        value = value + np.asarray(part.lift, np.float32)[sheet.ink]
+        value += np.asarray(part.lift, np.float32)[sheet.ink]
     if part.soften > 0.5:
-        f = visible.astype(np.float32)
-        s = 0.8 * k
-        value = np.where(
-            visible, blur(value * f, s) / np.maximum(1e-3, blur(f, s)), value
-        )
+        value *= visible
+        blur_surface(value, visible, 0.8 * k)
     marks = []
     inks = [(part.label, part.ink), *part.inks]
     used = [i for i in range(len(inks)) if (visible & (sheet.ink == i)).any()]
@@ -148,14 +170,14 @@ def ground_shadow(scene, lamp, eye, k, floor, opacity=0.019, steps=16):
     # Only the shadow mask needs a full page. Project the floor in strips.
     hard = np.empty((eye.h, eye.w), np.float32)
     xx = np.arange(eye.w, dtype=float)[None, :]
-    rows = 64
-    for top in range(0, eye.h, rows):
-        yy = np.arange(top, min(top + rows, eye.h), dtype=float)[:, None]
+    for band in bands(eye.h):
+        yy = np.arange(band.start, band.stop, dtype=float)[:, None]
         o = eye.rays(xx, yy)
         p = o + ((floor - o[..., 2]) / eye.basis[2, 2])[..., None] * eye.basis[2]
         x, y, z = lamp.eye.project(p)
-        hard[top : top + rows] = lamp.look(x, y) > z + 0.02
+        hard[band] = lamp.look(x, y) > z + 0.02
     f = 0.5 * blur(hard, 13 * k) + 0.5 * blur(hard, 40 * k)
+    del hard
     page = Page(k, (0, 0, eye.w, eye.h))
     layer = scene.layer("shadow", "extra", "Cast shadow", plane=-1)
     for i in range(1, steps + 1):
@@ -305,21 +327,25 @@ def draw(
         if time.perf_counter() - tick > 1:
             log(f"  {p.id} {time.perf_counter() - tick:.1f}s")
     log(f"Drawing the light · {time.perf_counter() - start:.0f} s")
-    depth = np.full((eye.h, eye.w), EMPTY, np.float32)
-    for s in sheets:
-        depth[s.at] = np.maximum(depth[s.at], s.z)
     direction = SUN if light_side == "left" else SUN * (-1, 1, 1)
     lamp = Lamp(parts, direction @ basis, round(1100 * min(1.6, scale)))
-    # A few sheets at a time. The biggest first, so none is left waiting.
-    with ThreadPoolExecutor(6) as pool:
-        big = sorted(sheets, key=lambda s: -s.z.size)
-        list(pool.map(lambda s: light(s, depth, eye, lamp, reach, direction), big))
-    log(f"Drawing the washes · {time.perf_counter() - start:.0f} s")
+    # The floor needs only the lamp. Finish its page-sized blurs before lighting the sheets.
     scene = Scene(w, h, title)
     if paper:
         scene.layer("paper", "ground", "Paper", plane=-2).rect(Box(0, 0, w, h), paper)
     if floor is not None:
         ground_shadow(scene, lamp, eye, scale, floor)
+    depth = np.full((eye.h, eye.w), EMPTY, np.float32)
+    for s in sheets:
+        np.maximum(depth[s.at], s.z, out=depth[s.at])
+    # Budget about four million pixels of per-worker scratch space across
+    # sheets. Keep a second worker free for the small parts beside a large one.
+    big = sorted(sheets, key=lambda s: -s.z.size)
+    workers = max(2, 4_000_000 // big[0].z.size) if big else 1
+    with ThreadPoolExecutor(min(6, workers)) as pool:
+        list(pool.map(lambda s: light(s, depth, eye, lamp, reach, direction), big))
+    lamp = None
+    log(f"Drawing the washes · {time.perf_counter() - start:.0f} s")
     done = np.full_like(depth, EMPTY)
     jobs = []
     tuck = np.ones((2 * round(scale) + 1,) * 2, np.uint8)
@@ -328,14 +354,17 @@ def draw(
         solid = s.z > EMPTY / 2
         shown = (s.z > done[s.at] - 1e-4) & solid
         s.seen = (s.z > depth[s.at] - 1e-4) & solid
-        done[s.at] = np.maximum(done[s.at], s.z)
+        np.maximum(done[s.at], s.z, out=done[s.at])
         if shown.sum() < 6 * scale**2:
             continue
         # Tuck the edge a little under a nearer part that was painted earlier.
         jobs.append(
             (s, (cv2.dilate(shown.astype(np.uint8), tuck) > 0) & solid, scale, i + 1)
         )
-    with ThreadPoolExecutor(8) as pool:
+    depth = done = None  # Both depth maps can go before the contour masks are made.
+    if len(jobs) > 1:
+        pigment()  # Build the shared grain once before workers can race to fill its cache.
+    with ThreadPoolExecutor(min(8, workers)) as pool:
         painted = list(pool.map(lambda job: paint(*job), jobs))
     for (s, *_), marks in zip(jobs, painted):
         if not marks:

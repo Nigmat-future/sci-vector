@@ -211,6 +211,7 @@ def march(part, eye, full=True):
 
     size = 24_000
     list(POOL.map(run, [todo[i : i + size] for i in range(0, len(todo), size)]))
+    start = todo = None  # Release the ray starts before allocating normals.
     sheet = Sheet(part, (x0, y0, x1, y1), z.reshape(h, w))
     if not full:
         return sheet
@@ -244,11 +245,25 @@ def blur(a, sigma):
     return cv2.GaussianBlur(a, (0, 0), max(0.3, sigma))
 
 
+def blur_surface(values, mask, sigma):
+    """Smooth a zero-filled surface in its own buffer, ignoring the empty pixels."""
+    weights = blur(mask.astype(np.float32), sigma)
+    np.maximum(1e-3, weights, out=weights)
+    np.divide(blur(values, sigma), weights, out=values)
+    values[~mask] = 0
+
+
 def spiral(n):
     i = np.arange(n) + 0.5
     return np.stack(
         [np.sqrt(i / n) * np.cos(i * 2.39996), np.sqrt(i / n) * np.sin(i * 2.39996)], 1
     )
+
+
+def bands(height, rows=64):
+    """Keep a whole image row together when splitting up temporary arrays."""
+    for top in range(0, height, rows):
+        yield slice(top, min(top + rows, height))
 
 
 def surface_batches(mask, seed):
@@ -257,8 +272,7 @@ def surface_batches(mask, seed):
     # strip contains just one hit. Include covered parts so they remain editable.
     rng = np.random.default_rng(seed)
     rows = max(1, 24_000 // mask.shape[1])  # cv2.remap needs both axes below 32767.
-    for top in range(0, len(mask), rows):
-        band = slice(top, top + rows)
+    for band in bands(len(mask), rows):
         # Empty pixels still consume their original random angles.
         spin = rng.uniform(0, 2 * np.pi, mask[band].shape).astype(np.float32)
         y, x = np.nonzero(mask[band])
@@ -286,7 +300,8 @@ class Lamp:
             if part.casts:
                 s = march(part, self.eye, False)
                 if s is not None:
-                    self.top[s.at] = np.maximum(self.top[s.at], s.z)
+                    np.maximum(self.top[s.at], s.z, out=self.top[s.at])
+                    del s
 
     def look(self, x, y):
         return cv2.remap(
@@ -356,6 +371,6 @@ def recess(sheet, depth, eye, reach, count=16, seed=2):
             near = np.maximum(0, 1 - d2 / (2.2 * reach) ** 2)
             value += np.maximum(0, facing) / np.sqrt(d2 + 1e-4) * near
         total[band][at] = value * 2 / count
-    f = m.astype(np.float32)
     sigma = max(1.0, 0.10 * reach / eye.step)
-    return np.where(m, blur(total, sigma) / np.maximum(1e-3, blur(f, sigma)), 0)
+    blur_surface(total, m, sigma)
+    return total

@@ -117,7 +117,7 @@ def run(args: argparse.Namespace) -> int:
     from harness.exports import render_png, svg_text, write_set
     from harness.graph import load_graph, save_scene
 
-    from .critic import closeups, review
+    from .critic import review_image, review_sheets, save_closeups, windows
     from .wash import draw
 
     here = Path(__file__).parent / "subjects"
@@ -166,18 +166,22 @@ def run(args: argparse.Namespace) -> int:
 
     with new_output(args.out) as stage:
         scene, sheets, eye = draw(**plan, scale=0.6 if args.draft else 1.6, log=say)
+        if not args.graph:
+            boxes = windows(sheets, eye, args.look)
+            notes, subject = review_sheets(scene, sheets, eye, plan.get("floor"), bleed)
+        del sheets
         if args.graph or not args.draft:
             save_scene(scene, stage / "graph.json")
         if not args.graph:
             svg = svg_text(scene)
             large = render_png(svg, 2 * scene.w)
-            notes = review(scene, sheets, eye, plan.get("floor"), large, bleed)
-            closeups(large, sheets, eye, stage / "closeups.png", args.look)
+            notes += review_image(scene, subject, large)
+            save_closeups(large, boxes, eye, stage / "closeups.png")
             if args.draft:
                 (stage / "figure.png").write_bytes(render_png(svg, scene.w))
             else:
                 say("Writing the files")
-                write_set(scene, stage)
+                write_set(scene, stage, svg=svg)
                 (stage / "figure@2x.png").write_bytes(large)
             record(
                 stage,

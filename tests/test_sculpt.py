@@ -5,10 +5,13 @@ from __future__ import annotations
 import json
 import re
 import sys
+from io import BytesIO
 from pathlib import Path
 
+import cv2
 import numpy as np
 import pytest
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1] / "sci-vector"
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -23,11 +26,13 @@ from sculpt import (
     bore,
     cli,
     cloud,
+    critic,
     egg,
     merge,
     protein,
     smin,
     spline,
+    wash,
     wave,
 )
 from sculpt.cli import READY, load
@@ -38,6 +43,8 @@ from sculpt.march import (
     Eye,
     Lamp,
     Sheet,
+    blur,
+    blur_surface,
     frame,
     march,
     recess,
@@ -127,6 +134,65 @@ def test_sparse_lighting_matches_the_whole_grid_across_empty_rows(monkeypatch):
     monkeypatch.setattr("sculpt.march.surface_batches", whole_grid)
     assert np.any(batched)
     np.testing.assert_array_equal(batched, recess(sheet, depth, view, 0.32))
+
+
+def test_surface_blur_reuses_the_buffer_and_keeps_holes_empty():
+    rng = np.random.default_rng(17)
+    mask = rng.random((145, 103)) > 0.3
+    mask[30:80] = False
+    values = rng.random(mask.shape, dtype=np.float32) * mask
+    expected = blur(values, 2.1) / np.maximum(1e-3, blur(mask.astype(np.float32), 2.1))
+    blur_surface(values, mask, 2.1)
+    np.testing.assert_array_equal(values, np.where(mask, expected, 0))
+
+
+def test_banded_lighting_and_grain_match_the_whole_sheet(monkeypatch):
+    part = ground()
+    view = Eye(frame(15, 27), np.zeros(3), 0.016, 189, 147)
+    sheet = march(part, view)
+    lamp = Lamp([part], SUN, size=120)
+    depth = np.full((view.h, view.w), EMPTY, np.float32)
+    depth[sheet.at] = sheet.z
+    page = wash.Page(1.6, sheet.box)
+    wash.light(sheet, depth, view, lamp, 0.4)
+    values, grain = sheet.value.copy(), page.grain(3)
+    assert wash.paint(sheet, sheet.z > EMPTY / 2, 1.6, 3)
+    np.testing.assert_array_equal(sheet.value, values)
+
+    monkeypatch.setattr(wash, "bands", lambda h: [slice(0, h)])
+    wash.light(sheet, depth, view, lamp, 0.4)
+    np.testing.assert_array_equal(sheet.value, values)
+    np.testing.assert_array_equal(page.grain(3), grain)
+
+
+def test_flat_face_breaks_ties_like_sorted_triples_and_ignores_hidden_normals():
+    n = np.zeros((131, 9, 3), np.float32)
+    n[:, :2, 1] = 1
+    n[:, 2:4, 0] = -1
+    n[:, 4:, 2] = 1
+    seen = np.ones(n.shape[:2], bool)
+    seen[:, 4:] = False
+    sheet = Sheet(
+        ground(), (0, 0, 9, 131), np.zeros_like(seen, np.float32), n, seen=seen
+    )
+    keys, count = np.unique(
+        np.round(n[seen] * 40).astype(int), axis=0, return_counts=True
+    )
+    expected = seen & (np.abs(n - keys[count.argmax()] / 40).max(-1) < 0.03)
+    np.testing.assert_array_equal(critic._flat_face(sheet), expected)
+    assert seen[:, :4].all()
+
+
+@pytest.mark.parametrize("shape", [(129, 97), (39, 29), (103, 78)])
+def test_banded_lab_conversion_keeps_transparency_and_the_last_row(shape):
+    rgba = np.random.default_rng(9).integers(256, size=(129, 97, 4), dtype=np.uint8)
+    output = BytesIO()
+    Image.fromarray(rgba).save(output, "PNG")
+    png = output.getvalue()
+    rgb = np.asarray(critic._opaque(png), np.float32) / 255
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
+    full = cv2.resize(lab, shape[::-1], interpolation=cv2.INTER_AREA)
+    np.testing.assert_array_equal(critic._colour_channels(png, shape), full[..., 1:])
 
 
 def test_carving_exposes_a_marked_flat_face():
@@ -348,8 +414,6 @@ def test_a_failed_powerpoint_test_keeps_the_drawing(tmp_path, monkeypatch, capsy
 
 
 def test_closeups_of_a_transparent_drawing_stay_on_white(tmp_path):
-    from PIL import Image
-
     plan = dict(span=4, scale=0.3, paper=None, log=quiet)
     scene, sheets, view = draw("Study", [ground()], **plan)
     closeups(

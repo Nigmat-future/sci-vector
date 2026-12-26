@@ -83,6 +83,15 @@ def test_studio_in_browser(page) -> None:
     expect(page.get_by_label("Detail label")).to_have_value("Receptor 2")
     page.keyboard.press("Escape")
     original = page.locator("#art #receptor-1").bounding_box()
+    page.evaluate("""() => {
+        const shell = document.querySelector('#art #shell');
+        window.shellDetached = false;
+        const observer = new MutationObserver(records => {
+            for (const row of records) for (const gone of row.removedNodes)
+                if (gone === shell || gone.contains(shell)) window.shellDetached = true;
+        });
+        observer.observe(document.querySelector('#art'), {childList: true, subtree: true});
+    }""")
     page.locator("#request").fill("Make the second receptor blue")
     page.locator("#request").press("Enter")
     blue = page.locator('#art #receptor-2 [stroke="#2459B6"]')
@@ -115,6 +124,13 @@ def test_studio_in_browser(page) -> None:
     page.locator("nav [data-panel=figure]").click()
     page.locator("#undo").click()
     expect(page.locator("#revision")).to_contain_text("1")
+    expect(blue).to_have_count(0)
+    page.locator("#redo").click()
+    expect(page.locator("#revision")).to_contain_text("2")
+    expect(blue.first).to_be_attached()
+    page.locator("#undo").click()
+    expect(page.locator("#revision")).to_contain_text("1")
+    assert not page.evaluate("window.shellDetached")
     page.locator("[data-panel=components]").click()
     preview = page.locator("[data-key=neuron] img")
     expect(preview).to_have_attribute("src", re.compile("^blob:"))

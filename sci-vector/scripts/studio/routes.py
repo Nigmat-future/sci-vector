@@ -13,7 +13,6 @@ from harness.glyphs import THEMES
 from harness.graph import Identifier, Record
 from harness.motifs import Style, catalog
 from harness.pack import transaction
-from harness.scene import Scene
 from motion import Timeline, reveal
 from motion.timeline import bind
 from publication import preflight, profiles
@@ -86,6 +85,7 @@ class NameSuggestions(Guarded):
 
 class Jump(Guarded):
     target: Literal["undo", "redo"] | int
+    partial: bool = False
 
 
 class Name(Guarded):
@@ -465,24 +465,15 @@ def api(root: Path) -> APIRouter:
             result = apply(sheet, steps)
             graph = result.sheet.graph
             hidden = result.sheet.invisible
-            visible = [o for o in graph.layers if o.id not in hidden]
             changes = set(result.changed)
-            delta = Scene(
-                graph.w,
-                graph.h,
-                graph.title,
-                layers=[
-                    result.sheet.shown(o).layer() for o in visible if o.id in changes
-                ],
-            )
             return {
                 "revision": journal.head,
                 "steps": [s.model_dump(exclude_defaults=True) for s in steps],
                 "changed": result.changed,
                 "dependent": result.dependent,
                 "untouched": len(sheet.objects.keys() - changes),
-                "order": [o.id for o in visible],
-                "delta": svg_text(delta),
+                "order": [o.id for o in graph.layers if o.id not in hidden],
+                "delta": svg_text(result.sheet.visible(only=changes)),
             }
         saved = update(
             folder,
@@ -491,27 +482,23 @@ def api(root: Path) -> APIRouter:
             title=body.prompt or "",
             confirmed=facts.guessed.intersection(body.clarifications.values()),
         )
-        state = snapshot(folder)
-        # Only send a patch when the client is looking at the direct parent.
-        # Imported slides can change geometry during native conversion.
-        if body.partial and not sheet.native and saved.head == state["revision"]:
-            view = read(folder, saved, saved.head)
-            keys = set(saved.current.changed) - view.invisible
-            graph = view.graph
-            delta = Scene(
-                graph.w,
-                graph.h,
-                graph.title,
-                layers=[view.shown(o).layer() for o in graph.layers if o.id in keys],
-            )
-            state["delta"] = svg_text(delta)
-        return state
+        return snapshot(
+            folder, transition=(saved.head, sheet) if body.partial else None
+        )
 
     @router.post("/projects/{key}/jump")
     def jump(key: Key, body: Jump):
         folder = project(root, key)
-        restore(folder, body.target, expected=body.expected)
-        return snapshot(folder)
+        before = None
+        if body.partial:
+            try:
+                before = read(folder, index(folder), body.expected)
+            except (EditError, OSError):
+                # A damaged current file must not prevent recovery of a valid
+                # revision. Restore still verifies the target under the lock.
+                pass
+        saved = restore(folder, body.target, expected=body.expected)
+        return snapshot(folder, transition=(saved.head, before) if before else None)
 
     @router.post("/projects/{key}/add")
     def add(key: Key, body: Add):

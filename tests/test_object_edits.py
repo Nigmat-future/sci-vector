@@ -36,6 +36,29 @@ def sample():
     return Sheet(graph=Graph.model_validate(drawing()))
 
 
+def test_appearance_edits_reuse_only_immutable_coordinates():
+    from studio.edit import apply
+    from studio.state import Step
+
+    original = sample()
+    before = original.graph.model_dump_json()
+    layer = original.objects["receptor-1"]
+    for op, opts in [
+        ("rename", {"text": "β"}),
+        ("opacity", {"alpha": 0.5}),
+        ("recolor", {"color": "AA6622"}),
+    ]:
+        step = Step(op=op, ids=(layer.id,), **opts)
+        changed = apply(original, [step]).sheet
+        current = changed.objects[layer.id]
+        assert current != layer
+        assert current.marks[0].ops is layer.marks[0].ops
+        assert (
+            Graph.model_validate_json(changed.graph.model_dump_json()) == changed.graph
+        )
+        assert original.graph.model_dump_json() == before
+
+
 @pytest.mark.parametrize(
     ("text", "ids", "op"),
     [

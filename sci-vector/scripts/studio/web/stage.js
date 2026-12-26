@@ -116,17 +116,38 @@ function setHint(){
   $('request').placeholder=compact.matches?'Describe an edit':example?'Try “'+example+'”':'Describe a change to the selection';
 }
 compact.addEventListener('change',setHint);
+// A paint or position change can leave every other layer attached. Structural
+// edits still follow the server's full order, including hidden and new objects.
+function swapLayers(surface,order,next){
+  const current=nodes(':scope > g[data-key]',surface);
+  if(current.length!==order.length||current.some((g,i)=>g.dataset.key!==order[i]))return null;
+  const swaps=[];
+  for(const [i,g] of current.entries()){
+    if(g===next[i])continue;
+    swaps.push([g,next[i]]);
+    g.replaceWith(next[i]);
+  }
+  return ()=>{for(const [old,shown] of swaps)shown.replaceWith(old)};
+}
 export async function render(){
   restoreView();
   let art;
   if(S.doc.delta){
     const partial=parsed(S.doc.delta);
     delete S.doc.delta;
-    const changes=new Map(Array.from(partial.children).filter(g=>g.localName==='g').map(g=>[g.id,g]));
-    const nodes=S.doc.objects.filter(o=>!o.hidden).map(o=>changes.get(o.id)||S.vectors.get(o.id));
-    if(nodes.every(Boolean)){
-      art=partial;
-      art.replaceChildren(art.querySelector('title'),...nodes);
+    const changes=new Map(Array.from(partial.children).filter(g=>g.localName==='g').map(g=>[identify(g),g]));
+    const order=S.doc.objects.filter(o=>!o.hidden).map(o=>o.id);
+    const next=order.map(id=>changes.get(id)||S.vectors.get(id));
+    if(next.every(Boolean)){
+      const surface=$('art').firstElementChild;
+      if(surface?.getAttribute('viewBox')===partial.getAttribute('viewBox')&&
+         surface.querySelector(':scope > title')?.textContent===partial.querySelector('title').textContent&&
+         swapLayers(surface,order,next)){
+        art=surface;
+      }else{
+        art=partial;
+        art.replaceChildren(art.querySelector('title'),...next);
+      }
     }
   }
   if(!art)art=parsed(await request(root()+'/art?revision='+S.doc.revision,undefined,'text'));
@@ -139,11 +160,12 @@ export async function render(){
     if(o.locked)g.dataset.fixed='true';
     else delete g.dataset.fixed;
     const title=g.querySelector(':scope > title')||svg('title');
-    title.textContent=(o.label||o.id)+' · '+(S.groups.find(group=>group.keys.includes(id))?.en||o.group)+'  ['+id+']';
+    const label=(o.label||o.id)+' · '+(S.groups.find(group=>group.keys.includes(id))?.en||o.group)+'  ['+id+']';
+    if(title.textContent!==label)title.textContent=label;
     if(!title.parentNode)g.prepend(title);
     S.vectors.set(id,g);
   }
-  $('art').replaceChildren(art);
+  if(art!==$('art').firstElementChild)$('art').replaceChildren(art);
   $('labels').hidden=!S.groups.length;
   $('labels').setAttribute('aria-pressed',S.showKeys);
   $('compare').disabled=!S.doc.image&&S.doc.revision===1;
@@ -158,15 +180,22 @@ export function previewChanges(plan){
   const delta=parsed(plan.delta);
   const changed=new Map(Array.from(delta.children).filter(n=>n.localName==='g').map(g=>[identify(g),g]));
   const surface=$('art').firstElementChild;
-  const saved=Array.from(surface.childNodes);
   const next=plan.order.map(id=>changed.get(id)||S.vectors.get(id));
   if(next.some(n=>!n))throw Error('Preview out of date. Reload the figure.');
   S.preview=true;
   const stable=plan.steps.every(s=>['recolor','opacity','lock','unlock','rename'].includes(s.op));
-  const labels=stable?nodes(':scope > [data-ink]',surface):[];
-  surface.replaceChildren(...next,...labels);
+  let revert=swapLayers(surface,plan.order,next);
+  if(revert){
+    for(const n of nodes(':scope > [data-selection]',surface))n.remove();
+    if(!stable)for(const n of nodes(':scope > [data-ink]',surface))n.remove();
+  }else{
+    const saved=Array.from(surface.childNodes);
+    const labels=stable?nodes(':scope > [data-ink]',surface):[];
+    surface.replaceChildren(...next,...labels);
+    revert=()=>surface.replaceChildren(...saved);
+  }
   S.restorePreview=()=>{
-    surface.replaceChildren(...saved);
+    revert();
     S.preview=false;
     $('guide').hidden=true;
     annotate();

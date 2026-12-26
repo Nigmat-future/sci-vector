@@ -8,7 +8,7 @@ from functools import lru_cache
 from harness.exports import svg_text
 from harness.graph import Color, Content, Graph, ObjectLayer, Record
 from harness.motifs import Style, catalog, draw
-from harness.scene import Box, Layer, Scene
+from harness.scene import Box, Layer, Scene, union
 from pydantic import Field, JsonValue
 
 from ._assembly import link_kind
@@ -117,7 +117,7 @@ def describe(sheet: Sheet) -> list[dict[str, JsonValue]]:
     locked = sheet.locked
     result = []
     for obj in sheet.graph.layers:
-        bounds = obj.layer().bounds.coords() if obj.marks else obj.frame.box().coords()
+        bounds = union(m.box.box() for m in obj.marks) if obj.marks else obj.frame.box()
         result.append(
             {
                 "id": obj.id,
@@ -125,7 +125,7 @@ def describe(sheet: Sheet) -> list[dict[str, JsonValue]]:
                 "role": obj.role,
                 "group": series(obj),
                 "color": primary(sheet.shown(obj)),
-                "bounds": bounds,
+                "bounds": bounds.coords(),
                 "hidden": obj.id in hidden,
                 "locked": obj.id in locked,
                 "visible_count": len(obj.marks),

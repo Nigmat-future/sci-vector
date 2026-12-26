@@ -108,7 +108,7 @@ S.change=(suffix,body,panel=S.panel)=>work('Saving changes…',async()=>{
 S.send=payload=>S.change('/edit',{...payload,partial:true});
 function jump(target){
   if(!S.doc||$(target).disabled)return;
-  return S.change('/jump',{target},S.panel==='history'?'history':'figure');
+  return S.change('/jump',{target,partial:true},S.panel==='history'?'history':'figure');
 }
 S.showFigure=()=>display('figure');
 function shortcut(e){

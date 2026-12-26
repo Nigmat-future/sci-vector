@@ -33,6 +33,34 @@ def create(app):
     return "/api/projects/" + r.json()["key"]
 
 
+def test_partial_history_rebuilds_visibility_and_checks_the_target(local, tmp_path):
+    path = create(local)
+    item = {"expected": 1, "item": {"key": "neuron"}}
+    local.post(path + "/add", json=item).raise_for_status()
+    step = {"op": "hide", "ids": ["neuron-1"]}
+    hidden = local.post(
+        path + "/edit", json={"expected": 2, "steps": [step], "partial": True}
+    ).json()
+    assert "<g " not in hidden["delta"]
+    undo = {"target": "undo", "expected": 3, "partial": True}
+    shown = local.post(path + "/jump", json=undo).json()
+    assert 'id="neuron-1"' in shown["delta"] and 'id="paper"' not in shown["delta"]
+    assert shown["revision"] == 2 and shown["redo"]
+    redo = {"target": "redo", "expected": 2, "partial": True}
+    assert local.post(path + "/jump", json=undo).status_code == 400
+    assert "<g " not in local.post(path + "/jump", json=redo).json()["delta"]
+    folder = tmp_path / shown["key"] / "revisions"
+    target = folder / "000002/graph.json"
+    original = target.read_bytes()
+    target.write_bytes(b"{}")
+    assert local.post(path + "/jump", json=undo).status_code == 400
+    assert local.get(path).json()["revision"] == 3
+    target.write_bytes(original)
+    (folder / "000003/graph.json").write_bytes(b"{}")
+    recovered = local.post(path + "/jump", json=undo).json()
+    assert recovered["revision"] == 2 and "delta" not in recovered
+
+
 def test_private_workspace_rejects_foreign_origins(tmp_path: Path) -> None:
     from studio.service import application
 

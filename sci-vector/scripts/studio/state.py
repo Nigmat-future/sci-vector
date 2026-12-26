@@ -108,14 +108,18 @@ class Sheet(Options):
         graph = self.graph.model_copy(update={"layers": layers})
         return self.model_copy(update={"graph": graph, "drawing": None})
 
-    def visible(self) -> Scene:
+    def visible(self, *, only: set[str] | None = None) -> Scene:
         g, hidden = self.graph, self.invisible
         return Scene(
             g.w,
             g.h,
             g.title,
             g.poster,
-            [self.shown(o).layer() for o in g.layers if o.id not in hidden],
+            [
+                self.shown(o).layer()
+                for o in g.layers
+                if o.id not in hidden and (only is None or o.id in only)
+            ],
         )
 
 

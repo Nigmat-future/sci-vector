@@ -10,12 +10,14 @@ from secrets import token_hex
 from tempfile import TemporaryDirectory
 from typing import Annotated, Literal
 
+from harness.exports import svg_text
 from harness.graph import Graph, Record
 from harness.pack import transaction
 from harness.sources import read_json, save_json
 from pydantic import Field, JsonValue, ValidationError
 
 from .author import blank, describe
+from .edit import difference
 from .history import index, read, start
 from .state import EditError, Sheet
 
@@ -79,12 +81,12 @@ def library(root: Path) -> list[Payload]:
     return rows
 
 
-def snapshot(folder: Path) -> Payload:
+def snapshot(folder: Path, *, transition: tuple[int, Sheet] | None = None) -> Payload:
     journal = index(folder)
     sheet = read(folder, journal, journal.head)
     g = sheet.graph
     reference = sheet.reference
-    return {
+    state: Payload = {
         "key": folder.name,
         "title": g.title,
         "name": read_json(inside(folder, "title.json"))["title"],
@@ -106,7 +108,7 @@ def snapshot(folder: Path) -> Payload:
         "warnings": list(sheet.warnings),
         "native": bool(sheet.native),
         "spotlight": sorted(sheet.drawing.lit) if sheet.drawing else None,
-        "objects": [*describe(sheet)],
+        "objects": describe(sheet),
         "reference": bool(reference),
         "image": (folder / "original.png").is_file(),
         "scene": (folder / "scene.json").is_file(),
@@ -116,6 +118,21 @@ def snapshot(folder: Path) -> Payload:
         and inside(folder, "structure.cif").is_file()
         else None,
     }
+    # Only patch the version just committed. A concurrent writer, a native
+    # conversion or a different projection needs a complete drawing.
+    if transition is not None:
+        target, before = transition
+        old, new = before.drawing, sheet.drawing
+        if (
+            journal.head == target
+            and not (sheet.native or before.native)
+            and not (old and new and (old.look, old.page) != (new.look, new.page))
+        ):
+            # difference includes visibility and spotlight changes, even
+            # when the underlying geometry and stored colours are identical.
+            keys = set(difference(before, sheet))
+            state["delta"] = svg_text(sheet.visible(only=keys))
+    return state
 
 
 @contextmanager

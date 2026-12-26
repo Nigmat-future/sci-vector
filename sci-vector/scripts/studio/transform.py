@@ -6,7 +6,7 @@ import itertools
 from math import cos, dist, radians, sin
 from typing import assert_never
 
-from harness.graph import ObjectLayer
+from harness.graph import ObjectLayer, Paint
 from harness.routing import arrow, route
 from harness.scene import Box, Layer, _box_for, measure, union
 
@@ -101,36 +101,42 @@ def _text(layer: Layer, step: Step) -> None:
     layer.frame = layer.bounds
 
 
-def _pigment(layer: Layer, obj: ObjectLayer, color: str) -> None:
+def _pigment(obj: ObjectLayer, color: str) -> ObjectLayer:
     base = primary(obj)
-    has_art = any(not m.text for m in layer.marks)
-    for m in layer.marks:
+    has_art = any(not m.text for m in obj.marks)
+
+    def paint(m: Paint) -> Paint:
         if m.text and has_art:
-            continue
-        if m.fill:
-            m.fill = dye(m.fill, base, color)
-        if m.stroke:
-            m.stroke = dye(m.stroke, base, color)
+            return m
+        fill = dye(m.fill, base, color) if m.fill else None
+        stroke = dye(m.stroke, base, color) if m.stroke else None
+        if fill == m.fill and stroke == m.stroke:
+            return m
+        return m.model_copy(update={"fill": fill, "stroke": stroke})
+
+    return obj.model_copy(update={"marks": tuple(map(paint, obj.marks))})
 
 
 def transform(obj: ObjectLayer, step: Step) -> ObjectLayer:
-    """Leave original Python references intact when nothing in a layer changed."""
-    layer = obj.layer()
+    """Share immutable paths for appearance edits. Step has validated the new fields."""
     match step.op:
         case "move" | "scale" | "rotate" | "duplicate":
+            layer = obj.layer()
             if not layer.marks:
                 raise EditError(f"{layer.id} has no visible marks.")
             _geometry(layer, step)
         case "recolor":
-            if step.color:
-                _pigment(layer, obj, step.color)
+            return _pigment(obj, step.color) if step.color else obj
         case "rename":
-            layer.label = step.text
+            return obj.model_copy(update={"label": step.text})
         case "text":
+            layer = obj.layer()
             _text(layer, step)
         case "opacity":
-            for m in layer.marks:
-                m.opacity = step.alpha
+            marks = tuple(
+                m.model_copy(update={"opacity": step.alpha}) for m in obj.marks
+            )
+            return obj.model_copy(update={"marks": marks})
         case "hide" | "show" | "lock" | "unlock" | "delete" | "front" | "back":
             raise EditError(f"{step.op} changes the sheet, not one object.")
         case unexpected:

@@ -41,13 +41,13 @@ def _image(svg, width):
         return flat
 
 
-def _keyframe(stage, number, recipe, scene, source, draft, deck):
+def _keyframe(stage, number, recipe, scene, source, draft, deck, svg):
     path = stage / "keys" / f"{number:03}"
     path.mkdir(parents=True)
     (path / "scene.json").write_text(recipe.model_dump_json(), encoding="utf8")
     _json(path / "source.json", dict(source, draft=draft))
     save_scene(scene, path / "graph.json")
-    write_set(scene, path)
+    write_set(scene, path, svg=svg)
     single = Presentation(path / "figure.pptx")
     if deck is None:
         deck = single
@@ -219,7 +219,8 @@ def build(recipe, plan, out, *, checkpoint=None):
                 checkpoint(f"Projecting frame {i + 1} of {plan.frames}…")
             sample = flight.sample(i)
             scene, source = _render(sample, not plan.full, i + 1)
-            images.append(_image(svg_text(scene), width))
+            svg = svg_text(scene)
+            images.append(_image(svg, width))
             entries.append(_entry(flight, i, sample, scene, source))
             if i in flight.keys:
                 if checkpoint:
@@ -227,6 +228,7 @@ def build(recipe, plan, out, *, checkpoint=None):
                 preview_marks = sum(len(x.marks) for x in scene.layers)
                 if not (plan.draft or plan.full):
                     scene, source = _render(sample, False, i + 1)
+                    svg = None  # The editable keyframe uses a different projection.
                 final = _entry(flight, i, sample, scene, source)
                 entries[-1]["key_check"] = {
                     "preview_marks": preview_marks,
@@ -238,7 +240,9 @@ def build(recipe, plan, out, *, checkpoint=None):
                         or entries[-1]["edge"] != final["edge"]
                     ),
                 }
-                deck = _keyframe(stage, i + 1, sample, scene, source, plan.draft, deck)
+                deck = _keyframe(
+                    stage, i + 1, sample, scene, source, plan.draft, deck, svg
+                )
         if checkpoint:
             checkpoint("Assembling editable slides and playback…")
         deck.save(stage / "keyframes.pptx")

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from io import BytesIO
+from io import BufferedWriter, BytesIO
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape, quoteattr
@@ -103,18 +103,25 @@ def _solid(color, alpha=1):
 
 def _path(m):
     b = m.box
-    tags = {"M": "moveTo", "L": "lnTo", "C": "cubicBezTo"}
+
+    def point(p):
+        x, y = p
+        return f'<a:pt x="{round((x - b.x) * 1000)}" y="{round((y - b.y) * 1000)}"/>'
+
     steps = []
     for op in m.ops:
         if op[0] == "Z":
             steps.append("<a:close/>")
-            continue
-        t = tags[op[0]]
-        pts = "".join(
-            f'<a:pt x="{round((x - b.x) * 1000)}" y="{round((y - b.y) * 1000)}"/>'
-            for x, y in op[1:]
-        )
-        steps.append(f"<a:{t}>{pts}</a:{t}>")
+        elif op[0] == "C":
+            steps.append(
+                f"<a:cubicBezTo>{point(op[1])}{point(op[2])}{point(op[3])}</a:cubicBezTo>"
+            )
+        elif op[0] == "M":
+            steps.append(f"<a:moveTo>{point(op[1])}</a:moveTo>")
+        elif op[0] == "L":
+            steps.append(f"<a:lnTo>{point(op[1])}</a:lnTo>")
+        else:
+            raise ValueError(f"Unsupported path command {op[0]}")
     w, h = max(1, round(b.w * 1000)), max(1, round(b.h * 1000))
     return (
         '<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="l" t="t" r="r" b="b"/>'
@@ -136,22 +143,31 @@ def _text(m, scale):
     )
 
 
-def write_powerpoint(scene: Scene, path: Path, *, width_mm: float | None = None):
-    w, h, scale = points_size(scene, width_mm=width_mm)
+@lru_cache(maxsize=4)
+def _template(width, height, title):
+    """Share only the immutable blank package, never live PowerPoint objects."""
     from pptx import Presentation
-    from pptx.util import Emu, Pt
 
     ppt = Presentation()
-    if width_mm is None:
-        ppt.slide_width, ppt.slide_height = Pt(w), Pt(h)
-    else:
-        ppt.slide_width, ppt.slide_height = Emu(round(w * 12700)), Emu(round(h * 12700))
+    ppt.slide_width, ppt.slide_height = width, height
     ppt.core_properties.author = "Sci Vector"
-    ppt.core_properties.title = scene.title[:220]
+    ppt.core_properties.title = title
     ppt.core_properties.last_modified_by = "Sci Vector"
     ppt.slides.add_slide(ppt.slide_layouts[6])
     shell = BytesIO()
     ppt.save(shell)
+    return shell.getvalue()
+
+
+def write_powerpoint(scene: Scene, path: Path, *, width_mm: float | None = None):
+    from pptx.util import Emu, Pt
+
+    w, h, scale = points_size(scene, width_mm=width_mm)
+    if width_mm is None:
+        width, height = Pt(w), Pt(h)
+    else:
+        width, height = Emu(round(w * 12700)), Emu(round(h * 12700))
+    shell = BytesIO(_template(width, height, scene.title[:220]))
     index = 1
 
     def nv(name):
@@ -199,29 +215,38 @@ def write_powerpoint(scene: Scene, path: Path, *, width_mm: float | None = None)
             f"<p:spPr>{transform(output_box(m))}{geom}{fill}{ln}</p:spPr>{payload}</p:sp>"
         )
 
-    layers = []
-    for obj in scene.layers:
-        # The separator also identifies a stable, authored ID when there is no label.
-        name = obj.id + "  ·  " + obj.label[:112]
-        if len(obj.marks) == 1:
-            layers.append(shape(obj.marks[0], name))
-        elif obj.marks:
-            b = union(output_box(m) for m in obj.marks)
-            header = f"<p:grpSp><p:nvGrpSpPr>{nv(name)}<p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>"
-            children = "".join(shape(m, m.name) for m in obj.marks)
-            layers.append(
-                f"{header}<p:grpSpPr>{transform(b, True)}</p:grpSpPr>{children}</p:grpSp>"
-            )
-    with ZipFile(shell) as base, ZipFile(path, "w", ZIP_DEFLATED) as target:
+    def shapes():
+        for obj in scene.layers:
+            # The separator preserves the authored ID even without a label.
+            name = obj.id + "  ·  " + obj.label[:112]
+            if len(obj.marks) == 1:
+                yield shape(obj.marks[0], name)
+            elif obj.marks:
+                b = union(output_box(m) for m in obj.marks)
+                yield f"<p:grpSp><p:nvGrpSpPr>{nv(name)}<p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>"
+                yield f"<p:grpSpPr>{transform(b, True)}</p:grpSpPr>"
+                for m in obj.marks:
+                    yield shape(m, m.name)
+                yield "</p:grpSp>"
+
+    with (
+        ZipFile(shell) as base,
+        ZipFile(path, "w", ZIP_DEFLATED, compresslevel=4) as target,
+    ):
         for name in base.namelist():
             data = base.read(name)
-            if name == "ppt/slides/slide1.xml":
-                if data.count(b"</p:spTree>") != 1:
-                    raise ValueError("Unknown PowerPoint template")
-                data = data.replace(
-                    b"</p:spTree>", "".join(layers).encode() + b"</p:spTree>"
-                )
-            target.writestr(name, data)
+            if name != "ppt/slides/slide1.xml":
+                target.writestr(name, data)
+                continue
+            head, end, tail = data.partition(b"</p:spTree>")
+            if not end or end in tail:
+                raise ValueError("Unknown PowerPoint template")
+            # Compress incrementally. Large compound paths need only one shape in memory.
+            with BufferedWriter(target.open(name, "w"), 128 * 1024) as stream:
+                stream.write(head)
+                for fragment in shapes():
+                    stream.write(fragment.encode())
+                stream.write(end + tail)
 
 
 @lru_cache(maxsize=12)
@@ -229,7 +254,7 @@ def _pdf_font(family, bold):
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFError, TTFont
 
-    file, name, _ = typeface(family, bold)
+    file, _, _ = typeface(family, bold)
     key = "SV-" + family + ("-Bold" if bold else "")
     try:
         pdfmetrics.registerFont(TTFont(key, file, subfontIndex=0))
@@ -246,10 +271,14 @@ def _pdf_font(family, bold):
 
 def write_pdf(scene: Scene, path: Path, *, width_mm: float | None = None):
     from reportlab.lib.colors import HexColor
+    from reportlab.pdfbase.pdfdoc import PDFZCompress
     from reportlab.pdfgen.canvas import Canvas
 
     width, height, unit = points_size(scene, width_mm=width_mm)
-    c = Canvas(str(path), pagesize=(width, height), pageCompression=1, invariant=1)
+    # Use binary Flate directly. ReportLab's page preset also wraps compressed
+    # data in ASCII85. Keep the choice local to this document for parallel runs.
+    c = Canvas(str(path), pagesize=(width, height), pageCompression=0, invariant=1)
+    c._doc.defaultStreamFilters = [PDFZCompress]
     c.setTitle(scene.title)
     c.setAuthor("Sci Vector")
     c.setLineCap(1)
@@ -271,10 +300,24 @@ def write_pdf(scene: Scene, path: Path, *, width_mm: float | None = None):
             else:
                 p = c.beginPath()
                 for op in m.ops:
-                    args = [k for x, y in op[1:] for k in (x * unit, height - y * unit)]
-                    {"M": p.moveTo, "L": p.lineTo, "C": p.curveTo, "Z": p.close}[op[0]](
-                        *args
-                    )
+                    if op[0] == "C":
+                        _, (x, y), (u, v), (a, b) = op
+                        p.curveTo(
+                            x * unit,
+                            height - y * unit,
+                            u * unit,
+                            height - v * unit,
+                            a * unit,
+                            height - b * unit,
+                        )
+                    elif op[0] == "Z":
+                        p.close()
+                    elif op[0] in ("M", "L"):
+                        x, y = op[1]
+                        move = p.moveTo if op[0] == "M" else p.lineTo
+                        move(x * unit, height - y * unit)
+                    else:
+                        raise ValueError(f"Unsupported path command {op[0]}")
                 c.drawPath(
                     p, stroke=int(bool(m.stroke)), fill=int(bool(m.fill)), fillMode=1
                 )
@@ -282,9 +325,10 @@ def write_pdf(scene: Scene, path: Path, *, width_mm: float | None = None):
     c.save()
 
 
-def write_set(scene: Scene, folder: Path):
+def write_set(scene: Scene, folder: Path, *, svg: str | None = None):
     folder.mkdir(exist_ok=True, parents=True)
-    svg = svg_text(scene)
+    if svg is None:
+        svg = svg_text(scene)
     (folder / "figure.svg").write_text(svg, encoding="utf8")
     (folder / "figure.png").write_bytes(render_png(svg, scene.w))
     write_powerpoint(scene, folder / "figure.pptx")

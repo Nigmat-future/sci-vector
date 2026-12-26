@@ -688,10 +688,11 @@ def write(name: str, folder: Path, load: Loader | None = None, *, side=2400) -> 
     from studio.document import save_scene
 
     scene = build(name, load)
-    write_set(scene, folder)
+    svg = svg_text(scene)
+    write_set(scene, folder, svg=svg)
     save_scene(scene, folder / "graph.json")
     width = round(side * scene.w / max(scene.w, scene.h))
-    (folder / "preview.png").write_bytes(bytes(render_png(svg_text(scene), width)))
+    (folder / "preview.png").write_bytes(bytes(render_png(svg, width)))
     (folder / "source.json").write_text(
         json.dumps(record(name), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )

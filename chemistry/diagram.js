@@ -117,6 +117,8 @@ function penLine(a, b, stroke, width, sketch) {
 // The original small CIP letters can cover a dashed wedge when magnified.
 // Keep the supplied designation near its centre, but move into an open sector.
 function placeStereo(svg, nodes) {
+  const stereo = nodes.filter((n) => n.localName === 'text' && n.getAttribute('fill') === 'rgb(160,0,0)');
+  if (!stereo.length) return;
   const at = (node, k) => Number(node.getAttribute(k));
   const atoms = [...svg.querySelectorAll('circle.event')].map((n) => [at(n, 'cx'), at(n, 'cy')]);
   const bonds = [...svg.querySelectorAll('line.event')].map((n) => [
@@ -125,7 +127,6 @@ function placeStereo(svg, nodes) {
     at(n, 'x2'),
     at(n, 'y2'),
   ]);
-  const stereo = nodes.filter((n) => n.localName === 'text' && n.getAttribute('fill') === 'rgb(160,0,0)');
   const labels = nodes
     .filter((n) => n.localName === 'text' && !stereo.includes(n))
     .map((n) => {
@@ -147,6 +148,19 @@ function placeStereo(svg, nodes) {
     if (!centres.length) continue;
     const dist = ([x, y]) => Math.hypot(x - px, y - py);
     const [cx, cy] = centres.reduce((a, b) => (dist(a) < dist(b) ? a : b));
+    // Candidates are at most 1.28 sizes from the centre. Clearance saturates
+    // at 0.56, plus 0.13 for a bond. Farther geometry cannot change the score.
+    const reach = 2 * size;
+    const nearBonds = bonds.filter(
+      ([x, y, u, v]) =>
+        Math.min(x, u) <= cx + reach &&
+        Math.max(x, u) >= cx - reach &&
+        Math.min(y, v) <= cy + reach &&
+        Math.max(y, v) >= cy - reach,
+    );
+    const nearLabels = labels.filter(
+      ([x, y, rx, ry]) => Math.abs(x - cx) <= reach + rx && Math.abs(y - cy) <= reach + ry,
+    );
     let best = -Infinity,
       chosen;
     for (const radius of [0.88, 1.08, 1.28])
@@ -154,13 +168,13 @@ function placeStereo(svg, nodes) {
         const x = cx + size * radius * Math.cos((i * Math.PI) / 12),
           y = cy + size * radius * Math.sin((i * Math.PI) / 12);
         let room = Math.min(x, 1280 - x, y, 800 - y);
-        for (const [a, b, u, v] of bonds) {
+        for (const [a, b, u, v] of nearBonds) {
           const dx = u - a,
             dy = v - b;
           const t = Math.min(1, Math.max(0, ((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy || 1)));
           room = Math.min(room, Math.hypot(x - a - dx * t, y - b - dy * t) - 0.13 * size);
         }
-        for (const [a, b, rx, ry] of labels) {
+        for (const [a, b, rx, ry] of nearLabels) {
           room = Math.min(
             room,
             Math.hypot(Math.max(0, Math.abs(a - x) - rx), Math.max(0, Math.abs(b - y) - ry)),

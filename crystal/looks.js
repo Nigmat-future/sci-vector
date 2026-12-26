@@ -373,35 +373,35 @@ function bond(draw,a,b,kind,style,w,c,dense,span){
 
 // A packing diagram holds many small molecules. Reduce each finish to a few
 // bands that stay clean at that size: colour, width and offset to the light.
-function bands(style,c,dim=0){
-  const {id,page}=style,ink=mix(style.ink,page,dim),gold=mix('FFDA84',page,dim),rim=mix('9F6F36',page,dim);
-  return {
-    porcelain:[[lo(c,.46),1],[c,.8,.06],[hi(c,.52),.26,.2]],
-    satin:[[lo(c,.24),1],[c,.86,.05],[hi(c,.22),.44,.16]],
-    facet:[[lo(c,.36),1],[hi(c,.1),.62,.19],[hi(c,.44),.26,.32]],
-    engrave:[[c,1],[page,.68,.05],[c,.13,-.17]],
-    halo:[[mix(page,c,.3),1.7],[c,.9],[hi(c,.66),.36]],
-    poster:[[ink,1.34],[c,.84]],
-    ink:[[c,.72]],
-    enamel:[[rim,1.2],[gold,1.02,.04],[lo(c,.12),.66],[hi(c,.34),.2,.14]],
-    wire:[[c,1],[page,.62]],
-    press:[[c,1],[hi(c,.52),.5,.14]],
-    paper:[[lo(c,.24),1,-.12],[c,.94,.03],[hi(c,.36),.42,.25]],
-    chrome:[[lo(c,.62),1],[hi(c,.5),.8,.05],[c,.36,-.1],[hi(c,.86),.18,.22]]
-  }[id];
+function bands({id,page,ink},c,dim){
+  switch(id){
+    case 'porcelain':return [[lo(c,.46),1],[c,.8,.06],[hi(c,.52),.26,.2]];
+    case 'satin':return [[lo(c,.24),1],[c,.86,.05],[hi(c,.22),.44,.16]];
+    case 'facet':return [[lo(c,.36),1],[hi(c,.1),.62,.19],[hi(c,.44),.26,.32]];
+    case 'engrave':return [[c,1],[page,.68,.05],[c,.13,-.17]];
+    case 'halo':return [[mix(page,c,.3),1.7],[c,.9],[hi(c,.66),.36]];
+    case 'poster':return [[mix(ink,page,dim),1.34],[c,.84]];
+    case 'ink':return [[c,.72]];
+    case 'enamel':return [[mix('9F6F36',page,dim),1.2],[mix('FFDA84',page,dim),1.02,.04],[lo(c,.12),.66],[hi(c,.34),.2,.14]];
+    case 'wire':return [[c,1],[page,.62]];
+    case 'press':return [[c,1],[hi(c,.52),.5,.14]];
+    case 'paper':return [[lo(c,.24),1,-.12],[c,.94,.03],[hi(c,.36),.42,.25]];
+    case 'chrome':return [[lo(c,.62),1],[hi(c,.5),.8,.05],[c,.36,-.1],[hi(c,.86),.18,.22]];
+    default:throw Error('Unknown finish '+id);
+  }
 }
 // A rod has round ends. Where two colours meet, its halves are square.
-function rod(draw,style,ends,w){
-  const [[a,c],[b,d]]=ends,dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy)||.001;
+function rod(draw,a,b,w){
+  const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy)||.001;
   const [ux,uy]=[dx/length,dy/length];
   let [nx,ny]=[-uy,ux];
   if(nx+ny>0){nx=-nx;ny=-ny;}
   const mid=[(a.x+b.x)/2,(a.y+b.y)/2],k=.55228475;
-  const whole=c===d,halves=[[a,1,bands(style,c,a.dim),whole?[b.x,b.y]:mid]];
-  if(!whole)halves.push([b,-1,bands(style,d,b.dim),mid]);
-  bands(style,c).forEach((_,layer)=>{
-    for(const [p,way,paint,end] of halves){
-      const [color,wide,shift=0]=paint[layer],r=w*wide/2;
+  const whole=a.color===b.color,halves=[[a,1,whole?[b.x,b.y]:mid]];
+  if(!whole)halves.push([b,-1,mid]);
+  a.bands.forEach((_,layer)=>{
+    for(const [p,way,end] of halves){
+      const [color,wide,shift=0]=p.bands[layer],r=w*wide/2;
       const at=(o,s,t)=>pt(o[0]+nx*(shift*w+s*r)-ux*way*t*r,o[1]+ny*(shift*w+s*r)-uy*way*t*r);
       const cap=(o,s)=>[['L',at(o,s,0)],['C',at(o,s,s*k),at(o,s*k,s),at(o,0,s)],['C',at(o,-s*k,s),at(o,-s,s*k),at(o,-s,0)]];
       draw('Rod',[['M',at(end,1,0)],...cap([p.x,p.y],1),...(whole?cap(end,-1):[['L',at(end,-1,0)]]),['Z']],color);
@@ -410,7 +410,7 @@ function rod(draw,style,ends,w){
 }
 function bead(draw,p,style,plain){
   // Carbon continues the rods. Other elements stand out as small spheres.
-  let paint=bands(style,p.color,p.dim);
+  let paint=p.bands;
   if(plain){
     // Styles with a bright or coloured core carry it through the joint.
     const core=['halo','enamel'].includes(style.id)?paint.slice(1,3):[paint[Math.min(1,paint.length-1)]];
@@ -454,25 +454,38 @@ function surface(p,q,shape,k){
 // Put each name beside its atom, away from bonds, outlines and other names.
 function names(sites,labels,links,size){
   const placed=[];
+  if(!labels.some(Boolean))return placed;
+  // The sampling grid is fixed for the whole projection, independent of
+  // which label is being placed.
+  const reach=sites.map(p=>Math.hypot(...p.reach));
+  const samples=links.flatMap(([a,b])=>{
+    const u=sites[a],v=sites[b],n=Math.ceil(Math.hypot(u.x-v.x,u.y-v.y)/size*2)+1;
+    return Array.from({length:n+1},(_,m)=>[u.x+(v.x-u.x)*m/n,u.y+(v.y-u.y)*m/n]);
+  });
   return sites.flatMap((p,i)=>{
     const text=labels[i];
     if(!text)return [];
-    const w=size*(.57*text.length+.1)/2,h=size*.42,range=5*size+Math.hypot(...p.reach)*2;
-    const local=sites.filter(q=>Math.hypot(q.x-p.x,q.y-p.y)<range+Math.hypot(...q.reach));
-    const rods=links.flatMap(([a,b])=>{
-      const u=sites[a],v=sites[b],n=Math.ceil(Math.hypot(u.x-v.x,u.y-v.y)/size*2)+1;
-      return Array.from({length:n+1},(_,m)=>[u.x+(v.x-u.x)*m/n,u.y+(v.y-u.y)*m/n]).filter(([x,y])=>Math.hypot(x-p.x,y-p.y)<range);
-    });
+    const w=size*(.57*text.length+.1)/2,h=size*.42,range=5*size+reach[i]*2;
+    const local=sites.filter((q,j)=>Math.hypot(q.x-p.x,q.y-p.y)<range+reach[j]);
+    const rods=samples.filter(([x,y])=>Math.hypot(x-p.x,y-p.y)<range);
+    // The largest offset is .75 and clearance is capped at .6, with .1
+    // extra for a label. Outside this box a label cannot reduce the score.
+    const nearby=placed.filter(q=>Math.abs(q.x-p.x)<=p.reach[0]+2*w+q.w+1.5*size&&
+      Math.abs(q.y-p.y)<=p.reach[1]+2*h+q.h+1.5*size);
     let best;
     for(let m=0;m<40;m++)for(const gap of [.3,.75]){
       const a=m*Math.PI/20,c=Math.cos(a),s=Math.sin(a);
       const x=p.x+c*(p.reach[0]+w+gap*size),y=p.y+s*(p.reach[1]+h+gap*size);
       const room=(u,v,rx=0,ry=0)=>Math.hypot(Math.max(0,Math.abs(u-x)-w-rx),Math.max(0,Math.abs(v-y)-h-ry));
+      const penalty=gap*size*.35;
       let free=size*.6;
+      // Further obstacles can only decrease clearance. Keep the first tie.
       for(const q of local)free=Math.min(free,room(q.x,q.y,q.reach[0]*.9,q.reach[1]*.9));
+      if(best&&free-penalty<=best.score)continue;
       for(const [u,v] of rods)free=Math.min(free,room(u,v)-size*.12);
-      for(const q of placed)free=Math.min(free,room(q.x,q.y,q.w,q.h)-size*.1);
-      const score=free-gap*size*.35;
+      if(best&&free-penalty<=best.score)continue;
+      for(const q of nearby)free=Math.min(free,room(q.x,q.y,q.w,q.h)-size*.1);
+      const score=free-penalty;
       if(!best||score>best.score)best={score,x,y,w,h,text,i};
     }
     placed.push(best);
@@ -515,7 +528,10 @@ export function render(view,style,opts={}){
   const leads=i=>view.member?.[i]===hero;
   const thick=.2*k*scale;
   // An atom without a rod needs its own sphere.
-  const joined=new Set(view.rods?view.edges.filter(e=>e[2]!=='H-bond'&&e[2]!=='Ag-contact').flatMap(e=>e.slice(0,2)):[]);
+  const joined=new Set();
+  if(view.rods)for(const [a,b,kind] of view.edges){
+    if(kind!=='H-bond'&&kind!=='Ag-contact'){joined.add(a);joined.add(b);}
+  }
   const ordered=[];
   if(!opts.clear)layer(graph,'paper','ground',style.name+' paper')('Ground',polygon([[0,0],[w,0],[w,h],[0,h]]),page);
   for(const p of sites){
@@ -532,12 +548,14 @@ export function render(view,style,opts={}){
     }else p.r=p.size*style.radius*k;
     p.dim=pale(p.z,focus===p.elem,leads(p.i));
     p.color=mix(palette[p.elem]||extra[p.elem]||'6198A4',page,p.dim);
+    // A bead and all rod ends meeting here share this frame's exact depth tint.
+    if(view.rods)p.bands=bands(style,p.color,p.dim);
     ordered.push([p.z,1,p.i]);
   }
   view.edges.forEach(([i,j,kind],l)=>{
     if(!contacts&&(kind==='Ag-contact'||kind==='H-bond'))return;
-    const [near,far]=[sites[i].z,sites[j].z].sort((a,b)=>b-a);
-    ordered.push([thermal?(near+far)/2:far-.0001,0,l]);
+    const a=sites[i].z,b=sites[j].z;
+    ordered.push([thermal?(a+b)/2:Math.min(a,b)-.0001,0,l]);
   });
   corners.forEach((p,a)=>[1,2,4].forEach(step=>{
     if(!(a&step))ordered.push([Math.min(p[2],corners[a+step][2])-.0002,2,[a,a+step]]);
@@ -546,7 +564,8 @@ export function render(view,style,opts={}){
   const frameX=x=>(x-(x0+x1)/2)*k+w/2,frameY=y=>(y-(y0+y1)/2)*k+h/2;
   ordered.sort((a,b)=>a[0]-b[0]);
   // Keep rods thinner than the ellipsoids, which shrink at low temperature.
-  const radii=sites.filter(p=>!/^[HD]$/.test(p.elem)).map(p=>p.r).sort((a,b)=>a-b),slender=.7*(radii[radii.length>>1]||Infinity);
+  const radii=thermal&&sites.filter(p=>!/^[HD]$/.test(p.elem)).map(p=>p.r).sort((a,b)=>a-b);
+  const slender=thermal&&.7*(radii[radii.length>>1]||Infinity);
   for(const [z,type,i] of ordered){
     if(type===2){
       const [a,b]=i.map(n=>pt(frameX(corners[n][0]),frameY(corners[n][1])));
@@ -562,16 +581,16 @@ export function render(view,style,opts={}){
       if(p.axes?.length)principal(draw,p,style,dense,mini);
     }else{
       const [a,b,kind,len]=view.edges[i],u=sites[a],v=sites[b];
+      const draw=layer(graph,'link-'+(i+1),'bond',u.name.split(' ')[0]+' / '+v.name.split(' ')[0]+' · '+kind+' · '+len.toFixed(3)+' Å');
+      if(view.rods&&kind!=='H-bond'&&kind!=='Ag-contact'){
+        rod(draw,u,v,thick*([u,v].some(p=>/^[HD]$/.test(p.elem))?.6:1));
+        continue;
+      }
       let c=palette.rod;
       if(kind==='H-bond')c=mix(c,palette.N,.85);
       else if(kind==='Ag-O'||kind==='Ag-contact')c=mix(c,palette.Ag,.79);
       else if(kind==='K-O')c=mix(c,palette.K,.79);
       const lead=leads(a)||leads(b),dim=pale(z,focus===u.elem||focus===v.elem,lead),col=mix(c,page,dim);
-      const draw=layer(graph,'link-'+(i+1),'bond',u.name.split(' ')[0]+' / '+v.name.split(' ')[0]+' · '+kind+' · '+len.toFixed(3)+' Å');
-      if(view.rods&&kind!=='H-bond'&&kind!=='Ag-contact'){
-        rod(draw,style,[[u,u.color],[v,v.color]],thick*([u,v].some(p=>/^[HD]$/.test(p.elem))?.6:1));
-        continue;
-      }
       const width=Math.max(1.34,k*style.width*(dense?.79:1)*scale*(view.rods&&hero!==null&&lead?1.35:1));
       if(!thermal){bond(draw,u,v,kind,view.rods?{...style,ink:mix(ink,page,dim)}:style,width,col,dense);continue;}
       const [far,near]=u.z<v.z?[u,v]:[v,u];

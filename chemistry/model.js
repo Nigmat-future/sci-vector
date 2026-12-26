@@ -102,7 +102,7 @@ export function prepareModel(spatial, hydrogen) {
   const links = edges
     .filter(([a, b]) => indexes.has(a) && indexes.has(b))
     .map(([a, b, ...rest]) => [indexes.get(a), indexes.get(b), ...rest]);
-  return { atoms: shown, edges: links, points: [...indexes.keys()].map((i) => spatial.points[i]) };
+  return { atoms: shown, edges: links, points: [...indexes.keys()].map((i) => spatial.points[i]), hydrogen };
 }
 
 export function drawModel(model, material, { space = false, turn, title, clear, focus, mini = false }) {

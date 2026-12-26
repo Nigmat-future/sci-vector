@@ -10,7 +10,7 @@ from exploded.paint import outline, smooth
 from harness.scene import Box, Scene, mix
 
 from .depth import EMPTY, surfaces
-from .geometry import View, frame, rim_heads, unit, world_objects
+from .geometry import View, frame, rim_heads, transform, unit, world_objects
 from .visibility import DRAFT_SIZE, inspect_view
 
 
@@ -45,9 +45,8 @@ def shade(s, recipe, shadow):
     spec = np.maximum(0, n @ unit(eye + sun))
     facing = np.maximum(0, n @ eye)
     if shadow:
-        points = (
-            np.column_stack((s.x[ok], s.y[ok], s.z[ok])) @ s.view.basis + s.view.origin
-        )
+        local = np.column_stack((s.x[ok], s.y[ok], s.z[ok]))
+        points = transform(local, s.view.basis) + s.view.origin
         field = np.zeros_like(s.z, dtype=np.float32)
         field[ok] = shadow.at(points)
         diffuse *= 1 - 0.80 * smooth(field, max(0.85, s.view.w / 560))[ok]
@@ -278,10 +277,8 @@ def ground(scene, recipe, view, shadow, draft):
         end = min(view.h, start + 96)
         x, y = view.grid((0, start, view.w, end))
         z = (floor - view.origin[2] - y * view.basis[1, 2]) / view.basis[2, 2]
-        points = (
-            np.column_stack((x.ravel(), y.ravel(), z.ravel())) @ view.basis
-            + view.origin
-        )
+        local = np.column_stack((x.ravel(), y.ravel(), z.ravel()))
+        points = transform(local, view.basis) + view.origin
         field[start:end] = shadow.at(points).reshape(x.shape)
     k = view.w / recipe.w
     field = smooth(field, max(1.0, view.w / 140))

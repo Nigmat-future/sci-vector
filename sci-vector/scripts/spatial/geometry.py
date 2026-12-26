@@ -14,6 +14,13 @@ def unit(v):
     return v / np.maximum(1e-12, np.linalg.norm(v, axis=-1, keepdims=True))
 
 
+def transform(points, basis):
+    """Apply a 3×3 matrix to row vectors without starting a nested BLAS job."""
+    # Concurrent large N×3 products in Editions can hang or crash Windows
+    # OpenBLAS. Keep this direct contraction out of the GEMM dispatch path.
+    return np.einsum("...i,ij->...j", points, basis, optimize=False)
+
+
 def frame(direction):
     a, e = np.radians([direction.azimuth, direction.elevation])
     right = np.array([np.cos(a), np.sin(a), 0])
@@ -124,14 +131,14 @@ class Body:
             corners = (
                 np.array(np.meshgrid(*[[-a, a] for a in item.radii])).reshape(3, -1).T
             )
-            return cls(item, item.center + (corners * item.scale) @ r.T, r)
+            return cls(item, item.center + transform(corners * item.scale, r.T), r)
         if isinstance(item, Extrusion):
             v, faces = extrude(item)
         elif isinstance(item, Tube):
             v, faces = sweep(item)
         else:
             v, faces = np.asarray(item.vertices), item.faces
-        v = item.center + (v * item.scale) @ r.T
+        v = item.center + transform(v * item.scale, r.T)
         faces = np.asarray(faces)
         a, b, c = v[faces].transpose(1, 0, 2)
         area = np.cross(b - a, c - a)
@@ -232,7 +239,7 @@ class View:
     @classmethod
     def lamp(cls, light, bodies, size):
         basis = frame(light)
-        points = np.vstack([o.vertices for o in bodies]) @ basis.T
+        points = transform(np.vstack([o.vertices for o in bodies]), basis.T)
         lo, hi = points.min(axis=0), points.max(axis=0)
         return cls(
             basis,
@@ -243,7 +250,7 @@ class View:
         )
 
     def project(self, world):
-        x, y, z = np.moveaxis((world - self.origin) @ self.basis.T, -1, 0)
+        x, y, z = np.moveaxis(transform(world - self.origin, self.basis.T), -1, 0)
         return x / self.step + self.w / 2 - 0.5, self.h / 2 - 0.5 - y / self.step, z
 
     def bounds(self, body):

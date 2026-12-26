@@ -1,10 +1,23 @@
 # 1RCX · RbcL and RuBP
 
-Two large subunits of spinach RuBisCO form a pair with two binding sites. Each site brings residues from both subunits into contact with one molecule of ribulose 1,5-bisphosphate (RuBP). The 13 illustrations use the same pair, orientation and binding site. A [video](#how-the-whole-enzyme-assembles) shows how the whole enzyme assembles.
+Two large subunits of spinach RuBisCO form a pair with two binding sites. Each site brings residues from both subunits into contact with one molecule of ribulose 1,5-bisphosphate (RuBP). The 13 illustrations use the same pair, orientation and binding site. Two [pictures](#the-complete-enzyme) show the complete enzyme, and a [video](#how-the-whole-enzyme-assembles) shows how it assembles.
 
 **[Download all 13 styles](1RCX.zip?raw=true)** · [Editable PowerPoint deck](1RCX-all.pptx?raw=true) · [PDF with bookmarks](1RCX-all.pdf)
 
 ![One RbcL dimer with both RuBP positions and a binding-site close-up, followed by 12 more views of the dimer in other styles](1RCX.png)
+
+## The complete enzyme
+
+| Holoenzyme | How the parts fit together |
+| --- | --- |
+| [![The complete spinach RuBisCO as ribbons, from the side and down its fourfold axis. Eight RbcL subunits form a ring, with four RbcS at the top and four at the bottom](figures/1RCX-holoenzyme.png)](figures/1RCX-holoenzyme.png) | [![Four separate RbcL dimers, the L8 core they form, the core with four RbcS above and four below, and the complete L8S8 enzyme](figures/1RCX-parts.png)](figures/1RCX-parts.png) |
+| [SVG](figures/1RCX-holoenzyme.svg) · [PPTX](figures/1RCX-holoenzyme.pptx?raw=true) · [PDF](figures/1RCX-holoenzyme.pdf) · [PNG](figures/1RCX-holoenzyme.png) · [Source](figures/1RCX-holoenzyme.source.json) | [SVG](figures/1RCX-parts.svg) · [PPTX](figures/1RCX-parts.pptx?raw=true) · [PDF](figures/1RCX-parts.pdf) · [PNG](figures/1RCX-parts.png) · [Source](figures/1RCX-parts.source.json) |
+
+The complete enzyme, L₈S₈, has eight large subunits (RbcL) and eight small ones (RbcS). Four RbcL dimers form a ring called the L₈ core. Four RbcS sit at each end of it, and each one touches two neighbouring dimers.
+
+Both pictures come from the crystal structure alone. The arrows in the second picture show how the parts fit, not the order in which they assemble. The [video](#how-the-whole-enzyme-assembles) shows the order.
+
+RbcL chains L and B, the pair in the 13 styles, are in full green and ochre. The side views show them from outside the ring. The 13 styles show them from the central channel, so the pair looks turned and swapped left to right. In the holoenzyme picture, six of the eight RuBP molecules show in the side view. The second picture leaves RuBP out. In PowerPoint, every subunit drawn is a named group.
 
 ## How the whole enzyme assembles
 
@@ -12,7 +25,7 @@ Two large subunits of spinach RuBisCO form a pair with two binding sites. Each s
 
 **[Download the full-size video](1RCX-assembly.mp4?raw=true)** (MP4, 28 seconds, 1080 × 1350, no sound)
 
-The complete enzyme, L₈S₈, has eight large subunits (RbcL, green and ochre) and eight small ones (RbcS, purple). The video follows the current assembly model for plants. The helper proteins Raf1 (rose) and BSD2 (navy) leave before the enzyme is finished.
+The video follows the current assembly model for plants. RbcL is green and ochre, and RbcS is purple. The helper proteins Raf1 (rose) and BSD2 (navy) leave before the enzyme is finished.
 
 | Step | What happens | Evidence |
 | --- | --- | --- |
@@ -27,7 +40,7 @@ The paths and the timing are illustrative. The four dimers join at once in the v
 
 ## Individual files
 
-Every style includes the dimer and the enlarged binding site. In PowerPoint, use the Selection Pane to edit named groups. Each RuBP overlay is a separate group. Darkfield groups the protein by depth. TIFF files are lossless at 300 ppi.
+These files hold the 13 styles. Every style includes the dimer and the enlarged binding site. In PowerPoint, use the Selection Pane to edit named groups. Each RuBP overlay is a separate group. Darkfield groups the protein by depth. TIFF files are lossless at 300 ppi.
 
 | Style | SVG | PowerPoint | PDF | PNG | TIFF | Coordinates and credits |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -47,7 +60,7 @@ Every style includes the dimer and the enlarged binding site. In PowerPoint, use
 
 ## What the drawings show
 
-Taylor and Andersson determined this 2.4 Å X-ray structure of non-activated spinach RuBisCO with its natural substrate. Biological assembly 1 contains eight large and eight small subunits. The drawings isolate one pair of large subunits, author chains L and B (residues 9–475 of each), with their two RuBP molecules (RUB L 476 and RUB B 476). The other subunits, their ligands and water are omitted.
+Taylor and Andersson determined this 2.4 Å X-ray structure of non-activated spinach RuBisCO with its natural substrate. Biological assembly 1 contains eight large and eight small subunits. The 13 styles isolate one pair of large subunits, author chains L and B (residues 9–475 of each), with their two RuBP molecules (RUB L 476 and RUB B 476). The other subunits, their ligands and water are omitted.
 
 Both substrates are buried. The overview places their projections over the protein so that both positions are visible. The circled site contains RUB L 476. The enlargement uses its own orientation and scale. It shows the substrate and four nearby side chains. The letters P mark the two phosphorus atoms. The sticks show connectivity with hydrogens and bond orders omitted.
 

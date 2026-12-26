@@ -1,0 +1,220 @@
+{
+  "pdb": "1RCX",
+  "title": "NON-ACTIVATED SPINACH RUBISCO IN COMPLEX WITH ITS SUBSTRATE RIBULOSE-1,5-BISPHOSPHATE",
+  "doi": "10.1006/jmbi.1996.0738",
+  "source": "https://files.rcsb.org/download/1RCX.cif",
+  "look": "ribbon",
+  "assembly": "1",
+  "drawn": [
+    "Eight RbcL subunits",
+    "Eight RbcS subunits",
+    "RuBP in six of the eight sites, side view"
+  ],
+  "note": "Biological assembly 1 of spinach RuBisCO, non-activated, from the side and down its fourfold axis. Camera axes are x across, y up the fourfold axis and z out through the L-B dimer. The 13 dimer illustrations show the L-B dimer from the central channel, with the fourfold axis leaning about 33 degrees to the right. In the side view here the axis is upright and the dimer is seen from outside, so the same pair looks turned and swapped left to right. All eight RuBP are in the model. Six show in the side view and none in the view down the axis, where protein covers them. Waters are omitted.",
+  "surface": "Backbone ribbons.",
+  "method": "X-ray diffraction",
+  "resolution_angstrom": 2.4,
+  "organism": "Spinacia oleracea",
+  "input_sha256": "29477b25cb118681d8210759db3934504ae143f3a312f6c399839dcee8201ee5",
+  "reference": "Taylor TC and Andersson I. J Mol Biol 265, 432–444 (1997).",
+  "author_chains": {
+    "RbcL_dimers": [
+      "LB",
+      "EH",
+      "KO",
+      "RV"
+    ],
+    "RbcS_above": [
+      "S",
+      "F",
+      "M",
+      "T"
+    ],
+    "RbcS_below": [
+      "C",
+      "I",
+      "P",
+      "W"
+    ]
+  },
+  "contacts": {
+    "definition": "residue pairs with heavy atoms closer than 4 angstroms in the deposited model",
+    "within_dimers": {
+      "LB": 260,
+      "EH": 267,
+      "KO": 259,
+      "RV": 252
+    },
+    "between_dimers": {
+      "EH/LB": 50,
+      "LB/RV": 49,
+      "EH/KO": 49,
+      "KO/RV": 51
+    },
+    "RbcS": {
+      "S": {
+        "RbcL_residue_pairs": {
+          "L": 76,
+          "R": 35,
+          "V": 16
+        },
+        "dimers": [
+          "LB",
+          "RV"
+        ]
+      },
+      "F": {
+        "RbcL_residue_pairs": {
+          "L": 38,
+          "B": 17,
+          "E": 76
+        },
+        "dimers": [
+          "EH",
+          "LB"
+        ]
+      },
+      "M": {
+        "RbcL_residue_pairs": {
+          "E": 35,
+          "H": 17,
+          "K": 76
+        },
+        "dimers": [
+          "EH",
+          "KO"
+        ]
+      },
+      "T": {
+        "RbcL_residue_pairs": {
+          "K": 36,
+          "O": 17,
+          "R": 76
+        },
+        "dimers": [
+          "KO",
+          "RV"
+        ]
+      },
+      "C": {
+        "RbcL_residue_pairs": {
+          "B": 76,
+          "E": 18,
+          "H": 35
+        },
+        "dimers": [
+          "EH",
+          "LB"
+        ]
+      },
+      "I": {
+        "RbcL_residue_pairs": {
+          "H": 76,
+          "K": 17,
+          "O": 36
+        },
+        "dimers": [
+          "EH",
+          "KO"
+        ]
+      },
+      "P": {
+        "RbcL_residue_pairs": {
+          "O": 76,
+          "R": 18,
+          "V": 40
+        },
+        "dimers": [
+          "KO",
+          "RV"
+        ]
+      },
+      "W": {
+        "RbcL_residue_pairs": {
+          "L": 17,
+          "B": 36,
+          "V": 76
+        },
+        "dimers": [
+          "LB",
+          "RV"
+        ]
+      }
+    }
+  },
+  "views": {
+    "side": {
+      "look": "ribbon",
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "page_units_per_angstrom": 5.55,
+      "chains_that_show": {
+        "RbcL": [
+          "B",
+          "E",
+          "H",
+          "K",
+          "L",
+          "O",
+          "R",
+          "V"
+        ],
+        "RbcS": [
+          "C",
+          "F",
+          "I",
+          "M",
+          "P",
+          "S",
+          "T",
+          "W"
+        ],
+        "RuBP": [
+          "B",
+          "E",
+          "H",
+          "L",
+          "R",
+          "V"
+        ]
+      }
+    },
+    "top": {
+      "look": "ribbon",
+      "rotation_xyzw": [
+        0.707107,
+        0.0,
+        0.0,
+        0.707107
+      ],
+      "page_units_per_angstrom": 5.55,
+      "chains_that_show": {
+        "RbcL": [
+          "B",
+          "E",
+          "H",
+          "K",
+          "L",
+          "O",
+          "R",
+          "V"
+        ],
+        "RbcS": [
+          "C",
+          "F",
+          "I",
+          "M",
+          "P",
+          "S",
+          "T",
+          "W"
+        ],
+        "RuBP": []
+      }
+    }
+  }
+}

@@ -1,6 +1,8 @@
 # Sci Vector
 
-## Sci Vector V1.4.1
+## Sci Vector V1.4.2
+
+Version 1.4.2 adds an [art-direction guide](sci-vector/references/art-direction.md) to the Skill. It covers how to brief a sculpted figure, judge it from the saved image, write corrections that can be carried out and keep a set consistent. Drawing, Studio and export are the same as in 1.4.1.
 
 Version 1.4.1 speeds up 3D drawing, material comparisons, Studio editing and vector export. Large crystal structures and molecules reuse paths during rotation. You can cancel longer jobs during rendering or export without replacing an earlier result. See [rendering and Studio measurements](docs/performance-p0-p1.md), [memory, export and interaction results](docs/performance-p2.md), or [run the current source](docs/studio.md#run-locally).
 

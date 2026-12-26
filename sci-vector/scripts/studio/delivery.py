@@ -8,7 +8,7 @@ from shutil import copyfile
 from tempfile import TemporaryDirectory
 
 from harness.exports import render_png, svg_text, write_pdf, write_powerpoint
-from harness.graph import Graph, ObjectLayer, save_scene
+from harness.graph import Graph, ObjectLayer, save_graph, save_scene
 from harness.scene import Scene, union
 
 from .checkout import Checkout, embedded, slide_identity, stamp
@@ -53,7 +53,11 @@ def deliver(
     sheet = read(folder, journal, journal.head)
     scene = selected(sheet, only)
     with fresh_folder(dest) as stage:
-        save_scene(scene, stage / "graph.json")
+        if only or sheet.invisible or sheet.drawing:
+            save_scene(scene, stage / "graph.json")
+        else:
+            # The complete drawing is already frozen and validated by read().
+            save_graph(sheet.graph, stage / "graph.json")
         svg = svg_text(scene)
         (stage / "figure.svg").write_text(svg, encoding="utf8", newline="\n")
         width = max(

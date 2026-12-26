@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import copy
 from pathlib import Path
 from typing import Literal
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -11,6 +12,7 @@ from harness.graph import Record
 from office_reader._package import P, Package
 from pydantic import Field
 
+from .jobs import checkpoint
 from .state import EditError
 
 CUSTOM = "http://schemas.openxmlformats.org/officeDocument/2006/custom-properties"
@@ -136,7 +138,15 @@ def stamp(path: Path, reference: Checkout) -> None:
             target.comment = package.zip.comment
             for item in parts:
                 if item.filename not in output:
-                    target.writestr(item, package.zip.read(item))
+                    # Writing mutates ZipInfo offsets and CRC. Keep the reader's
+                    # original metadata intact until the last chunk is verified.
+                    with (
+                        package.zip.open(item) as src,
+                        target.open(copy(item), "w") as dst,
+                    ):
+                        while chunk := src.read(256 * 1024):
+                            checkpoint()
+                            dst.write(chunk)
             for name, root in output.items():
                 target.writestr(
                     name,

@@ -156,9 +156,13 @@ def archive_history(folder: Path, journal: Journal, archive: ZipFile):
         path = inside(folder, *parts)
         if path.is_file():
             name = "/".join(parts)
-            raw = path.read_bytes()
-            archive.writestr(prefix + name, raw)
-            hashes[name] = sha256(raw).hexdigest()
+            digest = sha256()
+            with path.open("rb") as src, archive.open(prefix + name, "w") as dst:
+                while chunk := src.read(256 * 1024):
+                    checkpoint()
+                    digest.update(chunk)
+                    dst.write(chunk)
+            hashes[name] = digest.hexdigest()
 
     for name in ROOT_FILES:
         if name != "deliveries.json":

@@ -125,6 +125,7 @@ def export(folder: Path, options: Delivery) -> Payload:
             stage / "Sci-Vector.zip", "x", compression=ZIP_DEFLATED, compresslevel=4
         ) as archive:
             for name in names:
+                checkpoint()
                 archive.write(bundle / name, name)
             if options.mode == "project":
                 archive_history(folder, journal, archive)

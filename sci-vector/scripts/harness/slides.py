@@ -8,6 +8,7 @@ from xml.sax.saxutils import quoteattr
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from .exports import PPT
+from .jobs import checkpoint
 
 P = "{" + PPT + "}"
 
@@ -18,7 +19,11 @@ def _copy_slide(source, output, label):
     # Each source uses the same blank layout. Neither media nor external
     # relationships can be transferred by copying a slide alone.
     rels = ET.fromstring(source.read("ppt/slides/_rels/slide1.xml.rels"))
-    if len(rels) != 1 or not rels[0].get("Type", "").endswith("/slideLayout"):
+    if (
+        len(rels) != 1
+        or not rels[0].get("Type", "").endswith("/slideLayout")
+        or rels[0].get("TargetMode", "Internal") != "Internal"
+    ):
         raise ValueError("Only native Sci Vector paths and text are supported.")
 
     # Discard completed shapes while validating the stream. A single page can
@@ -32,6 +37,7 @@ def _copy_slide(source, output, label):
             b"<p:cSld>", f"<p:cSld name={quoteattr(label)}>".encode(), 1
         )
         while block:
+            checkpoint()
             parser.feed(block)
             for _, element in parser.read_events():
                 parent = element.getparent()
@@ -61,6 +67,7 @@ def write_deck(path, title, slides):
     book.core_properties.author = "Sci Vector"
     with ZipFile(path, "w", ZIP_DEFLATED, compresslevel=4) as deck:
         for i, (file, label, notes) in enumerate(slides):
+            checkpoint()
             with ZipFile(file) as source:
                 doc = ET.fromstring(source.read("ppt/presentation.xml"))
                 size = doc.find(P + "sldSz")
@@ -75,6 +82,7 @@ def write_deck(path, title, slides):
                 with deck.open(slide.part.partname.lstrip("/"), "w") as member:
                     _copy_slide(source, member, label)
                 slide.notes_slide.notes_text_frame.text = notes
+        checkpoint()
         shell = BytesIO()
         book.save(shell)
         written = set(deck.namelist())

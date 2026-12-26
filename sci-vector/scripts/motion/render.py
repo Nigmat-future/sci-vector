@@ -6,6 +6,7 @@ import errno
 import math
 import shutil
 import subprocess
+import time
 from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import replace
 from io import BytesIO
@@ -15,6 +16,7 @@ from tempfile import TemporaryFile
 import lxml.etree as ET
 import resvg_py
 from harness.exports import SVG, svg_text
+from harness.jobs import checkpoint, current
 from harness.scene import Box, Scene, measure, typeface, wrap
 from PIL import GifImagePlugin, Image, ImageChops
 
@@ -79,6 +81,7 @@ class _Frames:
         self.previous = self.png = None
 
     def frame(self, t, width):
+        checkpoint()
         cue = self.timeline.caption_at(t)
         poses = {key: track.at(t) for key, track in self.tracks.items()}
         state = (width, cue, poses)
@@ -212,7 +215,18 @@ def _mp4(path: Path, fps: int):
                 pipe_error = exc
                 with suppress(OSError):
                     process.stdin.close()
-            process.wait(timeout=120)
+            if current.get() is None:
+                process.wait(timeout=120)
+            else:
+                deadline = time.monotonic() + 120
+                while True:
+                    checkpoint()
+                    try:
+                        process.wait(timeout=0.15)
+                        break
+                    except subprocess.TimeoutExpired:
+                        if time.monotonic() >= deadline:
+                            raise
         except subprocess.TimeoutExpired as exc:
             raise RuntimeError("ffmpeg timed out finalizing the MP4 file.") from exc
         finally:

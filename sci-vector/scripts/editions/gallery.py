@@ -5,6 +5,7 @@ from html import escape
 from math import ceil
 from pathlib import Path
 
+from harness.jobs import checkpoint
 from harness.scene import typeface
 from PIL import Image, ImageDraw, ImageFont
 
@@ -28,10 +29,14 @@ def compile_deck(stage, rows, title):
 
     write_deck(stage / "editions.pptx", title, entries())
     pdf = PdfWriter()
-    for row in rows:
-        pdf.append(stage / row["path"] / "figure.pdf", outline_item=row["label"])
-    pdf.write(str(stage / "editions.pdf"))
-    pdf.close()
+    try:
+        for row in rows:
+            checkpoint()
+            pdf.append(stage / row["path"] / "figure.pdf", outline_item=row["label"])
+        checkpoint()
+        pdf.write(str(stage / "editions.pdf"))
+    finally:
+        pdf.close()
 
 
 def _font(family, size, bold=False):
@@ -62,6 +67,7 @@ def contact_sheet(stage, rows, title, columns):
         (pad, 47), label + ("…" if len(label) < len(title) else ""), font=font, fill=ink
     )
     for i, row in enumerate(rows):
+        checkpoint()
         x = pad + i % n * w
         y = 110 + i // n * h
         with Image.open(stage / row["path"] / "figure.png") as src:

@@ -1,22 +1,5 @@
-"""Cooperative interruption at safe boundaries. No shared state on disk."""
+"""The Studio request and the drawing engine share one job context."""
 
-from contextvars import ContextVar
-from dataclasses import dataclass
+from harness.jobs import Job, checkpoint, current
 
-
-@dataclass
-class Job:
-    stage: str = ""
-    cancelled: bool = False
-
-
-current: ContextVar[Job | None] = ContextVar("studio_job", default=None)
-
-
-def checkpoint(stage=""):
-    job = current.get()
-    if job:
-        if job.cancelled:
-            raise ValueError("Cancelled. Your previous results are unchanged.")
-        if stage:
-            job.stage = stage
+__all__ = ["Job", "checkpoint", "current"]

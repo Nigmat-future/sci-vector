@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "docs" / "play"
 # Only what a drawing needs. Add a module here when the engine imports it.
 MODULES = {
-    "harness": ("__init__", "scene", "exports", "graph"),
+    "harness": ("__init__", "scene", "exports", "graph", "jobs"),
     "structures": None,  # the whole package
 }
 SHELF = (

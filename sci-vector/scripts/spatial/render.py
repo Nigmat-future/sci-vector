@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from contextvars import copy_context
 from dataclasses import replace
 from types import SimpleNamespace
 
 import cv2
 import numpy as np
 from exploded.paint import outline, smooth
+from harness.jobs import checkpoint
 from harness.scene import Box, Layer, Scene, mix
 
 from .depth import EMPTY, Surface, regions, surfaces
@@ -51,6 +53,7 @@ class Shadows:
 def _occlusion(s, ok, shadow):
     field = np.zeros_like(s.z, dtype=np.float32)
     for start in range(0, len(ok), SHADOW_ROWS):
+        checkpoint()
         rows = slice(start, start + SHADOW_ROWS)
         hits = ok[rows]
         if not hits.any():
@@ -137,6 +140,7 @@ def palette(color, finish, t):
 
 
 def path(plate, mask):
+    checkpoint()
     if not mask.any():
         return []
     if plate.draft:
@@ -303,6 +307,7 @@ def ground(recipe, view, shadow, draft):
     field = np.zeros((view.h, view.w), np.float32)
     right, up, eye = view.basis
     for start in range(0, view.h, SHADOW_ROWS):
+        checkpoint()
         end = min(view.h, start + SHADOW_ROWS)
         x, y = view.grid((0, start, view.w, end))
         # Horizontal position varies by column, height only by row.
@@ -337,6 +342,7 @@ class Projection:
         self.axes = {}
         self.primary = {}
         for body, drag in world_objects(recipe):
+            checkpoint()
             bodies.append(body)
             self.primary[body.item.id] = body
             self.axes[body.item.id] = drag
@@ -362,7 +368,9 @@ class Projection:
                 from concurrent.futures import ThreadPoolExecutor
 
                 with ThreadPoolExecutor(max_workers=1) as pool:
-                    pending = pool.submit(ground, recipe, self.view, self.shadow, draft)
+                    pending = pool.submit(
+                        copy_context().run, ground, recipe, self.view, self.shadow, draft
+                    )
                     self._prepare(pending)
                     self.ground = pending.result()
         if reuse:
@@ -453,6 +461,7 @@ def paint_view(projection, recipe, coverage=None):
     assigned = set()
     glass = []
     for s, light in projection.camera():
+        checkpoint()
         mask = s.z > z[s.region]
         if not mask.any():
             continue
@@ -471,6 +480,7 @@ def paint_view(projection, recipe, coverage=None):
     # their relative order changes, then paint the furthest surfaces first.
     ranks = []
     for i, (s, tones) in enumerate(glass):
+        checkpoint()
         rank = np.zeros(s.z.shape, np.uint8)
         x, y, r, b = s.bounds
         for j, (other, _) in enumerate(glass):
@@ -486,6 +496,7 @@ def paint_view(projection, recipe, coverage=None):
             rank[area] += (c > z[s.region][area]) & ((c < a) if j > i else (c <= a))
         ranks.append(rank)
     for n in range(len(glass)):
+        checkpoint()
         for (s, tones), rank in zip(glass, ranks):
             if n <= rank.max():
                 emit(s, (s.z > z[s.region]) & (rank == n), tones)

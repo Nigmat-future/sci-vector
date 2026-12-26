@@ -9,6 +9,7 @@ from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape, quoteattr
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from .jobs import checked, checkpoint
 from .scene import Box, Scene, coord, d_path, typeface, union
 
 SVG = "http://www.w3.org/2000/svg"
@@ -28,7 +29,7 @@ def svg_text(scene: Scene, *, width_mm: float | None = None) -> str:
         svg.set("width", f"{width_mm:.12g}mm")
         svg.set("height", f"{width_mm * scene.h / scene.w:.12g}mm")
     ET.SubElement(svg, "title").text = scene.title
-    for layer in scene.layers:
+    for layer in checked(scene.layers):
         g = ET.SubElement(svg, "g", id=layer.id)
         for key, value in [
             ("role", layer.role),
@@ -42,7 +43,7 @@ def svg_text(scene: Scene, *, width_mm: float | None = None) -> str:
         g.set("data-sv-frame", " ".join(coord(v) for v in layer.frame.coords()))
         if layer.plane:
             g.set("data-sv-plane", str(layer.plane))
-        for j, m in enumerate(layer.marks):
+        for j, m in enumerate(checked(layer.marks, 64)):
             props = {
                 "id": f"{layer.id}--{j + 1}",
                 "data-sv-part": m.name,
@@ -82,7 +83,10 @@ def svg_text(scene: Scene, *, width_mm: float | None = None) -> str:
 def render_png(svg: str, width: int) -> bytes:
     import resvg_py  # Native code. The browser build draws SVG without it.
 
-    return resvg_py.svg_to_bytes(svg_string=svg, width=width)
+    checkpoint()
+    png = resvg_py.svg_to_bytes(svg_string=svg, width=width)
+    checkpoint()
+    return png
 
 
 def points_size(scene, *, width_mm: float | None = None):
@@ -109,7 +113,7 @@ def _path(m):
         return f'<a:pt x="{round((x - b.x) * 1000)}" y="{round((y - b.y) * 1000)}"/>'
 
     steps = []
-    for op in m.ops:
+    for op in checked(m.ops, 4096):
         if op[0] == "Z":
             steps.append("<a:close/>")
         elif op[0] == "C":
@@ -160,6 +164,7 @@ def _template(width, height, title):
 
 
 def write_powerpoint(scene: Scene, path: Path, *, width_mm: float | None = None):
+    checkpoint()
     from pptx.util import Emu, Pt
 
     w, h, scale = points_size(scene, width_mm=width_mm)
@@ -216,7 +221,7 @@ def write_powerpoint(scene: Scene, path: Path, *, width_mm: float | None = None)
         )
 
     def shapes():
-        for obj in scene.layers:
+        for obj in checked(scene.layers):
             # The separator preserves the authored ID even without a label.
             name = obj.id + "  ·  " + obj.label[:112]
             if len(obj.marks) == 1:
@@ -225,7 +230,7 @@ def write_powerpoint(scene: Scene, path: Path, *, width_mm: float | None = None)
                 b = union(output_box(m) for m in obj.marks)
                 yield f"<p:grpSp><p:nvGrpSpPr>{nv(name)}<p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>"
                 yield f"<p:grpSpPr>{transform(b, True)}</p:grpSpPr>"
-                for m in obj.marks:
+                for m in checked(obj.marks, 64):
                     yield shape(m, m.name)
                 yield "</p:grpSp>"
 
@@ -270,6 +275,7 @@ def _pdf_font(family, bold):
 
 
 def write_pdf(scene: Scene, path: Path, *, width_mm: float | None = None):
+    checkpoint()
     from reportlab.lib.colors import HexColor
     from reportlab.pdfbase.pdfdoc import PDFZCompress
     from reportlab.pdfgen.canvas import Canvas
@@ -283,8 +289,8 @@ def write_pdf(scene: Scene, path: Path, *, width_mm: float | None = None):
     c.setAuthor("Sci Vector")
     c.setLineCap(1)
     c.setLineJoin(1)
-    for layer in scene.layers:
-        for m in layer.marks:
+    for layer in checked(scene.layers):
+        for m in checked(layer.marks, 64):
             if m.fill:
                 c.setFillColor(HexColor("#" + m.fill))
                 c.setFillAlpha(m.opacity)
@@ -299,7 +305,7 @@ def write_pdf(scene: Scene, path: Path, *, width_mm: float | None = None):
                 )
             else:
                 p = c.beginPath()
-                for op in m.ops:
+                for op in checked(m.ops, 4096):
                     if op[0] == "C":
                         _, (x, y), (u, v), (a, b) = op
                         p.curveTo(
@@ -321,11 +327,13 @@ def write_pdf(scene: Scene, path: Path, *, width_mm: float | None = None):
                 c.drawPath(
                     p, stroke=int(bool(m.stroke)), fill=int(bool(m.fill)), fillMode=1
                 )
+    checkpoint()
     c.showPage()
     c.save()
 
 
 def write_set(scene: Scene, folder: Path, *, svg: str | None = None):
+    checkpoint()
     folder.mkdir(exist_ok=True, parents=True)
     if svg is None:
         svg = svg_text(scene)
@@ -333,3 +341,4 @@ def write_set(scene: Scene, folder: Path, *, svg: str | None = None):
     (folder / "figure.png").write_bytes(render_png(svg, scene.w))
     write_powerpoint(scene, folder / "figure.pptx")
     write_pdf(scene, folder / "figure.pdf")
+    checkpoint()

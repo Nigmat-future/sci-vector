@@ -11,6 +11,7 @@ from pathlib import Path
 from harness.delivery import new_output
 from harness.exports import render_png, svg_text, write_set
 from harness.graph import save_scene
+from harness.jobs import checked
 from harness.scene import typeface
 from harness.slides import write_deck
 from PIL import Image, ImageDraw, ImageFont
@@ -62,11 +63,12 @@ def _keyframe(stage, number, recipe, scene, source, draft, svg):
 def _gif(images, flight, path):
     # Reuse a common palette to avoid flicker between subtly different tones.
     sample = Image.new("RGB", (128 * 8, 128 * ((len(images) + 7) // 8)), "white")
-    for i, image in enumerate(images):
+    for i, image in enumerate(checked(images)):
         sample.paste(image.resize((128, 128)), (i % 8 * 128, i // 8 * 128))
     palette = sample.quantize(256)
     indexed = [
-        image.quantize(palette=palette, dither=Image.Dither.NONE) for image in images
+        image.quantize(palette=palette, dither=Image.Dither.NONE)
+        for image in checked(images)
     ]
     sequence = [indexed[i] for i in flight.order]
     # GIF delays are integral centiseconds. Round boundaries rather than
@@ -78,7 +80,7 @@ def _gif(images, flight, path):
     sequence[0].save(
         path,
         save_all=True,
-        append_images=sequence[1:],
+        append_images=checked(sequence[1:]),
         duration=delays,
         loop=0,
         optimize=False,
@@ -107,7 +109,7 @@ def _sheet(images, flight, entries, path):
         fill="#265E61",
         font=font,
     )
-    for j, i in enumerate(picks):
+    for j, i in enumerate(checked(picks)):
         entry = entries[i]
         x = gap + (j % cols) * (w + gap)
         y = 79 + (j // cols) * (h + 65)
@@ -132,14 +134,14 @@ def _video(path, pngs, report):
     from motion.render import _mp4
 
     with _mp4(path, report["plan"]["fps"]) as stream:
-        for number in report["order"]:
+        for number in checked(report["order"]):
             stream.write(pngs[number - 1])
 
 
 def _player(stage, report, images):
     template = Path(__file__).with_name("player.html").read_text(encoding="utf8")
     pngs = []
-    for image in images:
+    for image in checked(images):
         data = BytesIO()
         image.save(data, format="PNG")
         pngs.append(data.getvalue())

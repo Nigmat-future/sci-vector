@@ -14,6 +14,8 @@ from fontTools.pens.basePen import BasePen
 from fontTools.svgLib.path import parse_path
 from PIL import ImageFont
 
+from .jobs import checked
+
 
 @dataclass(frozen=True)
 class Box:
@@ -286,7 +288,7 @@ def d_path(ops):
         return coord(p[0]) + " " + coord(p[1])
 
     parts = []
-    for op in ops:
+    for op in checked(ops, 4096):
         if len(op) == 4:
             parts.append(op[0] + point(op[1]) + " " + point(op[2]) + " " + point(op[3]))
         elif len(op) == 2:

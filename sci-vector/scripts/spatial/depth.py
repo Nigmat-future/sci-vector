@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from harness.jobs import checked, checkpoint
 
 from .geometry import frame, transform, unit
 from .model import Ellipsoid
@@ -23,6 +24,7 @@ class Plane:
 
 class Surface:
     def __init__(self, view, body, cuts, bounds, depth_only=False):
+        checkpoint()
         self.view, self.body, self.bounds = view, body, bounds
         self.x, self.y = view.grid(bounds)
         self.z = np.full(self.x.shape, EMPTY)
@@ -85,6 +87,7 @@ class Surface:
         y = self.y[:, :1, None] * basis[1]
         insets = (0, item.wall) if item.wall and self.planes else (0,)
         for top in range(0, len(y), 48):
+            checkpoint()
             rows = slice(top, top + 48)
             origin = x + y[rows]
             for inset in insets:
@@ -118,9 +121,8 @@ class Surface:
         tops = np.clip(np.ceil(v.min(axis=1)), 0, height).astype(int)
         bottoms = np.clip(np.floor(v.max(axis=1)) + 1, 0, height).astype(int)
         work = 0
-        for ids, left, right, top, bottom in zip(
-            body.faces, lefts, rights, tops, bottoms
-        ):
+        faces = zip(body.faces, lefts, rights, tops, bottoms)
+        for ids, left, right, top, bottom in checked(faces, 128):
             i, j, k = ids
             if left >= right or top >= bottom:
                 continue

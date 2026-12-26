@@ -2,6 +2,7 @@
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from pathlib import Path
 from typing import get_args
 
@@ -150,11 +151,12 @@ def build(
             }
 
         if workers == 1:
-            # Studio progress and cancellation live in the request context.
             rows = list(map(render, jobs))
         else:
             with ThreadPoolExecutor(max_workers=workers) as pool:
-                rows = list(pool.map(render, jobs))
+                # Each worker needs its own Context pointing to the request's Job.
+                futures = [pool.submit(copy_context().run, render, job) for job in jobs]
+                rows = [future.result() for future in futures]
         projection = None  # Release depth buffers before loading native slides.
         if checkpoint:
             checkpoint("Assembling the comparison deck and PDF…")

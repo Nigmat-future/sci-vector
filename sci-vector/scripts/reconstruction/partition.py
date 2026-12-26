@@ -14,7 +14,10 @@ from .model import MAX_OBJECTS, Part
 from .strokes import callouts, pointers
 from .surface import CROSS, PHOTO, drawn_surface, paper_delta
 
-DENSE = "Too many small contours for a diagram. Crop a schematic panel."
+DENSE = (
+    "Too many small contours for a diagram. Crop a schematic panel. "
+    "Begin with one cluster and its labels, then retrace simplified layers in Review."
+)
 MAX_REGIONS = 4096  # fine paint markers before repeated texture is grouped
 
 
@@ -465,10 +468,31 @@ def _separate_pointers(mask, rgb, zones, method):
     return zones, method
 
 
+def _symbol_grid(index, areas):
+    """Accept a dense, regular symbol lattice. Random dust stays unsupported."""
+    nonzero = areas[1:][areas[1:] > 0]
+    if len(nonzero) < 500 or np.median(nonzero) < 20:
+        return False
+    if np.max(np.bincount(nonzero)) < 0.90 * len(nonzero):
+        return False
+    boxes = [roi for roi in find_objects(index) if roi]
+    centres = np.array([[a.start + a.stop for a in roi] for roi in boxes])
+    count = 1
+    for dimension in centres.T:
+        points = np.unique(dimension)
+        if len(points) < 4:
+            return False
+        steps = np.diff(points)
+        if np.count_nonzero(steps == np.median(steps)) < 0.90 * len(steps):
+            return False
+        count *= len(points)
+    return len(boxes) >= count * 0.90
+
+
 def _texture(index, parts=None, *, rgb=None):
     """Cluster small marks by neighbourhood inside a larger illustrated surface."""
     areas = np.bincount(index.ravel())
-    if len(areas) < 2 or areas[1:].max() < 500:
+    if len(areas) < 2 or (areas[1:].max() < 500 and not _symbol_grid(index, areas)):
         raise ValueError(DENSE)
     # Keep the largest regions independent. Never cut a mark on a tile boundary.
     keep = set(np.argsort(-areas[1:])[:100] + 1)

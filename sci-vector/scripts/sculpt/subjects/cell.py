@@ -22,7 +22,8 @@ def level(p):
     return -0.62 + 0.07 * wave(p * np.array((1, 1, 0), np.float32), 2.6, 7)
 
 
-def build():
+def build(section=0.0):
+    rim = RIM + section
     rng = np.random.default_rng(11)
 
     def bowl(p):
@@ -39,10 +40,10 @@ def build():
     def pool(p):
         d = shell(p) + WALL
         rise = 0.30 * np.exp(-np.maximum(-d, 0) / 0.25)  # The liquid climbs the wall.
-        return smax(d, (p[:, 2] - level(p) - rise) * 0.85, 0.10)
+        return smax(d, (p[:, 2] - level(p) - section - rise) * 0.85, 0.10)
 
     r = tuple(RADII + 0.15)
-    box = ((-r[0], -r[1], BASE - 0.05), (r[0], r[1], RIM + 0.02))
+    box = ((-r[0], -r[1], BASE - 0.05), (r[0], r[1], rim + 0.02))
     parts = [
         Part(
             "membrane",
@@ -50,7 +51,7 @@ def build():
             "shell",
             bowl,
             box,
-            carve=lambda p: p[:, 2] - RIM,
+            carve=lambda p: p[:, 2] - rim,
             tint=leaflets,
             inks=(("Section", "cream"), ("Section · core", "skin")),
             tones=15,
@@ -245,7 +246,7 @@ def build():
             + 0.012 * np.stack([np.sin(9 * t[:, 0] + a), np.cos(8 * t[:, 0])], 1)
         )
         q = np.column_stack([xy, np.zeros(len(xy))]).astype(np.float32)
-        q[:, 2] = level(q) + 0.036
+        q[:, 2] = level(q) + section + 0.036
         lines.append(q)
     parts.append(
         cloud(

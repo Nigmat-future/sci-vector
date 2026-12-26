@@ -25,7 +25,7 @@ from harness.exports import render_png, svg_text
 from harness.scene import Scene, typeface
 from reconstruction import Correction, correct, reconstruct, select
 from reconstruction.geometry import describe
-from reconstruction.model import MAX_OPS, MAX_SHAPE_OPS
+from reconstruction.model import MAX_OBJECTS, MAX_OPS, MAX_SHAPE_OPS
 
 
 class ReconstructionTests(unittest.TestCase):
@@ -505,8 +505,21 @@ class ReconstructionTests(unittest.TestCase):
         for y in range(8, 350, 12):
             for x in range(8, 350, 12):
                 pen.rectangle((x, y, x + 5, y + 5), fill="black")
+        # A regular grid can be grouped if all its ink survives within budget.
+        grid = self.get(im)
+        np.testing.assert_array_equal(grid.index > 0, np.asarray(im)[:, :, 0] == 0)
+        self.assertLessEqual(len(grid.report["objects"]), MAX_OBJECTS)
+        self.assertTrue(any("grouped" in w for w in grid.report["warnings"]))
+        # Keep the same number, area and shape of marks, without the lattice.
+        scattered = Image.new("RGB", im.size, "white")
+        pen = ImageDraw.Draw(scattered)
+        rng = np.random.default_rng(12)
+        for y in range(8, 350, 12):
+            for x in range(8, 350, 12):
+                u, v = (x, y) + rng.integers(-2, 3, size=2)
+                pen.rectangle((u, v, u + 5, v + 5), fill="black")
         with self.assertRaisesRegex(ValueError, "contours"):
-            self.get(im)
+            self.get(scattered)
         with (
             patch("reconstruction.scene.MAX_OPS", 5),
             self.assertRaisesRegex(ValueError, "budget"),

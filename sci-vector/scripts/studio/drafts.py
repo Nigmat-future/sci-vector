@@ -122,6 +122,10 @@ def _render(
         spec, theme=options.theme, style=options.style, workflow=workflow
     )
     with fresh_folder(target) as stage:
+        appearance = Settings(
+            theme=options.theme, style=options.style, workflow=workflow
+        )
+        save_json(stage / "appearance.json", appearance.model_dump(mode="json"))
         save_json(stage / "review.json", review)
         save_json(stage / "spec.json", spec.model_dump(mode="json"))
         if source:
@@ -298,6 +302,8 @@ def redraw(root: Path, key: Key, body: Redraw) -> Payload:
 
 
 def choose(root: Path, key: Key, layout: Layout) -> Payload:
+    from .readers140_store import Ledger, checksum
+
     source = inside(root, "drafts", key)
     graph = load_graph(inside(source, layout + ".json"))
     review = read_json(inside(source, "review.json"))
@@ -310,6 +316,21 @@ def choose(root: Path, key: Key, layout: Layout) -> Payload:
     sheet = Sheet(graph=graph, reference=key, review=issues)
     with install(root, sheet) as (stage, dest):
         (stage / key).mkdir()
+        options = inside(source, "appearance.json")
+        appearance = (
+            Settings.model_validate_json(options.read_bytes())
+            if options.is_file()
+            else Settings()
+        )
+        ledger = Ledger(
+            layout=layout,
+            source=checksum(_source(root, key)),
+            drawing=checksum(graph.model_dump(mode="json")),
+            **appearance.model_dump(),
+        )
+        (stage / key / "readers.json").write_text(
+            ledger.model_dump_json(), encoding="utf8"
+        )
         for name in ("review.json", "sources.json", "spec.json"):
             file = inside(source, name)
             if file.is_file():

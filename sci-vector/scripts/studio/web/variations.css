@@ -1,0 +1,53 @@
+/* Coloured proof and annotated frame views share the current plate's working area. */
+.va-source{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.va-source .quiet{margin-bottom:7px;white-space:nowrap}
+.va-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px}
+.va-options .check{font-size:.84rem;gap:6px;line-height:1.25}
+.va-options .check input{flex-shrink:0}
+.va-options .check:has(:checked){color:var(--accent);font-weight:570}
+.va-options.va-parts,.va-ids{display:block;max-height:218px;overflow:auto;scrollbar-width:thin;padding:0 4px 0 1px}
+.va-options.va-parts .check,.va-ids li{border-top:var(--hairline);padding:5px 0}
+.va-ids{list-style:none;font-size:var(--small);margin:5px 0 8px}
+.va-count,.va-caption{color:var(--muted);font-size:var(--small);font-variant-numeric:tabular-nums}
+.va-risk{font-size:var(--small);color:var(--danger);margin:9px 0}
+.va-downloads,.va-jump{display:flex;align-items:center;flex-wrap:wrap;gap:0 15px}
+.va-flag{display:block;width:100%;text-align:left;font-size:var(--small);border-top:var(--hairline);padding:8px 1px;overflow-wrap:anywhere}
+.va-flag:hover,.va-flag:focus-visible{background:var(--tint)}
+.va-chapter{min-width:0;margin:0;padding:3px 0 6px;border:0;border-top:var(--hairline)}
+.va-result:not(:empty){margin:8px 0;border-block:var(--line);padding:2px 0 9px}
+#proof.va-proof{display:block;background:var(--sheet)}
+.table:has(#proof.va-proof:not([hidden])) :is(#selection-bar,#command){display:none}
+.va-board,.va-viewer{display:grid;position:absolute;inset:0;gap:12px;grid-template-columns:minmax(0,1fr);min-height:0}
+.va-board{grid-template-rows:auto minmax(0,1fr) auto}
+.va-board>.row,.va-viewer>.row{justify-content:space-between;padding:0 3px}
+#proof.va-proof img{display:block;position:static;min-height:0;width:100%;height:100%;object-fit:contain}
+.va-pair{position:relative;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:10px}
+.va-pair figure{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.va-pair figcaption{color:var(--muted);text-align:center;padding:9px 0;font-size:var(--small)}
+.va-pair.va-wipe{display:block;background:var(--sheet)}
+.va-wipe figure{position:absolute;inset:0;display:block}
+.va-wipe figure:first-child{clip-path:inset(0 calc(100% - var(--split)) 0 0);z-index:1;background:var(--sheet)}
+.va-wipe:after{position:absolute;left:var(--split);content:"";inset-block:0;width:1px;background:var(--ink);z-index:2}
+.va-wipe figcaption{display:none}
+.va-strip{display:flex;gap:10px;min-height:0;overflow:auto;padding:4px 3px 6px;scrollbar-width:thin}
+.va-strip button{flex:0 0 clamp(118px,19%,168px);display:grid;grid-template-rows:clamp(55px,10vh,102px) auto;align-items:start;gap:5px;outline:1px solid var(--hair);padding:5px 3px;text-align:left}
+.va-strip button small{font-size:.76rem;line-height:1.35}
+.va-strip button.pinned{box-shadow:inset 0 -2px var(--ink)}
+.va-strip button:is(:hover,[aria-pressed=true],:focus-visible){outline:2px solid var(--accent);color:var(--accent);background:var(--tint)}
+.va-split{display:flex;align-items:center;gap:7px;font-size:var(--small);flex:1}
+.va-viewer{grid-template-rows:minmax(0,1fr) auto auto}
+.va-viewer input,.va-split input{accent-color:var(--accent);flex:1;min-width:0;cursor:pointer}
+.va-caption{text-align:center;max-height:72px;overflow:auto;overflow-wrap:anywhere}
+.va-jump{padding:4px 0}
+@media(min-width:861px) and (max-width:1370px){.va-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){
+ .table:has(#proof.va-proof:not([hidden])) #viewport{height:clamp(330px,90vw,550px)}
+ .va-board,.va-viewer{gap:5px}
+ .va-board>.row,.va-viewer>.row{gap:6px}
+ .va-pair figcaption,.va-caption{font-size:.74rem;padding:3px 0}
+ .va-strip button{grid-template-rows:44px auto;flex:0 0 112px}
+ .va-strip button small{font-size:.68rem}
+ .va-split{min-width:0;font-size:0;gap:0}
+ .va-viewer>.row button,.va-board>.row button{font-size:.78rem}
+}
+@media(max-width:400px){.va-options{grid-template-columns:repeat(2,minmax(0,1fr))}}

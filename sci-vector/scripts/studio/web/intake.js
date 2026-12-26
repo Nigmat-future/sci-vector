@@ -222,11 +222,17 @@ export function draft(){
     if(!text.value.trim()){text.focus();return}
     work('Reading the brief…',async()=>{
       const hint=await request('/api/guide',{brief:text.value.slice(0,4000)});
-      if(['structures','explode'].includes(hint.task)){
+      if(['editions','orbit','palette','atlas'].includes(hint.task)){
+        if(hint.example)S.variationExample=hint.example;
+        S.open(hint.task);
+        note(hint.guidance);
+      }else if(['structures','explode'].includes(hint.task)){
         const form=structureInput(chooser,hint.pdb||'');
         form.open=true;
         advice.replaceChildren(form);
         form.querySelector('input').focus();
+      }else if(hint.example&&!hint.illustration){
+        await spatial(hint.example);
       }else if(hint.illustration){
         const {name,title}=hint.illustration;
         $('spinner').textContent='Drawing '+title.toLowerCase()+'…';
@@ -242,7 +248,7 @@ export function draft(){
     });
   }
   panel.append(field('Brief',text),sample,button('Suggest a first draft',start,'wide solid','next'),
-    el('p','hint','Draws a finished illustration when the brief names one from the 2.5D gallery. Check anatomical details before use.'),advice,row(field('Palette',palette),field('Illustrations',style)),
+    el('p','hint','Gallery subjects open as finished illustrations. Ask for a spatial recipe to adjust the camera, light or section. Check anatomy before use.'),advice,row(field('Palette',palette),field('Illustrations',style)),
     field('Show cited methods when available',methods,'check'),
     button('Draw four compositions',()=>{
       if(!text.value.trim()){text.focus();return}

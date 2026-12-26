@@ -180,7 +180,7 @@ function correction(panel,data){
     panel.append(el('h3','',title));
     if(selected.length===1){
       const o=selected[0];
-      const source={geometry:'Visible contour',label:'Associated text',manual:'Manual correction',repeat:'Similar to a labelled object'}[o.name_basis];
+        const source={geometry:'Visible contour',label:'Associated text',manual:'Manual correction',repeat:'Similar to a labelled object',proximity:'Nearby caption, check the proposed target'}[o.name_basis];
       if(source)panel.append(el('p','hint','Name source · '+source));
       if(o.name_basis==='repeat'&&S.layers.has(o.name_source))
         panel.append(refButton('Check the labelled original',[o.name_source],o.name_source));
@@ -260,6 +260,9 @@ export async function review(){
     panel.append(warnings);
   }
   if(S.doc.reference){
+    panel.append(S.doc.image
+      ? button('Compare and verify regions',()=>S.open('reconstruct'),'outlined wide','compare')
+      : button('Review decisions and captions',()=>S.open('evidence'),'outlined wide','check'));
     if(!S.review){
       const data=await request(root()+'/review');
       if(stamp!==S.stamp)return;

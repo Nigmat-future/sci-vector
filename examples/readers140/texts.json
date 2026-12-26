@@ -1,0 +1,187 @@
+[
+  {
+    "key": "shade",
+    "text": "We compared two roof materials. In shaded plots, moisture increased conductivity. Four panels were inspected.",
+    "truth": [
+      [
+        "moisture",
+        "increased",
+        "conductivity",
+        "in shaded plots"
+      ]
+    ]
+  },
+  {
+    "key": "humidity",
+    "text": "Humidity reduced evaporation under cool conditions. The sample labels were checked twice.",
+    "truth": [
+      [
+        "Humidity",
+        "reduced",
+        "evaporation",
+        "under cool conditions"
+      ]
+    ]
+  },
+  {
+    "key": "tension",
+    "text": "The trials used synthetic cords. Tension increased stiffness. We observed no effect on colour.",
+    "truth": [
+      [
+        "Tension",
+        "increased",
+        "stiffness",
+        ""
+      ]
+    ]
+  },
+  {
+    "key": "smoke",
+    "text": "In the instrument chamber, smoke reduced visibility. The instrument was reset after each run.",
+    "truth": [
+      [
+        "smoke",
+        "reduced",
+        "visibility",
+        "in the instrument chamber"
+      ]
+    ]
+  },
+  {
+    "key": "surface",
+    "text": "We tested two ceramics. Surface roughness increased friction at 20 °C. No other comparison was made.",
+    "truth": [
+      [
+        "Surface roughness",
+        "increased",
+        "friction",
+        "at 20 °C"
+      ]
+    ]
+  },
+  {
+    "key": "passive",
+    "text": "Transparent samples were studied. Light transmission was reduced by surface roughness.",
+    "truth": [
+      [
+        "surface roughness",
+        "reduced",
+        "Light transmission",
+        ""
+      ]
+    ]
+  },
+  {
+    "key": "abrasion",
+    "text": "Results were recorded after the test. Under wet conditions, abrasion reduced reflectance and gloss.",
+    "truth": [
+      [
+        "abrasion",
+        "reduced",
+        "reflectance",
+        "under wet conditions"
+      ],
+      [
+        "abrasion",
+        "reduced",
+        "gloss",
+        "under wet conditions"
+      ]
+    ]
+  },
+  {
+    "key": "film",
+    "text": "The first run was discarded. Film thickness reduced light transmission after 2 hours.",
+    "truth": [
+      [
+        "Film thickness",
+        "reduced",
+        "light transmission",
+        "after 2 hours"
+      ]
+    ]
+  },
+  {
+    "key": "correlation",
+    "text": "Film thickness was associated with light transmission. Causation was not assessed.",
+    "truth": []
+  },
+  {
+    "key": "negation",
+    "text": "Humidity did not increase conductivity. No change was detected.",
+    "truth": []
+  },
+  {
+    "key": "question",
+    "text": "We asked whether tension increases stiffness. The instrument failed before measurements began.",
+    "truth": []
+  },
+  {
+    "key": "speculation",
+    "text": "Moisture might reduce friction under wet conditions. The group has not tested this idea.",
+    "truth": []
+  },
+  {
+    "key": "PMC10307812",
+    "truth": [
+      [
+        "Spermidine",
+        "activates",
+        "Nrf2",
+        ""
+      ],
+      [
+        "Spermidine",
+        "inhibits",
+        "kidney fibrosis",
+        ""
+      ]
+    ]
+  },
+  {
+    "key": "PMC10660914",
+    "truth": [
+      [
+        "CLTA",
+        "increases",
+        "CAPG expression",
+        ""
+      ],
+      [
+        "CAPG expression",
+        "to facilitate",
+        "sEV uptake",
+        ""
+      ],
+      [
+        "sEV uptake",
+        "to promote",
+        "HCC progression",
+        ""
+      ]
+    ]
+  },
+  {
+    "key": "PMC11967838",
+    "truth": [
+      [
+        "D2HGDH knockdown",
+        "elevates",
+        "ROS levels",
+        "within neurons"
+      ],
+      [
+        "D2HGDH knockdown",
+        "aggravated",
+        "epileptic events",
+        "in a KA‐induced epilepsy model"
+      ],
+      [
+        "D2HGDH knockdown",
+        "increased",
+        "Racine score",
+        "in a PTZ kindling model"
+      ]
+    ]
+  }
+]

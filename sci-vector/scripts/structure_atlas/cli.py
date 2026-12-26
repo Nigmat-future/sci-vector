@@ -31,6 +31,9 @@ def register(subparsers):
     )
     parser.add_argument("--axis", choices=["x", "y", "z"], default="y")
     parser.add_argument(
+        "--assembly", help="Biological assembly ID from the local mmCIF"
+    )
+    parser.add_argument(
         "--select",
         metavar="SELECTION",
         help="Isolate a polymer chain or author range, e.g. chain:A or range:A:5-30@1",
@@ -61,6 +64,7 @@ def run(args):
         looks=args.looks,
         angles=args.angles,
         axis=args.axis,
+        assembly=args.assembly,
         selector=args.select,
         page=args.page,
         focus=args.focus,

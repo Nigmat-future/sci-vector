@@ -31,6 +31,43 @@ function artwork(o){
   return !S.doc.spotlight?.length||o.role!=='node'||S.doc.spotlight.includes(o.id);
 }
 
+function multiplePaints(o){
+  const tones=new Set();
+  const layer=S.vectors.get(o.id);
+  if(!layer)return false;
+  for(const mark of layer.children){
+    if(mark.localName==='text')continue;
+    for(const channel of ['fill','stroke']){
+      const value=mark.getAttribute(channel);
+      if(value&&value!=='none')tones.add(value.toUpperCase());
+    }
+    if(tones.size>1)return true;
+  }
+  return false;
+}
+
+function legendReview(groups,tones){
+  const changed=new Map();
+  for(const g of groups)if(g.target!==g.source)for(const o of g.items)changed.set(o.id,g.target);
+  const classes=new Map();
+  for(const o of S.doc.objects){
+    if(o.hidden||o.visible_count<=o.text.length||['ground','background'].includes(o.role))continue;
+    const target=changed.get(o.id)||o.color.toUpperCase();
+    if(!classes.has(target))classes.set(target,[]);
+    classes.get(target).push(o);
+  }
+  const messages=[];
+  const merged=[];
+  for(const [color,items] of classes){
+    if(!items.some(o=>changed.has(o.id))||new Set(items.map(o=>o.color.toUpperCase())).size<2)continue;
+    merged.push('#'+color+' · '+items.map(o=>o.id).join(', '));
+  }
+  if(merged.length)messages.push('Merged categories — '+merged.join(' / '));
+  const whole=Array.from(changed.keys()).filter(k=>tones.has(k));
+  if(whole.length)messages.push('Multiple paints change together — '+whole.join(', '));
+  return messages;
+}
+
 // Resolve by original source colour once, including for swaps and many-to-one maps.
 function changes(groups){
   const byTarget=new Map();
@@ -69,9 +106,14 @@ export function palette(){
   const panel=heading('Figure','Colour map');
   const stamp=S.stamp,expected=S.doc.revision;
   const usable=S.doc.objects.filter(artwork);
+  const tones=new Set(usable.filter(multiplePaints).map(o=>o.id));
+  const edition=S.doc.lineage?.edition;
+  const protectedIds=new Set(edition?.protected_layers||[]);
+  const keep=input('checkbox','',{checked:true});
   const box=el('div','colour-map'),scope=el('div','map-scope');
   const presets=el('div','map-presets'),list=el('div','map-list');
   const status=el('p','map-status'),warning=el('p','map-warning');
+  const risks=el('details','settings');
   status.setAttribute('role','status');
   const proof=input('checkbox');
   proof.onchange=()=>$('viewport').classList.toggle('map-proof',proof.checked);
@@ -126,6 +168,7 @@ export function palette(){
     const matches=new Map();
     for(const o of usable){
       if(limited&&!selected.has(o.id))continue;
+      if(keep.checked&&protectedIds.has(o.id))continue;
       const source=o.color.toUpperCase();
       if(!matches.has(source))matches.set(source,{source,target:source,items:[]});
       matches.get(source).items.push(o);
@@ -147,11 +190,13 @@ export function palette(){
     const total=groups.reduce((n,g)=>n+g.items.length,0);
     status.textContent=total?count(groups.length,'colour')+' · '+affected+' of '+count(total,'layer')+' to change':
       'No editable artwork in this scope.';
-    const merged=new Set(groups.map(g=>g.target)).size<groups.length;
+    const review=invalid?[]:legendReview(groups,tones);
     warning.textContent=invalid?'Use six hexadecimal digits.':
       steps.length>64?'Use at most 64 target colours per edit. Choose a smaller selection.':
-      merged?'Some colours will merge. Check the legend and labels.':'';
+      review.length?'Check the affected layers and legend before applying.':'';
     warning.hidden=!warning.textContent;
+    risks.hidden=!review.length;
+    risks.replaceChildren(el('summary','','Review affected layers'),...review.map(t=>el('p','hint',t)));
     preview.disabled=invalid||!steps.length||steps.length>64;
     download.disabled=invalid||!steps.length;
     reset.disabled=!steps.length;
@@ -228,7 +273,8 @@ export function palette(){
       previewChanges(plan);
       preview.disabled=true;
       S.endPlan=()=>{clearMatches();preview.disabled=false};
-      proposal('Colour preview · '+count(plan.changed.length,'layer')+' · one revision',
+      proposal('Colour preview · '+count(plan.changed.length,'layer')+' · one revision'+
+        (risks.hidden?'':' · check legend'),
         ()=>S.send({expected,steps:plan.steps}));
       $('proposal').scrollIntoView({block:'nearest'});
     });
@@ -238,7 +284,17 @@ export function palette(){
   bar.append(status,reset);
   const tools=el('div','pair');
   tools.append(load,download,file);
-  box.append(scope,presets,bar,list,more,warning,preview,
+  if(edition){
+    box.append(el('p','hint','Edition · '+edition.palette+' / '+edition.finish+
+      '. Colour maps use the projected layer pigment. The spatial recipe keeps its original base colours.'));
+    if(protectedIds.size){
+      keep.onchange=()=>switchTo(limited);
+      box.append(field('Protect '+Array.from(protectedIds).join(', '),keep,'check'));
+    }
+    if(edition.colour_review?.affected.length)box.append(el('p','map-warning',
+      'Shared base colours · '+edition.colour_review.affected.join(', ')));
+  }
+  box.append(scope,presets,bar,list,more,warning,risks,preview,
     field('Greyscale proof · view only',proof,'check'),tools,
     el('p','hint','Hover or focus a source to find matching layers. Click it to restore its colour. Locked, hidden, background and text-only layers stay unchanged.'));
   if(S.doc.spotlight?.length)box.append(el('p','hint','Parts outside the spotlight keep their colours.'));

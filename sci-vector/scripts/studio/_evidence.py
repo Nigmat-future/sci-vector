@@ -65,14 +65,14 @@ def weigh(report: Mapping[str, Any], sheet: Sheet) -> Evidence:
     for item in report["objects"]:
         key = item["id"]
         if (
-            item.get("name_basis") not in ("label", "repeat")
+            item.get("name_basis") not in ("label", "repeat", "proximity")
             or item["role"] == "label"
             or key in sheet.revised
             or key not in layers
             or layers[key].label != item["name"]
         ):
             continue
-        if item["name_basis"] == "repeat":
+        if item["name_basis"] in ("repeat", "proximity"):
             guessed.add(key)
             continue
         for ref in item["labels"]:
@@ -110,13 +110,15 @@ def name_evidence(folder: Path, sheet: Sheet) -> Evidence:
     """Read the review of a reconstructed picture. Any other figure has given names."""
     if not sheet.reference or sheet.native:
         return Evidence()
+    fallback = Evidence(traced=(folder / "original.png").is_file())
     try:
         path = inside(folder, sheet.reference, "review.json")
         if not path.is_file() or path.stat().st_size > _LIMIT:
-            return Evidence()
+            return fallback
         report = read_json(path)
         if not isinstance(report, dict) or "initial_partition_sha256" not in report:
-            return Evidence()
+            return fallback
         return weigh(report, sheet)
     except (OSError, KeyError, TypeError, ValueError, EditError):
-        return Evidence()
+        # A damaged sidecar must not turn unquoted object names into text edits.
+        return fallback

@@ -58,6 +58,17 @@ def exercise(base: str, mmcif: Path | None = None) -> None:
     for obj in catalog["items"]:
         assert b"<path" in fetch("/api/icons/" + obj["id"], raw=True)
     print("Loaded all artwork, profiles and fonts.", flush=True)
+    for name in ("workshop", "study", "exchange", "readers140", "plates", "variations"):
+        assert fetch(f"/assets/{name}.js", raw=True)
+    assert fetch("/api/content") == []
+    assert len(fetch("/api/studies/vesicle")["parts"]) > 1
+    sheet = fetch("/api/teaching", {"subject": "retina", "language": "zh"})
+    home = "/api/projects/" + sheet["key"]
+    archive = fetch(home + "/deliver", {"mode": "project", "expected": 1})
+    restored = fetch("/api/restore", fetch(archive["zip"], raw=True))
+    assert restored["project"]["key"] != sheet["key"]
+    assert restored["project"]["objects"] == sheet["objects"]
+    print("Opened the V1.4.0 tools and restored an independent teaching project.", flush=True)
     recipe = (ROOT / "examples/composition/membrane.json").read_bytes()
     scene = fetch("/api/import?kind=json", recipe)
     home = "/api/projects/" + scene["key"]

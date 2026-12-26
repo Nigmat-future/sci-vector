@@ -429,6 +429,8 @@ def audit(spec: FigureSpec, source: dict[str, Any] | None) -> dict[str, Any]:
                         "review" if point["passages"] else "high",
                     )
     for n, edge in enumerate(spec.relations, 1):
+        from .trace import inspect_claim
+
         item, flag = record(
             f"edge-{n}",
             "edge",
@@ -440,6 +442,9 @@ def audit(spec: FigureSpec, source: dict[str, Any] | None) -> dict[str, Any]:
             quote=edge.quote,
         )
         passages = item["passages"]
+        item["evidence"] = inspect_claim(
+            edge.quote, labels[edge.source], edge.label, labels[edge.target]
+        )
         if passages:
             if edge.quote:
                 item["matches"] = _matches(edge.quote, passages)

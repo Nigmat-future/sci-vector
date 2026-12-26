@@ -43,6 +43,13 @@ def register(router: APIRouter, root: Path) -> None:
                 "Schematic illustration. Shapes, colours, sizes and counts are not data.",
             ),
         )
-        with install(root, sheet) as (_, dest):
+        with install(root, sheet) as (stage, dest):
+            if body.name in {"vesicle", "cell"}:
+                from .study import Study, starter
+
+                params = Study(recipe=starter(body.name), draft=body.draft)
+                (stage / "study.json").write_text(
+                    params.model_dump_json(), encoding="utf8"
+                )
             checkpoint()
         return snapshot(dest)

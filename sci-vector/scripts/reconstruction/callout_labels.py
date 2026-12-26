@@ -188,3 +188,71 @@ def repeated_names(state, items, layers):
             item["confidence"] = min(item["confidence"], 0.65)
             item["reasons"].append("verify label inferred from a repeated design")
             layers[key].label = name
+
+
+def aligned_names(state, items, layers):
+    """Suggest an isolated caption across a whitespace gutter, without moving its ink.
+
+    This second pass can only name an otherwise unnamed geometric symbol.
+    The text layer and all original ownership and connector IDs stay separate.
+    """
+    candidates = {}
+    shapes = {"circle", "ellipse", "rectangle", "rounded rectangle", "ring"}
+    for word in state.labels:
+        if (
+            word["association"] != "standalone"
+            or word["confidence"] < 0.93
+            or not 3 <= len(word["text"]) <= 48
+            or not word["text"][0].isalpha()
+        ):
+            continue
+        x, y, r, b = word["box"]
+        height, width = b - y, r - x
+        matches = []
+        for key, part in state.parts.items():
+            item = items.get(part_id(key))
+            if (
+                not item
+                or item["geometry"] not in shapes
+                or item["name_basis"] != "geometry"
+            ):
+                continue
+            if item["labels"] or item["role"] != "node" or part.lifted:
+                continue
+            left, top, right, bottom = part.box
+            if not (
+                0.65 * width <= right - left <= 4 * width
+                and height <= bottom - top <= 7 * height
+            ):
+                continue
+            dx = abs(x + r - left - right) / 2
+            gap = max(top - b, y - bottom)
+            if dx > min(0.1 * width, 0.5 * height) or not 0 <= gap <= 2.8 * height:
+                continue
+            # Reject interrupted gutters, crossed leaders and stacked labels.
+            start, stop = (b, top) if b <= top else (bottom, y)
+            if state.index[start:stop, x:r].any() or any(
+                a < r and c > x and p < stop and q > start
+                for other in state.labels
+                if other is not word
+                for a, p, c, q in [other["box"]]
+            ):
+                continue
+            matches.append((item["id"], gap))
+        if len(matches) == 1:
+            key, gap = matches[0]
+            candidates.setdefault(key, []).append((word, gap))
+    for key, choices in candidates.items():
+        if len(choices) != 1:
+            continue
+        word, gap = choices[0]
+        item = items[key]
+        item.update(
+            name=word["text"],
+            name_basis="proximity",
+            name_source=word["id"],
+            caption_gap_px=round(gap * state.scale[1], 2),
+        )
+        item["confidence"] = min(item["confidence"], 0.55)
+        item["reasons"].append("confirm the isolated caption and its target")
+        layers[key].label = word["text"]

@@ -313,7 +313,15 @@ def collect(sources):
     return paths
 
 
-def build(sources, folder, *, paper="FFFFFF", threshold=15.0, keep_views=False):
+def build(
+    sources,
+    folder,
+    *,
+    paper="FFFFFF",
+    threshold=15.0,
+    keep_views=False,
+    figure_title=None,
+):
     paper = paper.removeprefix("#").upper()
     if not re.fullmatch(r"[0-9A-F]{6}", paper):
         raise ValueError("Paper must be a six-digit RGB colour.")
@@ -353,6 +361,8 @@ def build(sources, folder, *, paper="FFFFFF", threshold=15.0, keep_views=False):
             title = re.sub(r"[-_\s]+", " ", title).strip() or f"Figure {i}"
             if title.islower() and title.isascii():
                 title = title.title()
+            if figure_title and len(paths) == 1:
+                title = " ".join(figure_title.split())[:120] or title
             dest = stage if len(paths) == 1 else stage / f"{i:02d}"
             dest.mkdir(exist_ok=True)
             with path.open("rb") as f:

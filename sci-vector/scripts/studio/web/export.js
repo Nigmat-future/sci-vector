@@ -27,7 +27,16 @@ export function deliver(result,options){
       const filename=options.mode==='office'?name:base+'-'+name;
       result.append(saveButton(name,url,filename));
     }
-    if(data.native)result.append(el('p','hint','Check other slides and speaker notes before sharing the full deck.'));
+    if(data.powerpoint){
+      const p=data.powerpoint;
+      result.append(el('p','hint',p.kind==='selection'?
+        'Selection only. This cropped slide has no checkout record. Open it as a new figure.':
+        'For a return to version '+version+', keep checkout.json with the full PPTX. Use File → Merge PowerPoint edits.'));
+      if(p.kind==='native'){
+        result.append(el('p','hint','The full deck keeps native slides and speaker notes. Previews and vector extracts may simplify rotated text, charts, pictures and effects.'));
+        for(const line of p.warnings)result.append(el('p','hint',line));
+      }
+    }
     note('Export saved with the local project.');
     result.scrollIntoView({block:'nearest'});
   });
@@ -210,6 +219,8 @@ export function output(){
       area.append(button('Set motion and timing',()=>S.open('motion'),'solid wide','play'));return;
     }
     if(mode.value==='print'){
+      area.append(button('Journal Sheet & colour proof',()=>S.open('proof'),'outlined wide','check'),
+        button('Arrange multiple panels',()=>S.open('panels'),'quiet wide','stack'));
       const options=settings(area,files);
       submit.onclick=()=>deliver(files,{mode:'print',paper:options()});
       return;
@@ -224,5 +235,10 @@ export function output(){
     submit.onclick=()=>deliver(files,{mode:'office',only:only.checked?S.selected:[]});
   }
   panel.append(field('Format',mode),area,submit,files);
+  const linked=el('div','plate-links');
+  for(const [key,title] of [['proof','Publication proof'],['panels','Multi-panel figure'],['explorer','Layer Explorer'],['orbit','Orbit']]){
+    linked.append(button(title,()=>S.open(key),'link wide','next'));
+  }
+  panel.append(linked);
   mode.onchange=draw;draw();
 }

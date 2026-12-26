@@ -4,20 +4,21 @@ from __future__ import annotations
 
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Literal
+from typing import Literal, get_args
 from uuid import uuid4
 
 from fastapi import APIRouter, Body
 from harness.graph import Color, Record
 from harness.pack import transaction
 from pydantic import Field
+from spatial.examples import EXAMPLES
 from spatial.model import Recipe
 
 from .history import index
 from .library import Key, inside, project
 from .state import EditError
 
-Base = Literal["original", "new", "cell", "tissue", "kidney", "vesicle"]
+Base = Literal["original", "new", *EXAMPLES]
 
 
 class Draft(Record):
@@ -45,7 +46,7 @@ def register(router: APIRouter, root: Path):
     def drafts(key: Key):
         folder = project(root, key)
         available = {}
-        for base in Base.__args__:
+        for base in get_args(Base):
             path = inside(folder, f"camera-{base}.json")
             if path.is_file():
                 draft = Draft.model_validate_json(path.read_bytes())

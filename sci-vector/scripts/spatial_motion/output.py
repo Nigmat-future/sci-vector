@@ -192,7 +192,18 @@ def _entry(flight, i, recipe, scene, source):
     }
 
 
-def build(recipe, plan, out):
+def checks(entries):
+    never = set.intersection(*(set(e["issues"]) for e in entries))
+    return {
+        "never_clear": sorted(never),
+        "always_hidden": sorted(
+            key for key in never if all(e["issues"][key] == "hidden" for e in entries)
+        ),
+        "edge_frames": [e["frame"] for e in entries if e["edge"]],
+    }
+
+
+def build(recipe, plan, out, *, checkpoint=None):
     flight = Flight(recipe, plan)
     if plan.mp4 and not shutil.which("ffmpeg"):
         raise RuntimeError(
@@ -204,16 +215,33 @@ def build(recipe, plan, out):
     with new_output(out) as stage:
         (stage / "scene.json").write_text(recipe.model_dump_json(), encoding="utf8")
         for i in range(plan.frames):
+            if checkpoint:
+                checkpoint(f"Projecting frame {i + 1} of {plan.frames}…")
             sample = flight.sample(i)
             scene, source = _render(sample, not plan.full, i + 1)
             images.append(_image(svg_text(scene), width))
             entries.append(_entry(flight, i, sample, scene, source))
             if i in flight.keys:
+                if checkpoint:
+                    checkpoint(f"Writing editable keyframe {i + 1}…")
+                preview_marks = sum(len(x.marks) for x in scene.layers)
                 if not (plan.draft or plan.full):
                     scene, source = _render(sample, False, i + 1)
+                final = _entry(flight, i, sample, scene, source)
+                entries[-1]["key_check"] = {
+                    "preview_marks": preview_marks,
+                    "export_marks": sum(len(x.marks) for x in scene.layers),
+                    "edge": final["edge"],
+                    "issues": final["issues"],
+                    "changed_flags": (
+                        entries[-1]["issues"] != final["issues"]
+                        or entries[-1]["edge"] != final["edge"]
+                    ),
+                }
                 deck = _keyframe(stage, i + 1, sample, scene, source, plan.draft, deck)
+        if checkpoint:
+            checkpoint("Assembling editable slides and playback…")
         deck.save(stage / "keyframes.pptx")
-        never = set.intersection(*(set(e["issues"]) for e in entries))
         report = {
             "format": "sci-vector.orbit/1",
             "title": recipe.title,
@@ -224,14 +252,17 @@ def build(recipe, plan, out):
             "order": [n + 1 for n in flight.order],
             "keys": [n + 1 for n in flight.keys],
             "frames": entries,
-            "never_clear": sorted(never),
-            "edge_frames": [e["frame"] for e in entries if e["edge"]],
+            **checks(entries),
             "preview_draft": not plan.full,
             "keyframe_draft": plan.draft,
-            "note": "Illustrative scene. Visibility and edge flags refer to the preview. See each key's source.json for the exported view.",
+            "note": "Schematic playback, not experimental time. Visibility and edges refer to the preview. Compare key_check and each key's source.json for the exported view.",
         }
         _json(stage / "orbit.json", report)
         _gif(images, flight, stage / "orbit.gif")
+        if checkpoint:
+            checkpoint("Writing the offline viewer…")
         _sheet(images, flight, entries, stage / "contact.png")
         _player(stage, report, images)
+        if checkpoint:
+            checkpoint()
     return report

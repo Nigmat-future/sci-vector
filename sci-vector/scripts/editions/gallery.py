@@ -162,7 +162,10 @@ function choose(n){
  el('files').replaceChildren();
  for(const [label,file] of Object.entries({PPTX:'figure.pptx',SVG:'figure.svg',PDF:'figure.pdf',Recipe:'scene.json',Graph:'graph.json'})){
  const a=document.createElement('a');a.href=r.path+'/'+file;a.textContent=label;el('files').append(a)}
- el('facts').textContent=r.layers+' projected layers'+(r.issues.length?' · Check visibility of '+r.issues.join(', '):' · No visibility flags');update()
+ const review=r.colour_review, notes=[r.layers+' projected layers',r.issues.length?'Check visibility of '+r.issues.join(', '):'No visibility flags'];
+ if(review?.cycled)notes.push('Base palette repeats after eight colours');
+ if(review?.affected.length)notes.push('Check merged category colours on '+review.affected.join(', '));
+ el('facts').textContent=notes.join(' · ');update()
 }
 rows.forEach((r,i)=>{ref.add(new Option(r.label,i));const b=document.createElement('button'),img=new Image();img.alt='';img.src=r.path+'/figure.png';b.append(img,document.createTextNode(r.label));b.onclick=()=>choose(i);list.append(b)});
 ref.onchange=update;slider.oninput=update;el('pin').onclick=()=>{ref.selectedIndex=index;update()};

@@ -309,6 +309,12 @@ class References:
                 for o in self.known.values()
                 if name in (o.label.casefold(), o.id.casefold())
             ]
+            if self.evidence.traced:
+                lettering = [
+                    unit for unit in hits if kinds.lettering(self.known[unit[0]])
+                ]
+                if lettering and not query.startswith(("object ", "layer ", "名为")):
+                    hits = lettering
             return self._settle(target, hits, Filter("", many), deleting)
         ids = tuple(
             key for key in self.known if key.casefold() == query.removeprefix("#")

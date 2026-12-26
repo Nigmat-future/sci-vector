@@ -7,7 +7,7 @@ const finishes='gouache porcelain nacre paper etching cyanotype stipple gilt hal
 const payload=data=>new Blob([JSON.stringify(data)],{type:'application/octet-stream'});
 const number=value=>Math.round(value*1000)/1000;
 
-export async function spatial(){
+export async function spatial(starting){
   const projectUrl=root(),baseRevision=S.doc.revision,baseKey=S.doc.key;
   const [examples,recovery]=await Promise.all([request('/api/spatial/examples'),request(projectUrl+'/recovery')]);
   const simple=structuredClone(examples.cell);
@@ -25,7 +25,7 @@ export async function spatial(){
   const view=el('div','sp-view'),canvas=el('div','sp-canvas'),status=el('p','sp-status');
   status.setAttribute('role','status');
   const menu=select(Object.entries(examples).map(([k,v])=>[k,k==='original'?'Original scene':v.title]),
-                    examples.original?'original':'cell');
+                    Object.hasOwn(examples,starting)?starting:examples.original?'original':'cell');
   menu.setAttribute('aria-label','Starting scene');
   const close=button('Close',finish,'quiet','close');
   const save=button('Create new figure',()=>create(data),'solid');
@@ -81,6 +81,14 @@ export async function spatial(){
   menu.onchange=()=>{flush();load(menu.value)};
   load(menu.value);
 
+  async function studioTool(section){
+    if(creating||loading)return;
+    const recipe=structuredClone(data);
+    await finish();
+    if(dialog.open)return;
+    S.variationRecipe=recipe;
+    S.open(section);
+  }
   async function finish(){
     if(creating||loading)return;
     flush();
@@ -414,6 +422,10 @@ export async function spatial(){
       controls.append(range('Vertical span',camera,'span',1,30,0.1),triple('Aim',camera.target),
         material(data),check('Paper background',!!data.paper,v=>data.paper=v?'FCF8EF':null));
       if(data.paper)controls.append(color('Paper',data,'paper'));
+      const overrides=items.filter(o=>o.finish).map(o=>o.id+' · '+o.finish);
+      if(overrides.length)controls.append(el('p','hint','Object material overrides · '+overrides.join(', ')));
+      controls.append(row(button('Editions',()=>studioTool('editions'),'outlined','compare'),
+        button('Orbit',()=>studioTool('orbit'),'outlined','play')));
       const title=input('text',data.title,{maxLength:128});
       title.onchange=()=>{data.title=title.value.trim()||data.title;title.value=data.title;update()};
       controls.append(field('Figure title',title),

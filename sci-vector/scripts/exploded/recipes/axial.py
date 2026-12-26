@@ -17,7 +17,7 @@ from harness import gate
 from harness.delivery import new_output
 from harness.exports import write_set
 from harness.graph import save_scene
-from harness.scene import Box, Scene, ellipse_ops, line_ops, mix, wrap
+from harness.scene import Box, Scene, ellipse_ops, line_ops, measure, mix, wrap
 
 from exploded import deliver
 from exploded.paint import PAPER
@@ -294,7 +294,10 @@ def compose(recipe, closed=False):
         )
         end = X + sign * reach
         g = s.layer("node-caption-" + d["kind"], "note", d["name"])
-        g.text(d["name"], x, y - 28, 27, INK, True, align="left")
+        size = min(27, 249 / max(0.01, measure(d["name"], 1, bold=True)))
+        if size < 16:
+            raise ValueError(f"Shorten the name of part {i + 1} to fit its caption.")
+        g.text(d["name"], x, y - 28, size, INK, True, align="left")
         g.rect(
             Box(min(end, x), y - 1, abs(end - (x if sign < 0 else 1227)), 2),
             color,

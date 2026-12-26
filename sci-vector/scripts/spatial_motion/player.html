@@ -66,11 +66,13 @@ footer{padding:16px 0 0;border-top:1px solid var(--line);font-size:14px;color:va
 </div>
 <div><h2>Editable keyframes</h2><div id="keys" class="keys"></div></div>
 <div><h2>Visibility</h2><div id="warning"></div>
+<div id="always"></div><div id="quality"></div>
+<details id="flags"><summary>Frames to inspect</summary><div class="keys" id="flagged"></div></details>
 <details id="occlusion"><summary id="summary"></summary><div id="issues"></div></details>
 <a id="save" download>Save current PNG</a></div>
 </aside>
 </article>
-<footer>Illustrative geometry in arbitrary units. Each view is projected from the spatial recipe. Use ← and → to step through the sequence, or Space to pause and play.</footer>
+<footer>Illustrative geometry in arbitrary units. Playback time is schematic. Each view is projected from the spatial recipe. Use ← and → to step through the sequence, or Space to pause and play.</footer>
 </main>
 <script>
 "use strict";
@@ -86,6 +88,14 @@ label("cutLabel","Plane "+data.plan.cut_plane+" offset");
 document.title=data.title+" · Sci Vector";
 slider.max=total;
 const frame=byId("frame");
+if(data.always_hidden.length)label("always","Hidden throughout · "+data.always_hidden.join(", "));
+for(const item of data.frames){
+  if(!item.edge&&!item.key_check?.changed_flags&&!Object.keys(item.issues).length)continue;
+  const button=document.createElement("button");
+  button.textContent=number(item.frame);button.title="Check frame "+item.frame;button.onclick=()=>seek(item.frame);
+  byId("flagged").append(button);
+}
+byId("flags").hidden=!byId("flagged").children.length;
 function show(){
   const n=order[slot], item=data.frames[n-1];
   frame.src=data.images[n-1];
@@ -100,6 +110,9 @@ function show(){
   for(const button of byId("keys").children)button.setAttribute("aria-current",String(+button.value===n));
   const issues=Object.entries(item.issues);
   label("warning",item.edge?"Check the image edges.":"");
+  const key=item.key_check;
+  label("quality",key?"Playback / key · "+key.preview_marks+" / "+key.export_marks+" marks"+
+    (key.changed_flags?" · Export flags differ. Check this slide.":""):"");
   label("summary",issues.length?issues.length+" hidden or too small":"No visibility flags");
   label("issues",issues.length?issues.map(([id,why])=>id+" ("+why+")").join(", "):"All enabled parts meet the preview threshold.");
   byId("save").href=frame.src;

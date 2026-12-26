@@ -13,6 +13,15 @@ Optional Codex Skill
     the skills folder. Restart Codex and ask for a vesicle cutaway.
     No separate Python or API key is needed. The editor also runs alone.
 
+Find the V1.4.0 tools
+
+    Choose Tools for Cutaway studies, Editions, Orbit, Layer Explorer,
+    Atlas & assemblies, Multi-panel figure and Publication proof.
+    Image comparison and Evidence review keep decisions tied to a source.
+    Project transfer restores a private ZIP in a new local folder.
+    Use Revision notes to exchange only the comments you have checked.
+    Back up existing projects before installing an update.
+
 Try a 2.5D section
 
     Choose File, then 2.5D scene. Drag a part, change the camera or cut

@@ -2,6 +2,14 @@
 
 Use the installed launcher from SKILL.md in place of `python scripts/sci_vector.py`. In the portable Windows folder use `"Sci Vector.exe" --cli`. Run the Python examples from the Skill folder with its dependencies installed. Use fresh destinations. Supply absolute paths for user files.
 
+## Studio on Windows
+
+* Open **Tools → Editions** or use **Editions** in the spatial camera editor. Open a local spatial `scene.json`, choose materials and palettes and optionally protect object IDs. Preview, pin a reference, use Split view and review category colours. **Create editable copy** opens a new project in Colour. The guard excludes protected layer IDs until you release it. Preview a map on the whole figure or the selection and check multi-paint layers before applying one revision.
+* A comparison archive contains independent study slides, recipes and proofs. To return PowerPoint changes to Studio, first create the chosen copy, export that whole project and retain its matching checkout. Studio keeps the spatial source and the flat revision history separately. **Before Editions** reopens the earlier recipe. Regenerating from a recipe leaves hand edits in the existing projection.
+* **Tools → Orbit** accepts a spatial recipe or Studio `playback.json`. Set endpoints, samples, keys and playback time. Check the actual frame rate and step through any flagged views. Full turns omit the repeated endpoint. Partial sweeps with n samples use 2n − 2 playback frames. In **Narrated sequence**, add chapters with a key number, object ID, caption and zoom. Extract the ZIP and open `story/animation.html`. Static editable views live in `keys/`. Timing is illustrative. MP4 is optional.
+* Open **Layer Explorer** from Tools or Export. Check the shared layer names and IDs before distributing the offline HTML. Hidden layers and source files stay private. Readers can download a visible SVG and isolate covered paths. Press / to search, Enter to select, I to isolate or restore, and Esc to reset.
+* Under **Start with a description**, try “比较叶绿体材质”, “批量配色”, “光照扫动” or “生成分子图谱”. To request a camera-editable studio starter, include “spatial recipe” or “空间配方”. Confirm the source before editing any previous project or presentation.
+
 ## Scenes and editions
 
 List the scenes with `scene --list`. The spatial scene editor in Studio is under **File → 2.5D scene**. Its additional starters are `chloroplast`, `mitochondrion`, `planet`, `cable`, `spiral` and `weave`. These are schematics with arbitrary dimensions.

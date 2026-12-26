@@ -167,7 +167,7 @@ footer{flex-direction:column;align-items:start;gap:4px}h1{font-size:26px}.quiz h
 <div class="bar"><h2 data-c="listTitle"></h2><span class="count" data-c="count"></span></div>
 <div class="search"><input type="search" data-c="query" autocomplete="off" spellcheck="false"></div>
 <div class="layers" data-c="list"><div class="empty" data-c="empty" data-t="No matching layers|没有匹配的图层" hidden></div></div>
-<div class="hint" data-t="Select on the drawing or in the list. Drag to pan. Esc clears the selection.|点击图形或列表进行选择，拖动画面可平移。按 Esc 取消选择。"></div>
+<div class="hint" data-t="Press / to search, Enter to select, ↑ ↓ to step and I to isolate or restore. Drag to pan. Esc resets the view. Start quiz to practise names.|按 / 搜索，回车选择，上下键切换。按 I 隔离或恢复，拖动平移，Esc 重置视图。开始自测可练习辨认图层。"></div>
 <div class="quiz" hidden><div class="small" data-t="NAME THE HIGHLIGHTED LAYER|辨认高亮图层"></div>
 <h3 data-t="Which label matches the highlighted part?|高亮部分对应哪个标签？"></h3>
 <div data-c="options"></div><div class="quizbar"><span role="status" data-c="result"></span>
@@ -361,6 +361,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(quiz)toggleQuiz();else reset()}
   if(quiz||e.target===query||e.altKey||e.metaKey||e.ctrlKey)return;
   if(e.key==='/'){e.preventDefault();query.focus();return}
+  if(e.key.toLowerCase()==='i'&&current&&current.n){e.preventDefault();ui('isolate').click();return}
   if(!['ArrowUp','ArrowDown'].includes(e.key))return;
   e.preventDefault();const shown=layers.filter(l=>!l.row.hidden);
   if(!shown.length)return;

@@ -43,14 +43,14 @@ INKS.update(
 )
 
 
-def light(sheet, depth, eye, lamp, reach):
+def light(sheet, depth, eye, lamp, reach, direction=SUN):
     part = sheet.part
     m = sheet.z > EMPTY / 2
     x0, y0, x1, y1 = sheet.box
     xx, yy = np.meshgrid(np.arange(x0, x1, dtype=float), np.arange(y0, y1, dtype=float))
     p = eye.rays(xx, yy) + np.where(m, sheet.z, 0)[..., None] * eye.basis[2]
     n = sheet.n
-    sun = SUN @ eye.basis
+    sun = direction @ eye.basis
     shade = lamp.on(p + n * 0.03)
     f = m.astype(np.float32)
     s = 1.3 * eye.w / 1440
@@ -259,6 +259,7 @@ def draw(
     scale=1.0,
     reach=None,
     log=print,
+    light_side="left",
 ):
     """Returns the scene and what each part showed.
 
@@ -299,11 +300,12 @@ def draw(
     depth = np.full((eye.h, eye.w), EMPTY, np.float32)
     for s in sheets:
         depth[s.at] = np.maximum(depth[s.at], s.z)
-    lamp = Lamp(parts, SUN @ basis, round(1100 * min(1.6, scale)))
+    direction = SUN if light_side == "left" else SUN * (-1, 1, 1)
+    lamp = Lamp(parts, direction @ basis, round(1100 * min(1.6, scale)))
     # A few sheets at a time. The biggest first, so none is left waiting.
     with ThreadPoolExecutor(6) as pool:
         big = sorted(sheets, key=lambda s: -s.z.size)
-        list(pool.map(lambda s: light(s, depth, eye, lamp, reach), big))
+        list(pool.map(lambda s: light(s, depth, eye, lamp, reach, direction), big))
     log(f"Drawing the washes · {time.perf_counter() - start:.0f} s")
     scene = Scene(w, h, title)
     if paper:

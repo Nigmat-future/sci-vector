@@ -28,3 +28,13 @@ export function plate(doc){
   if(!doc||doc.width!==1420||doc.height!==1140)return null;
   return editions.get(doc.title)||null;
 }
+
+export async function plates(section){
+  const {S}=await import('./ui.js');
+  const {draw}=await ({
+    proof:()=>import('./plates-proof.js'),
+    panels:()=>import('./plates-panels.js'),
+    atlas:()=>import('./plates-atlas.js')
+  })[section]();
+  if(S.panel===section)return draw();
+}

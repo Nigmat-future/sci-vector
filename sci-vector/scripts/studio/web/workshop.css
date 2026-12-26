@@ -1,0 +1,21 @@
+/* The index follows the type and rule system of the figure legend. */
+.tool-item{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;gap:12px;padding:12px 0;border-bottom:var(--hairline);font-weight:600}
+.tool-item small{display:block;color:var(--muted);font-weight:430;font-size:var(--small);padding-top:4px}
+.tool-item .symbol{width:16px;color:var(--accent)}
+.form-duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-duo>*{min-width:0}
+#margin .form-duo input{min-width:0}
+.study-preview{display:block;width:100%;margin-block:14px;background:var(--bed)}
+.study-row{display:flex;align-items:center;gap:9px;min-height:32px;font-size:var(--small)}
+#margin .study-row input{width:16px;height:16px;flex-shrink:0;accent-color:var(--accent);margin:0}
+#margin .study-row input[type=color]{width:44px;height:28px;padding:1px;cursor:pointer}
+.study-list{border-top:var(--hairline);padding:8px 0;max-height:220px;overflow:auto}
+#margin .study-row+button{margin-top:12px}
+#margin .study-row+details, #margin details+button{margin-top:16px}
+#margin summary{font-weight:570;cursor:pointer}
+#margin .study-alert{color:var(--danger)}
+#margin .note-body{white-space:pre-wrap;margin:4px 0;font-size:.94rem}
+#margin .attachment{width:100%;font-size:var(--small);margin:10px 0}
+#margin .note-item{border-top:var(--hairline);padding:10px 0}
+@media(min-width:861px) and (max-width:1175px){.mast{gap:11px}nav{gap:clamp(9px,1.55vw,18px)}.export{margin-left:6px}.brand{font-size:2rem}}
+@media(max-width:420px){nav{gap:5px}nav button{font-size:clamp(.71rem,3.25vw,.82rem)}}

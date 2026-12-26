@@ -8,8 +8,9 @@ import { output } from './export.js';
 import { review } from './review.js';
 import { motion } from './motion.js';
 import { palette } from './palette.js';
+import { tools,workshop,loadContent } from './workshop.js';
 
-const panels={figure,layers,properties,components,files,draft,help,history,export:output,review,motion,palette};
+const panels={figure,layers,properties,components,files,draft,help,history,export:output,review,motion,palette,tools,...workshop};
 const mobile=()=>matchMedia('(max-width:860px)').matches;
 const localKey='sci-vector.last';
 const readLast=()=>{try{return localStorage.getItem(localKey)}catch{return null}};
@@ -33,10 +34,11 @@ function display(name,preserve=false){
   const panel=$('margin');
   const offset=preserve?panel.scrollTop:0;
   dispose();
+  if(!['proof','atlas','editions','teaching'].includes(name))S.chosenPack=null;
   S.panel=name;
   if(!['figure','export','properties'].includes(name))restoreView();
   for(const b of nodes('[data-panel]')){
-    const match=b.dataset.panel===name || (b.dataset.panel==='figure'&&['properties','layers'].includes(name));
+    const match=b.dataset.panel===name || (b.dataset.panel==='tools'&&name in workshop) || (b.dataset.panel==='figure'&&['properties','layers'].includes(name));
     b.setAttribute('aria-pressed',match);
   }
   Promise.resolve(panels[name]()).catch(failure);
@@ -157,6 +159,9 @@ bindCanvas();
 async function boot(){
   const [catalog,documents]=await Promise.all([request('/api/catalog'),request('/api/projects')]);
   S.catalog=catalog;
+  try{await loadContent()}catch(error){
+    S.bundles=[];S.content=()=>[];S.packError=error.message;
+  }
   $('assist').hidden=!catalog.assistance?.configured;
   const last=readLast()||catalog.last;
   const chosen=documents.find(item=>item.key===last)||documents[0];

@@ -22,8 +22,8 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-LEGACY = ROOT / "out/Release-1.3.1"
-BASE_SHA = "a329baea05dbb82e68cfd9c637b500254522fffc48407141d4d8770288f39a7e"
+LEGACY = ROOT / "out/Release-1.3.4"
+BASE_SHA = "0328d17e98470b6088748835672dfe3a0603c482c8b78b66507eb0d0883c9c9c"
 NOW = ROOT / "sci-vector/scripts"
 PNG = b"\x89PNG\r\n\x1a\n"
 # Each brief is a visual evaluation criterion. The rendering input is the same
@@ -101,7 +101,7 @@ def sha(data):
 def check_legacy(legacy):
     archive = legacy / "sci-vector.zip"
     if sha(archive.read_bytes()) != BASE_SHA:
-        raise ValueError("Expected the v1.3.1 Skill release archive.")
+        raise ValueError("Expected the v1.3.4 Skill release archive.")
     scripts = legacy / "test-skill/sci-vector/scripts"
     with ZipFile(archive) as z:
         members = {
@@ -163,8 +163,7 @@ def render(scripts, folder, side):
     from spatial.model import Recipe
     from spatial.render import draw
 
-    if side == "candidate":
-        from quick import recommend
+    from quick import recommend
     inputs = json.loads((folder / "inputs.json").read_bytes())
     output = folder / side
     output.mkdir(exist_ok=True)
@@ -173,7 +172,7 @@ def render(scripts, folder, side):
         case = item["case"]
         start = time.monotonic()
         recipe = Recipe.model_validate(item["recipe"])
-        if side == "candidate":
+        if item["purpose"]:
             result = recommend(
                 recipe, item["purpose"], use_finish=not case.endswith("-4")
             )
@@ -483,7 +482,7 @@ GUIDE = """# Sci Vector · 现场评估说明
 
 仅分发 **Blind-review.zip**。评审者先将整个 ZIP 解压到本地，再双击 index.html。请分别分配匿名代号，使用互相独立的浏览器配置。每名评审者独立完成全部 20 题。允许暂存、导入和清除进度，完整填写后交回 review-代号.json。不要提前分发 private、展示脚本或告知哪种画面来自哪个版本。
 
-每一题由同一份空间配方生成两张全精度图。基线使用经过 SHA-256 校验的 v1.3.1 发布包，候选使用本次构图推荐。在未指定材质时启用用途默认值，最后一种变体保留显式瓷质材质。科学对象、切面和画布大小保持一致。四个场景为囊泡、细胞、上皮组织和肾，每个场景包含原版、宽幅两道固定题，以及方幅改切深、修改局部几何与光照、斜切并指定材质三道留出题。共 8 道固定题与 12 道留出题，同一场景的衍生题存在相关性。留出变体不得用于本轮调参。评审用的中英文题干说明预期用途，不衡量自然语言分流、文献证据、分子解析、可编辑性或安装过程。
+每一题由同一份空间配方生成两张全精度图。基线使用经过 SHA-256 校验的 v1.3.4 发布包，两版都使用各自的构图推荐。在未指定材质时启用用途默认值，最后一种变体保留显式瓷质材质。科学对象、切面和画布大小保持一致。四个场景为囊泡、细胞、上皮组织和肾，每个场景包含原版、宽幅两道固定题，以及方幅改切深、修改局部几何与光照、斜切并指定材质三道留出题。共 8 道固定题与 12 道留出题，同一场景的衍生题存在相关性。留出变体不得用于本轮调参。评审用的中英文题干说明预期用途，不衡量自然语言分流、文献证据、分子解析、可编辑性或安装过程。
 
 每个分组内随机且平衡左右位置，题序打乱。记录科学表达、清晰度和直接采用意愿的胜平负。**主指标**为所有完整评审中“直接采用”新版胜的判断次数除以所有判断次数，平局留在分母，目标至少 70%。拆分固定题和留出题，逐条复核返工原因与严重错误。多位评审对于同题的判断均保留，不应把重复判断当作独立题目。仅凭静态图无法判断操作过程或是否实际运行 Office，需另外查验功能测试和日志。
 
@@ -517,7 +516,7 @@ python tools/experience_benchmark.py trials out/Experience/Study/trials.csv
 python tools/experience_benchmark.py build out/Experience/NewStudy
 ```
 
-使用本地完整绘图环境，保留 out/Release-1.3.1 下的 sci-vector.zip 及其 test-skill 解压目录。两套渲染器各自在独立进程中处理同一组配方。新建题组会改变批次、位置与顺序，请勿与已有记录混用。private/key.json 保存随机种子、配对、图像校验和及匿名包校验和。private/inputs.json 和两个渲染目录仅供复核。
+使用本地完整绘图环境，保留 out/Release-1.3.4 下的 sci-vector.zip 及其 test-skill 解压目录。两套渲染器各自在独立进程中处理同一组配方。新建题组会改变批次、位置与顺序，请勿与已有记录混用。private/key.json 保存随机种子、配对、图像校验和及匿名包校验和。private/inputs.json 和两个渲染目录仅供复核。
 """
 
 

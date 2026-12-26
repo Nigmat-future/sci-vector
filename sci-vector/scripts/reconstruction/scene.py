@@ -8,7 +8,8 @@ from labels import hexcolor
 from scipy.ndimage import find_objects
 
 from .budget import INTERRUPTED, WORK, fit, reduction
-from .callout_labels import refine_links, repeated_names
+from .callout_labels import aligned_names, refine_links, repeated_names
+from .checks import bar_candidate
 from .geometry import describe, endpoints, occlusions
 from .model import MAX_MARKS, MAX_OPS, Reconstruction, part_id
 from .paint import compose, dominant, draw_page
@@ -193,7 +194,7 @@ def assemble(state):
     refine_links(state)
     scene = Scene(state.size[0], state.size[1], "Reconstructed schematic")
     items, layers = {}, {}
-    arrows, captions = [], []
+    arrows, captions, terminals = [], [], []
     sx, sy = state.scale
     titles = {}
     for word in state.labels:
@@ -242,6 +243,10 @@ def assemble(state):
         else:
             kind, arrow = describe(mask)
         layer_id = part_id(key)
+        if not arrow and kind not in {"leader", "group", "dot leader"}:
+            bar = bar_candidate(mask, cols.start, rows.start, state)
+            if bar:
+                terminals.append({"id": layer_id, **bar})
         texts = titles.get(layer_id, [])
         if part.name:
             name, basis = part.name, part.basis
@@ -309,6 +314,8 @@ def assemble(state):
         if marks > MAX_MARKS * 1.25 or ops > MAX_OPS * 1.25:
             rebalance()
         reasons = _review(part.method, box, state.size, kind)
+        if terminals and terminals[-1]["id"] == layer_id:
+            reasons.append("possible inhibition bar, confirm the symbol and direction")
         confidence = {
             "paint": 0.73,
             "neck": 0.59,
@@ -430,6 +437,7 @@ def assemble(state):
                 item["reasons"].append("rejected OCR or ambiguous repeated shapes")
                 item["confidence"] = min(0.72, item["confidence"])
     repeated_names(state, items, layers)
+    aligned_names(state, items, layers)
     simplified = []
     for layer in scene.layers:
         if change := reduction(layer.marks):
@@ -482,6 +490,7 @@ def assemble(state):
         "families": families,
         "patterns": _patterns(families, items),
         "arrows": arrows,
+        "terminals": terminals,
         "leaders": [
             {
                 "id": part_id(k),

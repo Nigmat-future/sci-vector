@@ -10,7 +10,7 @@
 #art:has(.candidate) g[data-key]:not(.candidate):not([ph-role=ground]){opacity:.28}
 #assist{flex-shrink:0;color:var(--accent);font-size:var(--small)}
 .heading>em{font:italic 500 1.28rem/1.2 var(--serif);color:var(--accent)}
-.heading .icon{margin-right:-5px}
+.heading .icon{margin-right:-2px}
 #margin h1{font:575 clamp(2.4rem,3.4vw,3.5rem)/1.08 var(--serif);letter-spacing:-.037em}
 #margin h2{font:670 1.86rem/1.3 var(--serif);margin:0 0 16px}
 #margin h3{font:620 1rem/1.5 var(--sans);padding-top:16px;border-top:var(--line);margin:22px 0 9px}

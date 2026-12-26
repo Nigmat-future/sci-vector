@@ -38,6 +38,8 @@ _HEAD = (
     r"length|height|width|mass|density|size|weight|area|content|pigmentation|flowering|"
     r"light|heat|cold|drought|salinity|rainfall|temperature|pressure|humidity|moisture|"
     r"evaporation|runoff|absorbance|fluorescence|intensity|conductivity|diffusion|"
+    r"friction|roughness|stiffness|drag|torque|tension|strain|load|thickness|viscosity|"
+    r"reflectance|visibility|gloss|smoke|abrasion|opacity|radiance|wavelength|velocity|"
     r"pathways?|receptors?|channels?|proteins?|enzymes?|genes?|complex|inflammasome|"
     r"cells?|tissues?|roots?|leaves|plants?|seeds?|seedlings?|metabolism|acid|metabolites?"
 )

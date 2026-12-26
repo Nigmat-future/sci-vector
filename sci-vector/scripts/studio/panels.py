@@ -11,7 +11,7 @@ from typing import Literal
 
 from harness.graph import Graph, Record
 from harness.scene import Mark, Scene
-from harness.sources import read_json, save_json
+from harness.sources import fingerprint, read_json, save_json
 from PIL import Image, ImageOps
 from pydantic import BaseModel, Field
 from reconstruction import Correction, Reconstruction, apply, correct, reconstruct
@@ -33,10 +33,23 @@ class Recipe(Record):
     edits: tuple[Correction, ...] = Field(default=(), max_length=MAX_EDITS)
 
 
-def _save(folder: Path, key: str, report: Payload, recipe: Recipe) -> None:
+def _save(
+    folder: Path, key: str, report: Payload, recipe: Recipe, previous: str = ""
+) -> None:
     with fresh_folder(inside(folder, key)) as dest:
         save_json(dest / "review.json", report)
         (dest / "recipe.json").write_text(recipe.model_dump_json(), encoding="utf8")
+        if previous and (ledger := inside(folder, previous, "readers.json")).is_file():
+            copyfile(ledger, dest / "readers.json")
+        else:
+            from .readers140_store import Ledger, checksum
+
+            source = checksum(
+                [report["source_sha256"], fingerprint(inside(folder, "original.png"))]
+            )
+            (dest / "readers.json").write_text(
+                Ledger(source=source).model_dump_json(), encoding="utf8"
+            )
 
 
 def open_picture(
@@ -201,7 +214,14 @@ def correct_batch(
         partition=source.report["initial_partition_sha256"],
         edits=(*options.edits, *changes),
     )
-    _save(folder, key, result.report, steps)
+    annotated = read_json(inside(folder, old.reference, "review.json")).get(
+        "reviewed_routes", {}
+    )
+    if annotated:
+        result.report["reviewed_routes"] = {
+            k: v for k, v in annotated.items() if k in merged and k not in affected
+        }
+    _save(folder, key, result.report, steps, old.reference)
     replace_sheet(
         folder,
         Result(updated, tuple(sorted(affected))),

@@ -25,6 +25,8 @@ PALETTES = {
 
 
 def recipe_for(source):
+    if isinstance(source, Recipe):
+        return source
     path = Path(source)
     if str(source) in EXAMPLES and not path.exists():
         return EXAMPLES[str(source)]()
@@ -69,7 +71,33 @@ def variant(base, finish, palette, keep=()):
     return Recipe.model_validate(values), mapping
 
 
-def build(source, out, finishes, palettes, *, keep=(), draft=False, workers=1):
+def audit(base: Recipe, chosen: Recipe, mapping: dict) -> dict:
+    """Audit semantic base and section colours, before view-dependent shading."""
+    from collections import defaultdict
+
+    roles = defaultdict(lambda: defaultdict(set))
+    for old, new in zip(base.items, chosen.items, strict=True):
+        for attr in ("color", "section"):
+            original = getattr(old, attr)
+            if original:
+                target = getattr(new, attr)
+                roles[target.upper()][original.upper()].add(old.id)
+    collisions = {
+        color: sorted(set().union(*owners.values()))
+        for color, owners in roles.items()
+        if len(owners) > 1
+    }
+    return {
+        "mapped": len(mapping),
+        "cycled": len(mapping) > 8,
+        "merged": collisions,
+        "affected": sorted(set().union(*collisions.values())),
+    }
+
+
+def build(
+    source, out, finishes, palettes, *, keep=(), draft=False, workers=1, checkpoint=None
+):
     if not 1 <= len(finishes) * len(palettes) <= 24:
         raise ValueError("Choose 1 to 24 combinations.")
     if len(set(finishes)) != len(finishes) or len(set(palettes)) != len(palettes):
@@ -86,6 +114,8 @@ def build(source, out, finishes, palettes, *, keep=(), draft=False, workers=1):
 
         def render(job):
             finish, palette, recipe, mapping = job
+            if checkpoint:
+                checkpoint(f"Drawing {palette} / {finish}…")
             folder = stage / (palette + "-" + finish)
             folder.mkdir()
             scene, record = draw(recipe, draft=draft)
@@ -95,6 +125,8 @@ def build(source, out, finishes, palettes, *, keep=(), draft=False, workers=1):
                 color_map=mapping,
                 protected=sorted(set(keep)),
             )
+            if checkpoint:
+                checkpoint(f"Writing {palette} / {finish}…")
             save_scene(scene, folder / "graph.json")
             write_set(scene, folder)
             (folder / "scene.json").write_text(
@@ -109,11 +141,18 @@ def build(source, out, finishes, palettes, *, keep=(), draft=False, workers=1):
                 "finish": finish,
                 "palette": palette,
                 "layers": len(scene.layers),
+                "colour_review": audit(base, recipe, mapping),
                 "issues": [item["id"] for item in record["visibility"]["issues"]],
             }
 
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            rows = list(pool.map(render, jobs))
+        if workers == 1:
+            # Studio progress and cancellation live in the request context.
+            rows = list(map(render, jobs))
+        else:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                rows = list(pool.map(render, jobs))
+        if checkpoint:
+            checkpoint("Assembling the comparison deck and PDF…")
         (stage / "original.json").write_text(base.model_dump_json(), encoding="utf8")
         report = {
             "format": "sci-vector.editions/1",
@@ -133,4 +172,6 @@ def build(source, out, finishes, palettes, *, keep=(), draft=False, workers=1):
             columns=min(4, len(finishes)) if len(finishes) > 1 else min(4, len(rows)),
         )
         gallery(stage, rows, base.title, draft=draft)
+        if checkpoint:
+            checkpoint()
     return report

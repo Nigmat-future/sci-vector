@@ -25,6 +25,9 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         nargs="?",
         help="A ready subject from --list, your own .py file with build(), or with --verify a finished folder",
     )
+    parser.add_argument(
+        "--recipe", type=Path, help="Replay an inert cell or vesicle study JSON"
+    )
     parser.add_argument("-o", "--out", type=Path, help="New output folder")
     parser.add_argument(
         "--list",
@@ -127,9 +130,19 @@ def run(args: argparse.Namespace) -> int:
         record(folder, office=office)
         print(json.dumps(office, ensure_ascii=False, indent=2, default=str))
         return 0 if office["ok"] else 1
-    if not args.source or not args.out:
+    if not (args.source or args.recipe) or not args.out:
         raise ValueError("Supply a subject and a new output folder with --out.")
-    plan = load(args.source)
+    if args.recipe:
+        from .adjust import Recipe
+        from .adjust import plan as prepare
+
+        if args.source or args.recipe.stat().st_size > 32768:
+            raise ValueError(
+                "Use a study JSON up to 32 KiB without an additional source."
+            )
+        plan = prepare(Recipe.model_validate_json(args.recipe.read_bytes()))
+    else:
+        plan = load(args.source)
     bleed = plan.pop("bleed", ())
     if isinstance(bleed, str) or not SIDES.issuperset(bleed):
         raise ValueError('bleed is a tuple of page sides, such as ("left", "top").')

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import re
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from shutil import copyfile
@@ -131,7 +133,8 @@ def project_files(folder: Path, journal: Journal, bundle: Path):
     save_json(bundle / "workspace.json", manifest)
     (bundle / "REOPEN.txt").write_text(
         "Private project. Keep this archive off shared drives.\n"
-        "Extract into a NEW, empty folder. Start Studio with --workspace pointing "
+        "Choose Tools > Project transfer to restore an independent copy. For large files, "
+        "extract into a NEW, empty folder. Start Studio with --workspace pointing "
         "to that folder to recover the revision history, hidden layers and source materials.\n"
         "For a fresh project with only the curves, open graph.json in Studio. "
         "This also exposes hidden layers. Open scene.json, when available, "
@@ -142,25 +145,45 @@ def project_files(folder: Path, journal: Journal, bundle: Path):
 
 def archive_history(folder: Path, journal: Journal, archive: ZipFile):
     """Include exactly the referenced revisions and input files, never previous exports."""
+    from .portable import REF_FILES, ROOT_FILES
+
     prefix = folder.name + "/"
-    archive.writestr(prefix + "project.json", journal.model_dump_json())
+    data = journal.model_dump_json().encode()
+    archive.writestr(prefix + "project.json", data)
+    hashes = {"project.json": sha256(data).hexdigest()}
 
     def add(*parts: str):
         path = inside(folder, *parts)
         if path.is_file():
-            archive.write(path, prefix + "/".join(parts))
+            name = "/".join(parts)
+            raw = path.read_bytes()
+            archive.writestr(prefix + name, raw)
+            hashes[name] = sha256(raw).hexdigest()
 
-    for name in (
-        "title.json",
-        "scene.json",
-        "scene-source.json",
-        "structure.cif",
-        "structure.json",
-        "original.png",
-        "input.bin",
-        "lineage.json",
-    ):
-        add(name)
+    for name in ROOT_FILES:
+        if name != "deliveries.json":
+            add(name)
+    exports = inside(folder, "exports")
+    prior = inside(folder, "deliveries.json")
+    records = read_json(prior) if prior.is_file() else []
+    if not isinstance(records, list):
+        raise EditError("Invalid delivery log.")
+    if exports.is_dir():
+        for entry in sorted(exports.iterdir()):
+            if not re.fullmatch("[0-9a-f]{16}", entry.name):
+                continue
+            add("exports", entry.name, "variations.json")
+            output = inside(folder, "exports", entry.name, "output")
+            if output.is_dir():
+                records.append({"id": entry.name})
+                records[-1]["files"] = [
+                    {"name": f.name, "bytes": f.stat().st_size}
+                    for f in sorted(output.iterdir())
+                    if not f.is_symlink() and f.is_file()
+                ]
+    manifest = json.dumps(records, ensure_ascii=False).encode()
+    archive.writestr(prefix + "deliveries.json", manifest)
+    hashes["deliveries.json"] = sha256(manifest).hexdigest()
     from .recovery import Base
 
     for base in Base.__args__:
@@ -177,5 +200,6 @@ def archive_history(folder: Path, journal: Journal, archive: ZipFile):
         if item.options.reference:
             refs.add(item.options.reference)
     for ref in sorted(refs):
-        for name in ("recipe.json", "review.json", "spec.json", "sources.json"):
+        for name in REF_FILES:
             add(ref, name)
+    archive.writestr("integrity.json", json.dumps(hashes, sort_keys=True))

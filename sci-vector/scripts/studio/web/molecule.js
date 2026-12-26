@@ -104,7 +104,7 @@ function projection(panel,source){
   panel.append(form);
 }
 let lastCheck;
-function separation(panel,source){
+export function separation(panel,source){
   const status=el('p','hint','Checking the assembly for separable layers…');
   const controls=el('div','');
   controls.hidden=true;
@@ -156,6 +156,7 @@ export function structureControls(panel){
     for(const item of S.doc.warnings)checks.append(el('p','hint',item));
     panel.append(checks);
   }
+  panel.append(button('Atlas & assemblies',()=>S.open('atlas'),'outlined wide','stack'));
   projection(panel,source);
   separation(panel,source);
 }

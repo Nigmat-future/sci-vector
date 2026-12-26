@@ -137,6 +137,7 @@ export function figure(){
     button(count(S.doc.objects.length,'layer'),()=>{S.scope=null;S.query='';S.open('layers')},'quiet','stack'));
   box.replaceChildren(header);
   box.append(el('h1','',atlas()?.title||S.doc.name||S.doc.title||'Untitled figure'));
+  if(S.doc.study)box.append(button('Recalculate section & light',()=>S.open('study'),'quiet','adjust'));
   if(S.welcome){
     const start=el('div','first-steps');
     const open=panel=>{S.welcome=false;S.open(panel)};
@@ -291,6 +292,7 @@ export function properties(){
   const o=chosen[0];
   panel.append(el('p','subtitle',chosen.length>1?chosen.length+' objects':o.id));
   targetTools(panel,chosen);
+  if(S.doc.study)panel.append(el('p','hint','Moving projected layers keeps the old shadows. Hidden contours may be missing.'),button('Re-render the solids',()=>S.open('study'),'quiet','adjust'));
   if(chosen.some(i=>i.locked)){
     panel.append(el('p','hint','Your selection includes locked objects.'),button('Unlock selection',()=>step('unlock'),'solid'));return;
   }

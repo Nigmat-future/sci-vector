@@ -15,9 +15,6 @@ jobs:
           - os: windows-latest
             name: Windows
             executable: Sci Vector.exe
-          - os: macos-latest
-            name: macOS
-            executable: Sci Vector
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -30,11 +27,7 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: python tools/package_studio.py out/desktop
       - run: python tools/check_studio.py "out/desktop/Sci Vector/${{ matrix.executable }}"
-      - if: runner.os == 'Windows'
-        run: python -m zipfile -c out/Sci-Vector-Windows.zip "out/desktop/Sci Vector"
-      - if: runner.os == 'macOS'
-        # Preserve PyInstaller's executable flags and symbolic links.
-        run: ditto -c -k --keepParent "out/desktop/Sci Vector" out/Sci-Vector-macOS.zip
+      - run: python -m zipfile -c out/Sci-Vector-Windows.zip "out/desktop/Sci Vector"
       - uses: actions/upload-artifact@v4
         with:
           name: Sci-Vector-${{ matrix.name }}

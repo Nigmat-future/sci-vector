@@ -17,22 +17,22 @@ A = OUT * np.sin(OPEN) + SIDE * np.cos(OPEN)
 B = OUT * np.sin(OPEN) - SIDE * np.cos(OPEN)
 
 
-def missing(p):
+def missing(p, low=LOW):
     p = np.asarray(p)
-    return np.minimum(np.minimum(p @ A, p @ B), p[..., 2] - LOW)
+    return np.minimum(np.minimum(p @ A, p @ B), p[..., 2] - low)
 
 
-def lips(r, gap):
+def lips(r, gap, low=LOW):
     """Points along the cut at radius r, one every `gap`: the floor arc and the two sides."""
     rows = []
-    ring = np.sqrt(r * r - LOW * LOW)
+    ring = np.sqrt(r * r - low * low)
     a = np.linspace(-OPEN, OPEN, 400)
     floor = np.stack([ring * (np.cos(t) * OUT + np.sin(t) * SIDE) for t in a]) + (
         0,
         0,
-        LOW,
+        low,
     )
-    low = np.arcsin(LOW / r)
+    low = np.arcsin(low / r)
     lines = [floor]
     for s in (-1, 1):
         edge = np.cos(OPEN) * OUT + s * np.sin(OPEN) * SIDE
@@ -174,20 +174,21 @@ def sugar(id, direction, seed, ink="rose", height=1.0):
     )
 
 
-def build():
+def build(section=0.0):
+    low = LOW + section
     rng = np.random.default_rng(4)
 
     def wall(p):
         r = length(p) + 0.03 * wave(p, 2.4, 3)
         return np.maximum(
-            np.maximum(r - R, R - WALL - r), missing(p).astype(np.float32)
+            np.maximum(r - R, R - WALL - r), missing(p, low).astype(np.float32)
         )
 
     def tint(p, cut):
         r = length(p)
         out = np.zeros(len(p), np.uint8)
         out[r < R - WALL + 0.06] = 1
-        out[(missing(p) > -0.02) & (r < R - 0.05) & (r > R - WALL + 0.05)] = 2
+        out[(missing(p, low) > -0.02) & (r < R - 0.05) & (r > R - WALL + 0.05)] = 2
         return out
 
     e = R + 0.08
@@ -210,7 +211,7 @@ def build():
     ]
     heads, tails = [], []
     for r, sign in ((R - 0.07, -1), (R - WALL + 0.07, 1)):
-        q = lips(r, 2.02 * HEAD)
+        q = lips(r, 2.02 * HEAD, low)
         n = q / length(q)[:, None]
         heads.append(q)
         along = np.gradient(q, axis=0)

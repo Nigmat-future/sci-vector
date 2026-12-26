@@ -22,6 +22,35 @@ PROFILES = {
 }
 
 
+def balance_view(camera, view, art, margin, *, masthead=False):
+    """Fit the measured silhouette, preserving depth and the subject's world coordinates."""
+    boxes = [
+        layer.bounds
+        for layer in art.layers
+        if layer.role == "node" or layer.id == "shadow"
+    ]
+    left, right = min(b.x for b in boxes), max(b.right for b in boxes)
+    top, bottom = min(b.y for b in boxes), max(b.bottom for b in boxes)
+    # Reserve extra top space for a cover heading. Never magnify an already cropped shadow.
+    extra = margin * 0.4 if masthead else 0
+    scale = max(
+        (right - left) / art.w / (1 - 2 * margin),
+        (bottom - top) / art.h / (1 - 2 * margin - extra),
+    )
+    if scale <= 0 or min(left, top, art.w - right, art.h - bottom) <= 1:
+        return False
+    dx = ((left + right) - art.w) / (2 * art.h)
+    dy = (art.h - (top + bottom)) / (2 * art.h) + extra * scale / 2
+    if max(abs(dx), abs(dy), abs(scale - 1)) < 0.004:
+        return False
+    target = view.origin + camera["span"] * (dx * view.basis[0] + dy * view.basis[1])
+    if max(abs(target)) >= 10000:
+        return False
+    camera["target"] = [round(float(c), 6) for c in target]
+    camera["span"] = min(10000, max(0.0001, round(camera["span"] * scale, 4)))
+    return True
+
+
 def recommend(
     recipe,
     purpose="talk",
@@ -98,11 +127,14 @@ def recommend(
 
         # Mesh bounds overestimate the silhouette after clipping. Re-measure the actual section.
         first = margin_of(scene)
-        if abs(first - margin) > 0.012 and first < 0.44:
+        adjusted = balance_view(cam, view, scene, margin, masthead=purpose == "cover")
+        if not adjusted and abs(first - margin) > 0.012 and first < 0.44:
             cam["span"] = max(
                 0.0001,
                 min(10000, round(cam["span"] * (0.5 - first) / (0.5 - margin), 4)),
             )
+            adjusted = True
+        if adjusted:
             candidate = Recipe.model_validate(record)
             scene, source = draw(candidate, draft=True, coverage=pixels)
         # A floor shadow can extend beyond the projected solids. Allow it to clear the paper edge.
@@ -146,6 +178,39 @@ def recommend(
         raise ValueError(f"No clear view of required parts. {detail}")
     record["camera"] = winner["camera"]
     return {"recipe": record, "views": views, "selected": best}
+
+
+_WORKFLOWS = {
+    "editions": (
+        (
+            r"\beditions?\b|(?:compar\w*|different|multiple|several|preview).{0,24}(?:finish|material)"
+            r"|(?:finish|material)\w*.{0,15}compar|(?:比较|对比|不同|几种|多种|多个).{0,14}(?:材质|表面效果)"
+            r"|材质.{0,10}(?:版本|比较|对比|方案)"
+        ),
+        "Open Editions with a spatial recipe or starter. CLI: editions SCENE --finishes gouache halo -o NEW_FOLDER.",
+    ),
+    "palette": (
+        (
+            r"batch (?:re)?colou?r|recolou?r (?:the )?(?:selection|selected|all|whole)|map colou?rs|colou?r map"
+            r"|(?:use|change|switch|apply) (?:the |a )?palette|批量(?:改色|换色|配色)|(?:整图|全图|选区).{0,8}(?:改色|换色|配色)|颜色映射|色彩映射"
+        ),
+        "Open the figure first. In Studio choose Colour, set the scope, preview and check the legend before applying.",
+    ),
+    "orbit": (
+        (
+            r"\borbit\b|turntable|sweep.{0,12}(?:cut|section|light)|(?:animate|rotat\w*).{0,16}(?:camera|light|section|cut plane)"
+            r"|(?:camera|light|section).{0,10}(?:sweep|animation|orbit)|绕一圈|环绕动画|环视动画|(?:相机|光照|切面|剖切|剖面).{0,8}(?:扫动|动画|环绕|旋转)"
+        ),
+        "Open Orbit with a spatial recipe or starter. CLI: orbit SCENE --turn 360 --frames 32 -o NEW_FOLDER.",
+    ),
+    "atlas": (
+        (
+            r"\batlas\b|(?:pdb|protein|structure|molecular).{0,12}(?:style comparison|angles)|compar\w*.{0,12}(?:protein|structure|pdb).{0,10}(?:views?|styles?|angles?)"
+            r"|(?:结构|分子|蛋白质?).{0,8}(?:图谱|多角度|多视角)|(?:对比|比较).{0,10}结构风格|不同视角的结构"
+        ),
+        "Open Atlas with local mmCIF coordinates or a cached ID. CLI: atlas MODEL.cif --looks ribbon cutout --angles 0 95 -o NEW_FOLDER.",
+    ),
+}
 
 
 def route(text, source=None, purpose=None):
@@ -198,13 +263,16 @@ def route(text, source=None, purpose=None):
     editable_copy = has(
         r"(?:能|可|方便|以后|单独|独立|后续|在\s*(?:ppt|powerpoint))[^。！？\n]{0,16}改色|(?:can |to |individually )recolou?r"
     )
-    if (
-        has(
-            "改成|改蓝|上一版|上一张|undo|redo|[调改]大|只改|不动|其他别动|make (?:the )?.* (?:blue|red|green)|change (?:the )?.* colou?r"
-        )
-        or (has("改色|recolou?r") and not editable_copy)
-        or suffix == ".pptx"
+    workflow = next((k for k, (regex, _) in _WORKFLOWS.items() if has(regex)), None)
+    if suffix == ".pptx" or has(
+        r"上一版|上一张|原稿|旧版|现有的?幻灯片|已有的?演示|[.]pptx\b|(?:existing|previous|last|original) (?:pptx?|powerpoint|version|slide|deck)"
     ):
+        task = "edit"
+    elif workflow:
+        task = workflow
+    elif has(
+        "改成|改蓝|上一版|上一张|undo|redo|[调改]大|只改|不动|其他别动|make (?:the )?.* (?:blue|red|green)|change (?:the )?.* colou?r"
+    ) or (has("改色|recolou?r") and not editable_copy):
         task = "edit"
     elif has("拉开|拆开|分解图|爆炸图|explod|disassembl"):
         task = "explode"
@@ -229,10 +297,21 @@ def route(text, source=None, purpose=None):
         task = "compose"
     return {
         "task": task,
-        **({"pdb": accession.group().upper()} if accession and task in {"structures", "explode"} else {}),
+        **(
+            {"pdb": accession.group().upper()}
+            if accession and task in {"structures", "explode", "atlas"}
+            else {}
+        ),
+        **({"guidance": _WORKFLOWS[task][1]} if task in _WORKFLOWS else {}),
         "purpose": purpose,
-        "example": example if task == "spatial" else None,
-        "illustration": drawn if task == "spatial" else None,
+        "example": example if task in {"spatial", "orbit", "editions"} else None,
+        "illustration": drawn
+        if task == "spatial"
+        and not (
+            example
+            and has(r"2[.]5d|配方|空间场景|可调视角|recipe|spatial|adjustable camera")
+        )
+        else None,
         "check": PROFILES[purpose][2],
     }
 
@@ -268,6 +347,8 @@ def run(args):
     if args.route:
         print(json.dumps(info, ensure_ascii=False))
         return 0
+    if info["task"] in _WORKFLOWS:
+        raise ValueError(info["guidance"])
     if info["illustration"] and not info["example"]:
         raise ValueError(f"Use sculpt {info['illustration']['name']} -o FOLDER.")
     if not args.out or args.source or not (args.previous or info["example"]):

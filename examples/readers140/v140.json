@@ -1,0 +1,4035 @@
+{
+  "version": "1.4.0",
+  "frozen": "3fc9842eea36e3d71466a803b20e4cbbf42233523c4b9f133f052a0fb43f06ab",
+  "diagrams": {
+    "public_offline": {
+      "totals": {
+        "figures": 6,
+        "targets": 72,
+        "labels": 45,
+        "arrows": 20,
+        "accepted": 6,
+        "points": 67,
+        "named": 3,
+        "exact": 45,
+        "whole": 19,
+        "ordered": 19
+      },
+      "cases": [
+        {
+          "case": "binary",
+          "counts": {
+            "figures": 1,
+            "targets": 17,
+            "labels": 9,
+            "arrows": 8,
+            "accepted": 1,
+            "points": 17,
+            "named": 0,
+            "exact": 9,
+            "whole": 8,
+            "ordered": 8
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Node 8",
+              "point": [
+                420,
+                14
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 0.8727,
+              "hit": true,
+              "observed": "8"
+            },
+            {
+              "name": "Node 3",
+              "point": [
+                210,
+                168
+              ],
+              "layer": "obj_002",
+              "shared": false,
+              "iou": 0.8704,
+              "hit": true,
+              "observed": "3"
+            },
+            {
+              "name": "Node 10",
+              "point": [
+                630,
+                168
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 0.8719,
+              "hit": true,
+              "observed": "10"
+            },
+            {
+              "name": "Node 1",
+              "point": [
+                70,
+                378
+              ],
+              "layer": "obj_004",
+              "shared": false,
+              "iou": 0.8729,
+              "hit": true,
+              "observed": "1"
+            },
+            {
+              "name": "Node 6",
+              "point": [
+                350,
+                378
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 0.8701,
+              "hit": true,
+              "observed": "6"
+            },
+            {
+              "name": "Node 14",
+              "point": [
+                770,
+                378
+              ],
+              "layer": "obj_006",
+              "shared": false,
+              "iou": 0.8727,
+              "hit": true,
+              "observed": "14"
+            },
+            {
+              "name": "Node 4",
+              "point": [
+                238,
+                574
+              ],
+              "layer": "obj_007",
+              "shared": false,
+              "iou": 0.8726,
+              "hit": true,
+              "observed": "4"
+            },
+            {
+              "name": "Node 7",
+              "point": [
+                462,
+                574
+              ],
+              "layer": "obj_008",
+              "shared": false,
+              "iou": 0.8717,
+              "hit": true,
+              "observed": "7"
+            },
+            {
+              "name": "Node 13",
+              "point": [
+                630,
+                574
+              ],
+              "layer": "obj_009",
+              "shared": false,
+              "iou": 0.8729,
+              "hit": true,
+              "observed": "13"
+            },
+            {
+              "name": "8 to 3",
+              "point": [
+                315,
+                147
+              ],
+              "arrow": [
+                373,
+                104,
+                257,
+                190
+              ],
+              "layer": "obj_010",
+              "shared": false,
+              "iou": 0.8726,
+              "hit": true,
+              "observed": "Arrow candidate 010"
+            },
+            {
+              "name": "8 to 10",
+              "point": [
+                525,
+                147
+              ],
+              "arrow": [
+                467,
+                104,
+                583,
+                190
+              ],
+              "layer": "obj_011",
+              "shared": false,
+              "iou": 0.8785,
+              "hit": true,
+              "observed": "Arrow candidate 011"
+            },
+            {
+              "name": "3 to 1",
+              "point": [
+                140,
+                329
+              ],
+              "arrow": [
+                178,
+                272,
+                102,
+                386
+              ],
+              "layer": "obj_012",
+              "shared": false,
+              "iou": 0.8802,
+              "hit": true,
+              "observed": "Arrow candidate 012"
+            },
+            {
+              "name": "3 to 6",
+              "point": [
+                280,
+                329
+              ],
+              "arrow": [
+                242,
+                272,
+                318,
+                386
+              ],
+              "layer": "obj_013",
+              "shared": false,
+              "iou": 0.8922,
+              "hit": true,
+              "observed": "Arrow candidate 013"
+            },
+            {
+              "name": "10 to 14",
+              "point": [
+                700,
+                329
+              ],
+              "arrow": [
+                662,
+                272,
+                738,
+                386
+              ],
+              "layer": "obj_014",
+              "shared": false,
+              "iou": 0.8802,
+              "hit": true,
+              "observed": "Arrow candidate 014"
+            },
+            {
+              "name": "6 to 4",
+              "point": [
+                294,
+                532
+              ],
+              "arrow": [
+                321,
+                484,
+                267,
+                580
+              ],
+              "layer": "obj_017",
+              "shared": false,
+              "iou": 0.888,
+              "hit": true,
+              "observed": "Arrow candidate 017"
+            },
+            {
+              "name": "6 to 7",
+              "point": [
+                406,
+                532
+              ],
+              "arrow": [
+                379,
+                484,
+                433,
+                580
+              ],
+              "layer": "obj_016",
+              "shared": false,
+              "iou": 0.8856,
+              "hit": true,
+              "observed": "Arrow candidate 016"
+            },
+            {
+              "name": "14 to 13",
+              "point": [
+                700,
+                532
+              ],
+              "arrow": [
+                736,
+                481,
+                664,
+                583
+              ],
+              "layer": "obj_015",
+              "shared": false,
+              "iou": 0.8772,
+              "hit": true,
+              "observed": "Arrow candidate 015"
+            }
+          ],
+          "labels": [
+            {
+              "text": "8",
+              "box": [
+                404,
+                50,
+                429,
+                96
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "3",
+              "box": [
+                192,
+                204,
+                218,
+                250
+              ],
+              "match": "label_003"
+            },
+            {
+              "text": "10",
+              "box": [
+                594,
+                204,
+                651,
+                250
+              ],
+              "match": "label_002"
+            },
+            {
+              "text": "1",
+              "box": [
+                58,
+                414,
+                75,
+                459
+              ],
+              "match": "label_004"
+            },
+            {
+              "text": "6",
+              "box": [
+                332,
+                414,
+                361,
+                460
+              ],
+              "match": "label_009"
+            },
+            {
+              "text": "14",
+              "box": [
+                734,
+                414,
+                791,
+                459
+              ],
+              "match": "label_005"
+            },
+            {
+              "text": "4",
+              "box": [
+                218,
+                610,
+                249,
+                655
+              ],
+              "match": "label_006"
+            },
+            {
+              "text": "7",
+              "box": [
+                444,
+                610,
+                472,
+                656
+              ],
+              "match": "label_007"
+            },
+            {
+              "text": "13",
+              "box": [
+                596,
+                609,
+                650,
+                655
+              ],
+              "match": "label_008"
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original."
+          ],
+          "skipped": []
+        },
+        {
+          "case": "capacitor",
+          "counts": {
+            "figures": 1,
+            "targets": 15,
+            "labels": 4,
+            "arrows": 6,
+            "accepted": 1,
+            "points": 15,
+            "named": 0,
+            "exact": 4,
+            "whole": 6,
+            "ordered": 6
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Upper plate top",
+              "point": [
+                270,
+                312
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 0.9062,
+              "hit": true,
+              "observed": "Contour 005"
+            },
+            {
+              "name": "Upper plate front",
+              "point": [
+                210,
+                392
+              ],
+              "layer": "obj_012",
+              "shared": false,
+              "iou": 0.8582,
+              "hit": true,
+              "observed": "Line 012"
+            },
+            {
+              "name": "Dielectric front",
+              "point": [
+                210,
+                430
+              ],
+              "layer": "obj_013",
+              "shared": false,
+              "iou": 0.904,
+              "hit": true,
+              "observed": "Line 013"
+            },
+            {
+              "name": "Lower plate front",
+              "point": [
+                210,
+                474
+              ],
+              "layer": "obj_015",
+              "shared": false,
+              "iou": 0.8144,
+              "hit": true,
+              "observed": "Line 015"
+            },
+            {
+              "name": "Upper plate side",
+              "point": [
+                490,
+                320
+              ],
+              "layer": "obj_010",
+              "shared": false,
+              "iou": 0.5669,
+              "hit": true,
+              "observed": "Line 010"
+            },
+            {
+              "name": "Dielectric side",
+              "point": [
+                490,
+                360
+              ],
+              "layer": "obj_011",
+              "shared": false,
+              "iou": 0.6077,
+              "hit": true,
+              "observed": "Dielectric"
+            },
+            {
+              "name": "Lower plate side",
+              "point": [
+                490,
+                400
+              ],
+              "layer": "obj_009",
+              "shared": false,
+              "iou": 0.8131,
+              "hit": true,
+              "observed": "Line 009"
+            },
+            {
+              "name": "Upper wire",
+              "point": [
+                328,
+                142
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 0.941,
+              "hit": true,
+              "observed": "Line 003"
+            },
+            {
+              "name": "Lower wire",
+              "point": [
+                328,
+                561
+              ],
+              "layer": "obj_016",
+              "shared": false,
+              "iou": 0.9771,
+              "hit": true,
+              "observed": "Line 016"
+            },
+            {
+              "name": "Area pointer",
+              "point": [
+                158,
+                247
+              ],
+              "arrow": [
+                104,
+                200,
+                213,
+                294
+              ],
+              "layer": "obj_018",
+              "shared": false,
+              "iou": 0.8561,
+              "hit": true,
+              "observed": "Arrow candidate 018"
+            },
+            {
+              "name": "Upper plate pointer",
+              "point": [
+                424,
+                152
+              ],
+              "arrow": [
+                450,
+                75,
+                398,
+                230
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 0.8223,
+              "hit": true,
+              "observed": "Arrow candidate 001"
+            },
+            {
+              "name": "Lower plate pointer",
+              "point": [
+                518,
+                210
+              ],
+              "arrow": [
+                480,
+                77,
+                556,
+                343
+              ],
+              "layer": "obj_017",
+              "shared": false,
+              "iou": 0.8931,
+              "hit": true,
+              "observed": "Arrow candidate 017"
+            },
+            {
+              "name": "Dielectric pointer",
+              "point": [
+                447,
+                456
+              ],
+              "arrow": [
+                478,
+                488,
+                416,
+                424
+              ],
+              "layer": "obj_019",
+              "shared": false,
+              "iou": 0.8058,
+              "hit": true,
+              "observed": "Arrow candidate 019"
+            },
+            {
+              "name": "Gap from above",
+              "point": [
+                677,
+                175
+              ],
+              "arrow": [
+                677,
+                135,
+                677,
+                215
+              ],
+              "layer": "obj_021",
+              "shared": false,
+              "iou": 0.809,
+              "hit": true,
+              "observed": "Arrow candidate 021"
+            },
+            {
+              "name": "Gap from below",
+              "point": [
+                677,
+                303
+              ],
+              "arrow": [
+                677,
+                345,
+                677,
+                261
+              ],
+              "layer": "obj_023",
+              "shared": false,
+              "iou": 0.8377,
+              "hit": true,
+              "observed": "Arrow candidate 023"
+            }
+          ],
+          "labels": [
+            {
+              "text": "Conductive plates",
+              "box": [
+                208,
+                11,
+                669,
+                73
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "A",
+              "box": [
+                50,
+                153,
+                91,
+                200
+              ],
+              "match": "label_003"
+            },
+            {
+              "text": "d",
+              "box": [
+                711,
+                214,
+                750,
+                263
+              ],
+              "match": "label_004"
+            },
+            {
+              "text": "Dielectric",
+              "box": [
+                432,
+                502,
+                686,
+                551
+              ],
+              "match": "label_002"
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original.",
+            "Rejected text candidates remain geometry. Inspect the rejected list."
+          ],
+          "skipped": []
+        },
+        {
+          "case": "carnot",
+          "counts": {
+            "figures": 1,
+            "targets": 6,
+            "labels": 5,
+            "arrows": 3,
+            "accepted": 1,
+            "points": 6,
+            "named": 0,
+            "exact": 5,
+            "whole": 3,
+            "ordered": 3
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Hot reservoir",
+              "point": [
+                190,
+                85
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 0.7978,
+              "hit": true,
+              "observed": "Contour 001"
+            },
+            {
+              "name": "Engine ring",
+              "point": [
+                500,
+                42
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 0.7655,
+              "hit": true,
+              "observed": "Ring 003"
+            },
+            {
+              "name": "Cold reservoir",
+              "point": [
+                810,
+                85
+              ],
+              "layer": "obj_006",
+              "shared": false,
+              "iou": 0.7972,
+              "hit": true,
+              "observed": "Contour 006"
+            },
+            {
+              "name": "Heat input",
+              "point": [
+                284,
+                161
+              ],
+              "arrow": [
+                192,
+                161,
+                376,
+                161
+              ],
+              "layer": "obj_002",
+              "shared": false,
+              "iou": 0.7043,
+              "hit": true,
+              "observed": "Arrow candidate 002"
+            },
+            {
+              "name": "Heat output",
+              "point": [
+                712,
+                161
+              ],
+              "arrow": [
+                620,
+                161,
+                804,
+                161
+              ],
+              "layer": "obj_004",
+              "shared": false,
+              "iou": 0.6926,
+              "hit": true,
+              "observed": "Arrow candidate 004"
+            },
+            {
+              "name": "Work",
+              "point": [
+                500,
+                340
+              ],
+              "arrow": [
+                500,
+                281,
+                500,
+                399
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 0.5935,
+              "hit": true,
+              "observed": "Arrow candidate 005"
+            }
+          ],
+          "labels": [
+            {
+              "text": "TH",
+              "box": [
+                82,
+                139,
+                119,
+                190
+              ],
+              "match": "label_002"
+            },
+            {
+              "text": "QH",
+              "box": [
+                272,
+                99,
+                326,
+                152
+              ],
+              "match": "label_003"
+            },
+            {
+              "text": "QC",
+              "box": [
+                694,
+                97,
+                749,
+                148
+              ],
+              "match": "label_004"
+            },
+            {
+              "text": "TC",
+              "box": [
+                861,
+                139,
+                899,
+                190
+              ],
+              "match": "label_005"
+            },
+            {
+              "text": "W",
+              "box": [
+                522,
+                328,
+                571,
+                368
+              ],
+              "match": "label_001"
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original.",
+            "Rejected text candidates remain geometry. Inspect the rejected list."
+          ],
+          "skipped": []
+        },
+        {
+          "case": "earth",
+          "counts": {
+            "figures": 1,
+            "targets": 15,
+            "labels": 14,
+            "arrows": 3,
+            "accepted": 1,
+            "points": 10,
+            "named": 0,
+            "exact": 14,
+            "whole": 2,
+            "ordered": 2
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Inset mantle",
+              "point": [
+                106,
+                583
+              ],
+              "layer": "obj_048",
+              "shared": false,
+              "iou": 0.9541,
+              "hit": true,
+              "observed": "Compound contour 048"
+            },
+            {
+              "name": "Inset outer core",
+              "point": [
+                176,
+                550
+              ],
+              "layer": "obj_049",
+              "shared": false,
+              "iou": 0.956,
+              "hit": true,
+              "observed": "Contour 049"
+            },
+            {
+              "name": "Inset inner core",
+              "point": [
+                248,
+                548
+              ],
+              "layer": "obj_050",
+              "shared": false,
+              "iou": 0.898,
+              "hit": true,
+              "observed": "Contour 050"
+            },
+            {
+              "name": "Ocean surface",
+              "point": [
+                549,
+                71
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 0.8507,
+              "hit": true,
+              "observed": "Contour 003"
+            },
+            {
+              "name": "Crust front",
+              "point": [
+                648,
+                121
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 0.8993,
+              "hit": true,
+              "observed": "Contour 005"
+            },
+            {
+              "name": "Upper mantle band",
+              "point": [
+                549,
+                124
+              ],
+              "layer": "obj_011",
+              "shared": true,
+              "iou": 0.0895,
+              "hit": false,
+              "observed": "Contour 011"
+            },
+            {
+              "name": "Mantle front",
+              "point": [
+                538,
+                222
+              ],
+              "layer": "obj_011",
+              "shared": true,
+              "iou": 0.8354,
+              "hit": false,
+              "observed": "Contour 011"
+            },
+            {
+              "name": "Mantle side",
+              "point": [
+                716,
+                240
+              ],
+              "layer": "obj_012",
+              "shared": false,
+              "iou": 0.8528,
+              "hit": true,
+              "observed": "2900 km"
+            },
+            {
+              "name": "Outer core front",
+              "point": [
+                566,
+                400
+              ],
+              "layer": "obj_015",
+              "shared": false,
+              "iou": 0.9478,
+              "hit": true,
+              "observed": "5100 km"
+            },
+            {
+              "name": "Outer core side",
+              "point": [
+                657,
+                400
+              ],
+              "layer": "obj_014",
+              "shared": false,
+              "iou": 0.8997,
+              "hit": true,
+              "observed": "outer core (liquid)"
+            },
+            {
+              "name": "Inner core front",
+              "point": [
+                560,
+                520
+              ],
+              "layer": "obj_017",
+              "shared": true,
+              "iou": 0.5133,
+              "hit": false,
+              "observed": "Group 017"
+            },
+            {
+              "name": "Inner core side",
+              "point": [
+                607,
+                536
+              ],
+              "layer": "obj_017",
+              "shared": true,
+              "iou": 0.3939,
+              "hit": false,
+              "observed": "Group 017"
+            },
+            {
+              "name": "2900 km pointer",
+              "point": [
+                754,
+                300
+              ],
+              "arrow": [
+                789,
+                311,
+                720,
+                290
+              ],
+              "layer": "obj_013",
+              "shared": false,
+              "iou": 0.6054,
+              "hit": true,
+              "observed": "Arrow candidate 013"
+            },
+            {
+              "name": "5100 km pointer",
+              "point": [
+                676,
+                461
+              ],
+              "arrow": [
+                696,
+                475,
+                656,
+                447
+              ],
+              "layer": "obj_098",
+              "shared": false,
+              "iou": 0.413,
+              "hit": false,
+              "observed": "Leader 098"
+            },
+            {
+              "name": "6378 km pointer",
+              "point": [
+                594,
+                603
+              ],
+              "arrow": [
+                629,
+                618,
+                560,
+                588
+              ],
+              "layer": "obj_018",
+              "shared": false,
+              "iou": 0.6124,
+              "hit": true,
+              "observed": "Arrow candidate 018"
+            }
+          ],
+          "labels": [
+            {
+              "text": "continental crust",
+              "box": [
+                154,
+                6,
+                464,
+                41
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "oceanic crust",
+              "box": [
+                126,
+                44,
+                377,
+                77
+              ],
+              "match": "label_002"
+            },
+            {
+              "text": "upper mantle",
+              "box": [
+                52,
+                87,
+                298,
+                133
+              ],
+              "match": "label_003"
+            },
+            {
+              "text": "asthenosphere",
+              "box": [
+                68,
+                145,
+                348,
+                187
+              ],
+              "match": "label_004"
+            },
+            {
+              "text": "lithosphere",
+              "box": [
+                817,
+                145,
+                1023,
+                188
+              ],
+              "match": "label_005"
+            },
+            {
+              "text": "mantle",
+              "box": [
+                786,
+                216,
+                913,
+                252
+              ],
+              "match": "label_006"
+            },
+            {
+              "text": "2900 km",
+              "box": [
+                518,
+                293,
+                596,
+                314
+              ],
+              "match": "label_007"
+            },
+            {
+              "text": "2900 km",
+              "box": [
+                797,
+                286,
+                958,
+                322
+              ],
+              "match": "label_008"
+            },
+            {
+              "text": "outer core (liquid)",
+              "box": [
+                721,
+                380,
+                1050,
+                424
+              ],
+              "match": "label_009"
+            },
+            {
+              "text": "5100 km",
+              "box": [
+                518,
+                455,
+                596,
+                476
+              ],
+              "match": "label_010"
+            },
+            {
+              "text": "5100 km",
+              "box": [
+                710,
+                468,
+                870,
+                506
+              ],
+              "match": "label_011"
+            },
+            {
+              "text": "inner core (solid)",
+              "box": [
+                670,
+                539,
+                984,
+                582
+              ],
+              "match": "label_012"
+            },
+            {
+              "text": "6378 km",
+              "box": [
+                641,
+                602,
+                803,
+                638
+              ],
+              "match": "label_013"
+            },
+            {
+              "text": "(center of Earth)",
+              "box": [
+                707,
+                646,
+                986,
+                689
+              ],
+              "match": "label_014"
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original.",
+            "Omitted 142 working pixels in isolated specks. Inspect fine marks.",
+            "Paint under lifted strokes is estimated from nearby colours. Check the source."
+          ],
+          "skipped": []
+        },
+        {
+          "case": "eclipse",
+          "counts": {
+            "figures": 1,
+            "targets": 10,
+            "labels": 5,
+            "arrows": 0,
+            "accepted": 1,
+            "points": 10,
+            "named": 3,
+            "exact": 5,
+            "whole": 0,
+            "ordered": 0
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Sun",
+              "point": [
+                346,
+                119
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 0.963,
+              "hit": true,
+              "observed": "Sun"
+            },
+            {
+              "name": "Moon",
+              "point": [
+                351,
+                726
+              ],
+              "layer": "obj_006",
+              "shared": false,
+              "iou": 0.8511,
+              "hit": true,
+              "observed": "Moon"
+            },
+            {
+              "name": "Earth",
+              "point": [
+                350,
+                1086
+              ],
+              "layer": "obj_011",
+              "shared": false,
+              "iou": 0.9479,
+              "hit": true,
+              "observed": "Earth"
+            },
+            {
+              "name": "Upper illuminated area",
+              "point": [
+                350,
+                508
+              ],
+              "layer": "obj_002",
+              "shared": false,
+              "iou": 0.8735,
+              "hit": true,
+              "observed": "Compound contour 002"
+            },
+            {
+              "name": "Lower illuminated area",
+              "point": [
+                350,
+                688
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 0.5639,
+              "hit": true,
+              "observed": "Contour 005"
+            },
+            {
+              "name": "Left illuminated area",
+              "point": [
+                289,
+                562
+              ],
+              "layer": "obj_004",
+              "shared": false,
+              "iou": 0.6923,
+              "hit": true,
+              "observed": "Contour 004"
+            },
+            {
+              "name": "Right illuminated area",
+              "point": [
+                411,
+                562
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 0.6864,
+              "hit": true,
+              "observed": "Contour 003"
+            },
+            {
+              "name": "Left penumbra",
+              "point": [
+                305,
+                829
+              ],
+              "layer": "obj_007",
+              "shared": false,
+              "iou": 0.7198,
+              "hit": true,
+              "observed": "Penumbra"
+            },
+            {
+              "name": "Right penumbra",
+              "point": [
+                401,
+                829
+              ],
+              "layer": "obj_010",
+              "shared": false,
+              "iou": 0.6889,
+              "hit": true,
+              "observed": "Umbra"
+            },
+            {
+              "name": "Umbra",
+              "point": [
+                350,
+                813
+              ],
+              "layer": "obj_009",
+              "shared": false,
+              "iou": 0.669,
+              "hit": true,
+              "observed": "Contour 009"
+            }
+          ],
+          "labels": [
+            {
+              "text": "Sun",
+              "box": [
+                285,
+                194,
+                416,
+                254
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "Moon",
+              "box": [
+                157,
+                700,
+                275,
+                740
+              ],
+              "match": "label_002"
+            },
+            {
+              "text": "Umbra",
+              "box": [
+                505,
+                782,
+                603,
+                811
+              ],
+              "match": "label_003"
+            },
+            {
+              "text": "Penumbra",
+              "box": [
+                56,
+                839,
+                208,
+                866
+              ],
+              "match": "label_004"
+            },
+            {
+              "text": "Earth",
+              "box": [
+                264,
+                1188,
+                439,
+                1248
+              ],
+              "match": "label_005"
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original.",
+            "Paint under lifted strokes is estimated from nearby colours. Check the source."
+          ],
+          "skipped": []
+        },
+        {
+          "case": "pn",
+          "counts": {
+            "figures": 1,
+            "targets": 9,
+            "labels": 8,
+            "arrows": 0,
+            "accepted": 1,
+            "points": 9,
+            "named": 0,
+            "exact": 8,
+            "whole": 0,
+            "ordered": 0
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "p-type fill",
+              "point": [
+                333,
+                65
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 0.8313,
+              "hit": true,
+              "observed": "p-type"
+            },
+            {
+              "name": "n-type fill",
+              "point": [
+                593,
+                65
+              ],
+              "layer": "obj_004",
+              "shared": false,
+              "iou": 0.8324,
+              "hit": true,
+              "observed": "n-type"
+            },
+            {
+              "name": "Upper left lead",
+              "point": [
+                228,
+                108
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 0.8484,
+              "hit": true,
+              "observed": "Contour 001"
+            },
+            {
+              "name": "Upper right lead",
+              "point": [
+                848,
+                108
+              ],
+              "layer": "obj_002",
+              "shared": false,
+              "iou": 0.8398,
+              "hit": true,
+              "observed": "Contour 002"
+            },
+            {
+              "name": "Positive sign",
+              "point": [
+                81,
+                216
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 0.8645,
+              "hit": true,
+              "observed": "(A)"
+            },
+            {
+              "name": "Negative sign",
+              "point": [
+                999,
+                216
+              ],
+              "layer": "obj_006",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Rectangle 006"
+            },
+            {
+              "name": "Lower left lead",
+              "point": [
+                418,
+                284
+              ],
+              "layer": "obj_007",
+              "shared": false,
+              "iou": 0.9408,
+              "hit": true,
+              "observed": "Contour 007"
+            },
+            {
+              "name": "Diode symbol",
+              "point": [
+                532,
+                284
+              ],
+              "layer": "obj_009",
+              "shared": false,
+              "iou": 0.9963,
+              "hit": true,
+              "observed": "Contour 009"
+            },
+            {
+              "name": "Lower right lead",
+              "point": [
+                663,
+                284
+              ],
+              "layer": "obj_008",
+              "shared": false,
+              "iou": 0.9421,
+              "hit": true,
+              "observed": "Contour 008"
+            }
+          ],
+          "labels": [
+            {
+              "text": "Anode",
+              "box": [
+                30,
+                73,
+                133,
+                103
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "(A)",
+              "box": [
+                54,
+                111,
+                108,
+                148
+              ],
+              "match": "label_005"
+            },
+            {
+              "text": "p-type",
+              "box": [
+                355,
+                93,
+                455,
+                126
+              ],
+              "match": "label_003"
+            },
+            {
+              "text": "n-type",
+              "box": [
+                625,
+                93,
+                725,
+                126
+              ],
+              "match": "label_004"
+            },
+            {
+              "text": "Cathode",
+              "box": [
+                935,
+                73,
+                1063,
+                103
+              ],
+              "match": "label_002"
+            },
+            {
+              "text": "(C)",
+              "box": [
+                973,
+                111,
+                1026,
+                148
+              ],
+              "match": "label_006"
+            },
+            {
+              "text": "A",
+              "box": [
+                263,
+                269,
+                293,
+                299
+              ],
+              "match": "label_007"
+            },
+            {
+              "text": "C",
+              "box": [
+                788,
+                270,
+                815,
+                300
+              ],
+              "match": "label_008"
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original.",
+            "Rejected text candidates remain geometry. Inspect the rejected list."
+          ],
+          "skipped": []
+        }
+      ]
+    },
+    "published_holdout_offline": {
+      "totals": {
+        "figures": 3,
+        "targets": 24,
+        "labels": 23,
+        "arrows": 11,
+        "accepted": 3,
+        "points": 19,
+        "named": 0,
+        "exact": 21,
+        "whole": 9,
+        "ordered": 9
+      },
+      "cases": [
+        {
+          "case": "feedback",
+          "counts": {
+            "figures": 1,
+            "targets": 10,
+            "labels": 4,
+            "arrows": 3,
+            "accepted": 1,
+            "points": 5,
+            "named": 0,
+            "exact": 4,
+            "whole": 1,
+            "ordered": 1
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Summing junction ring",
+              "point": [
+                260,
+                28
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 0.865,
+              "hit": true,
+              "observed": "Input"
+            },
+            {
+              "name": "Addition sign",
+              "point": [
+                260,
+                92
+              ],
+              "layer": "obj_007",
+              "shared": false,
+              "iou": 0.9165,
+              "hit": true,
+              "observed": "Contour 007"
+            },
+            {
+              "name": "Forward block outline",
+              "point": [
+                417,
+                50
+              ],
+              "layer": "obj_004",
+              "shared": true,
+              "iou": 0.5107,
+              "hit": false,
+              "observed": "Branched shape 004"
+            },
+            {
+              "name": "Feedback block outline",
+              "point": [
+                481,
+                214
+              ],
+              "layer": "obj_002",
+              "shared": false,
+              "iou": 0.9171,
+              "hit": true,
+              "observed": "B"
+            },
+            {
+              "name": "Output tap",
+              "point": [
+                701,
+                93
+              ],
+              "layer": "obj_003",
+              "shared": true,
+              "iou": 0.094,
+              "hit": false,
+              "observed": "Branched shape 003"
+            },
+            {
+              "name": "Input to summing junction",
+              "point": [
+                84,
+                93
+              ],
+              "arrow": [
+                9,
+                93,
+                191,
+                93
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 0.9534,
+              "hit": true,
+              "observed": "Arrow candidate 005"
+            },
+            {
+              "name": "Summing junction to A",
+              "point": [
+                355,
+                93
+              ],
+              "arrow": [
+                324,
+                93,
+                414,
+                93
+              ],
+              "layer": "obj_004",
+              "shared": true,
+              "iou": 0.2452,
+              "hit": false,
+              "observed": "Branched shape 004"
+            },
+            {
+              "name": "A to output",
+              "point": [
+                787,
+                93
+              ],
+              "arrow": [
+                576,
+                93,
+                952,
+                93
+              ],
+              "layer": "obj_003",
+              "shared": true,
+              "iou": 0.3605,
+              "hit": false,
+              "observed": "Branched shape 003"
+            },
+            {
+              "name": "Tap to B, bent return",
+              "point": [
+                701,
+                196
+              ],
+              "layer": "obj_003",
+              "shared": true,
+              "iou": 0.3354,
+              "hit": false,
+              "observed": "Branched shape 003"
+            },
+            {
+              "name": "B to summing junction, bent return",
+              "point": [
+                259,
+                235
+              ],
+              "layer": "obj_006",
+              "shared": false,
+              "iou": 0.9218,
+              "hit": true,
+              "observed": "Contour 006"
+            }
+          ],
+          "labels": [
+            {
+              "text": "Input",
+              "box": [
+                18,
+                24,
+                138,
+                77
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "A",
+              "box": [
+                440,
+                57,
+                491,
+                113
+              ],
+              "match": "label_003"
+            },
+            {
+              "text": "Output",
+              "box": [
+                767,
+                23,
+                933,
+                77
+              ],
+              "match": "label_002"
+            },
+            {
+              "text": "B",
+              "box": [
+                459,
+                252,
+                501,
+                308
+              ],
+              "match": "label_004"
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original.",
+            "Rejected text candidates remain geometry. Inspect the rejected list."
+          ],
+          "skipped": []
+        },
+        {
+          "case": "pert",
+          "counts": {
+            "figures": 1,
+            "targets": 11,
+            "labels": 17,
+            "arrows": 6,
+            "accepted": 1,
+            "points": 11,
+            "named": 0,
+            "exact": 16,
+            "whole": 6,
+            "ordered": 6
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Event 10",
+              "point": [
+                47,
+                259
+              ],
+              "layer": "obj_004",
+              "shared": false,
+              "iou": 0.8294,
+              "hit": true,
+              "observed": "10"
+            },
+            {
+              "name": "Event 20",
+              "point": [
+                477,
+                522
+              ],
+              "layer": "obj_011",
+              "shared": false,
+              "iou": 0.7991,
+              "hit": true,
+              "observed": "20"
+            },
+            {
+              "name": "Event 30",
+              "point": [
+                473,
+                259
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 0.798,
+              "hit": true,
+              "observed": "30"
+            },
+            {
+              "name": "Event 40",
+              "point": [
+                707,
+                14
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 0.7971,
+              "hit": true,
+              "observed": "40"
+            },
+            {
+              "name": "Event 50",
+              "point": [
+                931,
+                259
+              ],
+              "layer": "obj_006",
+              "shared": false,
+              "iou": 0.7952,
+              "hit": true,
+              "observed": "50"
+            },
+            {
+              "name": "A, 10 to 30",
+              "point": [
+                258,
+                292
+              ],
+              "arrow": [
+                93,
+                292,
+                426,
+                292
+              ],
+              "layer": "obj_007",
+              "shared": false,
+              "iou": 0.977,
+              "hit": true,
+              "observed": "Arrow candidate 007"
+            },
+            {
+              "name": "B, 10 to 20",
+              "point": [
+                250,
+                418
+              ],
+              "arrow": [
+                85,
+                318,
+                435,
+                534
+              ],
+              "layer": "obj_010",
+              "shared": false,
+              "iou": 0.9169,
+              "hit": true,
+              "observed": "Arrow candidate 010"
+            },
+            {
+              "name": "C, 20 to 50",
+              "point": [
+                692,
+                431
+              ],
+              "arrow": [
+                519,
+                534,
+                888,
+                313
+              ],
+              "layer": "obj_009",
+              "shared": false,
+              "iou": 0.8723,
+              "hit": true,
+              "observed": "Arrow candidate 009"
+            },
+            {
+              "name": "D, 30 to 40",
+              "point": [
+                582,
+                172
+              ],
+              "arrow": [
+                501,
+                255,
+                674,
+                80
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 0.8996,
+              "hit": true,
+              "observed": "Arrow candidate 003"
+            },
+            {
+              "name": "E, 30 to 50",
+              "point": [
+                701,
+                292
+              ],
+              "arrow": [
+                519,
+                292,
+                884,
+                292
+              ],
+              "layer": "obj_008",
+              "shared": false,
+              "iou": 0.9773,
+              "hit": true,
+              "observed": "t=3 mo"
+            },
+            {
+              "name": "F, 40 to 50",
+              "point": [
+                821,
+                165
+              ],
+              "arrow": [
+                742,
+                76,
+                898,
+                258
+              ],
+              "layer": "obj_002",
+              "shared": false,
+              "iou": 0.8665,
+              "hit": true,
+              "observed": "Arrow candidate 002"
+            }
+          ],
+          "labels": [
+            {
+              "text": "10",
+              "box": [
+                17,
+                271,
+                78,
+                313
+              ],
+              "match": "label_008"
+            },
+            {
+              "text": "20",
+              "box": [
+                444,
+                534,
+                509,
+                576
+              ],
+              "match": "label_016"
+            },
+            {
+              "text": "30",
+              "box": [
+                441,
+                271,
+                505,
+                313
+              ],
+              "match": "label_009"
+            },
+            {
+              "text": "40",
+              "box": [
+                674,
+                26,
+                739,
+                68
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "50",
+              "box": [
+                899,
+                271,
+                963,
+                313
+              ],
+              "match": "label_010"
+            },
+            {
+              "text": "A",
+              "box": [
+                220,
+                306,
+                262,
+                352
+              ],
+              "match": "label_011"
+            },
+            {
+              "text": "B",
+              "box": [
+                314,
+                386,
+                349,
+                432
+              ],
+              "match": "label_013"
+            },
+            {
+              "text": "C",
+              "box": [
+                625,
+                391,
+                665,
+                438
+              ],
+              "match": "label_017"
+            },
+            {
+              "text": "D",
+              "box": [
+                622,
+                144,
+                660,
+                190
+              ],
+              "match": "label_004"
+            },
+            {
+              "text": "E",
+              "box": [
+                673,
+                321,
+                707,
+                367
+              ],
+              "match": "label_012"
+            },
+            {
+              "text": "F",
+              "box": [
+                753,
+                150,
+                785,
+                196
+              ],
+              "match": "label_005"
+            },
+            {
+              "text": "t=3 mo",
+              "box": [
+                158,
+                234,
+                315,
+                274
+              ],
+              "match": "label_006"
+            },
+            {
+              "text": "t=4 mo",
+              "box": [
+                117,
+                453,
+                274,
+                493
+              ],
+              "match": "label_015"
+            },
+            {
+              "text": "t=3 mo",
+              "box": [
+                713,
+                436,
+                870,
+                476
+              ],
+              "match": "label_014"
+            },
+            {
+              "text": "t=1 mo",
+              "box": [
+                425,
+                109,
+                582,
+                148
+              ],
+              "match": "label_003"
+            },
+            {
+              "text": "t=3 mo",
+              "box": [
+                608,
+                231,
+                765,
+                270
+              ],
+              "match": "label_007"
+            },
+            {
+              "text": "t=3 mo",
+              "box": [
+                828,
+                96,
+                984,
+                135
+              ],
+              "match": null
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original."
+          ],
+          "skipped": []
+        },
+        {
+          "case": "pressure",
+          "counts": {
+            "figures": 1,
+            "targets": 3,
+            "labels": 2,
+            "arrows": 2,
+            "accepted": 1,
+            "points": 3,
+            "named": 0,
+            "exact": 1,
+            "whole": 2,
+            "ordered": 2
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Surface outline",
+              "point": [
+                268,
+                564
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 0.944,
+              "hit": true,
+              "observed": "Contour 003"
+            },
+            {
+              "name": "Downward force",
+              "point": [
+                349,
+                268
+              ],
+              "arrow": [
+                349,
+                55,
+                349,
+                486
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 0.954,
+              "hit": true,
+              "observed": "Arrow candidate 001"
+            },
+            {
+              "name": "Vector mark over F",
+              "point": [
+                401,
+                117
+              ],
+              "arrow": [
+                370,
+                117,
+                436,
+                117
+              ],
+              "layer": "obj_002",
+              "shared": false,
+              "iou": 0.8421,
+              "hit": true,
+              "observed": "Arrow candidate 002"
+            }
+          ],
+          "labels": [
+            {
+              "text": "F",
+              "box": [
+                375,
+                132,
+                425,
+                200
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "A",
+              "box": [
+                142,
+                483,
+                208,
+                551
+              ],
+              "match": null
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original.",
+            "Rejected text candidates remain geometry. Inspect the rejected list."
+          ],
+          "skipped": []
+        }
+      ]
+    },
+    "labels_offline": {
+      "totals": {
+        "figures": 4,
+        "targets": 20,
+        "labels": 12,
+        "arrows": 8,
+        "accepted": 4,
+        "points": 20,
+        "named": 12,
+        "exact": 12,
+        "whole": 8,
+        "ordered": 8
+      },
+      "cases": [
+        {
+          "case": "nodes-1",
+          "counts": {
+            "figures": 1,
+            "targets": 5,
+            "labels": 3,
+            "arrows": 2,
+            "accepted": 1,
+            "points": 5,
+            "named": 3,
+            "exact": 3,
+            "whole": 2,
+            "ordered": 2
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Input",
+              "point": [
+                130,
+                112
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Input"
+            },
+            {
+              "name": "Filter",
+              "point": [
+                430,
+                112
+              ],
+              "layer": "obj_002",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Filter"
+            },
+            {
+              "name": "Output",
+              "point": [
+                730,
+                112
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Output"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                277,
+                109
+              ],
+              "arrow": [
+                227,
+                109,
+                321,
+                109
+              ],
+              "layer": "obj_004",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 004"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                577,
+                109
+              ],
+              "arrow": [
+                527,
+                109,
+                621,
+                109
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 005"
+            }
+          ],
+          "labels": [
+            {
+              "text": "Input",
+              "box": [
+                98,
+                175,
+                162,
+                201
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "Filter",
+              "box": [
+                399,
+                175,
+                462,
+                195
+              ],
+              "match": "label_002"
+            },
+            {
+              "text": "Output",
+              "box": [
+                687,
+                175,
+                773,
+                201
+              ],
+              "match": "label_003"
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original."
+          ],
+          "skipped": []
+        },
+        {
+          "case": "nodes-2",
+          "counts": {
+            "figures": 1,
+            "targets": 5,
+            "labels": 3,
+            "arrows": 2,
+            "accepted": 1,
+            "points": 5,
+            "named": 3,
+            "exact": 3,
+            "whole": 2,
+            "ordered": 2
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Source",
+              "point": [
+                130,
+                112
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Source"
+            },
+            {
+              "name": "Mixer",
+              "point": [
+                430,
+                112
+              ],
+              "layer": "obj_002",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Mixer"
+            },
+            {
+              "name": "Sensor",
+              "point": [
+                730,
+                112
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Sensor"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                277,
+                109
+              ],
+              "arrow": [
+                227,
+                109,
+                321,
+                109
+              ],
+              "layer": "obj_004",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 004"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                577,
+                109
+              ],
+              "arrow": [
+                527,
+                109,
+                621,
+                109
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 005"
+            }
+          ],
+          "labels": [
+            {
+              "text": "Source",
+              "box": [
+                85,
+                207,
+                175,
+                227
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "Mixer",
+              "box": [
+                396,
+                207,
+                465,
+                227
+              ],
+              "match": "label_002"
+            },
+            {
+              "text": "Sensor",
+              "box": [
+                685,
+                207,
+                776,
+                227
+              ],
+              "match": "label_003"
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original."
+          ],
+          "skipped": []
+        },
+        {
+          "case": "nodes-3",
+          "counts": {
+            "figures": 1,
+            "targets": 5,
+            "labels": 3,
+            "arrows": 2,
+            "accepted": 1,
+            "points": 5,
+            "named": 3,
+            "exact": 3,
+            "whole": 2,
+            "ordered": 2
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Emitter",
+              "point": [
+                130,
+                112
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Emitter"
+            },
+            {
+              "name": "Lens",
+              "point": [
+                430,
+                112
+              ],
+              "layer": "obj_002",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Lens"
+            },
+            {
+              "name": "Screen",
+              "point": [
+                730,
+                112
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Screen"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                277,
+                109
+              ],
+              "arrow": [
+                227,
+                109,
+                321,
+                109
+              ],
+              "layer": "obj_004",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 004"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                577,
+                109
+              ],
+              "arrow": [
+                527,
+                109,
+                621,
+                109
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 005"
+            }
+          ],
+          "labels": [
+            {
+              "text": "Emitter",
+              "box": [
+                85,
+                218,
+                175,
+                238
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "Lens",
+              "box": [
+                399,
+                218,
+                461,
+                238
+              ],
+              "match": "label_002"
+            },
+            {
+              "text": "Screen",
+              "box": [
+                685,
+                218,
+                775,
+                238
+              ],
+              "match": "label_003"
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original."
+          ],
+          "skipped": []
+        },
+        {
+          "case": "nodes-4",
+          "counts": {
+            "figures": 1,
+            "targets": 5,
+            "labels": 3,
+            "arrows": 2,
+            "accepted": 1,
+            "points": 5,
+            "named": 3,
+            "exact": 3,
+            "whole": 2,
+            "ordered": 2
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Reservoir",
+              "point": [
+                130,
+                112
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Reservoir"
+            },
+            {
+              "name": "Pump",
+              "point": [
+                430,
+                112
+              ],
+              "layer": "obj_002",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Pump"
+            },
+            {
+              "name": "Valve",
+              "point": [
+                730,
+                112
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Valve"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                277,
+                109
+              ],
+              "arrow": [
+                227,
+                109,
+                321,
+                109
+              ],
+              "layer": "obj_004",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 004"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                577,
+                109
+              ],
+              "arrow": [
+                527,
+                109,
+                621,
+                109
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 005"
+            }
+          ],
+          "labels": [
+            {
+              "text": "Reservoir",
+              "box": [
+                70,
+                226,
+                191,
+                246
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "Pump",
+              "box": [
+                393,
+                226,
+                467,
+                252
+              ],
+              "match": "label_003"
+            },
+            {
+              "text": "Valve",
+              "box": [
+                695,
+                226,
+                766,
+                246
+              ],
+              "match": "label_002"
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original."
+          ],
+          "skipped": []
+        }
+      ]
+    },
+    "labels_fixture_outlines": {
+      "totals": {
+        "figures": 4,
+        "targets": 20,
+        "labels": 12,
+        "arrows": 8,
+        "accepted": 4,
+        "points": 20,
+        "named": 12,
+        "exact": 12,
+        "whole": 8,
+        "ordered": 8
+      },
+      "cases": [
+        {
+          "case": "nodes-1",
+          "counts": {
+            "figures": 1,
+            "targets": 5,
+            "labels": 3,
+            "arrows": 2,
+            "accepted": 1,
+            "points": 5,
+            "named": 3,
+            "exact": 3,
+            "whole": 2,
+            "ordered": 2
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Input",
+              "point": [
+                130,
+                112
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Input"
+            },
+            {
+              "name": "Filter",
+              "point": [
+                430,
+                112
+              ],
+              "layer": "obj_002",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Filter"
+            },
+            {
+              "name": "Output",
+              "point": [
+                730,
+                112
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Output"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                277,
+                109
+              ],
+              "arrow": [
+                227,
+                109,
+                321,
+                109
+              ],
+              "layer": "obj_004",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 004"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                577,
+                109
+              ],
+              "arrow": [
+                527,
+                109,
+                621,
+                109
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 005"
+            }
+          ],
+          "labels": [
+            {
+              "text": "Input",
+              "box": [
+                98,
+                175,
+                162,
+                201
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "Filter",
+              "box": [
+                399,
+                175,
+                462,
+                195
+              ],
+              "match": "label_002"
+            },
+            {
+              "text": "Output",
+              "box": [
+                687,
+                175,
+                773,
+                201
+              ],
+              "match": "label_003"
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original.",
+            "Verify suggested object names, outlines and transcriptions against the source."
+          ],
+          "skipped": []
+        },
+        {
+          "case": "nodes-2",
+          "counts": {
+            "figures": 1,
+            "targets": 5,
+            "labels": 3,
+            "arrows": 2,
+            "accepted": 1,
+            "points": 5,
+            "named": 3,
+            "exact": 3,
+            "whole": 2,
+            "ordered": 2
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Source",
+              "point": [
+                130,
+                112
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Source"
+            },
+            {
+              "name": "Mixer",
+              "point": [
+                430,
+                112
+              ],
+              "layer": "obj_002",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Mixer"
+            },
+            {
+              "name": "Sensor",
+              "point": [
+                730,
+                112
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Sensor"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                277,
+                109
+              ],
+              "arrow": [
+                227,
+                109,
+                321,
+                109
+              ],
+              "layer": "obj_004",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 004"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                577,
+                109
+              ],
+              "arrow": [
+                527,
+                109,
+                621,
+                109
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 005"
+            }
+          ],
+          "labels": [
+            {
+              "text": "Source",
+              "box": [
+                85,
+                207,
+                175,
+                227
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "Mixer",
+              "box": [
+                396,
+                207,
+                465,
+                227
+              ],
+              "match": "label_002"
+            },
+            {
+              "text": "Sensor",
+              "box": [
+                685,
+                207,
+                776,
+                227
+              ],
+              "match": "label_003"
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original.",
+            "Verify suggested object names, outlines and transcriptions against the source."
+          ],
+          "skipped": []
+        },
+        {
+          "case": "nodes-3",
+          "counts": {
+            "figures": 1,
+            "targets": 5,
+            "labels": 3,
+            "arrows": 2,
+            "accepted": 1,
+            "points": 5,
+            "named": 3,
+            "exact": 3,
+            "whole": 2,
+            "ordered": 2
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Emitter",
+              "point": [
+                130,
+                112
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Emitter"
+            },
+            {
+              "name": "Lens",
+              "point": [
+                430,
+                112
+              ],
+              "layer": "obj_002",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Lens"
+            },
+            {
+              "name": "Screen",
+              "point": [
+                730,
+                112
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Screen"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                277,
+                109
+              ],
+              "arrow": [
+                227,
+                109,
+                321,
+                109
+              ],
+              "layer": "obj_004",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 004"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                577,
+                109
+              ],
+              "arrow": [
+                527,
+                109,
+                621,
+                109
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 005"
+            }
+          ],
+          "labels": [
+            {
+              "text": "Emitter",
+              "box": [
+                85,
+                218,
+                175,
+                238
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "Lens",
+              "box": [
+                399,
+                218,
+                461,
+                238
+              ],
+              "match": "label_002"
+            },
+            {
+              "text": "Screen",
+              "box": [
+                685,
+                218,
+                775,
+                238
+              ],
+              "match": "label_003"
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original.",
+            "Verify suggested object names, outlines and transcriptions against the source."
+          ],
+          "skipped": []
+        },
+        {
+          "case": "nodes-4",
+          "counts": {
+            "figures": 1,
+            "targets": 5,
+            "labels": 3,
+            "arrows": 2,
+            "accepted": 1,
+            "points": 5,
+            "named": 3,
+            "exact": 3,
+            "whole": 2,
+            "ordered": 2
+          },
+          "ocr": "rapidocr",
+          "clicks": [
+            {
+              "name": "Reservoir",
+              "point": [
+                130,
+                112
+              ],
+              "layer": "obj_001",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Reservoir"
+            },
+            {
+              "name": "Pump",
+              "point": [
+                430,
+                112
+              ],
+              "layer": "obj_002",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Pump"
+            },
+            {
+              "name": "Valve",
+              "point": [
+                730,
+                112
+              ],
+              "layer": "obj_003",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Valve"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                277,
+                109
+              ],
+              "arrow": [
+                227,
+                109,
+                321,
+                109
+              ],
+              "layer": "obj_004",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 004"
+            },
+            {
+              "name": "Arrow",
+              "point": [
+                577,
+                109
+              ],
+              "arrow": [
+                527,
+                109,
+                621,
+                109
+              ],
+              "layer": "obj_005",
+              "shared": false,
+              "iou": 1.0,
+              "hit": true,
+              "observed": "Arrow candidate 005"
+            }
+          ],
+          "labels": [
+            {
+              "text": "Reservoir",
+              "box": [
+                70,
+                226,
+                191,
+                246
+              ],
+              "match": "label_001"
+            },
+            {
+              "text": "Pump",
+              "box": [
+                393,
+                226,
+                467,
+                252
+              ],
+              "match": "label_003"
+            },
+            {
+              "text": "Valve",
+              "box": [
+                695,
+                226,
+                766,
+                246
+              ],
+              "match": "label_002"
+            }
+          ],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original.",
+            "Verify suggested object names, outlines and transcriptions against the source."
+          ],
+          "skipped": []
+        }
+      ]
+    },
+    "dense_offline": {
+      "totals": {
+        "figures": 3,
+        "targets": 0,
+        "labels": 0,
+        "arrows": 0,
+        "accepted": 3,
+        "points": 0,
+        "named": 0,
+        "exact": 0,
+        "whole": 0,
+        "ordered": 0
+      },
+      "cases": [
+        {
+          "case": "dense-12",
+          "counts": {
+            "figures": 1,
+            "targets": 0,
+            "labels": 0,
+            "arrows": 0,
+            "accepted": 1,
+            "points": 0,
+            "named": 0,
+            "exact": 0,
+            "whole": 0,
+            "ordered": 0
+          },
+          "ocr": "off",
+          "clicks": [],
+          "labels": [],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original.",
+            "Small repeated marks grouped by location. Inspect the texture layers.",
+            "No live text. Visible lettering is geometry."
+          ],
+          "skipped": []
+        },
+        {
+          "case": "dense-18",
+          "counts": {
+            "figures": 1,
+            "targets": 0,
+            "labels": 0,
+            "arrows": 0,
+            "accepted": 1,
+            "points": 0,
+            "named": 0,
+            "exact": 0,
+            "whole": 0,
+            "ordered": 0
+          },
+          "ocr": "off",
+          "clicks": [],
+          "labels": [],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original.",
+            "Small repeated marks grouped by location. Inspect the texture layers.",
+            "No live text. Visible lettering is geometry."
+          ],
+          "skipped": []
+        },
+        {
+          "case": "dense-23",
+          "counts": {
+            "figures": 1,
+            "targets": 0,
+            "labels": 0,
+            "arrows": 0,
+            "accepted": 1,
+            "points": 0,
+            "named": 0,
+            "exact": 0,
+            "whole": 0,
+            "ordered": 0
+          },
+          "ocr": "off",
+          "clicks": [],
+          "labels": [],
+          "warnings": [
+            "Schematic geometry only. No measurements, biological identities or hidden contours inferred.",
+            "Check occlusions, small marks, inferred groups, text, indices and arrow direction against the original.",
+            "Small repeated marks grouped by location. Inspect the texture layers.",
+            "No live text. Visible lettering is geometry."
+          ],
+          "skipped": []
+        }
+      ]
+    }
+  },
+  "manuscripts": {
+    "synthetic_offline": {
+      "totals": {
+        "documents": 12,
+        "references": 9,
+        "controls": 4,
+        "proposed": 9,
+        "direction": 9,
+        "matched": 9,
+        "missing_condition": 0,
+        "unresolved": 0,
+        "false_positive": 0,
+        "abstained": 4,
+        "coverage": 1.0,
+        "precision": 1.0
+      },
+      "cases": [
+        {
+          "case": "shade",
+          "counts": {
+            "documents": 1,
+            "references": 1,
+            "controls": 0,
+            "proposed": 1,
+            "direction": 1,
+            "matched": 1,
+            "missing_condition": 0,
+            "unresolved": 0,
+            "false_positive": 0,
+            "abstained": 0
+          },
+          "details": [
+            {
+              "arrow": [
+                "moisture",
+                "increased (In shaded plots)",
+                "conductivity"
+              ],
+              "quote": "In shaded plots, moisture increased conductivity.",
+              "outcome": "matched"
+            }
+          ]
+        },
+        {
+          "case": "humidity",
+          "counts": {
+            "documents": 1,
+            "references": 1,
+            "controls": 0,
+            "proposed": 1,
+            "direction": 1,
+            "matched": 1,
+            "missing_condition": 0,
+            "unresolved": 0,
+            "false_positive": 0,
+            "abstained": 0
+          },
+          "details": [
+            {
+              "arrow": [
+                "Humidity",
+                "reduced (under cool conditions)",
+                "evaporation"
+              ],
+              "quote": "Humidity reduced evaporation under cool conditions.",
+              "outcome": "matched"
+            }
+          ]
+        },
+        {
+          "case": "tension",
+          "counts": {
+            "documents": 1,
+            "references": 1,
+            "controls": 0,
+            "proposed": 1,
+            "direction": 1,
+            "matched": 1,
+            "missing_condition": 0,
+            "unresolved": 0,
+            "false_positive": 0,
+            "abstained": 0
+          },
+          "details": [
+            {
+              "arrow": [
+                "Tension",
+                "increased",
+                "stiffness"
+              ],
+              "quote": "Tension increased stiffness.",
+              "outcome": "matched"
+            }
+          ]
+        },
+        {
+          "case": "smoke",
+          "counts": {
+            "documents": 1,
+            "references": 1,
+            "controls": 0,
+            "proposed": 1,
+            "direction": 1,
+            "matched": 1,
+            "missing_condition": 0,
+            "unresolved": 0,
+            "false_positive": 0,
+            "abstained": 0
+          },
+          "details": [
+            {
+              "arrow": [
+                "smoke",
+                "reduced (In the instrument chamber)",
+                "visibility"
+              ],
+              "quote": "In the instrument chamber, smoke reduced visibility.",
+              "outcome": "matched"
+            }
+          ]
+        },
+        {
+          "case": "surface",
+          "counts": {
+            "documents": 1,
+            "references": 1,
+            "controls": 0,
+            "proposed": 1,
+            "direction": 1,
+            "matched": 1,
+            "missing_condition": 0,
+            "unresolved": 0,
+            "false_positive": 0,
+            "abstained": 0
+          },
+          "details": [
+            {
+              "arrow": [
+                "Surface roughness",
+                "increased (at 20 °C)",
+                "friction"
+              ],
+              "quote": "Surface roughness increased friction at 20 °C.",
+              "outcome": "matched"
+            }
+          ]
+        },
+        {
+          "case": "passive",
+          "counts": {
+            "documents": 1,
+            "references": 1,
+            "controls": 0,
+            "proposed": 1,
+            "direction": 1,
+            "matched": 1,
+            "missing_condition": 0,
+            "unresolved": 0,
+            "false_positive": 0,
+            "abstained": 0
+          },
+          "details": [
+            {
+              "arrow": [
+                "surface roughness",
+                "reduced",
+                "Light transmission"
+              ],
+              "quote": "Light transmission was reduced by surface roughness.",
+              "outcome": "matched"
+            }
+          ]
+        },
+        {
+          "case": "abrasion",
+          "counts": {
+            "documents": 1,
+            "references": 2,
+            "controls": 0,
+            "proposed": 2,
+            "direction": 2,
+            "matched": 2,
+            "missing_condition": 0,
+            "unresolved": 0,
+            "false_positive": 0,
+            "abstained": 0
+          },
+          "details": [
+            {
+              "arrow": [
+                "abrasion",
+                "reduced (Under wet conditions)",
+                "reflectance"
+              ],
+              "quote": "Under wet conditions, abrasion reduced reflectance and gloss.",
+              "outcome": "matched"
+            },
+            {
+              "arrow": [
+                "abrasion",
+                "reduced (Under wet conditions)",
+                "gloss"
+              ],
+              "quote": "Under wet conditions, abrasion reduced reflectance and gloss.",
+              "outcome": "matched"
+            }
+          ]
+        },
+        {
+          "case": "film",
+          "counts": {
+            "documents": 1,
+            "references": 1,
+            "controls": 0,
+            "proposed": 1,
+            "direction": 1,
+            "matched": 1,
+            "missing_condition": 0,
+            "unresolved": 0,
+            "false_positive": 0,
+            "abstained": 0
+          },
+          "details": [
+            {
+              "arrow": [
+                "Film thickness",
+                "reduced (after 2 hours)",
+                "light transmission"
+              ],
+              "quote": "Film thickness reduced light transmission after 2 hours.",
+              "outcome": "matched"
+            }
+          ]
+        },
+        {
+          "case": "correlation",
+          "counts": {
+            "documents": 1,
+            "references": 0,
+            "controls": 1,
+            "proposed": 0,
+            "direction": 0,
+            "matched": 0,
+            "missing_condition": 0,
+            "unresolved": 0,
+            "false_positive": 0,
+            "abstained": 1
+          },
+          "details": []
+        },
+        {
+          "case": "negation",
+          "counts": {
+            "documents": 1,
+            "references": 0,
+            "controls": 1,
+            "proposed": 0,
+            "direction": 0,
+            "matched": 0,
+            "missing_condition": 0,
+            "unresolved": 0,
+            "false_positive": 0,
+            "abstained": 1
+          },
+          "details": []
+        },
+        {
+          "case": "question",
+          "counts": {
+            "documents": 1,
+            "references": 0,
+            "controls": 1,
+            "proposed": 0,
+            "direction": 0,
+            "matched": 0,
+            "missing_condition": 0,
+            "unresolved": 0,
+            "false_positive": 0,
+            "abstained": 1
+          },
+          "details": []
+        },
+        {
+          "case": "speculation",
+          "counts": {
+            "documents": 1,
+            "references": 0,
+            "controls": 1,
+            "proposed": 0,
+            "direction": 0,
+            "matched": 0,
+            "missing_condition": 0,
+            "unresolved": 0,
+            "false_positive": 0,
+            "abstained": 1
+          },
+          "details": []
+        }
+      ]
+    },
+    "articles_offline": {
+      "totals": {
+        "documents": 3,
+        "references": 8,
+        "controls": 0,
+        "proposed": 9,
+        "direction": 4,
+        "matched": 4,
+        "missing_condition": 0,
+        "unresolved": 5,
+        "false_positive": 0,
+        "abstained": 0,
+        "coverage": 0.5,
+        "precision": 0.4444444444444444
+      },
+      "cases": [
+        {
+          "case": "PMC10307812",
+          "counts": {
+            "documents": 1,
+            "references": 2,
+            "controls": 0,
+            "proposed": 1,
+            "direction": 0,
+            "matched": 0,
+            "missing_condition": 0,
+            "unresolved": 1,
+            "false_positive": 0,
+            "abstained": 0
+          },
+          "details": [
+            {
+              "arrow": [
+                "spermidine",
+                "induces (In human proximal tubule cells)",
+                "Nrf2"
+              ],
+              "quote": "In human proximal tubule cells, spermidine induces nuclear factor erythroid 2-related factor 2 (Nrf2).",
+              "outcome": "unresolved"
+            }
+          ]
+        },
+        {
+          "case": "PMC10660914",
+          "counts": {
+            "documents": 1,
+            "references": 3,
+            "controls": 0,
+            "proposed": 4,
+            "direction": 3,
+            "matched": 3,
+            "missing_condition": 0,
+            "unresolved": 1,
+            "false_positive": 0,
+            "abstained": 0
+          },
+          "details": [
+            {
+              "arrow": [
+                "sEV uptake",
+                "to promote",
+                "HCC progression"
+              ],
+              "quote": "Clathrin light chain A facilitates small extracellular vesicle uptake to promote hepatocellular carcinoma progression",
+              "outcome": "matched"
+            },
+            {
+              "arrow": [
+                "CLTA",
+                "increases",
+                "CAPG expression"
+              ],
+              "quote": "Mechanistically, CLTA increases capping actin protein gelsolin-like (CAPG) expression to facilitate sEV uptake, thereby promoting the proliferation, motility, and invasiveness of HCC cells.",
+              "outcome": "matched"
+            },
+            {
+              "arrow": [
+                "CAPG expression",
+                "to facilitate",
+                "sEV uptake"
+              ],
+              "quote": "Mechanistically, CLTA increases capping actin protein gelsolin-like (CAPG) expression to facilitate sEV uptake, thereby promoting the proliferation, motility, and invasiveness of HCC cells.",
+              "outcome": "matched"
+            },
+            {
+              "arrow": [
+                "Pitstop 2",
+                "inhibits",
+                "CLTA"
+              ],
+              "quote": "What’s more, the CLTA inhibitor Pitstop 2 alone or in combination with sorafenib attenuated tumor growth in mice implanted with PDXs.",
+              "outcome": "unresolved"
+            }
+          ]
+        },
+        {
+          "case": "PMC11967838",
+          "counts": {
+            "documents": 1,
+            "references": 3,
+            "controls": 0,
+            "proposed": 4,
+            "direction": 1,
+            "matched": 1,
+            "missing_condition": 0,
+            "unresolved": 3,
+            "false_positive": 0,
+            "abstained": 0
+          },
+          "details": [
+            {
+              "arrow": [
+                "downregulating D2HGDH",
+                "enhances",
+                "susceptibility to epilepsy"
+              ],
+              "quote": "Here, it is demonstrated that downregulating D‐2‐hydroxyglutarate dehydrogenase (D2HGDH) enhances susceptibility to epilepsy.",
+              "outcome": "unresolved"
+            },
+            {
+              "arrow": [
+                "D2HGDH knockdown",
+                "elevates (within neurons)",
+                "ROS levels"
+              ],
+              "quote": "D2HGDH knockdown reduces the glutathione reduced (GSH)/glutathione oxidized (GSSG) ratio and elevates reactive oxygen species (ROS) levels within neurons.",
+              "outcome": "matched"
+            },
+            {
+              "arrow": [
+                "downregulation of D2HGDH",
+                "affects",
+                "modulation of ROS levels"
+              ],
+              "quote": "In this study, downregulation of D2HGDH affects modulation of ROS levels, synaptic transmission, and seizure susceptibility.",
+              "outcome": "unresolved"
+            },
+            {
+              "arrow": [
+                "MJ33",
+                "inhibits",
+                "aiPLA2"
+              ],
+              "quote": "Furthermore, the acid calcium‐independent phospholipase A2 (aiPLA2) inhibitor, MJ33, restores the GSH/GSSG balance and reverses the increase in ROS levels caused by D2HGDH knockdown, resulting in remission of epilepsy‐related behaviors.",
+              "outcome": "unresolved"
+            }
+          ]
+        }
+      ]
+    },
+    "articles_existing_replies": {
+      "totals": {
+        "documents": 3,
+        "references": 8,
+        "controls": 0,
+        "proposed": 9,
+        "direction": 8,
+        "matched": 5,
+        "missing_condition": 3,
+        "unresolved": 1,
+        "false_positive": 0,
+        "abstained": 0,
+        "coverage": 0.625,
+        "precision": 0.5555555555555556
+      },
+      "cases": [
+        {
+          "case": "PMC10307812",
+          "counts": {
+            "documents": 1,
+            "references": 2,
+            "controls": 0,
+            "proposed": 2,
+            "direction": 2,
+            "matched": 2,
+            "missing_condition": 0,
+            "unresolved": 0,
+            "false_positive": 0,
+            "abstained": 0
+          },
+          "details": [
+            {
+              "arrow": [
+                "Spermidine",
+                "activates",
+                "Nrf2"
+              ],
+              "quote": "Spermidine from arginine metabolism activates Nrf2 and inhibits kidney fibrosis",
+              "outcome": "matched"
+            },
+            {
+              "arrow": [
+                "Spermidine",
+                "inhibits",
+                "kidney fibrosis"
+              ],
+              "quote": "Spermidine from arginine metabolism activates Nrf2 and inhibits kidney fibrosis",
+              "outcome": "matched"
+            }
+          ]
+        },
+        {
+          "case": "PMC10660914",
+          "counts": {
+            "documents": 1,
+            "references": 3,
+            "controls": 0,
+            "proposed": 4,
+            "direction": 3,
+            "matched": 3,
+            "missing_condition": 0,
+            "unresolved": 1,
+            "false_positive": 0,
+            "abstained": 0
+          },
+          "details": [
+            {
+              "arrow": [
+                "Pitstop 2",
+                "inhibits",
+                "CLTA"
+              ],
+              "quote": "What’s more, the CLTA inhibitor Pitstop 2 alone or in combination with sorafenib attenuated tumor growth in mice implanted with PDXs.",
+              "outcome": "unresolved"
+            },
+            {
+              "arrow": [
+                "CLTA",
+                "increases",
+                "CAPG expression"
+              ],
+              "quote": "Mechanistically, CLTA increases capping actin protein gelsolin-like (CAPG) expression to facilitate sEV uptake, thereby promoting the proliferation, motility, and invasiveness of HCC cells.",
+              "outcome": "matched"
+            },
+            {
+              "arrow": [
+                "CAPG expression",
+                "to facilitate",
+                "sEV uptake"
+              ],
+              "quote": "Mechanistically, CLTA increases capping actin protein gelsolin-like (CAPG) expression to facilitate sEV uptake, thereby promoting the proliferation, motility, and invasiveness of HCC cells.",
+              "outcome": "matched"
+            },
+            {
+              "arrow": [
+                "sEV uptake",
+                "to promote",
+                "HCC progression"
+              ],
+              "quote": "Clathrin light chain A facilitates small extracellular vesicle uptake to promote hepatocellular carcinoma progression",
+              "outcome": "matched"
+            }
+          ]
+        },
+        {
+          "case": "PMC11967838",
+          "counts": {
+            "documents": 1,
+            "references": 3,
+            "controls": 0,
+            "proposed": 3,
+            "direction": 3,
+            "matched": 0,
+            "missing_condition": 3,
+            "unresolved": 0,
+            "false_positive": 0,
+            "abstained": 0
+          },
+          "details": [
+            {
+              "arrow": [
+                "D2HGDH knockdown",
+                "elevates",
+                "ROS levels"
+              ],
+              "quote": "D2HGDH knockdown reduces the glutathione reduced (GSH)/glutathione oxidized (GSSG) ratio and elevates reactive oxygen species (ROS) levels within neurons.",
+              "outcome": "missing_condition"
+            },
+            {
+              "arrow": [
+                "D2HGDH knockdown",
+                "aggravated",
+                "epileptic events"
+              ],
+              "quote": "D2HGDH knockdown aggravated epileptic events in a KA‐induced epilepsy model and increased the Racine score in a PTZ kindling model, whereas overexpression had no effect.",
+              "outcome": "missing_condition"
+            },
+            {
+              "arrow": [
+                "D2HGDH knockdown",
+                "increased",
+                "Racine score"
+              ],
+              "quote": "D2HGDH knockdown aggravated epileptic events in a KA‐induced epilepsy model and increased the Racine score in a PTZ kindling model, whereas overexpression had no effect.",
+              "outcome": "missing_condition"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "external_model": "not run",
+  "human_reader": "not run"
+}

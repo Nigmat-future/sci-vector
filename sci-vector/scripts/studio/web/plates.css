@@ -1,0 +1,26 @@
+/* Shared print and structure controls belong to the atlas margin. */
+.plate-links{border-top:var(--line);margin-top:18px}
+.plate-links .link{margin-block:0;padding-block:11px}
+.plate-links .link:first-child{border-top:0}
+.plate-form{min-width:0}
+.plate-form .row>*{min-width:0}
+.plate-form .row .field{flex:1}
+.plate-form input[type=color]{height:32px;min-width:36px;max-width:68px;border:var(--hairline);padding:2px;background:var(--white)}
+.plate-form input[type=file]{max-width:100%;font-size:var(--small)}
+.plate-form .row>.check{flex:1}
+.plate-form .settings{overflow-wrap:anywhere}
+.plate-form .settings>.check,.plate-form .settings>.row{margin:6px 0}
+.plate-form textarea{width:100%}
+.plate-findings,.plate-scroll{max-height:min(340px,42vh);overflow:auto;padding:3px 6px 3px 2px}
+.plate-findings:empty{display:none}
+.plate-findings .finding .check{margin:5px 0 0}
+.plate-sources{border-block:var(--hairline);margin:10px 0;padding:5px 0}
+.plate-sources .field{display:grid;grid-template-columns:22px 1fr;align-items:center;column-gap:8px;margin:6px 0}
+.plate-sources .field>span{font:600 1.2rem var(--serif);color:var(--accent)}
+.plate-sources .field .hint{grid-column:2}
+.plate-sources select{min-width:0}
+.plate-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px}
+.plate-checks .check{margin:5px 0}
+.plate-stale{border-left:2px solid var(--danger);padding-left:10px;font-size:var(--small);line-height:1.55;margin:10px 0}
+.plate-stale:empty{display:none}
+.plate-preview{display:block;width:100%;border:var(--hairline);background:var(--white);margin:8px 0}

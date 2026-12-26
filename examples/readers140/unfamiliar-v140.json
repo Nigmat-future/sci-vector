@@ -1,0 +1,169 @@
+{
+  "totals": {
+    "documents": 9,
+    "references": 7,
+    "controls": 3,
+    "proposed": 0,
+    "direction": 0,
+    "matched": 0,
+    "missing_condition": 0,
+    "unresolved": 0,
+    "false_positive": 0,
+    "abstained": 9,
+    "coverage": 0.0,
+    "precision": "not estimable"
+  },
+  "cases": [
+    {
+      "case": "particles",
+      "counts": {
+        "documents": 1,
+        "references": 1,
+        "controls": 0,
+        "proposed": 0,
+        "direction": 0,
+        "matched": 0,
+        "missing_condition": 0,
+        "unresolved": 0,
+        "false_positive": 0,
+        "abstained": 1
+      },
+      "details": []
+    },
+    {
+      "case": "forcings",
+      "counts": {
+        "documents": 1,
+        "references": 1,
+        "controls": 0,
+        "proposed": 0,
+        "direction": 0,
+        "matched": 0,
+        "missing_condition": 0,
+        "unresolved": 0,
+        "false_positive": 0,
+        "abstained": 1
+      },
+      "details": []
+    },
+    {
+      "case": "carbon",
+      "counts": {
+        "documents": 1,
+        "references": 2,
+        "controls": 0,
+        "proposed": 0,
+        "direction": 0,
+        "matched": 0,
+        "missing_condition": 0,
+        "unresolved": 0,
+        "false_positive": 0,
+        "abstained": 1
+      },
+      "details": []
+    },
+    {
+      "case": "weather",
+      "counts": {
+        "documents": 1,
+        "references": 1,
+        "controls": 0,
+        "proposed": 0,
+        "direction": 0,
+        "matched": 0,
+        "missing_condition": 0,
+        "unresolved": 0,
+        "false_positive": 0,
+        "abstained": 1
+      },
+      "details": []
+    },
+    {
+      "case": "clouds",
+      "counts": {
+        "documents": 1,
+        "references": 1,
+        "controls": 0,
+        "proposed": 0,
+        "direction": 0,
+        "matched": 0,
+        "missing_condition": 0,
+        "unresolved": 0,
+        "false_positive": 0,
+        "abstained": 1
+      },
+      "details": []
+    },
+    {
+      "case": "flight",
+      "counts": {
+        "documents": 1,
+        "references": 1,
+        "controls": 0,
+        "proposed": 0,
+        "direction": 0,
+        "matched": 0,
+        "missing_condition": 0,
+        "unresolved": 0,
+        "false_positive": 0,
+        "abstained": 1
+      },
+      "details": []
+    },
+    {
+      "case": "tentative",
+      "counts": {
+        "documents": 1,
+        "references": 0,
+        "controls": 1,
+        "proposed": 0,
+        "direction": 0,
+        "matched": 0,
+        "missing_condition": 0,
+        "unresolved": 0,
+        "false_positive": 0,
+        "abstained": 1
+      },
+      "details": []
+    },
+    {
+      "case": "data",
+      "counts": {
+        "documents": 1,
+        "references": 0,
+        "controls": 1,
+        "proposed": 0,
+        "direction": 0,
+        "matched": 0,
+        "missing_condition": 0,
+        "unresolved": 0,
+        "false_positive": 0,
+        "abstained": 1
+      },
+      "details": []
+    },
+    {
+      "case": "question",
+      "counts": {
+        "documents": 1,
+        "references": 0,
+        "controls": 1,
+        "proposed": 0,
+        "direction": 0,
+        "matched": 0,
+        "missing_condition": 0,
+        "unresolved": 0,
+        "false_positive": 0,
+        "abstained": 1
+      },
+      "details": []
+    }
+  ],
+  "mode": "offline",
+  "version": "1.4.0",
+  "hashes": {
+    "independent.json": "607172585d72ecedfa96319070b779d95fef69de8179f9a153704bb3cf87b91d",
+    "unfamiliar.py": "849bc7a3b6b36185a9e81533d0f62c2bd06270e46fd58fb1f67f0676770b2037",
+    "score.py": "f3be8b3231413c03bb9b8c492c473da9393e14ef75b07290bd1f2defe8dc17b2"
+  }
+}

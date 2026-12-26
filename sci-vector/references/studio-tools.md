@@ -1,0 +1,24 @@
+# Studio tools in V1.4.0
+
+Launch Studio on Windows, then choose **Tools**. Preserve the current project and revision before starting. Keep private project archives on a trusted computer.
+
+## Work from a recipe
+
+- **Cutaway studies** re-renders a vesicle or animal cell with a new camera, section offset, light direction, membrane colour or set of visible solids. Save the recipe and choose **Preview redraw**. Review the edits carried by stable object ID. Creating an editable copy leaves the source intact. An unresolved edit stays in the source. A move on the flat page retains the old shadow and cannot expose an occluded contour.
+- Replay a saved study from the installed command with `sculpt --recipe C:\work\study.json -o C:\work\fresh`. Add `--draft` only for a quick inspection. Studio accepts bounded JSON for the two subjects. A custom Python subject is executable code and belongs in a separately reviewed CLI workflow.
+- **Editions** compares at most 24 material and palette combinations. Use protected IDs for scientifically meaningful base colours. Review any merged categories or reused colours. Lighting can change the displayed pixel colour. Choose a copy before making local edits. A comparison deck does not carry the project history.
+- **Orbit** uses a scene, not a flattened drawing. Inspect the preview, visibility and edge warnings, then save the original recipe and editable keyframes. Animation timing is explanatory. Use **Layer Explorer** for a standalone searchable page. Check hidden layers and labels before sharing.
+- **Atlas & assemblies** handles local mmCIF views and the built-in axial assemblies. Use the same coordinate digest for linked views. Remeasure only from the original coordinates. **Teaching plates** provides labelled and blank candidates. Obtain independent content review before instructional use.
+
+## Check the drawing and the evidence
+
+- **Multi-panel figure** manages panel positions and replacement. **Publication proof** compares print widths, source marks and simulated final pixels. Check the actual exported size and review unresolved warnings. A simulation is not an estimate of human prevalence or journal acceptance.
+- **Image comparison** links review decisions to source regions. Retain the original image. Resolve uncertain arrows, characters and units against it. Never infer measurements from a traced visual.
+- **Evidence review** keeps original text, direction, conditions and decisions together. Do not promote an inferred link to a reviewed causal statement. Inspect unresolved items and any source changes before using a caption or glossary.
+
+## Keep a return path
+
+- **Export → Editable figure** with all objects keeps checkout.json and the full slide. Existing decks retain original slides, native elements and notes. The local preview and extractions can simplify unsupported effects. Use **File → Merge PowerPoint edits** on the matching exported revision. Resolve conflicts explicitly, or open a new project. Cropped selections have no return record.
+- **Project transfer** restores a trusted private project ZIP into a separate local folder. The upload limit is 72 MB. For larger archives extract to a new empty workspace, then open that workspace. Keep referenced parent projects separately. A flattened sharing proof contains only visible artwork and the approved credits. It cannot restore history.
+- **Revision notes** compares two versions. To exchange reviews, start from copies of the same project. Select a common base, add notes to objects and inspect the exact comments and IDs in the list. Save the review JSON and compare it in the second copy. No drawing or original passages are attached automatically. A comparison does not overwrite either document.
+- **Content packs** installs local, versioned data presets for teaching topics, material and palette pairs, axial assemblies and publication settings. Download an example, edit its fields and raise its revision for updates. Disable or roll back from the same panel. Do not place credentials or private paths in a preset.

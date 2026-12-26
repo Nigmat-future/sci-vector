@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+from dataclasses import replace
 from pathlib import Path
 
 from harness.scene import Box, Scene, measure
@@ -103,7 +104,26 @@ def _layout(title, entry, assembly, doi, looks, angles, axis):
     return scene
 
 
-def build(source, *, looks, angles, axis="y", page=None, focus=None, selector=None):
+def choose_assembly(model, assembly):
+    """Use the selected biological assembly as the local camera's input."""
+    if assembly is None:
+        return model
+    if assembly not in model.assemblies:
+        raise StructureError("Choose an assembly listed in the local mmCIF.")
+    return replace(model, assemblies={"1": model.assemblies[assembly]})
+
+
+def build(
+    source,
+    *,
+    looks,
+    angles,
+    axis="y",
+    page=None,
+    focus=None,
+    selector=None,
+    assembly=None,
+):
     """Keep drawing scale, selected groups and orientation invariant across each row."""
     _check(looks, angles, axis, page)
     source = str(source)
@@ -114,6 +134,12 @@ def build(source, *, looks, angles, axis="y", page=None, focus=None, selector=No
     else:
         model, recipe = resolve(source, offline=True)
         path = locate(recipe.pdb if recipe else source, offline=True)
+    requested = assembly
+    if assembly is not None and recipe is not None:
+        raise StructureError(
+            "Open the local mmCIF or cached PDB ID to select another assembly."
+        )
+    model = choose_assembly(model, assembly)
     trace = "ribbon" in looks
     whole, base = camera(model, recipe, trace=trace)
     selection = None
@@ -155,7 +181,9 @@ def build(source, *, looks, angles, axis="y", page=None, focus=None, selector=No
             row[ribbon] = sub
         subjects.append(row)
     shared = min(sub.scale for row in subjects for sub in row.values())
-    assembly = (recipe.assembly if recipe else "1") if model.assemblies else None
+    assembly = (
+        (recipe.assembly if recipe else requested or "1") if model.assemblies else None
+    )
     entry = model.id if local else f"PDB {model.id}"
     title = recipe.label if recipe else "Molecular structure"
     note = recipe.note if recipe else "Polymer chains only. Nonpolymer sites omitted."
@@ -212,6 +240,8 @@ def build(source, *, looks, angles, axis="y", page=None, focus=None, selector=No
         replay.extend(["--page", page])
     if selection:
         replay.extend(["--select", selector])
+    if requested is not None:
+        replay.extend(["--assembly", requested])
     if focus is not None:
         replay.extend(["--focus", *focus])
     record = {

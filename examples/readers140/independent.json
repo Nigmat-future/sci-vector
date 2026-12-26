@@ -1,0 +1,113 @@
+[
+  {
+    "key": "particles",
+    "name": "Do small particles in the air (aerosols) have a warming or cooling effect on the climate? - NASA Science",
+    "source": "https://science.nasa.gov/climate-change/faq/do-small-particles-in-the-air-aerosols-have-a-warming-or-cooling-effect-on-the-climate/",
+    "excerpt": "Dark-colored particles absorb sunlight and make the atmosphere warmer.",
+    "truth": [
+      [
+        "Dark-colored particles",
+        "absorb",
+        "sunlight",
+        ""
+      ]
+    ]
+  },
+  {
+    "key": "forcings",
+    "name": "What are the primary forcings of the Earth system? - NASA Science",
+    "source": "https://science.nasa.gov/big-questions/what-are-the-primary-causes-of-the-earth-system-variability/",
+    "excerpt": "Sunlight causes convection which carries warmth and water vapor up into the sky where clouds form and bring rain.",
+    "truth": [
+      [
+        "Sunlight",
+        "causes",
+        "convection",
+        ""
+      ]
+    ]
+  },
+  {
+    "key": "carbon",
+    "name": "The Carbon Cycle - NASA Science",
+    "source": "https://science.nasa.gov/earth/earth-observatory/the-carbon-cycle/",
+    "excerpt": "The increased temperature results in higher evaporation rates and a wetter atmosphere, which leads to a vicious cycle of further warming.",
+    "truth": [
+      [
+        "increased temperature",
+        "results in",
+        "higher evaporation rates",
+        ""
+      ],
+      [
+        "increased temperature",
+        "results in",
+        "a wetter atmosphere",
+        ""
+      ]
+    ]
+  },
+  {
+    "key": "weather",
+    "name": "Extreme Weather Graphic Full Text - NASA Science",
+    "source": "https://science.nasa.gov/climate-change/extreme-weather/extreme-weather-graphic-full-text/",
+    "excerpt": "Warmer temperatures lead to greater evaporation of water from the surface, turning it into water vapor in the air.",
+    "truth": [
+      [
+        "Warmer temperatures",
+        "lead to",
+        "greater evaporation of water",
+        "from the surface"
+      ]
+    ]
+  },
+  {
+    "key": "clouds",
+    "name": "A 10-year endeavor: NASA's Aura - NASA Science",
+    "source": "https://science.nasa.gov/missions/aura/a-10-year-endeavor-nasas-aura-and-climate-change/",
+    "excerpt": "Like greenhouse gases, high, thin clouds in the tropics absorb some of Earth’s outgoing heat and warm the surface.",
+    "truth": [
+      [
+        "high, thin clouds",
+        "warm",
+        "the surface",
+        "in the tropics"
+      ]
+    ]
+  },
+  {
+    "key": "flight",
+    "name": "NASA NTRS 19850024803, p. 12",
+    "source": "https://ntrs.nasa.gov/api/citations/19850024803/downloads/19850024803.pdf#page=12",
+    "excerpt": "Flight test results indicated that the winglets reduced drag by approximately 5.5 percent compared with 7 percent predicted by wind tunnel results.",
+    "truth": [
+      [
+        "winglets",
+        "reduced",
+        "drag",
+        "Flight test"
+      ]
+    ]
+  },
+  {
+    "key": "tentative",
+    "name": "Aerosols: Tiny Particles, Big Impact - NASA Science",
+    "source": "https://science.nasa.gov/earth/earth-observatory/aerosols/",
+    "excerpt": "Darker aerosols can absorb significant amounts of light.",
+    "truth": []
+  },
+  {
+    "key": "data",
+    "name": "Effects of Aerosols over the Indian Ocean - NASA Science",
+    "source": "https://science.nasa.gov/earth/earth-observatory/effects-of-aerosols-over-the-indian-ocean-1676/",
+    "excerpt": "These data were composited from March 14-21, 2001.",
+    "truth": []
+  },
+  {
+    "key": "question",
+    "name": "Who CARES about aerosols? - NASA Science",
+    "source": "https://science.nasa.gov/blogs/notes-from-the-field/2010/06/02/who-cares-about-aerosols/",
+    "excerpt": "How about pollen particles floating around in the air during the spring?",
+    "truth": []
+  }
+]

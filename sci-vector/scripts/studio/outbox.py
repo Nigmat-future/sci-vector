@@ -148,6 +148,20 @@ def export(folder: Path, options: Delivery) -> Payload:
         "zip": url + "Sci-Vector.zip",
         "revision": journal.head,
         "native": native,
+        "powerpoint": (
+            {
+                "roundtrip": not bool(options.only),
+                "kind": "selection"
+                if options.only
+                else "native"
+                if native
+                else "editable",
+                "checkout": "checkout.json" if not options.only else None,
+                "warnings": list(sheet.warnings) if sheet.native else [],
+            }
+            if options.mode in {"office", "project"}
+            else None
+        ),
         "desktop": url.replace("/download/", "/open/") if os.name == "nt" else None,
         "open_pptx": launchable and os.name == "nt",
     }

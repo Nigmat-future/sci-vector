@@ -108,12 +108,15 @@ def test_full_ground_and_camera_match_uncached_serial_draw(monkeypatch):
         light=Light(ground=-2),
         items=[sphere()],
     )
-    actual = draw(model)
+    actual_coverage, serial_coverage = {}, {}
+    actual = draw(model, coverage=actual_coverage)
     assert actual[0].get("shadow").marks
     monkeypatch.setattr(render, "MAX_SAMPLE_BYTES", 0)
+    monkeypatch.setattr(render, "SHADOW_ROWS", 4096)
     serial = render.Projection(model, reuse=True)
     assert not serial.samples
-    assert actual == render.paint_view(serial, model)
+    assert actual == render.paint_view(serial, model, serial_coverage)
+    assert actual_coverage == serial_coverage
 
 
 def test_hollow_shell_depth_and_normals_across_strips():

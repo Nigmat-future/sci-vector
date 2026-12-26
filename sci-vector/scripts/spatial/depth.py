@@ -84,8 +84,8 @@ class Surface:
         x = delta + self.x[:1, :, None] * basis[0]
         y = self.y[:, :1, None] * basis[1]
         insets = (0, item.wall) if item.wall and self.planes else (0,)
-        for top in range(0, len(y), 96):
-            rows = slice(top, top + 96)
+        for top in range(0, len(y), 48):
+            rows = slice(top, top + 48)
             origin = x + y[rows]
             for inset in insets:
                 radii = (np.array(item.radii) - inset) * item.scale

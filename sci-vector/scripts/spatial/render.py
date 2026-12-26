@@ -15,6 +15,8 @@ from .geometry import View, frame, rim_heads, transform, unit, world_objects
 from .visibility import DRAFT_SIZE, inspect_view
 
 MAX_SAMPLE_BYTES = 64 * 1024**2
+# Keep the lamp projection's temporary coordinates independent of frame size.
+SHADOW_ROWS = 40
 MATERIAL_FIELDS = {
     "finish": True,
     "paper": True,
@@ -46,20 +48,32 @@ class Shadows:
         return shade
 
 
+def _occlusion(s, ok, shadow):
+    field = np.zeros_like(s.z, dtype=np.float32)
+    for start in range(0, len(ok), SHADOW_ROWS):
+        rows = slice(start, start + SHADOW_ROWS)
+        hits = ok[rows]
+        if not hits.any():
+            continue
+        local = np.column_stack((s.x[rows][hits], s.y[rows][hits], s.z[rows][hits]))
+        points = transform(local, s.view.basis)
+        points += s.view.origin
+        field[rows][hits] = shadow.at(points)
+    # Blur the full field so shadows are continuous across strip boundaries.
+    return smooth(field, max(0.85, s.view.w / 560))[ok]
+
+
 def lighting(s, recipe, shadow):
     ok = np.isfinite(s.z)
+    occlusion = _occlusion(s, ok, shadow) if shadow else None
     n = s.normal[ok]
     eye = s.view.basis[2]
     sun = shadow.view.basis[2] if shadow else frame(recipe.light)[2]
     diffuse = np.maximum(0, n @ sun)
     spec = np.maximum(0, n @ unit(eye + sun))
     facing = np.maximum(0, n @ eye)
-    if shadow:
-        local = np.column_stack((s.x[ok], s.y[ok], s.z[ok]))
-        points = transform(local, s.view.basis) + s.view.origin
-        field = np.zeros_like(s.z, dtype=np.float32)
-        field[ok] = shadow.at(points)
-        diffuse *= 1 - 0.80 * smooth(field, max(0.85, s.view.w / 560))[ok]
+    if occlusion is not None:
+        diffuse *= 1 - 0.80 * occlusion
     ambient = recipe.light.ambient
     value = ambient * (0.74 + 0.26 * n[:, 2]) + (1 - ambient) * diffuse
     return ok, value, spec, facing
@@ -288,8 +302,8 @@ def ground(recipe, view, shadow, draft):
     # Intersect the camera rays with the horizontal receiver, in strips.
     field = np.zeros((view.h, view.w), np.float32)
     right, up, eye = view.basis
-    for start in range(0, view.h, 96):
-        end = min(view.h, start + 96)
+    for start in range(0, view.h, SHADOW_ROWS):
+        end = min(view.h, start + SHADOW_ROWS)
         x, y = view.grid((0, start, view.w, end))
         # Horizontal position varies by column, height only by row.
         vertical = y[:, :1]
@@ -444,14 +458,14 @@ def paint_view(projection, recipe, coverage=None):
             continue
         finish = items[s.body.item.id].finish or recipe.finish
         tones = shade(light or lighting(s, recipe, projection.shadow), finish)
+        if light is None:
+            s.normal = s.x = s.y = None
         if s.body.item.opacity == 1:
             owner[s.region][mask] = lookup[s.body.item.id]
             emit(s, mask, tones)
             np.maximum(z[s.region], s.z, out=z[s.region])
         else:
             # Keep only the data needed for depth sorting translucent fragments.
-            if light is None:
-                s.normal = s.x = s.y = None
             glass.append((s, tones))
     # A transparent object can pass through another one. Split only where
     # their relative order changes, then paint the furthest surfaces first.
@@ -477,7 +491,11 @@ def paint_view(projection, recipe, coverage=None):
                 emit(s, (s.z > z[s.region]) & (rank == n), tones)
     if coverage is None:
         coverage = {}
-    counts = np.bincount(owner.ravel(), minlength=len(lookup) + 1)
+    # bincount converts the int16 ownership map to platform-width integers.
+    # Only expand a small strip at a time.
+    counts = np.zeros(len(lookup) + 1, dtype=np.intp)
+    for start in range(0, len(owner), 64):
+        counts += np.bincount(owner[start : start + 64].ravel(), minlength=len(counts))
     for key, idx in lookup.items():
         coverage[key] = int(counts[idx])
     for s, _ in glass:

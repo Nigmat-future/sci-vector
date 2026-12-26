@@ -38,23 +38,38 @@ def page(tmp_path: Path):
         )
         runner.start()
         try:
-            with sync_playwright() as tools:
-                browser = tools.chromium.launch(
+            with (
+                sync_playwright() as tools,
+                tools.chromium.launch(
                     channel=os.environ["SCI_VECTOR_BROWSER"]
-                )
+                ) as browser,
+            ):
                 page = browser.new_page(viewport={"width": 1440, "height": 900})
                 errors = []
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 page.set_default_timeout(13000)
-                page.goto(origin)
-                expect(page.locator("#art #receptor-1")).to_be_visible(timeout=18000)
+                pending = set()
+                failures = []
+                page.on("request", pending.add)
+                page.on("requestfinished", pending.discard)
+                page.on("requestfailed", lambda r: failures.append((r.url, r.failure)))
+                try:
+                    page.goto(origin)
+                    # First use builds and saves the entire sample before painting it.
+                    expect(page.locator("#art #receptor-1")).to_be_visible(
+                        timeout=60000
+                    )
+                except Exception as exc:
+                    urls = [r.url for r in pending if not r.failure]
+                    exc.add_note(f"Studio startup: {urls=}, {failures=}, {errors=}")
+                    raise
                 assert not errors
                 yield page
                 assert not errors
-                browser.close()
         finally:
             server.should_exit = True
             runner.join(timeout=12)
+            assert not runner.is_alive(), "Studio server failed to stop"
 
 
 def test_studio_in_browser(page) -> None:

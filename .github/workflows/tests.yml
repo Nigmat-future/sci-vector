@@ -45,4 +45,4 @@ jobs:
             if (($i + 1) % 3 -eq ${{ matrix.part }}) { $files[$i].FullName }
           }
           if (!$part) { throw 'No tests found in this part' }
-          python -m pytest -q @part
+          python -m pytest -v -o faulthandler_timeout=120 --durations=10 @part

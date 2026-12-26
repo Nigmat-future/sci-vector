@@ -2,16 +2,24 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 import cv2
 import numpy as np
 from exploded.paint import outline, smooth
-from harness.scene import Box, Scene, mix
+from harness.scene import Box, Layer, Scene, mix
 
-from .depth import EMPTY, surfaces
+from .depth import EMPTY, Surface, regions, surfaces
 from .geometry import View, frame, rim_heads, transform, unit, world_objects
 from .visibility import DRAFT_SIZE, inspect_view
+
+MAX_SAMPLE_BYTES = 64 * 1024**2
+MATERIAL_FIELDS = {
+    "finish": True,
+    "paper": True,
+    "items": {"__all__": {"color", "section", "finish"}},
+}
 
 
 class Shadows:
@@ -21,13 +29,15 @@ class Shadows:
         self.strength = np.zeros_like(self.top, dtype=np.float32)
         for s in surfaces(self.view, bodies, recipe.cuts, True):
             win = s.z > self.top[s.region]
-            self.top[s.region][win] = s.z[win]
+            np.copyto(self.top[s.region], s.z, where=win)
             self.strength[s.region][win] = s.body.item.opacity
 
     def at(self, p):
         x, y, z = self.view.project(p)
         i, j = np.rint(y).astype(int), np.rint(x).astype(int)
         valid = (i >= 0) & (j >= 0) & (i < self.view.h) & (j < self.view.w)
+        if valid.all():
+            return self.strength[i, j] * (self.top[i, j] > z + self.view.step * 2)
         shade = np.zeros(len(p), np.float32)
         a, b = i[valid], j[valid]
         shade[valid] = self.strength[a, b] * (
@@ -36,11 +46,11 @@ class Shadows:
         return shade
 
 
-def shade(s, recipe, shadow):
+def lighting(s, recipe, shadow):
     ok = np.isfinite(s.z)
     n = s.normal[ok]
     eye = s.view.basis[2]
-    sun = frame(recipe.light)[2]
+    sun = shadow.view.basis[2] if shadow else frame(recipe.light)[2]
     diffuse = np.maximum(0, n @ sun)
     spec = np.maximum(0, n @ unit(eye + sun))
     facing = np.maximum(0, n @ eye)
@@ -52,7 +62,11 @@ def shade(s, recipe, shadow):
         diffuse *= 1 - 0.80 * smooth(field, max(0.85, s.view.w / 560))[ok]
     ambient = recipe.light.ambient
     value = ambient * (0.74 + 0.26 * n[:, 2]) + (1 - ambient) * diffuse
-    finish = s.body.item.finish or recipe.finish
+    return ok, value, spec, facing
+
+
+def shade(light, finish):
+    ok, value, spec, facing = light
     if finish == "porcelain":
         value = 0.16 + 0.69 * value + 0.34 * spec**30 + 0.12 * (1 - facing) ** 3
     elif finish == "nacre":
@@ -68,7 +82,7 @@ def shade(s, recipe, shadow):
         value = 0.07 + 0.69 * value**1.45 + 0.62 * spec**54 + 0.28 * (1 - facing) ** 4
     elif finish == "woodcut":
         value = 0.10 + 0.87 * value
-    tones = np.zeros_like(s.z, np.float32)
+    tones = np.zeros_like(ok, np.float32)
     tones[ok] = np.clip(value, 0, 1)
     return tones
 
@@ -138,8 +152,7 @@ def path(plate, mask):
     )
 
 
-def paint(layer, s, visible, tones, recipe, draft):
-    item = s.body.item
+def paint(layer, s, item, visible, tones, recipe, draft):
     k = s.view.w / recipe.w
     plate = SimpleNamespace(k=k, u=s.bounds[0], v=s.bounds[1], draft=draft)
     finish = item.finish or recipe.finish
@@ -154,8 +167,9 @@ def paint(layer, s, visible, tones, recipe, draft):
         "halo": 13,
         "contour": 8,
     }.get(finish, 10)
-    level = np.minimum((tones * count).astype(int), count - 1)
+    level = np.minimum((tones * count).astype(np.uint8), count - 1)
     transparent = item.opacity < 1
+    silhouette = None
     for face in (False, True):
         mask = visible & (s.section == face)
         if not mask.any():
@@ -169,10 +183,12 @@ def paint(layer, s, visible, tones, recipe, draft):
         for i in levels:
             # Nested opaque washes prevent seams. Translucent bands cannot be
             # nested since their alpha values would accumulate.
-            area = mask & ((level == i) if transparent else (level >= i))
             if not face and i == levels[0] and not transparent:
-                area = visible
-            ops = path(plate, area)
+                silhouette = path(plate, visible)
+                ops = silhouette
+            else:
+                area = mask & ((level == i) if transparent else (level >= i))
+                ops = path(plate, area)
             if ops:
                 fill = palette(color, finish, i / (count - 1))
                 layer.path(f"{name} {i + 1}", ops, fill, opacity=item.opacity)
@@ -194,10 +210,10 @@ def paint(layer, s, visible, tones, recipe, draft):
         "contour",
         "halo",
     ):
-        texture(layer, plate, s, visible, tones, finish)
+        texture(layer, plate, visible, tones, finish, silhouette)
 
 
-def texture(layer, plate, s, visible, tones, finish):
+def texture(layer, plate, visible, tones, finish, silhouette):
     if finish in ("etching", "stipple", "cyanotype"):
         # Compact strokes or dots grouped into a single editable compound path.
         period = max(5, round(8 * plate.k))
@@ -249,7 +265,7 @@ def texture(layer, plate, s, visible, tones, finish):
                 opacity=0.64,
             )
     if finish != "stipple":
-        ops = path(plate, visible)
+        ops = path(plate, visible) if silhouette is None else silhouette.copy()
         if ops:
             color = {
                 "gilt": "EBC575",
@@ -267,73 +283,135 @@ def texture(layer, plate, s, visible, tones, finish):
             )
 
 
-def ground(scene, recipe, view, shadow, draft):
+def ground(recipe, view, shadow, draft):
     floor = recipe.light.ground
     if not shadow or floor is None or view.basis[2, 2] < 0.02:
         return
     # Intersect the camera rays with the horizontal receiver, in strips.
     field = np.zeros((view.h, view.w), np.float32)
+    right, up, eye = view.basis
     for start in range(0, view.h, 96):
         end = min(view.h, start + 96)
         x, y = view.grid((0, start, view.w, end))
-        z = (floor - view.origin[2] - y * view.basis[1, 2]) / view.basis[2, 2]
-        local = np.column_stack((x.ravel(), y.ravel(), z.ravel()))
-        points = transform(local, view.basis) + view.origin
-        field[start:end] = shadow.at(points).reshape(x.shape)
+        # Horizontal position varies by column, height only by row.
+        vertical = y[:, :1]
+        z = (floor - view.origin[2] - vertical * up[2]) / eye[2]
+        points = x[:1, :, None] * right + vertical[..., None] * up
+        points += z[..., None] * eye
+        points += view.origin
+        field[start:end] = shadow.at(points.reshape(-1, 3)).reshape(x.shape)
     k = view.w / recipe.w
     field = smooth(field, max(1.0, view.w / 140))
     plate = SimpleNamespace(k=k, u=0, v=0, draft=draft)
-    layer = scene.layer("shadow", "extra", "Cast shadow", plane=-1)
+    layer = Layer("shadow", "extra", "Cast shadow", Box(0, 0, 0, 0), plane=-1)
     for i in range(1, 6):
         ops = path(plate, field > i / 6)
         if ops:
             layer.path(f"Penumbra {i}", ops, "2C354B", opacity=0.045)
     if layer.marks:
         layer.frame = layer.bounds
-    else:
-        scene.layers.pop()
+        return layer
+
+
+class Projection:
+    """One camera and lamp, shared only by material variants of this recipe."""
+
+    def __init__(self, recipe, *, draft=False, reuse=False):
+        self.recipe = recipe
+        self.draft = draft
+        size = DRAFT_SIZE if draft else min(1600, max(960, recipe.w, recipe.h))
+        self.view = View.camera(recipe, size)
+        bodies = []
+        self.axes = {}
+        self.primary = {}
+        for body, drag in world_objects(recipe):
+            bodies.append(body)
+            self.primary[body.item.id] = body
+            self.axes[body.item.id] = drag
+            bodies.extend(rim_heads(body, recipe.cuts))
+        bodies.sort(key=lambda b: np.min(b.vertices @ self.view.basis[2]))
+        self.shadow = (
+            Shadows(recipe, bodies, round(size * 0.78))
+            if recipe.light.shadows
+            else None
+        )
+        self.ground = ground(recipe, self.view, self.shadow, draft)
+        self.regions = list(regions(self.view, bodies))
+        self.samples = {}
+        if reuse:
+            self._prepare()
+
+    def _prepare(self):
+        # Cache only depth, section flags and the finish-independent light terms.
+        # Oversized scenes still share world geometry, the lamp and ground.
+        budget = MAX_SAMPLE_BYTES
+        for i, (body, bounds) in enumerate(self.regions):
+            x, y, r, b = bounds
+            # Each pixel needs at least a float64 depth and two boolean masks.
+            if (r - x) * (b - y) * 10 > budget:
+                continue
+            s = Surface(self.view, body, self.recipe.cuts, bounds)
+            light = lighting(s, self.recipe, self.shadow)
+            s.normal = s.x = s.y = None
+            cost = s.z.nbytes + s.section.nbytes + sum(a.nbytes for a in light)
+            if cost <= budget:
+                self.samples[i] = s, light
+                budget -= cost
+        if len(self.samples) == len(self.regions):
+            self.shadow = None
+
+    def camera(self):
+        for i, (body, bounds) in enumerate(self.regions):
+            if i in self.samples:
+                yield self.samples[i]
+            else:
+                yield Surface(self.view, body, self.recipe.cuts, bounds), None
 
 
 def draw(recipe, *, draft=False, coverage=None):
-    size = DRAFT_SIZE if draft else min(1600, max(960, recipe.w, recipe.h))
-    view = View.camera(recipe, size)
-    bodies = []
-    axes = {}
-    primary = {}
-    for body, drag in world_objects(recipe):
-        bodies.append(body)
-        primary[body.item.id] = body
-        axes[body.item.id] = drag
-        bodies.extend(rim_heads(body, recipe.cuts))
-    bodies.sort(key=lambda b: np.min(b.vertices @ view.basis[2]))
-    shadow = (
-        Shadows(recipe, bodies, round(size * 0.78)) if recipe.light.shadows else None
-    )
+    return paint_view(Projection(recipe, draft=draft), recipe, coverage)
+
+
+def paint_view(projection, recipe, coverage=None):
+    """Repaint only material changes. Spatial edits require a fresh projection."""
+    if recipe is not projection.recipe and recipe.model_dump(
+        exclude=MATERIAL_FIELDS
+    ) != projection.recipe.model_dump(exclude=MATERIAL_FIELDS):
+        raise ValueError("Project the updated geometry, camera or lighting again.")
+    view = projection.view
+    primary = projection.primary
+    items = {obj.id: obj for obj in recipe.items}
     scene = Scene(recipe.w, recipe.h, recipe.title)
     if recipe.paper:
         scene.layer("paper", "ground", "Paper", plane=-2).rect(
             Box(0, 0, scene.w, scene.h), recipe.paper
         )
-    ground(scene, recipe, view, shadow, draft)
+    if projection.ground:
+        marks = [replace(m, ops=m.ops.copy()) for m in projection.ground.marks]
+        scene.layers.append(replace(projection.ground, marks=marks))
     z = np.full((view.h, view.w), EMPTY)
     owner = np.zeros(z.shape, dtype=np.int16)
     lookup = {item.id: i for i, item in enumerate(recipe.items, 1)}
-    ids = {o.id for o in recipe.items}
+    ids = set(items)
     links = {o.id: [] for o in recipe.items}
 
     def emit(s, mask, tones):
         if not mask.any():
             return
-        item = s.body.item
+        item = items[s.body.item.id]
         key = item.id
-        if primary[key] is not s.body or key in assigned:
+        rim = primary[key] is not s.body
+        if rim:
+            # Lipid heads inherit the finish, but have their own colours.
+            item = s.body.item.model_copy(update={"finish": item.finish})
+        if rim or key in assigned:
             n = 1
             while f"slice{n}" in ids:
                 n += 1
             key = f"slice{n}"
             ids.add(key)
         layer = scene.layer(key, "node", item.label, plane=len(scene.layers))
-        paint(layer, s, mask, tones, recipe, draft)
+        paint(layer, s, item, mask, tones, recipe, projection.draft)
         if not layer.marks:
             scene.layers.pop()
             return
@@ -343,18 +421,20 @@ def draw(recipe, *, draft=False, coverage=None):
 
     assigned = set()
     glass = []
-    for s in surfaces(view, bodies, recipe.cuts):
+    for s, light in projection.camera():
         mask = s.z > z[s.region]
         if not mask.any():
             continue
-        tones = shade(s, recipe, shadow)
+        finish = items[s.body.item.id].finish or recipe.finish
+        tones = shade(light or lighting(s, recipe, projection.shadow), finish)
         if s.body.item.opacity == 1:
             owner[s.region][mask] = lookup[s.body.item.id]
             emit(s, mask, tones)
             np.maximum(z[s.region], s.z, out=z[s.region])
         else:
             # Keep only the data needed for depth sorting translucent fragments.
-            s.normal = s.x = s.y = None
+            if light is None:
+                s.normal = s.x = s.y = None
             glass.append((s, tones))
     # A transparent object can pass through another one. Split only where
     # their relative order changes, then paint the furthest surfaces first.
@@ -401,7 +481,9 @@ def draw(recipe, *, draft=False, coverage=None):
                 "item": obj.id,
                 "label": obj.label,
                 "kind": obj.kind,
-                "drag": axes.get(obj.id),
+                "drag": [row.copy() for row in projection.axes[obj.id]]
+                if obj.id in projection.axes
+                else None,
                 "layers": links[obj.id],
             }
             for obj in recipe.items

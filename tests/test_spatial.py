@@ -97,6 +97,26 @@ def test_cap_shell_and_wedge():
     assert front(recipe(sphere(cut=False), cuts=[cut]))[150, 150] == pytest.approx(2)
 
 
+def test_hollow_shell_depth_and_normals_across_strips():
+    cut = Cut(azimuth=0, elevation=0)
+    r = recipe(sphere(wall=0.5), cuts=[cut])
+    view = View.camera(r, 301)
+    body = Body.build(r.items[0])
+    s = next(surfaces(view, [body], r.cuts))
+    depth = next(surfaces(view, [body], r.cuts, depth_only=True))
+    np.testing.assert_array_equal(depth.z, s.z)
+    np.testing.assert_array_equal(depth.section, s.section)
+    radius2 = s.x**2 + s.y**2
+    cavity = radius2 < 1.5**2
+    rim = (radius2 > 1.5**2) & (radius2 < 2**2)
+    z = -np.sqrt(1.5**2 - radius2[cavity])
+    np.testing.assert_allclose(s.z[cavity], z, atol=1e-10)
+    normal = -np.column_stack([s.x[cavity], -z, s.y[cavity]]) / 1.5
+    np.testing.assert_allclose(s.normal[cavity], normal, atol=1e-7)
+    assert not s.section[cavity].any() and s.section[rim].all()
+    assert np.all(s.z[rim] == 0) and np.all(s.normal[rim] == frame(cut)[2])
+
+
 def test_concave_prism_caps_and_parallel_rays():
     prism = Extrusion(
         kind="extrusion",

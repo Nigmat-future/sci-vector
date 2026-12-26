@@ -32,7 +32,9 @@ class Surface:
         for cut in cuts if body.item.cut else ():
             normal = frame(cut)[2]
             a, b, c = view.basis @ normal
-            side = self.x * a + self.y * b + view.origin @ normal - cut.offset
+            side = (
+                self.x[:1] * a + self.y[:, :1] * b + view.origin @ normal - cut.offset
+            )
             self.planes.append(Plane(normal, side, c, np.zeros_like(side, dtype=bool)))
         if isinstance(body.item, Ellipsoid):
             self.round_shell()
@@ -48,10 +50,11 @@ class Surface:
             for other in self.planes:
                 if other is not plane:
                     win &= other.side + other.slope * z >= -1e-9
-            self.z[win] = z[win]
+            np.copyto(self.z, z, where=win)
             self.section[win] = True
             if self.normal is not None:
                 self.normal[win] = plane.normal
+        self.planes.clear()
 
     @property
     def region(self):
@@ -69,7 +72,7 @@ class Surface:
                     plane.inside[region] ^= valid & (side * plane.slope > 0)
             kept = valid & ~removed
         win = kept & (z > self.z[region])
-        self.z[region][win] = z[win]
+        np.copyto(self.z[region], z, where=win)
         return win
 
     def round_shell(self):
@@ -77,23 +80,30 @@ class Surface:
         item = body.item
         basis = self.view.basis @ body.rotation
         delta = (self.view.origin - item.center) @ body.rotation
-        origin = delta + self.x[..., None] * basis[0] + self.y[..., None] * basis[1]
-        for inset in [0, item.wall] if item.wall else [0]:
-            radii = (np.array(item.radii) - inset) * item.scale
-            start = origin / radii
-            direction = basis[2] / radii
-            a = direction @ direction
-            b = np.einsum("ijk,k->ij", start, direction)
-            d = b * b - a * (np.einsum("ijk,ijk->ij", start, start) - 1)
-            extent = np.sqrt(np.maximum(d, 0))
-            for z in ((-b + extent) / a, (-b - extent) / a):
-                win = self.hit(z, d >= 0)
+        # Broadcast the two screen axes and keep ray scratch space to one strip.
+        x = delta + self.x[:1, :, None] * basis[0]
+        y = self.y[:, :1, None] * basis[1]
+        insets = (0, item.wall) if item.wall and self.planes else (0,)
+        for top in range(0, len(y), 96):
+            rows = slice(top, top + 96)
+            origin = x + y[rows]
+            for inset in insets:
+                radii = (np.array(item.radii) - inset) * item.scale
+                start = origin / radii
+                direction = basis[2] / radii
+                a = direction @ direction
+                b = np.einsum("ijk,k->ij", start, direction)
+                d = b * b - a * (np.einsum("ijk,ijk->ij", start, start) - 1)
+                extent = np.sqrt(np.maximum(d, 0))
+                valid = d >= 0
+                win = self.hit((-b + extent) / a, valid, rows)
+                if self.planes:
+                    win |= self.hit((-b - extent) / a, valid, rows)
                 if self.normal is not None and win.any():
+                    z = self.z[rows]
                     local = unit((start[win] + z[win, None] * direction) / radii)
                     normal = transform(local, body.rotation.T)
-                    self.normal[win] = -normal if inset else normal
-                if not self.planes:
-                    return
+                    self.normal[rows][win] = -normal if inset else normal
 
     def triangles(self):
         body = self.body
@@ -101,14 +111,17 @@ class Surface:
         x = x - self.bounds[0]
         y = y - self.bounds[1]
         height, width = self.x.shape
+        rows, cols = np.ogrid[:height, :width]
+        u, v = x[body.faces], y[body.faces]
+        lefts = np.clip(np.ceil(u.min(axis=1)), 0, width).astype(int)
+        rights = np.clip(np.floor(u.max(axis=1)) + 1, 0, width).astype(int)
+        tops = np.clip(np.ceil(v.min(axis=1)), 0, height).astype(int)
+        bottoms = np.clip(np.floor(v.max(axis=1)) + 1, 0, height).astype(int)
         work = 0
-        for ids in body.faces:
+        for ids, left, right, top, bottom in zip(
+            body.faces, lefts, rights, tops, bottoms
+        ):
             i, j, k = ids
-            u, v = x[ids], y[ids]
-            left = max(0, int(np.ceil(u.min())))
-            right = min(width, int(np.floor(u.max())) + 1)
-            top = max(0, int(np.ceil(v.min())))
-            bottom = min(height, int(np.floor(v.max())) + 1)
             if left >= right or top >= bottom:
                 continue
             area = (x[j] - x[i]) * (y[k] - y[i]) - (y[j] - y[i]) * (x[k] - x[i])
@@ -117,7 +130,7 @@ class Surface:
             work += (bottom - top) * (right - left)
             if work > 32_000_000:
                 raise ValueError("Simplify the overlapping triangles.")
-            py, px = np.ogrid[top:bottom, left:right]
+            py, px = rows[top:bottom], cols[:, left:right]
             weights = []
             valid = np.ones((bottom - top, right - left), bool)
             # A shared edge belongs to exactly one triangle, also on cut rays.
@@ -146,7 +159,7 @@ class Surface:
             self.normal[region][win] = normal
 
 
-def surfaces(view, bodies, cuts, depth_only=False):
+def regions(view, bodies):
     budget = 16_000_000
     for body in bodies:
         bounds = view.bounds(body)
@@ -156,6 +169,11 @@ def surfaces(view, bodies, cuts, depth_only=False):
         budget -= (r - x) * (b - y)
         if budget < 0:
             raise ValueError("Too many overlapping surfaces. Use a wider camera span.")
+        yield body, bounds
+
+
+def surfaces(view, bodies, cuts, depth_only=False):
+    for body, bounds in regions(view, bodies):
         surface = Surface(view, body, cuts, bounds, depth_only)
         if np.isfinite(surface.z).any():
             yield surface

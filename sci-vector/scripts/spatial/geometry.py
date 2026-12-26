@@ -267,4 +267,5 @@ class View:
         return np.meshgrid(
             (np.arange(x, r) + 0.5 - self.w / 2) * self.step,
             (self.h / 2 - np.arange(y, b) - 0.5) * self.step,
+            copy=False,
         )

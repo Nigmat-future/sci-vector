@@ -1,10 +1,29 @@
 # 1RCX · RbcL and RuBP
 
-Two large subunits of spinach RuBisCO form a pair with two binding sites. Each site brings residues from both subunits into contact with one molecule of ribulose 1,5-bisphosphate (RuBP). The 13 illustrations use the same pair, orientation and binding site.
+Two large subunits of spinach RuBisCO form a pair with two binding sites. Each site brings residues from both subunits into contact with one molecule of ribulose 1,5-bisphosphate (RuBP). The 13 illustrations use the same pair, orientation and binding site. A [video](#how-the-whole-enzyme-assembles) shows how the whole enzyme assembles.
 
 **[Download all 13 styles](1RCX.zip?raw=true)** · [Editable PowerPoint deck](1RCX-all.pptx?raw=true) · [PDF with bookmarks](1RCX-all.pdf)
 
 ![One RbcL dimer with both RuBP positions and a binding-site close-up, followed by 12 more views of the dimer in other styles](1RCX.png)
+
+## How the whole enzyme assembles
+
+[![Four steps of assembly. Raf1 holds RbcL dimers, four dimers form the L8 core, BSD2 takes over from Raf1, and RbcS replaces BSD2](1RCX-assembly.png)](1RCX-assembly.mp4)
+
+**[Watch the video](1RCX-assembly.mp4)** · [Download MP4](1RCX-assembly.mp4?raw=true) (28 seconds, 1080 × 1350, no sound)
+
+The complete enzyme, L₈S₈, has eight large subunits (RbcL, green and ochre) and eight small ones (RbcS, purple). The video follows the current assembly model for plants. The helper proteins Raf1 (rose) and BSD2 (navy) leave before the enzyme is finished.
+
+| Step | What happens | Evidence |
+| --- | --- | --- |
+| 1 | Chaperonins fold each RbcL chain, then Raf1 holds RbcL in dimers | [Hauser 2015](https://doi.org/10.1038/nsmb.3062), [Huang 2020](https://doi.org/10.1073/pnas.2007990117) |
+| 2 | Four dimers form the L₈ core with Raf1 still bound | [Xia 2020](https://doi.org/10.1038/s41477-020-0665-8), [6KKM](https://www.rcsb.org/structure/6KKM) |
+| 3 | BSD2 takes over from Raf1 and steadies the core | [Wang 2023](https://doi.org/10.1016/j.molp.2023.10.011), [8ILB](https://www.rcsb.org/structure/8ILB) |
+| 4 | RbcS replaces BSD2 to give L₈S₈ | [Aigner 2017](https://doi.org/10.1126/science.aap9221), [Wilson 2019](https://doi.org/10.1002/1873-3468.13352) |
+
+Much of the evidence for steps 1 to 3 comes from cyanobacterial RbcL. The model in the video also combines species. RbcL and RbcS are from spinach (1RCX), Raf1 is from *Anabaena* ([6KKM](https://www.rcsb.org/structure/6KKM)) and BSD2 is from *Arabidopsis* ([6EKC](https://www.rcsb.org/structure/6EKC)). Raf1 and BSD2 were placed by fitting the RbcL chains of their entries to 1RCX, with a median Cα deviation of 0.8 Å.
+
+The paths and the timing are illustrative. The four dimers join at once in the video, but they may also join one by one. RbcX and Raf2 take part in assembly too and are not shown. RuBP is left out.
 
 ## Individual files
 
@@ -45,5 +64,14 @@ The dashed lines show these four heavy-atom distances, measured in the deposited
 
 - [PDB 1RCX and article abstract](https://www.rcsb.org/structure/1RCX) · [Coordinate file](https://files.rcsb.org/download/1RCX.cif)
 - Taylor TC, Andersson I. [The structure of the complex between rubisco and its natural substrate ribulose 1,5-bisphosphate](https://doi.org/10.1006/jmbi.1996.0738). *Journal of Molecular Biology* **265**, 432–444 (1997). [PubMed 9034362](https://pubmed.ncbi.nlm.nih.gov/9034362/)
+
+For the video:
+
+- Hauser T *et al.* [Structure and mechanism of the Rubisco-assembly chaperone Raf1](https://doi.org/10.1038/nsmb.3062). *Nature Structural & Molecular Biology* **22**, 720–728 (2015)
+- Aigner H *et al.* [Plant RuBisCo assembly in *E. coli* with five chloroplast chaperones including BSD2](https://doi.org/10.1126/science.aap9221). *Science* **358**, 1272–1278 (2017)
+- Wilson RH *et al.* [Improved recombinant expression and purification of functional plant Rubisco](https://doi.org/10.1002/1873-3468.13352). *FEBS Letters* **593**, 611–621 (2019)
+- Xia LY *et al.* [Molecular basis for the assembly of RuBisCO assisted by the chaperone Raf1](https://doi.org/10.1038/s41477-020-0665-8). *Nature Plants* **6**, 708–717 (2020)
+- Huang F *et al.* [Rubisco accumulation factor 1 (Raf1) plays essential roles in mediating Rubisco assembly and carboxysome biogenesis](https://doi.org/10.1073/pnas.2007990117). *PNAS* **117**, 17418–17428 (2020)
+- Wang R *et al.* [Structural insights into the functions of Raf1 and Bsd2 in hexadecameric Rubisco assembly](https://doi.org/10.1016/j.molp.2023.10.011). *Molecular Plant* **16**, 1927–1936 (2023)
 
 Made with [Sci Vector](https://github.com/Nigmat-future/sci-vector). Please cite the PDB entry and the original article when reusing the drawings.

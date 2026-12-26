@@ -2,7 +2,7 @@
 
 ## Sci Vector V1.4.1
 
-Version 1.4.1 speeds up 3D drawing, material comparisons, Studio editing and vector export. Large crystal structures and molecules reuse paths during rotation. You can cancel longer jobs during rendering or export without replacing an earlier result. See the [Windows performance measurements](docs/performance-p0-p1.md) and [run the current source](docs/studio.md#run-locally).
+Version 1.4.1 speeds up 3D drawing, material comparisons, Studio editing and vector export. Large crystal structures and molecules reuse paths during rotation. You can cancel longer jobs during rendering or export without replacing an earlier result. See [rendering and Studio measurements](docs/performance-p0-p1.md), [memory, export and interaction results](docs/performance-p2.md), or [run the current source](docs/studio.md#run-locally).
 
 ### Packaged downloads for v1.4.0
 

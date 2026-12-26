@@ -10,6 +10,13 @@ from pathlib import Path
 from time import perf_counter, process_time
 
 
+def memory():
+    import win32api
+    import win32process
+
+    return win32process.GetProcessMemoryInfo(win32api.GetCurrentProcess())
+
+
 def instrument(task, metrics):
     """Measure whole stages without tracing inner loops or changing the product."""
     from harness import exports, graph
@@ -19,24 +26,38 @@ def instrument(task, metrics):
 
         def timed(*args, **kwargs):
             start = perf_counter()
+            cpu = process_time()
             result = original(*args, **kwargs)
-            metrics[label] = metrics.get(label, 0) + perf_counter() - start
+            for suffix, elapsed in (
+                ("_s", perf_counter() - start),
+                ("_cpu_s", process_time() - cpu),
+            ):
+                key = label + suffix
+                metrics[key] = metrics.get(key, 0) + elapsed
+            # A stage boundary sample, not the high-water mark of the process.
+            key = label + "_working_set_bytes"
+            metrics[key] = max(metrics.get(key, 0), memory()["WorkingSetSize"])
             return result
 
         setattr(module, name, timed)
 
-    wrap(graph, "save_scene", "graph_s")
+    wrap(graph, "save_scene", "graph")
     for name in ("svg_text", "render_png", "write_powerpoint", "write_pdf"):
-        wrap(exports, name, name + "_s")
+        wrap(exports, name, name)
     if task == "dense":
         from sculpt import wash as renderer
     else:
         from spatial import render as renderer
-    wrap(renderer, "draw", "render_s")
+    if task == "editions" and hasattr(renderer, "Projection"):
+        # Shared projection and all repaints together replace N independent draws.
+        wrap(renderer.Projection, "__init__", "render")
+        wrap(renderer, "paint_view", "render")
+    else:
+        wrap(renderer, "draw", "render")
     if task == "editions":
         from editions import build
 
-        wrap(build, "compile_deck", "comparison_s")
+        wrap(build, "compile_deck", "comparison")
 
 
 def studio(workspace, metrics):
@@ -118,9 +139,6 @@ def studio(workspace, metrics):
 
 def main():
     # The Windows venv launcher is a separate process. Read the worker's own counters.
-    import win32api
-    import win32process
-
     scripts, output, task, *cli = sys.argv[1:]
     sys.path.insert(0, scripts)
     destination = Path(output)
@@ -139,7 +157,7 @@ def main():
             runpy.run_path(sys.argv[0], run_name="__main__")
     finally:
         metrics["cpu_s"] = process_time()
-        info = win32process.GetProcessMemoryInfo(win32api.GetCurrentProcess())
+        info = memory()
         results = {k: round(v, 4) for k, v in metrics.items()}
         results["peak_bytes"] = info["PeakWorkingSetSize"]
         destination.with_suffix(".metrics.json").write_text(

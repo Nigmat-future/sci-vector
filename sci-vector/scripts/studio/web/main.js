@@ -157,16 +157,17 @@ $('apply').onclick=async()=>{
 document.addEventListener('keydown',shortcut);
 bindCanvas();
 async function boot(){
+  const content=loadContent().catch(error=>{
+    S.bundles=[];S.content=()=>[];S.packError=error.message;
+  });
   const [catalog,documents]=await Promise.all([request('/api/catalog'),request('/api/projects')]);
   S.catalog=catalog;
-  try{await loadContent()}catch(error){
-    S.bundles=[];S.content=()=>[];S.packError=error.message;
-  }
   $('assist').hidden=!catalog.assistance?.configured;
   const last=readLast()||catalog.last;
   const chosen=documents.find(item=>item.key===last)||documents[0];
   S.welcome=!chosen;
   const data=chosen?await request('/api/projects/'+chosen.key):await request('/api/new',{kind:'sample'});
+  await content;
   await S.load(data);
 }
 work('Opening the plate…',boot);

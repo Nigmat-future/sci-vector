@@ -7,7 +7,7 @@ from pathlib import Path
 from secrets import token_hex
 from shutil import copyfile
 from tempfile import TemporaryDirectory
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from harness.graph import Graph, Record
 from harness.scene import Mark, Scene
@@ -16,7 +16,6 @@ from PIL import Image, ImageOps
 from pydantic import BaseModel, Field
 from reconstruction import Correction, Reconstruction, apply, correct, reconstruct
 from reconstruction.model import MAX_EDITS
-from reconstruction.reading import Reading, reading_task
 from semantics.task import Task
 
 from .advice import Suggestion
@@ -24,6 +23,9 @@ from .edit import Result, difference
 from .history import fresh_folder, index, read, replace_sheet
 from .library import Payload, Source, inside, install, snapshot
 from .state import EditError, Sheet
+
+if TYPE_CHECKING:
+    from reconstruction.reading import Reading
 
 
 class Recipe(Record):
@@ -121,6 +123,8 @@ def _replay(folder: Path, expected: int) -> tuple[Sheet, Recipe, Reconstruction]
 
 
 def _question(source: Reconstruction) -> Task[Reading]:
+    from reconstruction.reading import reading_task
+
     task = reading_task(source)
     return replace(
         task,

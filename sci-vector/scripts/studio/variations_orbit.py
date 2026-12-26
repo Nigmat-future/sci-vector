@@ -9,7 +9,6 @@ from harness.scene import Scene, union
 from harness.sources import read_json, save_json
 from motion import Caption, Keyframe, Timeline, animate
 from pydantic import Field, model_validator
-from spatial_motion import output
 from spatial_motion.flight import Flight, Plan
 
 from .jobs import checkpoint
@@ -45,6 +44,8 @@ class Orbit(Spatial):
 
 
 def proof(folder: Path, request: Orbit) -> dict:
+    from spatial_motion import output
+
     checked(folder, request.expected)
     flight = Flight(request.recipe, request.plan)
     images = []
@@ -140,6 +141,8 @@ def narrate(bundle: Path, request: Orbit, keys: list[int]) -> None:
 
 
 def export(folder: Path, request: Orbit) -> dict:
+    from spatial_motion import output
+
     def render(bundle: Path) -> dict:
         report = output.build(
             request.recipe, request.plan, bundle, checkpoint=checkpoint

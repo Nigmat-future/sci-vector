@@ -5,7 +5,6 @@ from __future__ import annotations
 import numpy as np
 
 from .collection import COLLECTION
-from .geometry import frame
 from .model import Camera, Cut, Ellipsoid, Extrusion, Light, Mesh, Recipe, Tube
 
 
@@ -34,6 +33,8 @@ def tube(key, label, points, radius, color, **options):
 
 
 def vesicle():
+    from .geometry import frame
+
     cut = Cut(azimuth=-16, elevation=39, offset=1.1)
     axes = frame(cut)
     items = [
@@ -97,6 +98,8 @@ def vesicle():
 
 
 def cell():
+    from .geometry import frame
+
     items = [
         oval(
             "membrane",

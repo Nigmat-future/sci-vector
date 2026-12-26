@@ -9,7 +9,6 @@ from harness.graph import Graph, Identifier
 from harness.sources import save_json
 from pydantic import Field, model_validator
 from spatial.model import Finish
-from spatial.render import Projection, draw, paint_view
 
 from .jobs import checkpoint
 from .library import install, snapshot
@@ -49,6 +48,8 @@ class Pick(Study):
 
 
 def proof(folder: Path, request: Study) -> dict:
+    from spatial.render import Projection, paint_view
+
     checked(folder, request.expected)
     rows = []
     order = request.order
@@ -74,6 +75,8 @@ def proof(folder: Path, request: Study) -> dict:
 
 
 def choose(root: Path, parent: Path, request: Pick) -> dict:
+    from spatial.render import draw
+
     checked(parent, request.expected)
     if request.index >= len(request.order):
         raise EditError("Select a variant in this study.")

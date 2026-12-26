@@ -10,7 +10,6 @@ from harness.exports import write_set
 from harness.graph import save_scene
 from spatial.examples import EXAMPLES
 from spatial.model import Finish, Recipe
-from spatial.render import Projection, paint_view
 
 from .gallery import compile_deck, contact_sheet, gallery
 
@@ -98,6 +97,8 @@ def audit(base: Recipe, chosen: Recipe, mapping: dict) -> dict:
 def build(
     source, out, finishes, palettes, *, keep=(), draft=False, workers=1, checkpoint=None
 ):
+    from spatial.render import Projection, paint_view
+
     if not 1 <= len(finishes) * len(palettes) <= 24:
         raise ValueError("Choose 1 to 24 combinations.")
     if len(set(finishes)) != len(finishes) or len(set(palettes)) != len(palettes):

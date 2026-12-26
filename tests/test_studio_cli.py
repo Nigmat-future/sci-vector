@@ -9,6 +9,27 @@ ROOT = Path(__file__).resolve().parents[1]
 COMMAND = ROOT / "sci-vector/scripts/sci_vector.py"
 
 
+def test_registering_studio_does_not_load_renderers(tmp_path):
+    # Exercise real route registration in an interpreter with a cold module cache.
+    code = """
+import sys
+from pathlib import Path
+from studio.service import application
+assert application(Path(sys.argv[1])).routes
+for module in ("sculpt.march", "spatial.render", "reconstruction.reading",
+               "scipy.spatial", "scipy.ndimage", "pptx"):
+    assert module not in sys.modules, module
+import sculpt
+assert all(getattr(sculpt, name) is not None for name in sculpt.__all__)
+"""
+    subprocess.run(
+        [sys.executable, "-c", code, str(tmp_path)],
+        cwd=COMMAND.parent,
+        check=True,
+        timeout=60,
+    )
+
+
 def cli(*args: str | Path, ok: bool = True):
     run = subprocess.run(
         [sys.executable, "-X", "utf8", str(COMMAND), *map(str, args)],

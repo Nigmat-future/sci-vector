@@ -24,6 +24,7 @@ Resolve paths from this Skill. In the examples below, `<run>` means the installe
 | Interpret a paper | Use [Paper Harness](references/harness.md). Trace claims, conditions, direction and uncertainties before ranking layouts. Never infer experimental measurements from artwork. |
 | Show a molecular structure or pull a complex apart | Use [Studio](references/studio.md), `structures` or `explode --layers`. Keep local mmCIF files offline. Fetch a public ID only on request. Check chain visibility, author numbering, assembly and source credit. Mark display spacing as schematic and report pocket distances as geometry only. |
 | Draw a 2.5D illustration: a cell, tissue, organ, vesicle, organism or device, opened or whole | Use `sculpt` and follow [sculpted illustrations](references/sculpt.md). This is the default for any 2.5D figure that will be shown to people. |
+| Draw a set of figures, direct another agent, or answer “太丑了”, “跟项目没关系”, “this is ugly” | Follow [art direction](references/art-direction.md). Write the brief, get one figure right, then use it as the standard for the rest. |
 | Revise a spatial recipe, or keep moving simple solids in Studio | Follow the spatial workflow below. |
 | Compose, publish, animate or use specialized styles | Open only the relevant entry in [workflow details](references/workflows.md). Substitute the installed launcher for the Python command in older guides. |
 
@@ -38,7 +39,7 @@ Use [the command guide](references/editions.md) for examples. Keep the editable 
 
 ## Sculpt a 2.5D illustration
 
-For “画一个囊泡剖面，用于组会”, run `<run> sculpt vesicle -o <new-folder>`. `cell`, `plant`, `bacterium`, `neuron`, `synapse`, `tissue`, `villus`, `artery`, `alveolus` and `kidney` are ready too. When the user wants one of these changed, copy its file, edit the copy and draw that. For anything else, write a subject file. Open `references/sculpt-board.jpg` first and match that level: forms with structure, sunk and cut interiors, a quiet palette with one accent. Never deliver bare ellipsoids and pipes. Draft, look at the picture and the close-ups, fix the three worst things, and repeat at least three times. The printed review finds measurable faults and cannot tell you that a figure is good.
+For “画一个囊泡剖面，用于组会”, run `<run> sculpt vesicle -o <new-folder>`. `cell`, `plant`, `bacterium`, `neuron`, `synapse`, `tissue`, `villus`, `artery`, `alveolus` and `kidney` are ready too. When the user wants one of these changed, copy its file, edit the copy and draw that. For anything else, write a subject file. Read [art direction](references/art-direction.md) before the first draft and review by it before you call a figure finished. Open `references/sculpt-board.jpg` too and match that level: forms with structure, sunk and cut interiors, a quiet palette with one accent. Never deliver bare ellipsoids and pipes. Draft, look at the picture and the close-ups, fix the three worst things, and repeat at least three times. The printed review finds measurable faults and cannot tell you that a figure is good.
 
 ## Draw and continue a plain section
 

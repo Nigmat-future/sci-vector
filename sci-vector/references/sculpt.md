@@ -10,7 +10,7 @@ Open [the target](sculpt-board.jpg) before you start. That is the level to reach
 2. **One cut.** Decide what the opening reveals, then choose one: a bowl (level cut, seen from above), a wedge (one octant lifted out), a block (front and side faces) or a half laid on its back. Turn the opening toward the viewer.
 3. **Read one ready subject in full**, the one nearest to yours. `sculpt --list` prints the paths. `cell` and `plant` are bowls, `vesicle` a wedge, `tissue` and `villus` blocks, `kidney` a half, `artery` a tube stepped back layer by layer, `alveolus` a cluster with two opened sacs, `bacterium` a rod cut lengthwise, `neuron` an opened body with thin branches, `synapse` a flat section of two cells that runs off the page. Copy its structure, not its anatomy.
 4. **Draft the hero alone** with `--only`, then add the rest.
-5. **Look, name the three worst things, fix them.** Do this at least three times. Open both `figure.png` and `closeups.png` each time, beside the target. The printed review finds measurable faults only. Passing it is where judging starts.
+5. **Look, name the three worst things, fix them.** Do this at least three times. Open both `figure.png` and `closeups.png` each time, beside the target. The printed review finds measurable faults only. Passing it is where judging starts. Then review the figure as [art direction](art-direction.md) describes: against the target or an approved figure, never only against your previous draft.
 6. **Deliver** without `--draft`. Look again: fine lines and beads change at full size.
 
 ```sh

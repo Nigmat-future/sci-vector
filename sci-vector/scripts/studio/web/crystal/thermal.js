@@ -14,7 +14,8 @@ export const half=1.5381722545;
 
 function value(token){
   // Refinements omit these with ? or a dot. Positions remain useful without them.
-  try{return number(token??'?','displacement');}catch{return NaN;}
+  if(token==null||token==='?'||token==='.')return NaN;
+  try{return number(token,'displacement');}catch{return NaN;}
 }
 export function displacement(cols,xyz){
   const found=new Map();

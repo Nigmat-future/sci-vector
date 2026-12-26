@@ -20,12 +20,12 @@ function camera(c,axes){
 // perturbing any site to obtain a more attractive layout.
 function clearView(atoms){
   if(atoms.length>90)return frame([1,0,0],[.32,.41,1]);
+  const coords=atoms.map(p=>p.slice(2));
   let best,score=-Infinity;
   for(let k=0;k<90;k++){
     const a=k*2.39996323,z=(k+.5)/90,r=Math.sqrt(1-z*z);
     const axis=[r*Math.cos(a),r*Math.sin(a),z];
     const [right,up]=frame([1,0,0],axis);
-    const coords=atoms.map(p=>p.slice(2));
     const x=coords.map(p=>dot(p,right)),y=coords.map(p=>dot(p,up));
     let cost=0;
     for(let i=0;i<x.length;i++)for(let j=0;j<i;j++){
@@ -136,9 +136,10 @@ function symmetryMarks(c,nodes){
 }
 // Draw the asymmetric unit with every molecule completed. An extended network
 // keeps the local motif already chosen for its first view.
-function ellipsoids(c,views,plate){
+function ellipsoids(c,views,complete){
+  if(!c.vertices.some(v=>v.adp?.u))return null;
   let [{nodes,edges,atoms,rot}]=views;
-  if(!plate&&[...c.seeds.values()].every(root=>!dimension(root,all).rank)){
+  if(complete){
     const found=new Map();
     for(const root of c.seeds.values())if(!found.has(root.key))
       for(const [key,n] of walk(root,all))found.set(key,n);
@@ -186,7 +187,8 @@ function genericViews(c){
     }
   }
   if(networks.length>6)c.notes.push('Showing the first six connected components and available cell view.');
-  if(networks.some(n=>n.rank))c.notes.push('Dimensionality follows selected geometry records. Verify coordination and contacts.');
+  const extended=networks.some(n=>n.rank);
+  if(extended)c.notes.push('Dimensionality follows selected geometry records. Verify coordination and contacts.');
   if(c.expanded){
     const cell=unitCell(c);
     if(cell)views.push(cell);
@@ -195,7 +197,9 @@ function genericViews(c){
     views.push(modelView(c,'Sites',[...c.seeds.values()],all,frame([1,0,0],[.26,.36,1])));
   }
   if(c.vertices.some(v=>!v.links.length)&&networks.length)c.notes.push('Isolated sites are excluded from connected views.');
-  return views;
+  // Reuse the component ranks for ellipsoids instead of walking the same
+  // connected network from every atom in the asymmetric unit.
+  return {views,extended};
 }
 
 export function projectBlock(block,hydrogens=false) {
@@ -207,11 +211,11 @@ export function projectBlock(block,hydrogens=false) {
   const title=known(t._chemical_name_common)||known(t._chemical_formula_sum)||block.name||'Crystal';
   const doi=known(t._audit_block_doi)||known(t._journal_paper_doi);
   const plate=!hydrogens&&cabralViews(c,code,doi);
-  const views=plate?plate.views:genericViews(c);
+  const {views,extended}=plate||genericViews(c);
   requireThat(views.length,'No drawable coordinates in this block.');
   if(plate)c.notes.unshift(plate.note);
   // Add this last. Saved projects refer to the other views by position.
-  const thermal=ellipsoids(c,views,plate);
+  const thermal=ellipsoids(c,views,!plate&&!extended);
   if(thermal)views.push(thermal);
   if(views.some(v=>v.edges.some(e=>e[2]==='Ag-contact')))c.notes.push('Dashed lines show Ag···Ag contacts.');
   return {name:(plate?.title||title).slice(0,88),source:source.slice(0,88),doi:doi.slice(0,128),views,

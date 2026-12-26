@@ -73,6 +73,7 @@ export function mount(host,{download,create,close,initial,settings,fetchCod,dire
   }
   function useView(v,cfg={}){
     view=v;
+    held=null;stage.classList.remove('held');
     turn=cfg.turn||still;chosen=cfg.focus||'';base=positions(v);
     $('contacts').checked=cfg.contacts??true;
     const contacts=[['Ag-contact','Ag···Ag contacts'],['H-bond','Hydrogen bonds']].filter(([kind])=>v.edges.some(e=>e[2]===kind));
@@ -119,8 +120,10 @@ function makeSwatches(){
   $('legend').replaceChildren(...buttons);
 }
 function chooseStyle(i){
+  if(i===active)return;
   active=i;
-  refresh();
+  // The reference can stay in place unless an interaction is still pending.
+  refresh(!!current);
 }
 function miniatures(){
   // An illustrative fragment for comparing materials, independent of the specimen.
@@ -136,21 +139,16 @@ function miniatures(){
   });
   $('looks').replaceChildren(...previews);
 }
-function refresh(){
+function refresh(activeOnly=false){
   const dual=ref!==null;
   $('before').hidden=!dual;$('stage').classList.toggle('dual',dual);
+  if(!dual)$('before').querySelector('.art').replaceChildren();
   press($('compare'),dual);$('compare').lastChild.data=dual?'Close comparison':'Compare';
   $('count').textContent=idx(active)+'   /   '+finishes.length;
   [...$('looks').children].forEach((b,i)=>press(b,i===active));
   makeSwatches();
   $('scaleReset').textContent=$('size').value+'%';
   setMsg(dual?'Reference: '+finishes[ref].name+'. The current style is used for '+(create?'the new project.':'export.'):hint);
-  paintView(false);
-}
-function paintView(quick){
-  if(frame)cancelAnimationFrame(frame);frame=0;
-  const points=rotate(base,turn,[0,0]);
-  const dual=ref!==null;
   for(let j=dual?0:1;j<2;j++){
     const pane=stages[j],id=j?active:ref,f=finishes[id];
     const name=pane.querySelector('.label');
@@ -159,39 +157,60 @@ function paintView(quick){
     pane.style.backgroundColor='#'+f.page;pane.style.color='#'+f.ink;
     if(!j||!dual)$('help').style.color='#'+f.ink;
     if(j)$('reset').style.color='#'+f.ink;
+  }
+  paintView(false,activeOnly);
+}
+function paintView(quick,activeOnly=false){
+  if(frame)cancelAnimationFrame(frame);frame=0;
+  const points=rotate(base,turn,[0,0]);
+  for(let j=ref!==null&&!activeOnly?0:1;j<2;j++){
+    const pane=stages[j],f=finishes[j?active:ref];
     const graph=render(view,f,{points,mini:quick,scale:scaleFactor,focus:chosen,contacts:$('contacts').checked,accent:$('accent').checked,
       title:[model.name,model.source,view.name+(view.shapes?' (50%)':''),f.name,model.doi].filter(Boolean).join(' · ').slice(0,380),
       w:view.name.includes('chain')?1800:view.name.includes('framework')?920:1340,h:view.name.includes('chain')?645:1000,fit:.951});
-    const svg=vector(graph);svg.setAttribute('aria-label',view.name+' / '+f.name);
-    if(!j)svg.querySelectorAll('[id]').forEach(el=>el.id='ref-'+el.id);
-    pane.querySelector('.art').replaceChildren(svg);
+    const art=pane.querySelector('.art');
+    const svg=vector(graph,j?'':'ref-',quick&&art.firstElementChild);
+    if(!quick){
+      svg.setAttribute('aria-label',view.name+' / '+f.name);
+      art.replaceChildren(svg);
+    }
     if(j&&!quick)current=graph;
   }
 }
-function schedule(){if(!frame)frame=requestAnimationFrame(()=>paintView(true));}
+function schedule(quick=true){
+  // Keep the editable export in sync even if a save interrupts a pending frame.
+  current=null;
+  if(!frame)frame=requestAnimationFrame(()=>paintView(quick));
+}
 const stage=$('stage');
 stage.addEventListener('pointerdown',e=>{
   if(e.button!==0||held||e.target.closest('button'))return;
-  held={id:e.pointerId,x:e.clientX,y:e.clientY,initial:turn};
+  held={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,initial:turn};
   stage.setPointerCapture(e.pointerId);stage.classList.add('held');
 });
 stage.addEventListener('pointermove',e=>{
   if(held?.id!==e.pointerId)return;
   const x=e.clientX-held.x,y=e.clientY-held.y;
+  if(x===held.dx&&y===held.dy)return;
+  held.dx=x;held.dy=y;
   if(x===0&&y===0)turn=held.initial;
   else turn=times(about([-y,x,0],Math.hypot(x,y)*.39),held.initial);
   schedule();
 });
 function endDrag(e){
   if(held?.id!==e.pointerId)return;
-  held=null;stage.classList.remove('held');paintView(false);
+  held=null;stage.classList.remove('held');
+  if(!current)paintView(false);
 }
 for(const name of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(name,endDrag);
 stage.addEventListener('keydown',e=>{
   const axis={ArrowLeft:[0,-1,0],ArrowRight:[0,1,0],ArrowUp:[1,0,0],ArrowDown:[-1,0,0]}[e.key];
-  if(axis){e.preventDefault();turn=times(about(axis,e.shiftKey?1:5),turn);paintView(false);}
+  if(axis){
+    e.preventDefault();turn=times(about(axis,e.shiftKey?1:5),turn);
+    if(e.repeat)schedule(false);else paintView(false);
+  }
 });
-$('reset').onclick=stage.ondblclick=()=>{turn=still;paintView(false);};
+$('reset').onclick=stage.ondblclick=()=>{if(turn!==still){turn=still;paintView(false);}};
 $('contacts').onchange=$('accent').onchange=()=>paintView(false);
 $('size').oninput=()=>{scaleFactor=Number($('size').value)/100;$('scaleReset').textContent=$('size').value+'%'; schedule();};
 $('size').onchange=()=>paintView(false);
@@ -222,7 +241,7 @@ if(create){
     $('commit').disabled=true;
     setMsg('Creating a new editable project…');
     try{
-      paintView(false);
+      if(!current)paintView(false);
       await create({graph:current,settings:recipe(),cif:raw,note:notes()});
     } catch(e){warn(e);}
     finally{$('commit').disabled=false;}
@@ -231,7 +250,7 @@ if(create){
   const token=++buttonToken,fmt=el.dataset.fmt;
   menu.open=false;setMsg('Preparing export…');
   try{
-    paintView(false);
+    if(!current)paintView(false);
     const name=['crystal',model.source,view.name,finishes[active].id].join('-').replace(/[^a-z0-9_-]+/gi,'-');
     const file=await download(current,fmt,name);
     if(buttonToken===token)setMsg('Exported '+file);

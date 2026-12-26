@@ -45,45 +45,97 @@ export function svg(tag, attrs = {}) {
   return el;
 }
 
-export function vector(data) {
-  const s = svg('svg', {
+// A dense structure contains thousands of paths. Append the existing graph
+// coordinates directly, without building temporary arrays for each command.
+function pathData(ops) {
+  let d = '';
+  for (const op of ops) {
+    d += op[0];
+    for (let i = 1; i < op.length; i++) {
+      if (i > 1) d += ' ';
+      d += op[i][0] + ' ' + op[i][1];
+    }
+  }
+  return d;
+}
+
+function markElement(m, old) {
+  if (m.text) {
+    const x = m.box.x + m.box.w / 2, y = m.box.y + m.box.h / 2;
+    const t = svg('text', {
+      x,
+      y: y + m.size * 0.348,
+      'text-anchor': 'middle',
+      fill: '#' + m.fill,
+      'font-size': m.size,
+      'font-family': m.family === 'serif' ? 'Times New Roman,serif' : 'Arial,sans-serif',
+      'font-weight': m.bold ? 700 : 400,
+      opacity: m.opacity,
+    });
+    t.textContent = m.text;
+    return t;
+  }
+  const path = old?.localName === 'path' ? old : document.createElementNS(svgNS, 'path');
+  path.setAttribute('d', pathData(m.ops));
+  path.setAttribute('fill', m.fill ? '#' + m.fill : 'none');
+  if (m.stroke) {
+    path.setAttribute('stroke', '#' + m.stroke);
+    path.setAttribute('stroke-width', m.width);
+  } else if (old) {
+    path.removeAttribute('stroke');
+    path.removeAttribute('stroke-width');
+  }
+  if (m.opacity !== 1) path.setAttribute('opacity', m.opacity);
+  else if (old) path.removeAttribute('opacity');
+  return path;
+}
+
+function removeRemaining(node) {
+  while (node) {
+    const next = node.nextElementSibling;
+    node.remove();
+    node = next;
+  }
+}
+
+// During a drag or resize the specimen, labels and viewport are fixed, but
+// depth order and mark counts can change. Match layers by ID, marks by order.
+export function vector(data, prefix = '', previous = null) {
+  const s = previous || svg('svg', {
     width: data.w,
     height: data.h,
     viewBox: '0 0 ' + data.w + ' ' + data.h,
     'stroke-linejoin': 'round',
     'stroke-linecap': 'round',
   });
-  const heading = svg('title');
-  heading.textContent = data.title;
-  s.append(heading);
-  for (const layer of data.layers) {
-    const g = svg('g', { id: layer.id, 'aria-label': layer.label });
-    for (const m of layer.marks) {
-      if (m.text) {
-        const x=m.box.x+m.box.w/2, y=m.box.y+m.box.h/2;
-        const t = svg('text', {
-          x,
-          y: y + m.size * 0.348,
-          'text-anchor': 'middle',
-          fill: '#' + m.fill,
-          'font-size': m.size,
-          'font-family': m.family === 'serif' ? 'Times New Roman,serif' : 'Arial,sans-serif',
-          'font-weight': m.bold ? 700 : 400,
-          opacity: m.opacity,
-        });
-        t.textContent = m.text;
-        g.append(t);
-        continue;
-      }
-      const attrs = {
-        d: m.ops.map(([op, ...pts]) => op + pts.map((p) => p.join(' ')).join(' ')).join(''),
-        fill: m.fill ? '#' + m.fill : 'none',
-      };
-      if (m.stroke) Object.assign(attrs, { stroke: '#' + m.stroke, 'stroke-width': m.width });
-      if (m.opacity !== 1) attrs.opacity = m.opacity;
-      g.append(svg('path', attrs));
-    }
-    s.append(g);
+  if (!previous) {
+    const heading = svg('title');
+    heading.textContent = data.title;
+    s.append(heading);
   }
+  let next = previous ? s.firstElementChild.nextElementSibling : null;
+  const groups = new Map();
+  for (let g = next; g; g = g.nextElementSibling) groups.set(g.id, g);
+  for (const layer of data.layers) {
+    const id = prefix + layer.id;
+    let g = groups.get(id);
+    if (!g) {
+      g = document.createElementNS(svgNS, 'g');
+      g.id = id;
+      g.setAttribute('aria-label', layer.label);
+    }
+    let old = g.firstElementChild;
+    for (const m of layer.marks) {
+      const el = markElement(m, old);
+      if (!old) g.append(el);
+      else if (old !== el) old.replaceWith(el);
+      old = el.nextElementSibling;
+    }
+    removeRemaining(old);
+    if (g === next) next = g.nextElementSibling;
+    else if (next) s.insertBefore(g, next);
+    else s.append(g);
+  }
+  removeRemaining(next);
   return s;
 }

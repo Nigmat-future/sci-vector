@@ -1,7 +1,6 @@
-import { vector, outer } from '../drawing.js';
+import { outer } from '../drawing.js';
 import { downloadFile } from '../files.js';
-import { still, about, times } from '../crystal/projection.js';
-import { tile, materials, swatch, prepareModel, drawModel } from './model.js';
+import { still, about, times, vector } from '../crystal/projection.js';
 import { readDiagram, drawDiagram, pens } from './diagram.js';
 import { classify, lookup, compute, examples } from './lookup.js';
 
@@ -22,10 +21,10 @@ let mode = 'name',
   material = 0,
   turn = still,
   focus = '';
-let record, model, current, request, drag, frame, samples, editor, sketchJob;
+let record, model, modelTools, current, request, drag, frame, samples, editor, sketchJob;
 const stage = $('stage');
 const flat = () => view === '2d';
-const style = () => (flat() ? pens[pen] : materials[material]);
+const style = () => (flat() ? pens[pen] : modelTools.materials[material]);
 
 function status(message = '', error = false) {
   $('status').textContent = message;
@@ -57,7 +56,7 @@ function preview(graph) {
 }
 function thumbnails() {
   const looks = $('looks');
-  const items = flat() ? pens : materials;
+  const items = flat() ? pens : modelTools.materials;
   looks.classList.toggle('materials', !flat());
   looks.replaceChildren(
     ...items.map((f, i) => {
@@ -67,10 +66,11 @@ function thumbnails() {
       button.dataset.look = f.id;
       thumb.className = 'thumb';
       thumb.style.background = '#' + f.page;
-      const card = flat() ? drawDiagram(samples[2].plain, f, { title: f.name }) : tile(f);
+      const card = flat() ? drawDiagram(samples[2].plain, f, { title: f.name }) : modelTools.tile(f);
       thumb.append(preview(card));
       button.append(thumb, document.createTextNode(f.name));
       button.onclick = () => {
+        if (f === style()) return;
         if (flat()) pen = i;
         else material = i;
         paint();
@@ -87,7 +87,7 @@ function legend() {
     ...elements.map((e) => {
       const button = document.createElement('button'),
         dot = document.createElement('i');
-      dot.style.backgroundColor = '#' + swatch(style(), e);
+      dot.style.backgroundColor = '#' + modelTools.swatch(style(), e);
       button.title = 'Spotlight ' + e;
       button.append(dot, document.createTextNode(e));
       press(button, focus === e);
@@ -120,12 +120,12 @@ function paint(quick = false) {
         weight: Number($('weight').value) / 100,
         clear,
       })
-    : drawModel(model, f, { title, turn, space: view === 'space', clear, focus, mini: quick });
-  const svg = vector(graph);
+    : modelTools.drawModel(model, f, { title, turn, space: view === 'space', clear, focus, mini: quick });
+  const svg = vector(graph, '', quick && $('art').firstElementChild);
+  if (quick) return;
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', title);
   $('art').replaceChildren(svg);
-  if (quick) return;
   current = graph;
   const num = twoDigits(active + 1);
   $('count').textContent = num + ' / ' + twoDigits($('looks').childElementCount);
@@ -153,8 +153,12 @@ function paint(quick = false) {
 }
 function display(next) {
   const changed = flat() !== (next === '2d');
+  drag = null;
+  stage.classList.remove('held');
   view = next;
-  if (!flat()) model = prepareModel(record.spatial, $('hydrogen').checked);
+  if (flat()) model = null;
+  else if (!model || model.hydrogen !== $('hydrogen').checked)
+    model = modelTools.prepareModel(record.spatial, $('hydrogen').checked);
   for (const button of $('views').children) {
     press(button, button.dataset.view === view);
     button.disabled = !!record.reason && button.dataset.view !== '2d';
@@ -173,16 +177,15 @@ function display(next) {
   paint();
 }
 
-function ready(info, drawing) {
-  const stereo = readDiagram(drawing.cip);
+function ready(info, { svg, cip, ...drawing }) {
+  const stereo = readDiagram(cip);
   const unspecified = stereo.some((node) => node.localName === 'text' && node.textContent === '?');
-  return { ...info, ...drawing, plain: readDiagram(drawing.svg), stereo, unspecified };
+  const plain = svg === cip ? stereo : readDiagram(svg);
+  return { ...info, ...drawing, plain, stereo, unspecified };
 }
 function show(next) {
   record = next;
   focus = '';
-  drag = null;
-  stage.classList.remove('held');
   turn = still;
   $('subject').textContent = record.title;
   $('notation').textContent = record.smiles;
@@ -274,10 +277,15 @@ for (const button of $('views').children)
     if (!record) return;
     if (next === '2d' || record.spatial) {
       cancel();
-      display(next);
+      if (next !== view) display(next);
       return;
     }
     work('Computing a 3D conformer on this device…', async (signal) => {
+      try {
+        modelTools ??= await import('./model.js');
+      } catch {
+        throw Error('Could not load the 3D drawing tools. Reload to try again.');
+      }
       const spatial = await compute(record.smiles, '3d', signal);
       signal.throwIfAborted();
       record.spatial = spatial;
@@ -285,12 +293,14 @@ for (const button of $('views').children)
     });
   };
 
-function schedule() {
-  if (!frame) frame = requestAnimationFrame(() => paint(true));
+function schedule(quick) {
+  // Only a full drawing may be exported, including between input and the next frame.
+  current = null;
+  if (!frame) frame = requestAnimationFrame(() => paint(quick));
 }
 stage.onpointerdown = (e) => {
   if (flat() || e.button !== 0 || drag || e.target.closest('button')) return;
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, turn };
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, turn };
   stage.setPointerCapture(e.pointerId);
   stage.classList.add('held');
 };
@@ -298,8 +308,11 @@ stage.onpointermove = (e) => {
   if (drag?.id !== e.pointerId) return;
   const x = e.clientX - drag.x,
     y = e.clientY - drag.y;
+  if (x === drag.dx && y === drag.dy) return;
+  drag.dx = x;
+  drag.dy = y;
   turn = times(about([-y, x, 0], Math.hypot(x, y) * 0.4), drag.turn);
-  schedule();
+  schedule(true);
 };
 stage.onpointerup =
   stage.onpointercancel =
@@ -308,7 +321,7 @@ stage.onpointerup =
       if (drag?.id !== e.pointerId) return;
       drag = null;
       stage.classList.remove('held');
-      paint();
+      if (!current) paint();
     };
 stage.onkeydown = (e) => {
   if (flat()) return;
@@ -318,15 +331,20 @@ stage.onkeydown = (e) => {
   if (!axis) return;
   e.preventDefault();
   turn = times(about(axis, e.shiftKey ? 1 : 5), turn);
-  paint();
+  if (e.repeat) schedule(false);
+  else paint();
 };
 $('reset').onclick = stage.ondblclick = () => {
-  if (!flat()) {
+  if (!flat() && turn !== still) {
     turn = still;
     paint();
   }
 };
-$('clear').onchange = $('cip').onchange = $('weight').oninput = () => paint();
+$('clear').onchange = $('cip').onchange = () => paint();
+$('weight').oninput = () => schedule(false);
+$('weight').onchange = () => {
+  if (!current) paint();
+};
 $('defaultWeight').onclick = () => {
   $('weight').value = 100;
   paint();
@@ -354,7 +372,7 @@ $('copy').onclick = async () => {
 };
 $('about').onclick = () => $('guide').showModal();
 $('export').onclick = () => {
-  paint();
+  if (!current) paint();
   $('saving').textContent = current.title;
   $('download').showModal();
 };

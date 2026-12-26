@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Sci Vector</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .body { fill: #8FA9FA }
+      .accent { fill: #F47A54 }
+    }
+  </style>
+  <path class="body" fill="#1D42AB" d="M85.97 6.04C62.45 -5.72 33.86 3.81 22.1 27.32C10.34 50.84 19.87 79.43 43.39 91.19L85.97 6.04Z"/>
+  <path class="accent" fill="#EB633D" d="M76.29 25.39C63.47 19 47.89 24.2 41.48 37.01C35.07 49.83 40.26 65.42 53.07 71.84L76.29 25.39Z"/>
+  <path class="body" fill="#1D42AB" d="M84.61 36.81C108.13 48.57 117.66 77.16 105.9 100.68C94.14 124.19 65.55 133.72 42.03 121.96L84.61 36.81Z"/>
+  <path class="accent" fill="#EB633D" d="M74.93 56.16C87.74 62.58 92.93 78.17 86.52 90.99C80.11 103.8 64.53 109 51.71 102.61L74.93 56.16Z"/>
+</svg>

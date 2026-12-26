@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fcfcf8" />
+    <meta
+      name="description"
+      content="Draw small molecules from SMILES, a compound name or a PubChem CID. Edit the structure and export 2D diagrams and computed 3D models to PowerPoint."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Chemistry · Sci Vector</title>
+    <link rel="canonical" href="https://nigmat-future.github.io/sci-vector/chemistry.html" />
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="play.css" />
+    <link rel="stylesheet" href="chemistry/style.css" />
+    <link rel="modulepreload" href="chemistry/ocl/openchemlib.js" />
+    <script type="module" src="chemistry/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="mast">
+        <a class="identity" href="./">
+          <img src="sign.svg" alt="" width="36" height="36" />
+          <img class="wordmark" src="wordmark.svg" alt="Sci Vector" width="429" height="73" /> </a
+        ><i>Chemistry</i>
+      </div>
+      <nav aria-label="Drawing">
+        <a href="molecules.html">Molecules</a>
+        <a href="crystals.html">Crystals</a>
+        <button id="about">Guide</button>
+        <button class="solid" id="export" disabled>
+          Export <svg viewBox="0 0 24 24"><path d="M12 2v14m-5-5 5 5 5-5M4 16v5h16v-5" /></svg>
+        </button>
+      </nav>
+    </header>
+    <form id="lookup" aria-label="Draw a compound">
+      <div id="modes" role="group" aria-label="Input type">
+        <button type="button" data-mode="name" aria-pressed="true">Name</button>
+        <button type="button" data-mode="cid" aria-pressed="false">PubChem CID</button>
+        <button type="button" data-mode="smiles" aria-pressed="false">SMILES</button>
+      </div>
+      <div class="query">
+        <input
+          id="entry"
+          type="text"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          maxlength="1600"
+          aria-label="Compound name"
+          placeholder="Search PubChem by name"
+        />
+        <button id="draw" class="solid">
+          Draw <svg viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6" /></svg>
+        </button>
+      </div>
+      <button id="edit" type="button" disabled>
+        <svg viewBox="0 0 24 24">
+          <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9ZM7 9l5-2.9M17 9v6m-5 2.9L7 15" />
+        </svg>
+        Edit structure
+      </button>
+    </form>
+    <noscript>Enable JavaScript to draw molecules in this browser.</noscript>
+    <p role="status" id="status">Loading the chemistry engine…</p>
+    <main>
+      <section class="work" aria-labelledby="subject">
+        <div class="description">
+          <h1 id="subject"></h1>
+          <div class="properties"><span id="formula"></span><span id="mass"></span></div>
+        </div>
+        <div id="views" role="group" aria-label="Molecular view">
+          <button data-view="2d" aria-pressed="true">2D structure</button>
+          <button data-view="ball" aria-pressed="false">Ball-and-stick</button>
+          <button data-view="space" aria-pressed="false">Space-filling</button>
+        </div>
+        <div id="stage">
+          <div id="art"></div>
+          <span id="finish"></span>
+          <button id="reset" aria-label="Reset angle" title="Reset angle" hidden>
+            <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6" /></svg>
+          </button>
+          <span id="hint"></span>
+        </div>
+        <div class="provenance">
+          <a id="source" target="_blank" rel="noopener noreferrer"></a><span id="method"></span>
+        </div>
+        <div id="samples" role="group" aria-label="Example compounds"></div>
+      </section>
+      <aside>
+        <div class="row">
+          <h2>Drawing style</h2>
+          <span id="count"></span>
+        </div>
+        <div id="looks" role="group" aria-label="Drawing style"></div>
+        <div id="options">
+          <div id="lineWeight">
+            <label for="weight">Bond weight</label>
+            <input id="weight" type="range" min="70" max="135" value="100" />
+            <button id="defaultWeight" aria-label="Reset bond weight">100%</button>
+          </div>
+          <label id="cipRow"><input id="cip" type="checkbox" />Stereo labels (R/S, E/Z)</label>
+          <div id="modelOptions" hidden>
+            <div id="legend" role="group" aria-label="Spotlight an element"></div>
+            <label><input type="checkbox" id="hydrogen" checked />Hydrogen</label>
+          </div>
+          <label><input id="clear" type="checkbox" />Transparent background</label>
+        </div>
+        <div id="structure">
+          <div class="row">
+            <h3>SMILES</h3>
+            <button id="copy">Copy</button>
+          </div>
+          <p id="notation" dir="ltr" tabindex="0"></p>
+        </div>
+      </aside>
+    </main>
+    <footer>
+      <span>SMILES and sketches stay in this browser. Names and CIDs go to PubChem.</span>
+      <a
+        id="credit"
+        href="https://github.com/cheminfo/openchemlib-js"
+        target="_blank"
+        rel="noopener noreferrer"
+        >OpenChemLib ↗</a
+      >
+    </footer>
+    <dialog id="guide" aria-labelledby="guideTitle">
+      <form method="dialog"><button class="exit" aria-label="Close guide">×</button></form>
+      <h2 id="guideTitle">Draw a compound</h2>
+      <p>
+        Try <b>Aspirin</b> by name or <b>2244</b> by CID. Names can be ambiguous. Check the linked PubChem
+        record for the exact compound and stereochemistry.
+      </p>
+      <p>
+        Choose <b>SMILES</b> to work locally. Try <b>CCO</b> for ethanol or <b>c1ccccc1</b> for benzene. Use
+        <b>Edit structure</b> to sketch atoms, rings and bonds. Applying a sketch lays it out again.
+      </p>
+      <p>
+        The 2D diagram shows bond order and specified stereochemistry. Check the wedges, labels and charges
+        before publication. Local drawings support up to 250 explicit atoms.
+      </p>
+      <p>
+        Both 3D views use one computed OpenChemLib conformer. Unspecified stereochemistry may be assigned
+        for illustration. The model is not an experimental crystal structure. Use
+        <a href="crystals.html">Crystals</a> for CIF data.
+      </p>
+      <p>
+        Drag to turn the 3D model or use arrow keys. Select an element to highlight it. Space-filling uses
+        approximate van der Waals radii. Export uses the current drawing.
+      </p>
+      <p class="fine">
+        <a href="chemistry/ocl/LICENSE.txt" target="_blank" rel="noopener">OpenChemLib 9.26.0 licence ↗</a>
+        ·
+        <a href="https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest" target="_blank" rel="noopener noreferrer"
+          >PubChem ↗</a
+        >
+      </p>
+    </dialog>
+    <dialog id="download" aria-labelledby="downloadTitle">
+      <form method="dialog"><button class="exit" aria-label="Close export">×</button></form>
+      <h2 id="downloadTitle">Export drawing</h2>
+      <div id="choices">
+        <button data-format="pptx">PowerPoint <span>Editable shapes</span></button>
+        <button data-format="svg">SVG <span>Vector drawing</span></button>
+        <button data-format="png">PNG <span>Double resolution</span></button>
+        <button data-format="json">Studio <span>Figure graph · JSON</span></button>
+      </div>
+      <p id="saving" class="fine" role="status"></p>
+    </dialog>
+    <dialog id="sketch" aria-labelledby="sketchTitle">
+      <form method="dialog"><button class="exit" aria-label="Cancel edit">×</button></form>
+      <h2 id="sketchTitle">Edit structure</h2>
+      <p>Select a tool, then draw on the canvas. Apply to generate a new layout from your sketch.</p>
+      <div id="editor"></div>
+      <p id="sketchError" role="alert"></p>
+      <div class="row">
+        <button id="blank">Clear sketch</button><button id="apply" class="solid">Apply structure</button>
+      </div>
+    </dialog>
+  </body>
+</html>

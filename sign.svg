@@ -1,3 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" stroke="#163eaf" stroke-width="1.4" fill="none">
-  <g transform="rotate(-34 18 18)"><ellipse cx="18" cy="18" rx="13" ry="17"/><ellipse cx="18" cy="18" rx="9.5" ry="17"/><ellipse cx="18" cy="18" rx="5.8" ry="17"/><ellipse cx="18" cy="18" rx="1.95" ry="17"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Sci Vector</title>
+  <path fill="#1D42AB" d="M86.73 9.64C65.07 -1.19 38.74 7.59 27.91 29.24C17.08 50.9 25.86 77.23 47.51 88.06L86.73 9.64Z"/>
+  <path fill="#EB633D" d="M76.92 29.24C66.09 23.83 52.93 28.22 47.51 39.05C42.1 49.87 46.49 63.04 57.32 68.46L76.92 29.24Z"/>
+  <path fill="#1D42AB" d="M80.49 39.94C102.14 50.77 110.92 77.1 100.09 98.76C89.26 120.41 62.93 129.19 41.27 118.36L80.49 39.94Z"/>
+  <path fill="#EB633D" d="M70.68 59.54C81.51 64.96 85.9 78.13 80.49 88.95C75.07 99.78 61.91 104.17 51.08 98.76L70.68 59.54Z"/>
 </svg>

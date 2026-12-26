@@ -271,7 +271,7 @@
     flex-wrap: wrap;
   }
 }
-@media (max-width: 409px) {
+@media (max-width: 430px) {
   header nav {
     gap: 9px;
     font-size: 0.8rem;
@@ -288,8 +288,8 @@
     gap: 8px;
     font-size: 0.77rem;
   }
-  header .identity img {
-    display: none;
+  header .identity {
+    font-size: 5.6vw;
   }
   #assistant .routes {
     gap: 14px;

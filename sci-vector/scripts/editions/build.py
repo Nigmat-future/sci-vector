@@ -10,7 +10,7 @@ from harness.exports import write_set
 from harness.graph import save_scene
 from spatial.examples import EXAMPLES
 from spatial.model import Finish, Recipe
-from spatial.render import draw
+from spatial.render import Projection, paint_view
 
 from .gallery import compile_deck, contact_sheet, gallery
 
@@ -111,6 +111,9 @@ def build(
         for finish in finishes
     ]
     with new_output(Path(out)) as stage:
+        if checkpoint:
+            checkpoint("Projecting the scene and shadows…")
+        projection = Projection(base, draft=draft, reuse=len(jobs) > 1)
 
         def render(job):
             finish, palette, recipe, mapping = job
@@ -118,7 +121,7 @@ def build(
                 checkpoint(f"Drawing {palette} / {finish}…")
             folder = stage / (palette + "-" + finish)
             folder.mkdir()
-            scene, record = draw(recipe, draft=draft)
+            scene, record = paint_view(projection, recipe)
             record.update(
                 draft=draft,
                 palette=palette,
@@ -151,6 +154,7 @@ def build(
         else:
             with ThreadPoolExecutor(max_workers=workers) as pool:
                 rows = list(pool.map(render, jobs))
+        projection = None  # Release depth buffers before loading native slides.
         if checkpoint:
             checkpoint("Assembling the comparison deck and PDF…")
         (stage / "original.json").write_text(base.model_dump_json(), encoding="utf8")

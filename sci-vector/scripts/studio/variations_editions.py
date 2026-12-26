@@ -9,7 +9,7 @@ from harness.graph import Graph, Identifier
 from harness.sources import save_json
 from pydantic import Field, model_validator
 from spatial.model import Finish
-from spatial.render import draw
+from spatial.render import Projection, draw, paint_view
 
 from .jobs import checkpoint
 from .library import install, snapshot
@@ -51,10 +51,13 @@ class Pick(Study):
 def proof(folder: Path, request: Study) -> dict:
     checked(folder, request.expected)
     rows = []
-    for i, (finish, palette) in enumerate(request.order, 1):
-        checkpoint(f"Comparing edition {i} of {len(request.order)}…")
+    order = request.order
+    checkpoint("Projecting the scene and shadows…")
+    projection = Projection(request.recipe, draft=True, reuse=len(order) > 1)
+    for i, (finish, palette) in enumerate(order, 1):
+        checkpoint(f"Comparing edition {i} of {len(order)}…")
         recipe, mapping = variant(request.recipe, finish, palette, request.keep)
-        scene, source = draw(recipe, draft=True)
+        scene, source = paint_view(projection, recipe)
         rows.append(
             {
                 "label": palette.title() + " / " + finish.title(),

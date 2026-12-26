@@ -2,10 +2,8 @@
 
 import json
 from html import escape
-from io import BytesIO
 from math import ceil
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
 
 from harness.scene import typeface
 from PIL import Image, ImageDraw, ImageFont
@@ -13,71 +11,27 @@ from PIL import Image, ImageDraw, ImageFont
 
 def compile_deck(stage, rows, title):
     """Read our own shape-only exports. A slide with media would need new relationships."""
+    from harness.slides import write_deck
     from pypdf import PdfWriter
 
-    with ZipFile(stage / "editions.pptx", "w", ZIP_DEFLATED) as deck:
-        _slides(deck, stage, rows, title)
+    def entries():
+        for row in rows:
+            notes = (
+                title
+                + " | "
+                + row["label"]
+                + "\nSchematic illustration. Geometry and colours are illustrative."
+            )
+            if row["issues"]:
+                notes += "\nHidden or small: " + ", ".join(row["issues"])
+            yield stage / row["path"] / "figure.pptx", row["label"], notes
+
+    write_deck(stage / "editions.pptx", title, entries())
     pdf = PdfWriter()
     for row in rows:
         pdf.append(stage / row["path"] / "figure.pdf", outline_item=row["label"])
     pdf.write(str(stage / "editions.pdf"))
     pdf.close()
-
-
-def _slides(deck, stage, rows, title):
-    from pptx import Presentation
-    from pptx.enum.shapes import MSO_SHAPE_TYPE
-
-    book = Presentation()
-    book.core_properties.title = title
-    book.core_properties.author = "Sci Vector"
-    supported = (
-        MSO_SHAPE_TYPE.AUTO_SHAPE,
-        MSO_SHAPE_TYPE.FREEFORM,
-        MSO_SHAPE_TYPE.GROUP,
-        MSO_SHAPE_TYPE.TEXT_BOX,
-    )
-    for i, row in enumerate(rows):
-        folder = stage / row["path"]
-        source = Presentation(folder / "figure.pptx")
-        if not i:
-            book.slide_width, book.slide_height = (
-                source.slide_width,
-                source.slide_height,
-            )
-        if (source.slide_width, source.slide_height) != (
-            book.slide_width,
-            book.slide_height,
-        ):
-            raise ValueError("The slides must have matching page sizes.")
-        slide = book.slides.add_slide(book.slide_layouts[6])
-        src = source.slides[0]
-        if any(shape.shape_type not in supported for shape in src.shapes):
-            raise ValueError("Only native Sci Vector paths and text are supported.")
-        # Each figure uses the same blank layout. Write its native slide directly
-        # so lxml never has to adopt large path trees into another document.
-        src.name = row["label"]
-        deck.writestr(slide.part.partname.lstrip("/"), src.part.blob)
-        src.element.spTree.clear()  # Release paths even if the package has cycles.
-        slide.notes_slide.notes_text_frame.text = (
-            title
-            + " | "
-            + row["label"]
-            + "\nSchematic illustration. Geometry and colours are illustrative."
-            + (
-                "\nHidden or small: " + ", ".join(row["issues"])
-                if row["issues"]
-                else ""
-            )
-        )
-    # Keep python-pptx's relationships, notes, dimensions and slide order.
-    shell = BytesIO()
-    book.save(shell)
-    slides = set(deck.namelist())
-    with ZipFile(shell) as template:
-        for name in template.namelist():
-            if name not in slides:
-                deck.writestr(name, template.read(name))
 
 
 def _font(family, size, bold=False):

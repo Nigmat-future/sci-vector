@@ -5,7 +5,6 @@ from __future__ import annotations
 import base64
 import json
 import shutil
-from copy import deepcopy
 from io import BytesIO
 from pathlib import Path
 
@@ -13,8 +12,8 @@ from harness.delivery import new_output
 from harness.exports import render_png, svg_text, write_set
 from harness.graph import save_scene
 from harness.scene import typeface
+from harness.slides import write_deck
 from PIL import Image, ImageDraw, ImageFont
-from pptx import Presentation
 from spatial.render import draw
 
 from .flight import Flight
@@ -41,27 +40,13 @@ def _image(svg, width):
         return flat
 
 
-def _keyframe(stage, number, recipe, scene, source, draft, deck, svg):
+def _keyframe(stage, number, recipe, scene, source, draft, svg):
     path = stage / "keys" / f"{number:03}"
     path.mkdir(parents=True)
     (path / "scene.json").write_text(recipe.model_dump_json(), encoding="utf8")
     _json(path / "source.json", dict(source, draft=draft))
     save_scene(scene, path / "graph.json")
     write_set(scene, path, svg=svg)
-    single = Presentation(path / "figure.pptx")
-    if deck is None:
-        deck = single
-        slide = deck.slides[0]
-    else:
-        slide = deck.slides.add_slide(deck.slide_layouts[6])
-        # write_set emits only native shapes and groups, without media or
-        # linked resources. Reuse just the shape elements, leaving slide
-        # relationships and notes to python-pptx.
-        for shape in single.slides[0].shapes:
-            slide.shapes._spTree.insert_element_before(
-                deepcopy(shape.element), "p:extLst"
-            )
-    slide.name = f"Frame {number:03}"
     notes = [
         f"{recipe.title}  /  frame {number:03}",
         f"Camera {recipe.camera.azimuth:.2f}°, elevation {recipe.camera.elevation:.2f}°",
@@ -71,8 +56,7 @@ def _keyframe(stage, number, recipe, scene, source, draft, deck, svg):
         f"Plane {i} offset {p.offset:.4g}" for i, p in enumerate(recipe.cuts, 1)
     )
     notes.extend([source["note"], source["visibility"]["message"]])
-    slide.notes_slide.notes_text_frame.text = "\n".join(filter(None, notes))
-    return deck
+    return path / "figure.pptx", f"Frame {number:03}", "\n".join(filter(None, notes))
 
 
 def _gif(images, flight, path):
@@ -211,7 +195,7 @@ def build(recipe, plan, out, *, checkpoint=None):
         )
     width = round(plan.size * recipe.w / max(recipe.w, recipe.h))
     images, entries = [], []
-    deck = None
+    slides = []
     with new_output(out) as stage:
         (stage / "scene.json").write_text(recipe.model_dump_json(), encoding="utf8")
         for i in range(plan.frames):
@@ -240,12 +224,12 @@ def build(recipe, plan, out, *, checkpoint=None):
                         or entries[-1]["edge"] != final["edge"]
                     ),
                 }
-                deck = _keyframe(
-                    stage, i + 1, sample, scene, source, plan.draft, deck, svg
+                slides.append(
+                    _keyframe(stage, i + 1, sample, scene, source, plan.draft, svg)
                 )
         if checkpoint:
             checkpoint("Assembling editable slides and playback…")
-        deck.save(stage / "keyframes.pptx")
+        write_deck(stage / "keyframes.pptx", recipe.title[:220], slides)
         report = {
             "format": "sci-vector.orbit/1",
             "title": recipe.title,

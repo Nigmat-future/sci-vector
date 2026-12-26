@@ -6,6 +6,7 @@ from zipfile import ZipFile
 import pytest
 from harness import exports
 from harness.scene import Box, Scene
+from harness.slides import write_deck
 from pptx import Presentation
 from pptx.util import Pt
 from pypdf import PdfReader
@@ -54,3 +55,28 @@ def test_parallel_templates_do_not_share_content_or_dimensions(tmp_path):
 
     with ThreadPoolExecutor(2) as pool:
         list(pool.map(save, range(8)))
+
+
+def test_slide_assembly_checks_shape_types_sizes_and_escapes_labels(tmp_path):
+    base, wide = tmp_path / "base.pptx", tmp_path / "wide.pptx"
+    exports.write_powerpoint(figure(), base)
+    exports.write_powerpoint(figure(width=800), wide)
+    out = tmp_path / "book.pptx"
+    first = (base, 'A & B <C> "D"', "Notes")
+    write_deck(out, "Two pages", [first, (base, "Second", "Next")])
+    book = Presentation(out)
+    assert book.slides[0].name == first[1]
+    assert book.slides[1].notes_slide.notes_text_frame.text == "Next"
+    assert len(book.slides[1].shapes[0].shapes) == 2
+    with pytest.raises(ValueError, match="matching page sizes"):
+        write_deck(out, "Mixed", [first, (wide, "Wide", "")])
+
+    other = tmp_path / "other.pptx"
+    with ZipFile(base) as src, ZipFile(other, "w") as dst:
+        for name in src.namelist():
+            data = src.read(name)
+            if name == "ppt/slides/slide1.xml":
+                data = data.replace(b"</p:grpSp>", b"<p:pic/></p:grpSp>")
+            dst.writestr(name, data)
+    with pytest.raises(ValueError, match="native"):
+        write_deck(out, "Picture", [(other, "Image", "")])

@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 2, 3, 4]
+        n: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -25,7 +25,7 @@ jobs:
       - run: git worktree add ../base135 v1.3.5
       - shell: pwsh
         run: |
-          python tools/_boot.py . 12 1
-          python tools/_boot.py ../base135 12 1
-          python tools/_boot.py . 12 1
-          python tools/_boot.py ../base135 12 1
+          python tools/_boot.py . 14
+          python tools/_boot.py ../base135 14
+          python tools/_boot.py . 14
+          python tools/_boot.py ../base135 14

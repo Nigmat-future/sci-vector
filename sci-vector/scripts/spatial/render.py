@@ -285,8 +285,6 @@ def texture(layer, plate, visible, tones, finish, silhouette):
 
 def ground(recipe, view, shadow, draft):
     floor = recipe.light.ground
-    if not shadow or floor is None or view.basis[2, 2] < 0.02:
-        return
     # Intersect the camera rays with the horizontal receiver, in strips.
     field = np.zeros((view.h, view.w), np.float32)
     right, up, eye = view.basis
@@ -335,20 +333,39 @@ class Projection:
             if recipe.light.shadows
             else None
         )
-        self.ground = ground(recipe, self.view, self.shadow, draft)
         self.regions = list(regions(self.view, bodies))
         self.samples = {}
+        self.ground = None
+        if (
+            self.shadow is not None
+            and recipe.light.ground is not None
+            and self.view.basis[2, 2] >= 0.02
+        ):
+            if draft or reuse:
+                self.ground = ground(recipe, self.view, self.shadow, draft)
+            else:
+                # Both passes only read the lamp. Keep the worker local to this draw.
+                from concurrent.futures import ThreadPoolExecutor
+
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    pending = pool.submit(ground, recipe, self.view, self.shadow, draft)
+                    self._prepare(pending)
+                    self.ground = pending.result()
         if reuse:
             self._prepare()
 
-    def _prepare(self):
+    def _prepare(self, pending=None):
         # Cache only depth, section flags and the finish-independent light terms.
         # Oversized scenes still share world geometry, the lamp and ground.
         budget = MAX_SAMPLE_BYTES
         for i, (body, bounds) in enumerate(self.regions):
             x, y, r, b = bounds
-            # Each pixel needs at least a float64 depth and two boolean masks.
-            if (r - x) * (b - y) * 10 > budget:
+            # Depth and two masks take 10 bytes per pixel. Three light terms
+            # add up to 24 more. Never risk recomputing a single-view surface.
+            pixels = (r - x) * (b - y)
+            if pending is not None and (pending.done() or pixels * 34 > budget):
+                break
+            if pixels * 10 > budget:
                 continue
             s = Surface(self.view, body, self.recipe.cuts, bounds)
             light = lighting(s, self.recipe, self.shadow)

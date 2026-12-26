@@ -97,6 +97,25 @@ def test_cap_shell_and_wedge():
     assert front(recipe(sphere(cut=False), cuts=[cut]))[150, 150] == pytest.approx(2)
 
 
+def test_full_ground_and_camera_match_uncached_serial_draw(monkeypatch):
+    from spatial import render
+
+    model = Recipe(
+        title="Ground",
+        w=600,
+        h=600,
+        camera=Camera(elevation=30, span=7),
+        light=Light(ground=-2),
+        items=[sphere()],
+    )
+    actual = draw(model)
+    assert actual[0].get("shadow").marks
+    monkeypatch.setattr(render, "MAX_SAMPLE_BYTES", 0)
+    serial = render.Projection(model, reuse=True)
+    assert not serial.samples
+    assert actual == render.paint_view(serial, model)
+
+
 def test_hollow_shell_depth_and_normals_across_strips():
     cut = Cut(azimuth=0, elevation=0)
     r = recipe(sphere(wall=0.5), cuts=[cut])

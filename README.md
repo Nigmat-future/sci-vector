@@ -4,6 +4,8 @@
 
 Version 1.4.3 lets you [follow one atom across crystal views](docs/crystals.md#follow-an-atom-across-views), [compare three vesicle cuts](docs/section-series.md) and [rotate one lattice over another to explore moiré patterns](docs/moire.md). The PowerPoint exports keep the views, detail drawings and lattices editable.
 
+**Open in your browser** · [Vesicle sections](https://sci-vector.pages.dev/sections) · [Moiré patterns](https://sci-vector.pages.dev/moire) · [Linked crystal views](https://sci-vector.pages.dev/crystals)
+
 When a name points to the wrong object, [choose the target on the drawing](docs/editing.md#choosing-objects) or [save a project alias](docs/editing.md#keep-names-for-this-project). To revise a composite figure, [replace one panel](docs/plates.md#replace-one-panel) while keeping edits and source revisions in the other panels. [Run the current source](docs/studio.md#run-locally).
 
 Version 1.4.2 adds an [art-direction guide](sci-vector/references/art-direction.md) to the Skill. It covers how to brief a sculpted figure, judge it from the saved image, write corrections that can be carried out and keep a set consistent. Drawing, Studio and export are the same as in 1.4.1.

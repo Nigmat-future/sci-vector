@@ -1,5 +1,10 @@
 # Three vesicle sections
 
+[Open the browser study](https://sci-vector.pages.dev/sections) or [start with the hatched detail](https://sci-vector.pages.dev/sections?cut=deep&style=etched).
+The page loads the same fixed views prepared by Studio. Switch cuts below the
+figure and choose **Enlarge detail** to inspect the observation field. Exports
+retain the entire plate, including the overview.
+
 Open **Tools → Cutaway studies → Compare three vesicle cuts** in Studio.
 The preset uses the bundled vesicle model, independently of the current drawing
 and the controls for a custom study. Return with **Back to custom study** or

@@ -1,3 +1,4 @@
+@import './moire-plate.css';
 .moire{
   --paper:#f8f6ed;--blue:#15364d;--copper:#c84e24;
   width:min(1240px,95vw);max-width:none;max-height:94dvh;padding:0 clamp(16px,2.6vw,36px);
@@ -11,14 +12,6 @@
 .moire h2{font:italic 530 clamp(1.75rem,3vw,2.7rem)/1 var(--serif);letter-spacing:-.02em}
 .moire-body{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,25vw,340px);align-items:center;gap:2.5vw;padding:20px 0}
 .moire-plate{width:100%;max-height:66dvh;overflow:visible}
-.moire-plate text{fill:currentColor;stroke:none;text-anchor:middle}
-.moire-detail{font:500 1.9px var(--sans)}
-.moire-guide,.moire-ring,.moire-ruler line{stroke:currentColor;stroke-width:.17;fill:none}
-.moire-plate .moire-halo{fill:none;stroke:var(--paper);stroke-width:.53}
-.moire-ruler line{stroke-width:.24}
-.moire-ruler>circle{stroke:var(--paper);stroke-width:.22;fill:currentColor}
-.moire-ruler g circle{fill:var(--paper)}
-.moire-ruler text{font:italic 600 2.35px var(--serif)}
 .moire-panel{display:grid;gap:18px;min-width:0}
 .moire-panel label{font-weight:580}
 .moire-panel output{font:italic 550 1.7rem/1 var(--serif)}
@@ -55,7 +48,5 @@
 }
 @media(max-width:530px){
   .moire{padding:0 14px;border:0}
-  .moire-detail{font-size:2.85px}
   .moire-panel output{font-size:1.48rem}
-  .moire-ruler text{font-size:2.7px}
 }

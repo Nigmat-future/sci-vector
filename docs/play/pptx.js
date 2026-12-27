@@ -241,7 +241,7 @@ async function compress(blob) {
   return { method: 0, crc: ~crc, bytes };
 }
 
-async function zip(parts) {
+export async function zipPresentation(parts) {
   const files = [],
     directory = [];
   let offset = 0,
@@ -286,5 +286,5 @@ export async function pptx(graph, widthMM) {
     long = Math.max(graph.w, graph.h);
   if (!(short > 0 && long <= 56 * short)) throw new Error('Unsupported PowerPoint slide dimensions.');
   const unit = widthMM ? widthMM * 36000 / graph.w : Math.max((graph.poster ? 2592 : 960) / long, 72 / short) * 12700;
-  return zip(presentation(graph, unit));
+  return zipPresentation(presentation(graph, unit));
 }

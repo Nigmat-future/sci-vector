@@ -4,6 +4,13 @@
 
 Use a current browser with JavaScript, SVG and the Compression Streams API. The pages load static files from GitHub Pages. Manual edits and exports run in the tab without an account, Office or a model.
 
+## Compare sections and lattices
+
+- [Vesicle sections](https://sci-vector.pages.dev/sections) uses the [three fixed cuts](section-series.md) from Studio. Choose a cut below the plate and switch between two-tone, full colour and hatched views. **Enlarge detail** keeps the same field in view as you change cuts. SVG and PDF save the entire selected plate at 183 mm. PowerPoint includes all three cuts in the selected style.
+- [Moiré patterns](https://sci-vector.pages.dev/moire) shows [two triangular lattices](moire.md) at equal spacing. Select **Both** and move the twist slider from 5° to 9°. PowerPoint captures both editable groups at the selected twist.
+
+Copy the address after changing the controls to share that view. For a local build, the checked-in files under `docs/play` are ready to serve. Run `python tools/build_visual_studies.py` after changing the Studio artwork. Use `--only sections` or `--only moire` to rebuild one study.
+
 ## Browse the gallery
 
 [Open the gallery](https://nigmat-future.github.io/sci-vector/gallery.html?plate=paired) or run `python tools/preview_site.py` from a checkout for a local preview. The preview serves only the static site on loopback. Stop it with Ctrl+C or restart after four hours.

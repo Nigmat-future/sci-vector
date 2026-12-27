@@ -26,6 +26,8 @@ out/
 !docs/media/receptor-parts.pptx
 !docs/media/vesicle-detail.pptx
 !docs/media/motion-uptake.pptx
+!docs/play/section-plates/*.pdf
+!docs/play/section-plates/*.pptx
 .ruff_cache/
 **/pack.json
 **/sources.json

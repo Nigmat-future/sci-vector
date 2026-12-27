@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fcfcf8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="Turn two triangular lattices through 0–12 degrees. Inspect the pattern at 4× and export both lattices as independently rotatable PowerPoint groups." />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+    <title>Moiré patterns · Sci Vector</title>
+    <link rel="canonical" href="https://nigmat-future.github.io/sci-vector/moire.html" />
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="play.css" />
+    <link rel="stylesheet" href="moire-plate.css" />
+    <link rel="stylesheet" href="visual-studies.css" />
+    <script type="module" src="moire.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="identity" href="./">
+        <img src="sign.svg" alt="" width="36" height="36" />
+        <img class="wordmark" src="wordmark.svg" alt="Sci Vector" width="429" height="73" />
+      </a>
+      <nav aria-label="Visual studies">
+        <a href="crystals.html">Crystals</a>
+        <a href="sections.html">Sections</a>
+        <a href="moire.html" aria-current="page">Moiré</a>
+      </nav>
+    </header>
+    <main>
+      <section class="study" aria-labelledby="title">
+        <div class="caption">
+          <em>Fig. 2</em><h1 id="title">Moiré patterns</h1>
+          <button id="restore" disabled>Reset</button>
+        </div>
+        <div class="field" id="lattices" aria-busy="true">
+          <p role="status">Drawing the lattices…</p>
+          <button id="retry" hidden>Try again</button>
+        </div>
+        <div class="twist">
+          <label for="angle">Upper twist <i>θ</i></label>
+          <input id="angle" type="range" min="0" max="12" step="0.1" value="5" disabled />
+          <output for="angle" id="degrees">5.0°</output>
+        </div>
+      </section>
+      <aside aria-label="Lattice settings">
+        <div>
+          <h2>Visible lattices</h2>
+          <div class="options" id="layers" role="group" aria-label="Visible lattices" inert>
+            <button value="lower">Lower</button>
+            <button value="upper">Upper</button>
+            <button value="both" aria-pressed="true">Both</button>
+          </div>
+        </div>
+        <div class="reading moire-reading" role="status">
+          <h2 id="ratio">Envelope length</h2>
+          <p id="explanation"></p>
+          <p id="formula" hidden>L / a = 1 / [2 sin(θ / 2)]</p>
+        </div>
+        <div class="delivery">
+          <button class="solid" data-format="pptx" disabled>Download PowerPoint
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v14m-5-5 5 5 5-5M4 16v5h16v-5" /></svg>
+          </button>
+          <p>The slide includes both lattices at this twist. Rotate the upper group in PowerPoint. The text stays fixed.</p>
+          <p class="message" role="status" id="saving"></p>
+        </div>
+      </aside>
+    </main>
+    <footer>
+      <span>Two rigid triangular lattices of equal spacing. The envelope need not be an exact atomic supercell.</span>
+      <a href="https://github.com/Nigmat-future/sci-vector/blob/main/docs/moire.md" target="_blank" rel="noopener">How to read the scale ↗</a>
+    </footer>
+    <noscript>Enable JavaScript to rotate the lattices.</noscript>
+  </body>
+</html>

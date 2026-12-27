@@ -10,6 +10,26 @@ ROOT = Path(__file__).resolve().parents[1]
 PLAY = ROOT / "docs" / "play"
 GITHUB = "https://nigmat-future.github.io"
 STATIC_ONLY = {".nojekyll", "cod-ids.svz", "cod.js", "crystals.js"}
+PAGES = ("molecules", "crystals", "chemistry", "sections", "moire")
+PUBLIC_EXTENSIONS = {
+    ".css",
+    ".html",
+    ".js",
+    ".mjs",
+    ".txt",
+    ".svg",
+    ".svz",
+    ".png",
+    ".pyz",
+    ".woff2",
+    ".json",
+}
+FINISHES = ("focused", "original", "etched")
+SECTION_FILES = {
+    f"section-plates/{cut}-{finish}.pdf"
+    for cut in ("shallow", "middle", "deep")
+    for finish in FINISHES
+} | {f"section-plates/{finish}.pptx" for finish in FINISHES}
 
 
 def build(output: Path, domain: str) -> None:
@@ -25,6 +45,7 @@ def build(output: Path, domain: str) -> None:
     # Only this public application is staged. Exclude personal inputs, tests,
     # build folders and the snapshot lookup used by the GitHub Pages version.
     names.update(("crystals.html", "crystals.css", "chemistry.html"))
+    names.update(SECTION_FILES)
     names.update(
         "chemistry/" + item
         for item in (
@@ -51,20 +72,7 @@ def build(output: Path, domain: str) -> None:
         if (
             not source.resolve().is_relative_to(PLAY)
             or source.is_symlink()
-            or source.suffix
-            not in {
-                ".css",
-                ".html",
-                ".js",
-                ".mjs",
-                ".txt",
-                ".svg",
-                ".svz",
-                ".png",
-                ".pyz",
-                ".woff2",
-                ".json",
-            }
+            or (name not in SECTION_FILES and source.suffix not in PUBLIC_EXTENSIONS)
         ):
             raise ValueError("Unexpected public asset " + name)
         target = output / name
@@ -75,7 +83,7 @@ def build(output: Path, domain: str) -> None:
             if source.suffix == ".html":
                 text = text.replace(GITHUB + "/sci-vector/", origin + "/")
                 text = text.replace(" https://datasets-server.huggingface.co/rows", "")
-                for page in ("molecules", "crystals", "chemistry", "studies"):
+                for page in (*PAGES, "studies"):
                     text = text.replace(
                         origin + "/" + page + ".html", origin + "/" + page
                     )
@@ -85,7 +93,7 @@ def build(output: Path, domain: str) -> None:
                     "const origin = '" + GITHUB + "';",
                     "const origin = '" + origin + "';",
                 )
-            for page in ("molecules", "crystals", "chemistry"):
+            for page in PAGES:
                 text = text.replace('href="' + page + '.html"', 'href="/' + page + '"')
             data = text.encode("utf8")
         target.write_bytes(data)

@@ -172,18 +172,20 @@ def powerpoint(angle: float) -> bytes:
     return out.getvalue()
 
 
+def model():
+    return {
+        "rows": list(rows()),
+        "radius": RADIUS,
+        "dot": DOT,
+        "lower": BLUE,
+        "upper": COPPER,
+        "opacity": OPACITY,
+        "maxAngle": MAX_ANGLE,
+    }
+
+
 def register(router: APIRouter) -> None:
-    @router.get("/teaching/moire")
-    def model():
-        return {
-            "rows": list(rows()),
-            "radius": RADIUS,
-            "dot": DOT,
-            "lower": BLUE,
-            "upper": COPPER,
-            "opacity": OPACITY,
-            "maxAngle": MAX_ANGLE,
-        }
+    router.get("/teaching/moire")(model)
 
     @router.get("/teaching/moire.pptx")
     def export(

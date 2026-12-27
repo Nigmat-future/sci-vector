@@ -1,5 +1,8 @@
 # Moiré patterns
 
+[Open the browser study](https://sci-vector.pages.dev/moire) or [try a 9° twist](https://sci-vector.pages.dev/moire?angle=9&layer=both).
+The browser and Studio share the same geometry, measuring line and 4× detail.
+
 In Studio, open **Tools → Draw & compare → Moiré patterns**. The teaching plate opens over the current figure. Close it with **Close** or Escape to return to the same project.
 
 1. Start with **Both** at 5°. The blue lower lattice stays fixed. The orange upper lattice turns about the common centre. Use the slider or its arrow keys to vary the twist from 0° to 12° in 0.1° steps.
@@ -22,6 +25,6 @@ This is a geometry demonstration. The envelope length need not be an exact atomi
 
 ## Editing the slide
 
-**Download PowerPoint** saves one slide with both layers at the selected twist, even when only one is visible in Studio. The magnifier and measuring line stay in the interactive view.
+**Download PowerPoint** saves one slide with both layers at the selected twist, even when only one is visible. The magnifier and measuring line stay in the interactive view.
 
 In PowerPoint, open the **Selection Pane** and select **Upper lattice**. In **Format Shape → Size & Properties**, set **Rotation** to 9° and then to 0°. Keep **Lower lattice** at 0°. Both native groups share one pivot. Each row is an editable compound path. The formula, reference values and notes are static text. Return to Studio for a live calculation.

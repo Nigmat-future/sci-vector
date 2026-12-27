@@ -93,6 +93,15 @@ def test_five_models_and_spheres_offline(page):
         assert original == page.locator("#art").inner_html()
         page.locator("[data-view=space]").click()
         assert not edges.count() and sites.count() == degree + 1
+        page.locator("[data-look=halo]").click()
+        assert page.locator("#art svg").evaluate("""svg => {
+            const {width, height} = svg.viewBox.baseVal;
+            return [...svg.querySelectorAll('[id^=site-]')].every(atom => {
+                const b = atom.getBBox();
+                return b.x >= 0 && b.y >= 0 && b.x + b.width <= width && b.y + b.height <= height;
+            });
+        }""")
+        page.locator("[data-look=porcelain]").click()
         page.locator("#shell").uncheck()
         assert sites.count() == count
         page.locator('[data-view="2d"]').click()

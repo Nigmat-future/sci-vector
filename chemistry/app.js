@@ -5,6 +5,7 @@ import { still, about, times, vector } from '../crystal/projection.js';
 import { readDiagram, drawDiagram, pens } from './diagram.js';
 import { classify, lookup, compute, examples } from './lookup.js';
 import { complexes, referenceFor, loadReference } from './complexes.js';
+import { library, suggestions } from './ligand-names.js';
 
 import { checkMolecule, checkedLayout } from './validate.js';
 
@@ -13,7 +14,7 @@ const press = (button, on) => button.setAttribute('aria-pressed', String(on));
 const twoDigits = (n) => String(n).padStart(2, '0');
 const viewNames = { '2d': '2D structure', ball: 'Ball-and-stick', space: 'Space-filling' };
 const inputs = {
-  name: ['Compound name', 'Search PubChem by name', 'text'],
+  name: ['Compound name', 'Compound or metal complex, e.g. carboplatin', 'text'],
   cid: ['PubChem CID', 'Enter a PubChem CID, e.g. 2244', 'numeric'],
   ccd: ['wwPDB ligand ID', 'Metal ligand ID, e.g. HEC · wwPDB', 'text'],
   smiles: ['SMILES', 'Paste SMILES, e.g. CCO · processed locally', 'text'],
@@ -165,7 +166,7 @@ function paint(quick = false) {
       ? [ref.method, ref.detail, model.shell && 'Coordination sphere only'].filter(Boolean).join(' · ')
       : 'Computed conformer · OpenChemLib' + (record.spatial.optimized ? ' + MMFF94s' : '');
   const title = [
-    record.title.slice(0, 180),
+    (record.name || record.title).slice(0, 180),
     sourceName(),
     !flat() && !record.ccd && ref?.source,
     method,
@@ -292,9 +293,11 @@ function show(next, initial = '2d') {
   turn = still;
   $('shell').checked = false;
   $('subject').textContent = record.title;
+  $('subject').title = record.name || record.title;
   $('structure').hidden = !editable();
   $('notation').textContent = record.smiles || '';
   const q = record.charge;
+  $('formula').title = q === null ? 'Formal charge unspecified in the wwPDB dictionary' : '';
   $('formula').textContent =
     record.formula.replace(/\d/g, (n) => '₀₁₂₃₄₅₆₇₈₉'[n]) +
     (q
@@ -320,6 +323,7 @@ function show(next, initial = '2d') {
 function cancel() {
   request?.abort();
   request = null;
+  $('matches').hidden = true;
   $('cancel').hidden = true;
   $('export').disabled = !record;
   $('edit').disabled = !editable();
@@ -357,27 +361,65 @@ async function work(message, run) {
     }
   }
 }
+function offerMatches(items, ambiguous = false) {
+  const list = $('matches');
+  list.hidden = !items.length;
+  if (list.hidden) return;
+  const label = document.createElement('strong');
+  label.textContent = ambiguous ? 'Choose a matching 3D structure' : 'Metal complexes · 3D';
+  list.replaceChildren(label);
+  for (const item of items) {
+    const button = document.createElement('button');
+    const name = document.createElement('span');
+    const detail = document.createElement('small');
+    const title = item.title || item.name;
+    name.textContent = title;
+    detail.textContent = [
+      item.formula,
+      item.metal + ' · ' + item.contacts + ' contacts',
+      item.source || 'CCD ' + item.id,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    button.append(name, detail);
+    button.onclick = () => {
+      $('entry').focus();
+      find({ mode: 'name', value: title, matches: [item] });
+    };
+    list.append(button);
+  }
+}
+
 function find(query, initial) {
+  if (query.matches?.length > 1) {
+    cancel();
+    offerMatches(query.matches, true);
+    $('matches').querySelector('button').focus();
+    return;
+  }
   const local = query.mode === 'smiles';
   const reference = referenceFor(query);
   const ccd = query.mode === 'ccd';
+  const entry = ccd ? library.get(query.value) : !reference && query.matches?.[0];
   inputMode(query.mode);
   $('entry').value = query.value;
-  const message = reference
-    ? 'Loading reference coordinates…'
-    : ccd
-      ? 'Looking up the ligand at RCSB PDB…'
-      : local
-        ? 'Drawing locally…'
-        : 'Looking up the compound at PubChem…';
+  const message =
+    reference || entry
+      ? 'Loading reference coordinates…'
+      : ccd
+        ? 'Looking up the ligand at RCSB PDB…'
+        : local
+          ? 'Drawing locally…'
+          : 'Looking up the compound at PubChem…';
   return work(message, async (signal) => {
     const timed = local ? signal : AbortSignal.any([signal, AbortSignal.timeout(15000)]);
-    if (ccd) {
+    if (entry || ccd) {
       let ligand;
       try {
-        const { loadLigand } = await import('./ligand.js');
-        ligand = await loadLigand(query.value, timed);
+        const { loadIndexed, loadLigand } = await import('./ligand.js');
+        ligand = entry ? await loadIndexed(entry, timed) : await loadLigand(query.value, timed);
       } catch (error) {
+        if (entry) throw Error('Could not load this 3D reference. Reload the page and try again.');
         if (error.name === 'TimeoutError') throw Error('The wwPDB request timed out.');
         if (error instanceof TypeError)
           throw Error('Could not load the wwPDB ligand. Check your connection.');
@@ -402,7 +444,21 @@ for (const button of $('modes').children)
   };
 $('entry').oninput = () => {
   cancel();
+  if (mode === 'name') offerMatches(suggestions($('entry').value));
 };
+for (const node of [$('entry'), $('matches')])
+  node.addEventListener('keydown', (event) => {
+    if ($('matches').hidden || event.isComposing) return;
+    if (event.key === 'Escape') {
+      $('matches').hidden = true;
+      $('entry').focus();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const buttons = [$('entry'), ...$('matches').querySelectorAll('button')];
+      const next = buttons.indexOf(event.target) + (event.key === 'ArrowDown' ? 1 : -1);
+      buttons[(next + buttons.length) % buttons.length].focus();
+    }
+  });
 $('lookup').onsubmit = (e) => {
   e.preventDefault();
   try {

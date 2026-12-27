@@ -11,12 +11,23 @@ export const examples = [
   },
 ];
 
+// Resolve ambiguous short names to a particular PubChem record, before SMILES detection.
+const aliases = new Map([
+  ['c60', 123591], ['c₆₀', 123591], ['富勒烯c60', 123591], ['碳60', 123591],
+  ['lsd', 5761], ['dmt', 6089],
+  ['士的宁', 441071], ['万古霉素', 14969], ['环孢素', 5284373],
+  ['雷帕霉素', 5284616], ['司美格鲁肽', 56843331],
+  ['二茂铁', 7611], ['顺铂', 5702198], ['血红素', 4973],
+  ['叶绿素a', 12085802], ['维生素b12', 165339223],
+]);
+
 export function classify(input, mode) {
   let value = input.trim();
   if (!value) throw Error('Enter a name, a PubChem CID or a SMILES string.');
   if (/^smiles\s*[:=]/i.test(value))
     return { mode: 'smiles', value: value.replace(/^smiles\s*[:=]\s*/i, '') };
   if (mode === 'smiles') return { mode, value };
+  if (mode === 'name' && aliases.has(value.toLowerCase())) return { mode, value };
   if (/^(?:(?:pubchem\s+)?cid[\s:#]*)?\d+$/i.test(value)) {
     mode = 'cid';
     value = value.match(/\d+$/)[0];
@@ -37,8 +48,9 @@ export function classify(input, mode) {
 }
 
 export async function lookup(query, signal) {
-  const { mode, value } = query;
-  if (mode === 'smiles') return { title: 'Custom structure', smiles: value };
+  if (query.mode === 'smiles') return { title: 'Custom structure', smiles: query.value };
+  const alias = query.mode === 'name' && aliases.get(query.value.toLowerCase());
+  const { mode, value } = alias ? { mode: 'cid', value: String(alias) } : query;
   const url =
     'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/' +
     mode +
@@ -88,7 +100,12 @@ export function compute(smiles, mode, signal) {
       reject(error);
     };
     const cancel = () => fail(signal.reason);
-    const timer = setTimeout(() => fail(Error('Calculation timed out. Try a smaller structure.')), 20000);
+    const timer = setTimeout(
+      () => fail(Error(mode === '3d'
+        ? '3D calculation reached 90 seconds. The 2D drawing is still available.'
+        : 'Calculation timed out. Try a smaller structure.')),
+      mode === '3d' ? 90000 : 20000,
+    );
     signal.addEventListener('abort', cancel, { once: true });
     worker.onmessage = ({ data }) => {
       if (data.job !== job) return;

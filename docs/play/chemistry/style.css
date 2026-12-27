@@ -96,6 +96,21 @@ button[aria-pressed='true'] {
   width: 22px;
   height: 22px;
 }
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+#cancel,
+#share {
+  color: var(--blue);
+  min-height: 32px;
+  flex: none;
+}
+#method {
+  flex: 1 1 13rem;
+  text-align: right;
+}
 #status {
   padding: 10px 0;
   margin: 0;
@@ -228,6 +243,7 @@ h1#subject {
   margin: 9px 0 17px;
 }
 #source[href],
+#method a,
 #copy,
 #guide a,
 #blank {

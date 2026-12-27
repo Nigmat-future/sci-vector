@@ -37,7 +37,8 @@ function* tokens(text) {
 
 const relevant = /^(?:_atom_site_(?:label|type_symbol|fract_[xyz]|occupancy|disorder_assembly|disorder_group|[ub]_iso_or_equiv|aniso_label|aniso_[ub]_(?:11|22|33|12|13|23))|_geom_bond_(?:atom_site_label_[12]|site_symmetry_[12]|distance)|_space_group_symop_(?:operation_xyz|id)|_symmetry_equiv_pos_(?:as_xyz|site_id))$/;
 const keep = /^_(?:cell_(?:length|angle)_.+|audit_block_doi|journal_paper_doi|chemical_(?:formula_sum|name_common)|cod_database_code|database_code_depnum_ccdc_archive|space_group_it_number|symmetry_int_tables_number|space_group_name_h-m_alt|symmetry_space_group_name_h-m)$/;
-export function readBlocks(raw) {
+// Both coreCIF and the wwPDB component dictionary use CIF 1.1 tables.
+export function readTables(raw, relevant, keep) {
   requireThat(raw.length<=maxBytes, 'Choose a coreCIF up to 16 MiB.');
   const text=raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
   requireThat(!/^#\\#CIF_2\.0/i.test(text),'CIF 2.0 is not supported. Use a CIF 1.1 coordinate file.');
@@ -82,6 +83,11 @@ export function readBlocks(raw) {
       put(key,take().value,false);
     } else throw Error('Expected CIF 1.1 data blocks and coordinate loops.');
   }
+  return {blocks,pdb};
+}
+
+export function readBlocks(raw) {
+  const {blocks,pdb}=readTables(raw,relevant,keep);
   const choices=blocks.filter(b=>b.cols._atom_site_label?.length);
   requireThat(choices.length,pdb?'PDBx/mmCIF coordinates belong in Molecules.':'No coreCIF atom sites. Choose a coordinate file with fractional positions.');
   return choices;

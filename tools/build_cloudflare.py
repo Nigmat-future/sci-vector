@@ -69,6 +69,9 @@ def build(output: Path, domain: str) -> None:
         "chemistry/" + item
         for item in (
             "app.js",
+            "complexes.js",
+            "complexes.json",
+            "ligand.js",
             "diagram.js",
             "engine.js",
             "lookup.js",

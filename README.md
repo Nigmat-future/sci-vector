@@ -91,7 +91,7 @@ Start a new Codex session. Send these two prompts in order. You can write both t
 
 ## Small-molecule drawings
 
-Open [Chemistry](https://sci-vector.pages.dev/chemistry) to draw a compound by name, PubChem CID or SMILES. Edit rings and bonds, compare the 2D diagram with a computed 3D conformer and export native PowerPoint shapes. [Examples, methods and limits](docs/chemistry.md)
+Open [Chemistry](https://sci-vector.pages.dev/chemistry) to draw a compound by name, PubChem CID or SMILES. Compare 2D diagrams with computed conformers, explore metal coordination in [cisplatin](https://sci-vector.pages.dev/chemistry?cid=5702198&view=ball) or [vitamin B12](https://sci-vector.pages.dev/chemistry?cid=165339223&view=ball), and export native PowerPoint shapes. [Examples, methods and limits](docs/chemistry.md)
 
 ## Crystal structures
 

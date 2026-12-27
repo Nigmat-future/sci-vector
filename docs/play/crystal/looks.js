@@ -328,7 +328,7 @@ function bond(draw,a,b,kind,style,w,c,dense,span){
       bond(draw,shift(a,t),shift(b,t),'single',style,w*(kind==='double'?.62:.46),c,dense,span);
     return;
   }
-  const gap=kind==='Ag-contact'||kind==='H-bond';
+  const gap=kind==='Ag-contact'||kind==='H-bond'||kind==='eta5';
   const stop=Math.min(gap?1.04:.68,dist/(a.r+b.r)*.86);
   const [t0,t1]=span||[stop*a.r/dist,1-stop*b.r/dist];
   const p=(t,d)=>pt(a.x+dx*t+nx*d*w,a.y+dy*t+ny*d*w);
@@ -341,7 +341,8 @@ function bond(draw,a,b,kind,style,w,c,dense,span){
       const t=t0+(t1-t0)*i/count;
       ops.push(['M',p(t,0)],['L',p(t+.48*(t1-t0)/count,0)]);
     }
-    draw(kind==='H-bond'?'Hydrogen bond':'Ag···Ag contact',ops,null,id==='poster'?ink:c,kind==='H-bond'?Math.max(w*.5,2.8):Math.max(w*.24,1.25));
+    const label=kind==='eta5'?'η⁵ ring contact':kind==='H-bond'?'Hydrogen bond':'Ag···Ag contact';
+    draw(label,ops,null,id==='poster'?ink:c,kind==='Ag-contact'?Math.max(w*.24,1.25):Math.max(w*.5,2.8));
   }else if(id==='poster'){
     line('Key line',ink,1.25);
     line('Ink',mix(page,ink,.70),.28,.29);
@@ -507,7 +508,8 @@ export function render(view,style,opts={}){
   const count=view.atoms.length,dense=count>74;
   const sites=view.atoms.map(([name,elem],i)=>{
     const [x,y,z]=points[i];
-    const size=opts.radii?.[elem]??((elementR[elem]||.34)*(dense?.81:1)*scale);
+    const base=i===view.metalIndex ? .51 : elementR[elem]||.34;
+    const size=opts.radii?.[elem]??(base*(dense?.81:1)*scale);
     return {name,elem,x,y,z,size,i};
   });
   const corners=view.cell?points.slice(count,count+8):[];
@@ -591,6 +593,7 @@ export function render(view,style,opts={}){
       }
       let c=palette.rod;
       if(kind==='H-bond')c=mix(c,palette.N,.85);
+      else if(kind==='coordination'||kind==='eta5')c=mix(c,palette[sites[view.metalIndex].elem],.76);
       else if(kind==='Ag-O'||kind==='Ag-contact')c=mix(c,palette.Ag,.79);
       else if(kind==='K-O')c=mix(c,palette.K,.79);
       const lead=leads(a)||leads(b),dim=pale(z,focus===u.elem||focus===v.elem,lead),col=mix(c,page,dim);

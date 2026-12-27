@@ -4,6 +4,7 @@ import { downloadFile } from '../files.js';
 import { still, about, times, vector } from '../crystal/projection.js';
 import { readDiagram, drawDiagram, pens } from './diagram.js';
 import { classify, lookup, compute, examples } from './lookup.js';
+import { complexes, referenceFor, loadReference } from './complexes.js';
 
 import { checkMolecule, checkedLayout } from './validate.js';
 
@@ -14,6 +15,7 @@ const viewNames = { '2d': '2D structure', ball: 'Ball-and-stick', space: 'Space-
 const inputs = {
   name: ['Compound name', 'Search PubChem by name', 'text'],
   cid: ['PubChem CID', 'Enter a PubChem CID, e.g. 2244', 'numeric'],
+  ccd: ['wwPDB ligand ID', 'Metal ligand ID, e.g. HEC · wwPDB', 'text'],
   smiles: ['SMILES', 'Paste SMILES, e.g. CCO · processed locally', 'text'],
 };
 let mode = 'name',
@@ -26,6 +28,22 @@ let record, model, modelTools, current, request, drag, frame, samples, editor, s
 const stage = $('stage');
 const flat = () => view === '2d';
 const style = () => (flat() ? pens[pen] : modelTools.materials[material]);
+const sourceName = () =>
+  record.ccd
+    ? record.reference.source
+    : record.cid
+      ? 'PubChem CID ' + record.cid
+      : record.edited
+        ? 'Local sketch'
+        : 'Local SMILES';
+const editable = () => Boolean(record?.smiles);
+async function loadModelTools() {
+  try {
+    modelTools ??= await import('./model.js');
+  } catch {
+    throw Error('Could not load the 3D drawing tools. Reload to try again.');
+  }
+}
 
 function status(message = '', error = false) {
   $('status').textContent = message;
@@ -36,14 +54,29 @@ studioAction({
   report: status,
   artwork() {
     if (!current) paint();
-    const source = record.cid ? 'PubChem CID ' + record.cid : record.edited ? 'Local sketch' : 'Local SMILES';
-    const label = flat() ? source : source + ' - computed 3D';
+    const source = sourceName();
+    const label = flat()
+      ? source
+      : record.reference
+        ? record.reference.source +
+          (record.cid ? ' - CID ' + record.cid : '') +
+          (model.shell ? ' - sphere' : '')
+        : source + ' - computed 3D';
     if (!overBudget(current) || flat()) return { graph: current, source: label };
-    if (!confirm('This conformer exceeds the Studio limit. Use a lighter rendering? ' +
-        'It keeps the projection and atom positions but reduces shading and may omit element labels.')) return;
+    if (
+      !confirm(
+        'This model exceeds the Studio limit. Use a lighter rendering? ' +
+          'It keeps the projection and atom positions but reduces shading and may omit element labels.',
+      )
+    )
+      return;
     const graph = modelTools.drawModel(model, style(), {
-      title: current.title + ' · Simplified rendering', turn, space: view === 'space',
-      clear: $('clear').checked, focus, mini: true,
+      title: current.title + ' · Simplified rendering',
+      turn,
+      space: view === 'space',
+      clear: $('clear').checked,
+      focus,
+      mini: true,
     });
     return { graph, source: label + ' - simplified' };
   },
@@ -125,11 +158,20 @@ function paint(quick = false) {
   const active = flat() ? pen : material,
     f = style(),
     clear = $('clear').checked;
-  const source = record.cid ? 'PubChem CID ' + record.cid : 'Local SMILES';
+  const ref = record.reference;
   const method = flat()
-    ? '2D structure'
-    : 'Computed conformer · OpenChemLib' + (record.spatial.optimized ? ' + MMFF94s' : '');
-  const title = [record.title.slice(0, 180), source, flat() ? null : method, viewNames[view], f.name]
+    ? null
+    : ref
+      ? [ref.method, ref.detail, model.shell && 'Coordination sphere only'].filter(Boolean).join(' · ')
+      : 'Computed conformer · OpenChemLib' + (record.spatial.optimized ? ' + MMFF94s' : '');
+  const title = [
+    record.title.slice(0, 180),
+    sourceName(),
+    !flat() && !record.ccd && ref?.source,
+    method,
+    viewNames[view],
+    f.name,
+  ]
     .filter(Boolean)
     .join(' · ');
   const graph = flat()
@@ -159,12 +201,23 @@ function paint(quick = false) {
           ? 'Some stereochemistry is unspecified.'
           : '')
     : method +
-      (record.unspecified
+      (!ref && record.unspecified
         ? ' · One possible stereoisomer'
         : view === 'space'
           ? ' · Approx. van der Waals radii'
           : '');
-  if (flat() && record.suggestCif) {
+  if (ref) {
+    if (flat()) $('method').textContent = '2D fragments · 3D coordination from ';
+    if (!record.ccd) {
+      const link = document.createElement('a');
+      link.href = ref.href;
+      link.textContent = ref.source + ' ↗';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      if (flat()) $('method').append(link);
+      else $('method').prepend(link, ' · ');
+    }
+  } else if (flat() && record.suggestCif) {
     const link = document.createElement('a');
     link.href = 'crystals.html';
     link.textContent = 'Open Crystals ↗';
@@ -177,19 +230,30 @@ function paint(quick = false) {
   stage.classList.toggle('transparent', clear);
   stage.classList.toggle('dark', parseInt(f.page.slice(0, 2), 16) < 90);
 }
+
+function publicLink() {
+  const link = new URL(location.pathname, location.origin);
+  if (record.cid) link.searchParams.set('cid', record.cid);
+  if (record.ccd) link.searchParams.set('ccd', record.ccd);
+  if (record.reference && !flat()) link.searchParams.set('view', view);
+  return link;
+}
 function display(next) {
   const changed = flat() !== (next === '2d');
   drag = null;
   stage.classList.remove('held');
   view = next;
   if (flat()) model = null;
-  else if (!model || model.hydrogen !== $('hydrogen').checked)
-    model = modelTools.prepareModel(record.spatial, $('hydrogen').checked);
-  for (const button of $('views').children) {
+  else model = modelTools.prepareModel(record.spatial, $('hydrogen').checked, $('shell').checked);
+  const params = new URLSearchParams(location.search);
+  if (params.has('cid') || params.has('ccd')) history.replaceState(null, '', publicLink());
+  for (const button of $('views').querySelectorAll('button')) {
     press(button, button.dataset.view === view);
-    button.disabled = !!record.reason && button.dataset.view !== '2d';
-    button.title = button.disabled ? record.reason : '';
+    button.disabled = button.dataset.view === '2d' ? !!record.ccd : !!record.reason;
+    button.title = button.disabled ? record.reason || 'This CCD reference provides 3D only.' : '';
   }
+  $('shellRow').hidden = flat() || !record.reference;
+  $('hydrogenRow').hidden = !!record.reference && (!record.spatial.hasH || !!model?.shell);
   $('reset').hidden = $('modelOptions').hidden = flat();
   $('cipRow').hidden = $('lineWeight').hidden = !flat();
   stage.classList.toggle('spatial', !flat());
@@ -207,14 +271,29 @@ function ready(info, { svg, cip, ...drawing }) {
   const stereo = readDiagram(cip);
   const unspecified = stereo.some((node) => node.localName === 'text' && node.textContent === '?');
   const plain = svg === cip ? stereo : readDiagram(svg);
+  if (info.reference) {
+    const elements = info.spatial.atoms.map((a) => a[1]).filter((e) => e !== 'H');
+    if (
+      elements.sort().join() !==
+      drawing.symbols
+        .filter((e) => e !== 'H')
+        .sort()
+        .join()
+    )
+      throw Error('The structure does not match this reference.');
+    drawing.reason = '';
+    drawing.suggestCif = false;
+  }
   return { ...info, ...drawing, plain, stereo, unspecified };
 }
-function show(next) {
+function show(next, initial = '2d') {
   record = next;
   focus = '';
   turn = still;
+  $('shell').checked = false;
   $('subject').textContent = record.title;
-  $('notation').textContent = record.smiles;
+  $('structure').hidden = !editable();
+  $('notation').textContent = record.smiles || '';
   const q = record.charge;
   $('formula').textContent =
     record.formula.replace(/\d/g, (n) => '₀₁₂₃₄₅₆₇₈₉'[n]) +
@@ -223,27 +302,27 @@ function show(next) {
         (q > 0 ? '⁺' : '⁻')
       : '');
   $('mass').textContent = Number.isFinite(record.weight) ? record.weight.toFixed(2) + ' g/mol' : '';
-  $('mass').title = 'Molar mass calculated from the structure';
+  $('mass').title = record.ccd
+    ? 'Molar mass from the wwPDB dictionary'
+    : 'Molar mass calculated from the structure';
   $('source').removeAttribute('href');
-  $('share').hidden = !record.cid;
+  $('share').hidden = !record.cid && !record.ccd;
   $('share').textContent = 'Copy link';
-  // Never put a local drawing or a pasted string into a URL.
-  if (new URLSearchParams(location.search).has('cid')) {
-    history.replaceState(null, '', location.pathname + (record.cid ? '?cid=' + record.cid : ''));
-  }
-  if (record.cid) {
-    $('source').textContent = 'PubChem CID ' + record.cid + ' ↗';
-    $('source').href = 'https://pubchem.ncbi.nlm.nih.gov/compound/' + record.cid;
-  } else $('source').textContent = record.edited ? 'Local sketch' : 'Local SMILES';
-  for (const b of $('samples').children) press(b, Number(b.dataset.cid) === record.cid);
-  display('2d');
-  $('edit').disabled = $('export').disabled = false;
+  $('source').textContent = sourceName() + ($('share').hidden ? '' : ' ↗');
+  if (record.ccd) $('source').href = record.reference.href;
+  else if (record.cid) $('source').href = 'https://pubchem.ncbi.nlm.nih.gov/compound/' + record.cid;
+  for (const b of document.querySelectorAll('#samples button, #complexes button'))
+    press(b, Number(b.dataset.cid) === record.cid);
+  display(initial);
+  $('edit').disabled = !editable();
+  $('export').disabled = false;
 }
 function cancel() {
   request?.abort();
   request = null;
   $('cancel').hidden = true;
-  $('export').disabled = $('edit').disabled = !record;
+  $('export').disabled = !record;
+  $('edit').disabled = !editable();
   stage.removeAttribute('aria-busy');
   status();
 }
@@ -272,23 +351,48 @@ async function work(message, run) {
     if (request === task) {
       $('cancel').hidden = true;
       stage.removeAttribute('aria-busy');
-      $('edit').disabled = $('export').disabled = !record;
+      $('edit').disabled = !editable();
+      $('export').disabled = !record;
       request = null;
     }
   }
 }
-function find(query) {
+function find(query, initial) {
   const local = query.mode === 'smiles';
+  const reference = referenceFor(query);
+  const ccd = query.mode === 'ccd';
   inputMode(query.mode);
   $('entry').value = query.value;
-  return work(local ? 'Drawing locally…' : 'Looking up the compound at PubChem…', async (signal) => {
-    const info = await lookup(
-      query,
-      local ? signal : AbortSignal.any([signal, AbortSignal.timeout(15000)]),
-    );
+  const message = reference
+    ? 'Loading reference coordinates…'
+    : ccd
+      ? 'Looking up the ligand at RCSB PDB…'
+      : local
+        ? 'Drawing locally…'
+        : 'Looking up the compound at PubChem…';
+  return work(message, async (signal) => {
+    const timed = local ? signal : AbortSignal.any([signal, AbortSignal.timeout(15000)]);
+    if (ccd) {
+      let ligand;
+      try {
+        const { loadLigand } = await import('./ligand.js');
+        ligand = await loadLigand(query.value, timed);
+      } catch (error) {
+        if (error.name === 'TimeoutError') throw Error('The wwPDB request timed out.');
+        if (error instanceof TypeError)
+          throw Error('Could not load the wwPDB ligand. Check your connection.');
+        throw error;
+      }
+      await loadModelTools();
+      signal.throwIfAborted();
+      show(ligand, initial === 'space' ? 'space' : 'ball');
+      return;
+    }
+    const info = reference ? await loadReference(reference, timed) : await lookup(query, timed);
+    if (reference) await loadModelTools();
     const drawing = await compute(info.smiles, '2d', signal);
     signal.throwIfAborted();
-    show(ready(info, drawing));
+    show(ready(info, drawing), reference ? initial || 'ball' : '2d');
   });
 }
 for (const button of $('modes').children)
@@ -307,7 +411,7 @@ $('lookup').onsubmit = (e) => {
     status(error.message, true);
   }
 };
-for (const button of $('views').children)
+for (const button of $('views').querySelectorAll('button'))
   button.onclick = () => {
     const next = button.dataset.view;
     if (!record) return;
@@ -317,11 +421,7 @@ for (const button of $('views').children)
       return;
     }
     work('Computing a 3D conformer locally. Large models can take up to 90 seconds…', async (signal) => {
-      try {
-        modelTools ??= await import('./model.js');
-      } catch {
-        throw Error('Could not load the 3D drawing tools. Reload to try again.');
-      }
+      await loadModelTools();
       const spatial = await compute(record.smiles, '3d', signal);
       signal.throwIfAborted();
       record.spatial = spatial;
@@ -385,18 +485,19 @@ $('defaultWeight').onclick = () => {
   $('weight').value = 100;
   paint();
 };
-$('hydrogen').onchange = () => {
+$('shell').onchange = $('hydrogen').onchange = () => {
   focus = '';
   display(view);
 };
 $('share').onclick = async () => {
-  if (!record?.cid) return;
-  const link = new URL(location.pathname, location.origin);
-  link.searchParams.set('cid', record.cid);
+  if (!record?.cid && !record?.ccd) return;
+  const link = publicLink();
   try {
     await navigator.clipboard.writeText(link.href);
     $('share').textContent = 'Link copied';
-    setTimeout(() => { $('share').textContent = 'Copy link'; }, 1600);
+    setTimeout(() => {
+      $('share').textContent = 'Copy link';
+    }, 1600);
   } catch {
     window.prompt('Copy the public compound link', link.href);
   }
@@ -426,7 +527,7 @@ $('export').onclick = () => {
 };
 for (const button of $('choices').children)
   button.onclick = async () => {
-    const file = ['chemistry', record.cid || 'local', view, style().id].join('-');
+    const file = ['chemistry', record.cid || record.ccd || 'local', view, style().id].join('-');
     try {
       button.disabled = true;
       $('saving').textContent = 'Preparing export…';
@@ -511,16 +612,31 @@ async function start() {
       };
       $('samples').append(button);
     }
-    const ids = new URLSearchParams(location.search).getAll('cid');
-    const cid = ids.length === 1 && /^[1-9]\d{0,9}$/.test(ids[0]) ? ids[0] : null;
+    for (const item of complexes) {
+      const button = document.createElement('button'),
+        symbol = document.createElement('span');
+      symbol.textContent = item.metal;
+      button.dataset.cid = item.cid;
+      button.append(symbol, document.createTextNode(item.title));
+      button.onclick = () => find({ mode: 'name', value: item.title });
+      $('complexes').append(button);
+    }
+    const params = new URLSearchParams(location.search);
+    const ids = params.getAll('cid'),
+      codes = params.getAll('ccd');
+    const cid = !codes.length && ids.length === 1 && /^[1-9]\d{0,9}$/.test(ids[0]) ? ids[0] : null;
+    const ccd =
+      !ids.length && codes.length === 1 && /^(?:[A-Z0-9]{3}|[A-Z0-9]{5})$/.test(codes[0]) ? codes[0] : null;
     const sample = samples.find((item) => String(item.cid) === cid);
-    if (cid && !sample) {
+    if (ccd || (cid && !sample)) {
       $('lookup').inert = false;
-      await find({ mode: 'cid', value: cid });
+      const initial = ['ball', 'space'].includes(params.get('view')) ? params.get('view') : '2d';
+      await find({ mode: ccd ? 'ccd' : 'cid', value: ccd || cid }, initial);
     } else {
-      if (ids.length && !cid) history.replaceState(null, '', location.pathname);
+      const invalid = (ids.length || codes.length) && !cid;
+      if (invalid) history.replaceState(null, '', location.pathname);
       show(sample || samples[0]);
-      if (ids.length && !cid) status('Invalid compound link. Showing Aspirin.', true);
+      if (invalid) status('Invalid compound link. Showing Aspirin.', true);
       else status();
     }
   } catch (error) {

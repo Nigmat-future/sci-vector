@@ -1,5 +1,6 @@
 import { finishes, positions, render, extra } from '../crystal/looks.js';
 import { rotate, about, times } from '../crystal/projection.js';
+import { metals } from './complexes.js';
 
 const glass = {
   ...finishes[0],
@@ -26,6 +27,10 @@ const radii = {
   I: 1.98,
 };
 const palette = { ...extra, B: 'C16C68', Si: '9F8466' };
+for (const [element, [radius, color]] of Object.entries(metals)) {
+  radii[element] = radius;
+  palette[element] = color;
+}
 export const swatch = (f, e) => f.palette[e] || palette[e] || '6198A4';
 
 const difference = (a, b) => a.map((n, i) => n - b[i]);
@@ -61,6 +66,16 @@ function frame(atoms) {
 // Penalise near-coincident projections, especially two obscured non-hydrogen atoms.
 function camera(spatial) {
   const { atoms } = spatial;
+  // Look across both cyclopentadienyl rings, using the ring centroid
+  // and Fe to define the sandwich axis.
+  if (spatial.edges.some((edge) => edge[2] === 'eta5')) {
+    const ring = atoms.filter(([label, e]) => e === 'C' && !label.endsWith("'"));
+    const centroid = [2, 3, 4].map((k) => ring.reduce((n, a) => n + a[k], 0) / ring.length);
+    const y = unit(difference(centroid, atoms[spatial.center].slice(2)));
+    const z = unit(cross(difference(ring[0].slice(2), centroid), y));
+    const rings = positions({ atoms, rot: [cross(y, z), y, z] });
+    return rotate(rings, times(about([0, 0, 1], -9), about([1, 0, 0], 32)), [0, 0]);
+  }
   const base = positions({ atoms, rot: frame(atoms) });
   let best = Infinity,
     points;
@@ -69,6 +84,17 @@ function camera(spatial) {
       const turn = times(about([0, 0, 1], -9), times(about([0, 1, 0], yaw), about([1, 0, 0], pitch)));
       const pts = rotate(base, turn, [0, 0]);
       let score = 0.001 * (Math.abs(pitch - 14) + Math.abs(yaw));
+      // Avoid projecting two metal contacts onto a single spoke.
+      if (spatial.sphere) {
+        const [cx, cy] = pts[spatial.center],
+          angles = [];
+        for (const i of spatial.sphere) {
+          if (i === spatial.center) continue;
+          const angle = Math.atan2(pts[i][1] - cy, pts[i][0] - cx);
+          for (const a of angles) score += 120 * Math.max(0, Math.cos(a - angle) - 0.92);
+          angles.push(angle);
+        }
+      }
       for (let i = 0; i < pts.length && score < best; i++) {
         const [x, y] = pts[i],
           h = atoms[i][1] === 'H';
@@ -77,7 +103,9 @@ function camera(spatial) {
           if (d2 > 1.33) continue;
           const hydrogens = Number(h) + Number(atoms[j][1] === 'H');
           const deficit = 1.15 - 0.17 * hydrogens - Math.sqrt(d2);
-          if (deficit > 0) score += [8, 3, 1][hydrogens] * deficit ** 2;
+          const center = i === spatial.center || j === spatial.center;
+          const shell = spatial.sphere?.has(i) && spatial.sphere.has(j);
+          if (deficit > 0) score += (center ? 120 : shell ? 60 : [8, 3, 1][hydrogens]) * deficit ** 2;
         }
       }
       if (score < best) {
@@ -89,20 +117,28 @@ function camera(spatial) {
   return points;
 }
 
-export function prepareModel(spatial, hydrogen) {
+export function prepareModel(spatial, hydrogen, shell = false) {
   const { atoms, edges } = spatial,
     indexes = new Map();
   spatial.points ??= camera(spatial);
   const hasHeavy = atoms.some((a) => a[1] !== 'H');
   const shown = atoms.filter((a, i) => {
-    if (a[1] === 'H' && !hydrogen && hasHeavy) return false;
+    if (shell && !spatial.sphere.has(i)) return false;
+    if (!shell && a[1] === 'H' && !hydrogen && hasHeavy) return false;
     indexes.set(i, indexes.size);
     return true;
   });
   const links = edges
     .filter(([a, b]) => indexes.has(a) && indexes.has(b))
     .map(([a, b, ...rest]) => [indexes.get(a), indexes.get(b), ...rest]);
-  return { atoms: shown, edges: links, points: [...indexes.keys()].map((i) => spatial.points[i]), hydrogen };
+  return {
+    atoms: shown,
+    edges: links,
+    points: [...indexes.keys()].map((i) => spatial.points[i]),
+    hydrogen,
+    shell,
+    metalIndex: indexes.get(spatial.center),
+  };
 }
 
 export function drawModel(model, material, { space = false, turn, title, clear, focus, mini = false }) {
@@ -117,6 +153,7 @@ export function drawModel(model, material, { space = false, turn, title, clear, 
     w: 1400,
     h: 920,
     fit: 0.935,
+    scale: !space && model.edges.some((edge) => edge[2] === 'eta5') ? 0.84 : 1,
     radii: space ? radii : null,
     paint: palette,
   });

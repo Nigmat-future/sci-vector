@@ -176,6 +176,15 @@ h1#subject {
 }
 #views {
   margin: 3px 0 14px;
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+#shellRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  cursor: pointer;
 }
 #views button {
   min-height: 34px;
@@ -252,6 +261,33 @@ h1#subject {
 #source:not([href]) {
   cursor: default;
   text-decoration: none;
+}
+#complexes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  border-top: var(--hair);
+  padding: 8px 0;
+  font-size: 0.84rem;
+}
+#complexes strong {
+  color: var(--soft);
+  font-weight: 500;
+}
+#complexes button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  gap: 5px;
+}
+#complexes span {
+  font-weight: 600;
+  color: var(--blue);
+}
+#complexes button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 #samples {
   display: grid;
@@ -538,7 +574,7 @@ input[type='checkbox'] {
     flex-wrap: wrap;
   }
 }
-@media (max-width: 420px) {
+@media (max-width: 470px) {
   #modes {
     gap: 10px;
   }
@@ -559,7 +595,7 @@ input[type='checkbox'] {
     font-size: 1rem;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 395px) {
   #edit {
     font-size: 0;
   }

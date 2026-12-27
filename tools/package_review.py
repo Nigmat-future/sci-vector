@@ -74,6 +74,7 @@ def build(folder: Path):
             copyfile(ROOT / name, target / name)
         for name in (
             "browser.md",
+            "chemistry.md",
             "structures.md",
             "exploded.md",
             "composition.md",

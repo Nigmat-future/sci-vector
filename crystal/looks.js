@@ -521,7 +521,9 @@ export function render(view,style,opts={}){
   }
   const minZ=Math.min(...sites.map(p=>p.z)),maxZ=Math.max(...sites.map(p=>p.z));
   const depth=z=>clamp((z-minZ)/Math.max(maxZ-minZ,.00001));
-  const limits=axis=>[-1,1].map(s=>s*Math.max(...sites.map(p=>s*p[axis]+(opts.radii?1.13:1.6)*p.size),...corners.map(p=>s*p[axis==='x'?0:1]+(thermal?0:1))));
+  // Include the outer aura and offset print shadows in space-filling views.
+  const extent=opts.radii ? ({halo:1.34,paper:1.23,poster:1.16}[style.id]||1.13) : 1.6;
+  const limits=axis=>[-1,1].map(s=>s*Math.max(...sites.map(p=>s*p[axis]+extent*p.size),...corners.map(p=>s*p[axis==='x'?0:1]+(thermal?0:1))));
   const [x0,x1]=limits('x'),[y0,y1]=limits('y');
   const k=(opts.fit||.92)*Math.min(w/(x1-x0),h/(y1-y0));
   // Give one group of a packing full colour. An element spotlight takes over.

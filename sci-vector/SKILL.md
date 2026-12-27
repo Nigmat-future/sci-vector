@@ -7,7 +7,11 @@ description: Create or revise scientific artwork in English or Chinese with Sci 
 
 Use one local workflow. Keep original evidence, files and manually edited slides intact. Respond in the user's language. Choose a new output folder for each delivery.
 
-## V1.4.4 on Windows
+## V1.5.1
+
+Browser Studio can reopen Chemistry, Crystals and Molecules objects from a private project. For a local CSV in Browser Studio, choose Scientific object → Data chart · CSV. Review changed rows, units and axis limits before replacing a chart. Keep the project for source edits. SVG and PPTX preserve the drawing.
+
+## Windows Studio
 
 Use the [Studio workspace](references/studio.md) to arrange and lock layers. Keep the full editable PowerPoint export and its checkout record together for revisions. Submission copies and selections cannot be merged into the original project.
 

@@ -598,7 +598,7 @@ export function render(view,style,opts={}){
       else if(kind==='coordination'||kind==='eta5')c=mix(c,palette[sites[view.metalIndex].elem],.76);
       else if(kind==='Ag-O'||kind==='Ag-contact')c=mix(c,palette.Ag,.79);
       else if(kind==='K-O')c=mix(c,palette.K,.79);
-      const lead=leads(a)||leads(b),dim=pale(z,focus===u.elem||focus===v.elem,lead),col=mix(c,page,dim);
+      const lead=leads(a)||leads(b),dim=pale(z,focus===u.elem||focus===v.elem,lead),col=mix(opts.bondColor?.[i]||c,page,dim);
       const width=Math.max(1.34,k*style.width*(dense?.79:1)*scale*(view.rods&&hero!==null&&lead?1.35:1));
       if(!thermal){bond(draw,u,v,kind,view.rods?{...style,ink:mix(ink,page,dim)}:style,width,col,dense);continue;}
       const [far,near]=u.z<v.z?[u,v]:[v,u];

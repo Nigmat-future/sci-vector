@@ -141,7 +141,7 @@
               <div class="row">
                 <button id="pin">Add measurement</button><button id="undoPin">Remove last</button>
               </div>
-              <p>Pick 2 for distance, 3 for angle or 4 for signed torsion. Values use the displayed model’s source coordinates.</p>
+              <p>Shift-drag to box-select. Pick 2 for distance, 3 for angle or 4 for signed torsion. Values use the displayed model’s source coordinates.</p>
               <label id="polyRow"><input type="checkbox" id="poly" /><span id="geometry"></span></label>
               <div class="row">
                 <label>Colour<input type="color" id="atomColor" value="#ce542f" /></label>
@@ -151,6 +151,7 @@
               <label>Opacity<input type="range" id="atomOpacity" min="20" max="100" value="100" /></label>
               <div class="row">
                 <button id="paintAtoms">Apply style</button><button id="restoreAtoms">Reset style</button>
+                <button id="paintBond">Colour bond</button><button id="resetBond">Reset bond</button>
                 <button id="hideAtoms">Hide</button><button id="reveal">Show all</button>
               </div>
             </div>

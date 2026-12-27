@@ -132,13 +132,19 @@ export function prepareModel(spatial, hydrogen, shell = false, hidden = []) {
     indexes.set(i, indexes.size);
     return true;
   });
-  const links = edges
-    .filter(([a, b]) => indexes.has(a) && indexes.has(b))
-    .map(([a, b, ...rest]) => [indexes.get(a), indexes.get(b), ...rest]);
+  const links = [],
+    bondIds = [];
+  edges.forEach(([a, b, ...rest], i) => {
+    if (!indexes.has(a) || !indexes.has(b)) return;
+    bondIds.push(i);
+    links.push([indexes.get(a), indexes.get(b), ...rest]);
+  });
   return {
-    ids: [...indexes.keys()], spatial,
+    ids: [...indexes.keys()],
+    spatial,
     atoms: shown,
     edges: links,
+    bondIds,
     points: [...indexes.keys()].map((i) => spatial.points[i]),
     hydrogen,
     shell,
@@ -146,7 +152,11 @@ export function prepareModel(spatial, hydrogen, shell = false, hidden = []) {
   };
 }
 
-export function drawModel(model, material, { space = false, turn, title, clear, focus, edits, sites = [], mini = false }) {
+export function drawModel(
+  model,
+  material,
+  { space = false, turn, title, clear, focus, edits, sites = [], mini = false },
+) {
   const points = rotate(model.points, turn, [0, 0]);
   const style = space ? { ...material, radius: 1 } : material;
   const graph = render(space ? { ...model, edges: [] } : model, style, {
@@ -161,11 +171,14 @@ export function drawModel(model, material, { space = false, turn, title, clear, 
     scale: !space && model.edges.some((edge) => edge[2] === 'eta5') ? 0.84 : 1,
     radii: space ? radii : null,
     paint: palette,
-    atomColor: edits && model.ids.map(id => edits.colors[id]),
-    atomScale: edits && model.ids.map(id => edits.radii[id]),
-    onSite: (i,x,y,r) => { sites[i] = [x,y,r]; },
+    bondColor: edits?.bonds && model.bondIds.map((i) => edits.bonds[i]),
+    atomColor: edits && model.ids.map((id) => edits.colors[id]),
+    atomScale: edits && model.ids.map((id) => edits.radii[id]),
+    onSite: (i, x, y, r) => {
+      sites[i] = [x, y, r];
+    },
   });
-  if (edits) annotate(graph, model, sites, edits, style.ink);
+  if (edits) annotate(graph, model, sites, edits);
   return graph;
 }
 export function tile(material) {

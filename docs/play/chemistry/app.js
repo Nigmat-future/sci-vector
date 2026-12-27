@@ -27,25 +27,40 @@ let mode = 'name',
   focus = '';
 let record, model, modelTools, current, request, drag, frame, samples, editor, sketchJob;
 function cleanEdits() {
-  return { colors:{}, radii:{}, alpha:{}, labels:{}, hidden:[], measures:[], poly:false };
+  return { colors: {}, bonds: {}, radii: {}, alpha: {}, labels: {}, hidden: [], measures: [], poly: false };
 }
 
-let edits = cleanEdits(), inspect;
+let edits = cleanEdits(),
+  inspect;
 const stage = $('stage');
 const flat = () => view === '2d';
 const linked = () => !flat() && $('plate').checked;
-const sheetWidth = () => linked() ? Number($('plateWidth').value) : undefined;
+const sheetWidth = () => (linked() ? Number($('plateWidth').value) : undefined);
 function drawPlate(title, clear, mini) {
   const panels = [];
-  if (record.plain) panels.push(['2D structure',drawDiagram($('cip').checked ? record.stereo : record.plain,
-    pens[pen], { title, weight:Number($('weight').value)/100, clear })]);
-  for (const [label,space,shell] of [['Ball-and-stick',false,false],['Space-filling',true,false],['Coordination sphere',false,true]]) {
+  if (record.plain)
+    panels.push([
+      '2D structure',
+      drawDiagram($('cip').checked ? record.stereo : record.plain, pens[pen], {
+        title,
+        weight: Number($('weight').value) / 100,
+        clear,
+      }),
+    ]);
+  for (const [label, space, shell] of [
+    ['Ball-and-stick', false, false],
+    ['Space-filling', true, false],
+    ['Coordination sphere', false, true],
+  ]) {
     if (shell && !record.reference) continue;
     const part = modelTools.prepareModel(record.spatial, $('hydrogen').checked, shell, edits.hidden);
     if (!part.ids.length) continue;
-    panels.push([label, modelTools.drawModel(part,style(),{title,turn,space,clear,focus,edits,mini})]);
+    panels.push([
+      label,
+      modelTools.drawModel(part, style(), { title, turn, space, clear, focus, edits, mini }),
+    ]);
   }
-  return modelTools.plate(panels,sheetWidth(),title+' · Linked figure · '+sheetWidth()+' mm',clear);
+  return modelTools.plate(panels, sheetWidth(), title + ' · Linked figure · ' + sheetWidth() + ' mm', clear);
 }
 const style = () => (flat() ? pens[pen] : modelTools.materials[material]);
 const sourceName = () =>
@@ -71,38 +86,65 @@ function status(message = '', error = false) {
   $('status').classList.toggle('error', error);
 }
 function sourceRecipe() {
-  const {cid,ccd,smiles,title,formula,weight:mass,charge,spatial} = record;
+  const { cid, ccd, smiles, title, formula, weight: mass, charge, spatial } = record;
   return {
-    kind:'viewer', app:'chemistry', cid,ccd,smiles,title,formula,mass,charge,
-    edited:!!record.edited, reference:!!record.reference,
-    spatial: spatial ? { atoms:spatial.atoms,edges:spatial.edges,optimized:!!spatial.optimized } : null,
-    view, pen, material, turn, focus, edits, width:Number($('plateWidth').value),
-    weight:Number($('weight').value), plate:linked(), hydrogen:$('hydrogen').checked,
-    shell:$('shell').checked, cip:$('cip').checked, clear:$('clear').checked,
+    kind: 'viewer',
+    app: 'chemistry',
+    cid,
+    ccd,
+    smiles,
+    title,
+    formula,
+    mass,
+    charge,
+    edited: !!record.edited,
+    reference: !!record.reference,
+    spatial: spatial ? { atoms: spatial.atoms, edges: spatial.edges, optimized: !!spatial.optimized } : null,
+    view,
+    pen,
+    material,
+    turn,
+    focus,
+    edits,
+    width: Number($('plateWidth').value),
+    weight: Number($('weight').value),
+    plate: linked(),
+    hydrogen: $('hydrogen').checked,
+    shell: $('shell').checked,
+    cip: $('cip').checked,
+    clear: $('clear').checked,
   };
 }
 async function restoreSource(r) {
   const signal = new AbortController().signal;
-  let info = {cid:r.cid,smiles:r.smiles,title:r.title,edited:r.edited,spatial:r.spatial};
+  let info = { cid: r.cid, smiles: r.smiles, title: r.title, edited: r.edited, spatial: r.spatial };
   if (r.spatial) await loadModelTools();
   if (r.ccd) {
-    const {ligandRecord,matchesFormula} = await import('./ligand.js');
-    const spatial = checkedComplex(r.spatial.atoms,r.spatial.edges);
-    if (!matchesFormula(spatial,r.formula)) throw Error('Saved ligand formula does not match its coordinates.');
-    info = ligandRecord(r.ccd,spatial,{name:r.title,formula:r.formula,charge:r.charge,weight:r.mass});
+    const { ligandRecord, matchesFormula } = await import('./ligand.js');
+    const spatial = checkedComplex(r.spatial.atoms, r.spatial.edges);
+    if (!matchesFormula(spatial, r.formula))
+      throw Error('Saved ligand formula does not match its coordinates.');
+    info = ligandRecord(r.ccd, spatial, {
+      name: r.title,
+      formula: r.formula,
+      charge: r.charge,
+      weight: r.mass,
+    });
   } else {
     if (r.reference) {
-      const ref = complexes.find(item => item.cid===r.cid);
+      const ref = complexes.find((item) => item.cid === r.cid);
       if (!ref) throw Error('Unknown saved reference.');
-      info = await loadReference(ref,signal);
-      if (JSON.stringify(info.spatial.atoms) !== JSON.stringify(r.spatial.atoms) ||
-          JSON.stringify(info.spatial.edges) !== JSON.stringify(r.spatial.edges))
+      info = await loadReference(ref, signal);
+      if (
+        JSON.stringify(info.spatial.atoms) !== JSON.stringify(r.spatial.atoms) ||
+        JSON.stringify(info.spatial.edges) !== JSON.stringify(r.spatial.edges)
+      )
         throw Error('Reference coordinates have changed. Keep the saved drawing and review the new source.');
     }
-    info = ready(info,await compute(info.smiles,'2d',signal));
+    info = ready(info, await compute(info.smiles, '2d', signal));
   }
   if (!pens[r.pen] || (r.spatial && !modelTools.materials[r.material])) throw Error('Unknown drawing style.');
-  show(info,r.view,r);
+  show(info, r.view, r);
   status('Review this view and choose Update in Studio.');
 }
 studioAction({
@@ -118,7 +160,8 @@ studioAction({
           (record.cid ? ' - CID ' + record.cid : '') +
           (model.shell ? ' - sphere' : '')
         : source + ' - computed 3D';
-    if (!overBudget(current) || flat()) return { graph: current, source: label, widthMM: sheetWidth(), recipe: sourceRecipe() };
+    if (!overBudget(current) || flat())
+      return { graph: current, source: label, widthMM: sheetWidth(), recipe: sourceRecipe() };
     if (
       !confirm(
         'This model exceeds the Studio limit. Use a lighter rendering? ' +
@@ -126,14 +169,17 @@ studioAction({
       )
     )
       return;
-    const graph = linked() ? drawPlate(current.title, $('clear').checked, true) : modelTools.drawModel(model, style(), {
-      title: current.title + ' · Simplified rendering',
-      turn,
-      space: view === 'space',
-      clear: $('clear').checked,
-      focus,
-      edits, mini: true,
-    });
+    const graph = linked()
+      ? drawPlate(current.title, $('clear').checked, true)
+      : modelTools.drawModel(model, style(), {
+          title: current.title + ' · Simplified rendering',
+          turn,
+          space: view === 'space',
+          clear: $('clear').checked,
+          focus,
+          edits,
+          mini: true,
+        });
     return { graph, source: label + ' - simplified', widthMM: sheetWidth(), recipe: sourceRecipe() };
   },
 });
@@ -231,13 +277,25 @@ function paint(quick = false) {
     .filter(Boolean)
     .join(' · ');
   const sites = [];
-  const graph = linked() ? drawPlate(title,clear,quick) : flat()
-    ? drawDiagram($('cip').checked ? record.stereo : record.plain, f, {
-        title,
-        weight: Number($('weight').value) / 100,
-        clear,
-      })
-    : modelTools.drawModel(model, f, { title, turn, space: view === 'space', clear, focus, edits, sites, mini: quick });
+  const graph = linked()
+    ? drawPlate(title, clear, quick)
+    : flat()
+      ? drawDiagram($('cip').checked ? record.stereo : record.plain, f, {
+          title,
+          weight: Number($('weight').value) / 100,
+          clear,
+        })
+      : modelTools.drawModel(model, f, {
+          title,
+          turn,
+          space: view === 'space',
+          clear,
+          focus,
+          edits,
+          sites,
+          mini: quick,
+        });
+  inspect?.clearOverlay();
   const svg = vector(graph, '', quick && $('art').firstElementChild);
   if (quick) return;
   svg.setAttribute('role', 'img');
@@ -249,7 +307,7 @@ function paint(quick = false) {
   $('count').textContent = num + ' / ' + twoDigits($('looks').childElementCount);
   [...$('looks').children].forEach((b, i) => press(b, i === active));
   $('finish').textContent = f.name;
-  $('hint').textContent = flat() ? '' : 'Drag to turn';
+  $('hint').textContent = flat() ? '' : linked() ? 'Drag to turn' : 'Click to select · Drag to turn';
   $('defaultWeight').textContent = $('weight').value + '%';
   $('method').textContent = flat()
     ? record.reason ||
@@ -301,9 +359,12 @@ function display(next) {
   drag = null;
   stage.classList.remove('held');
   view = next;
-  if (flat()) { model = null; $('plate').checked = false; }
-  else {
-    const prepare = () => modelTools.prepareModel(record.spatial, $('hydrogen').checked, $('shell').checked, edits.hidden);
+  if (flat()) {
+    model = null;
+    $('plate').checked = false;
+  } else {
+    const prepare = () =>
+      modelTools.prepareModel(record.spatial, $('hydrogen').checked, $('shell').checked, edits.hidden);
     model = prepare();
     if (!model.ids.length) {
       edits.hidden = [];
@@ -317,7 +378,7 @@ function display(next) {
   const params = new URLSearchParams(location.search);
   if (params.has('cid') || params.has('ccd')) history.replaceState(null, '', publicLink());
   for (const button of $('views').querySelectorAll('button')) {
-    press(button, button.dataset.view === view);
+    press(button, !linked() && button.dataset.view === view);
     button.disabled = button.dataset.view === '2d' ? !!record.ccd : !!record.reason;
     button.title = button.disabled ? record.reason || 'This CCD reference provides 3D only.' : '';
   }
@@ -363,8 +424,8 @@ function show(next, initial = '2d', saved = null) {
   turn = still;
   $('shell').checked = false;
   if (saved) {
-    ({turn, focus, pen, material, edits} = saved);
-    for (const id of ['plate','shell','hydrogen','cip','clear']) $(id).checked = saved[id];
+    ({ turn, focus, pen, material, edits } = saved);
+    for (const id of ['plate', 'shell', 'hydrogen', 'cip', 'clear']) $(id).checked = saved[id];
     $('weight').value = saved.weight;
     $('plateWidth').value = saved.width;
   }
@@ -549,7 +610,10 @@ for (const button of $('views').querySelectorAll('button'))
     if (!record) return;
     if (next === '2d' || record.spatial) {
       cancel();
-      if (next !== view) display(next);
+      if (linked()) {
+        $('plate').checked = false;
+        display(next);
+      } else if (next !== view) display(next);
       return;
     }
     work('Computing a 3D conformer locally. Large models can take up to 90 seconds…', async (signal) => {
@@ -568,7 +632,7 @@ function schedule(quick) {
 }
 stage.onpointerdown = (e) => {
   if (flat() || e.button !== 0 || drag || e.target.closest('button')) return;
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, turn };
+  drag = { box: e.shiftKey && !linked(), id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, turn };
   stage.setPointerCapture(e.pointerId);
   stage.classList.add('held');
 };
@@ -579,6 +643,7 @@ stage.onpointermove = (e) => {
   if (x === drag.dx && y === drag.dy) return;
   drag.dx = x;
   drag.dy = y;
+  if (drag.box) return inspect.box(drag);
   turn = times(about([-y, x, 0], Math.hypot(x, y) * 0.4), drag.turn);
   schedule(true);
 };
@@ -587,7 +652,8 @@ stage.onpointerup =
   stage.onlostpointercapture =
     (e) => {
       if (drag?.id !== e.pointerId) return;
-      const pick = e.type === 'pointerup' && Math.hypot(drag.dx,drag.dy) < 4;
+      const pick = e.type === 'pointerup' && Math.hypot(drag.dx, drag.dy) < 4;
+      if (drag.box) inspect.box(drag, e.type === 'pointerup' && !pick);
       if (pick) turn = drag.turn;
       drag = null;
       stage.classList.remove('held');
@@ -670,7 +736,14 @@ for (const button of $('choices').children)
     try {
       button.disabled = true;
       $('saving').textContent = 'Preparing export…';
-      $('saving').textContent = 'Exported ' + (await downloadFile(current, button.dataset.format, linked() ? file+'-plate-'+sheetWidth()+'mm' : file, sheetWidth()));
+      $('saving').textContent =
+        'Exported ' +
+        (await downloadFile(
+          current,
+          button.dataset.format,
+          linked() ? file + '-plate-' + sheetWidth() + 'mm' : file,
+          sheetWidth(),
+        ));
       $('download').close();
     } catch {
       $('saving').textContent = 'Export failed. Try another format.';

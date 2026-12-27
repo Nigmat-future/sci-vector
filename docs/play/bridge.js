@@ -169,7 +169,7 @@ export function studioAction({ button = document.getElementById('studio'), follo
       if (destination && (!window.opener || window.opener.closed)) {
         destination.close();
         destination = null;
-        button.classList.remove('insert');
+        button.classList.remove('insert','revise');
         button.textContent = 'Open in Studio';
         button.title = 'Open editable layers in a new Studio tab';
         throw Error('The original Studio tab closed. Choose Open in Studio to open a new copy.');

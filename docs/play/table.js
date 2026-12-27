@@ -1,132 +1,188 @@
 // Keep the original CSV with the object. Reparse it at project and edit boundaries.
 export const plotSample = {
-  kind:'plot', style:'points', heading:'Example response', min:'', max:'',
-  csv:'id,label,value,low,high,unit\nA,Control,4.2,3.6,4.9,mg/L\nB,Group 1,5.8,5.0,6.4,mg/L\nC,Group 2,7.1,6.3,8.2,mg/L',
+  kind: 'plot',
+  style: 'points',
+  heading: 'Example response',
+  min: '',
+  max: '',
+  csv: 'id,label,value,low,high,unit\nA,Control,4.2,3.6,4.9,mg/L\nB,Group 1,5.8,5.0,6.4,mg/L\nC,Group 2,7.1,6.3,8.2,mg/L',
 };
 
-const check = (ok,message) => { if (!ok) throw Error(message); };
-const clean = (value,n) => typeof value === 'string' && value.length<=n && !/[\x00-\x1f\x7f]/.test(value);
-function number(value,field) {
-  check(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value) &&
-    Number.isFinite(+value) && Math.abs(+value)<=1e12 &&
-    (Math.abs(+value)>=1e-12 || !/[1-9]/.test(value.split(/[eE]/)[0])),
-    'Enter a finite number for '+field+' (zero or magnitude 10⁻¹² to 10¹²).');
+const check = (ok, message) => {
+  if (!ok) throw Error(message);
+};
+const clean = (value, n) => typeof value === 'string' && value.length <= n && !/[\x00-\x1f\x7f]/.test(value);
+function number(value, field) {
+  check(
+    /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value) &&
+      Number.isFinite(+value) &&
+      Math.abs(+value) <= 1e12 &&
+      (Math.abs(+value) >= 1e-12 || !/[1-9]/.test(value.split(/[eE]/)[0])),
+    'Enter a finite number for ' + field + ' (zero or magnitude 10⁻¹² to 10¹²).',
+  );
   return +value;
 }
 
 // RFC-style quoted fields and escaped quotes. Newlines in a label cannot be
 // represented by a single editable text mark, so reject them explicitly.
 function records(csv) {
-  check(typeof csv==='string' && csv.length<=65536,'Use up to 64 KiB of CSV text.');
+  check(typeof csv === 'string' && csv.length <= 65536, 'Use up to 64 KiB of CSV text.');
   const rows = [];
-  for (const line of csv.replace(/^\uFEFF/,'').split(/\r\n?|\n/)) {
+  for (const line of csv.replace(/^\uFEFF/, '').split(/\r\n?|\n/)) {
     if (!line.trim()) continue;
     const row = [];
     let i = 0;
     do {
       let value = '';
-      if (line[i]==='"') {
+      if (line[i] === '"') {
         i++;
         while (true) {
-          check(i<line.length,'Unclosed quote or multiline label in row '+(rows.length+1)+'.');
-          if (line[i]!=='"') { value+=line[i++]; continue; }
+          check(i < line.length, 'Unclosed quote or multiline label in row ' + (rows.length + 1) + '.');
+          if (line[i] !== '"') {
+            value += line[i++];
+            continue;
+          }
           i++;
-          if (line[i]!=='"') break;
-          value+='"'; i++;
+          if (line[i] !== '"') break;
+          value += '"';
+          i++;
         }
-        check(i===line.length || line[i]===',','Unexpected text after a quoted field.');
+        check(i === line.length || line[i] === ',', 'Unexpected text after a quoted field.');
       } else {
-        while (i<line.length && line[i]!==',') {
-          check(line[i]!=='"','Quote the entire field to include quotation marks.');
-          value+=line[i++];
+        while (i < line.length && line[i] !== ',') {
+          check(line[i] !== '"', 'Quote the entire field to include quotation marks.');
+          value += line[i++];
         }
       }
       row.push(value.trim());
-      check(row.length<=6,'Expected up to six columns. Quote labels containing commas.');
+      check(row.length <= 6, 'Expected up to six columns. Quote labels containing commas.');
       i++;
-    } while (i<=line.length);
+    } while (i <= line.length);
     rows.push(row);
-    check(rows.length<=33,'Use at most 32 data rows.');
+    check(rows.length <= 33, 'Use at most 32 data rows.');
   }
-  check(rows.length>=2,'Include a header and at least one data row.');
+  check(rows.length >= 2, 'Include a header and at least one data row.');
   return rows;
 }
 export function table(recipe) {
-  const {kind,style,csv,heading,min,max} = recipe;
-  check(kind==='plot' && ['points','bars'].includes(style) && Object.keys(recipe).every(k => Object.hasOwn(plotSample,k)),
-    'Invalid chart settings.');
-  check(clean(heading,48) && heading.trim(),'Use a title of 1–48 characters.');
-  check(clean(min,24) && clean(max,24),'Invalid axis bounds.');
-  const [fields,...data] = records(csv);
-  const keys = fields.map(f => f.toLowerCase());
-  check(keys.includes('value') && keys.includes('label') &&
-    keys.includes('low')===keys.includes('high') && new Set(keys).size===keys.length &&
-    keys.every(k => ['id','label','value','low','high','unit'].includes(k)),
-    'Use label,value with optional id, paired low,high and unit columns.');
+  const { kind, style, csv, heading, min, max } = recipe;
+  check(
+    kind === 'plot' &&
+      ['points', 'bars'].includes(style) &&
+      Object.keys(recipe).every((k) => Object.hasOwn(plotSample, k)),
+    'Invalid chart settings.',
+  );
+  check(clean(heading, 48) && heading.trim(), 'Use a title of 1–48 characters.');
+  check(clean(min, 24) && clean(max, 24), 'Invalid axis bounds.');
+  const [fields, ...data] = records(csv);
+  const keys = fields.map((f) => f.toLowerCase());
+  check(
+    keys.includes('value') &&
+      keys.includes('label') &&
+      keys.includes('low') === keys.includes('high') &&
+      new Set(keys).size === keys.length &&
+      keys.every((k) => ['id', 'label', 'value', 'low', 'high', 'unit'].includes(k)),
+    'Use label,value with optional id, paired low,high and unit columns.',
+  );
   const ids = new Set();
-  const rows = data.map((row,i) => {
-    const at = 'row '+(i+2);
-    check(row.length===keys.length,'Check column count in '+at+'.');
-    const get = key => row[keys.indexOf(key)];
-    const label = get('label'), id = get('id') ?? label, unit = get('unit') ?? '';
-    check(id && clean(id,48) && label && clean(label,32),'Missing or long label or ID in '+at+'.');
-    check(!ids.has(id),'Duplicate row ID “'+id+'”. Use unique IDs.');
+  const rows = data.map((row, i) => {
+    const at = 'row ' + (i + 2);
+    check(row.length === keys.length, 'Check column count in ' + at + '.');
+    const get = (key) => row[keys.indexOf(key)];
+    const label = get('label'),
+      id = get('id') ?? label,
+      unit = get('unit') ?? '';
+    check(id && clean(id, 48) && label && clean(label, 32), 'Missing or long label or ID in ' + at + '.');
+    check(!ids.has(id), 'Duplicate row ID “' + id + '”. Use unique IDs.');
     ids.add(id);
-    check(clean(unit,16) && (!keys.includes('unit') || unit),'Missing or long unit in '+at+'.');
-    const value = number(get('value'),at);
-    const low = keys.includes('low') ? number(get('low'),'low in '+at) : value;
-    const high = keys.includes('high') ? number(get('high'),'high in '+at) : value;
-    check(low<=value && value<=high,'Expected low ≤ value ≤ high in '+at+'.');
-    return {id,label,value,low,high,unit};
+    check(clean(unit, 16) && (!keys.includes('unit') || unit), 'Missing or long unit in ' + at + '.');
+    const value = number(get('value'), at);
+    const low = keys.includes('low') ? number(get('low'), 'low in ' + at) : value;
+    const high = keys.includes('high') ? number(get('high'), 'high in ' + at) : value;
+    check(low <= value && value <= high, 'Expected low ≤ value ≤ high in ' + at + '.');
+    return { id, label, value, low, high, unit };
   });
   const unit = rows[0].unit;
-  check(rows.every(row => row.unit===unit),'Use one unit throughout the chart.');
-  const low = Math.min(...rows.map(r => r.low)), high = Math.max(...rows.map(r => r.high));
-  const pad = (high-low || Math.abs(high) || 1)*0.1;
-  const bars = style==='bars';
-  const a = min.trim() ? number(min.trim(),'axis minimum') : bars && low>=0 ? 0 : low-pad;
-  const b = max.trim() ? number(max.trim(),'axis maximum') : bars && high<=0 ? 0 : high+pad;
-  const start = bars && !min.trim() ? Math.min(0,a) : a;
-  let end = bars && !max.trim() ? Math.max(0,b) : b;
-  if (start===0 && end===0 && !max.trim()) end = 1;
-  check(start<end && start<=low && end>=high,'The axis must include all values and intervals.');
-  check(!bars || (start<=0 && end>=0),'A bar chart must include zero.');
-  let ticks;
-  for (let digits=4;digits<=12;digits++) {
-    ticks = Array.from({length:5},(_,i) => {
-      const v = start+(end-start)*i/4;
-      return String(Math.abs(v)<(end-start)*1e-14 ? 0 : Number(v.toPrecision(digits)));
-    });
-    if (new Set(ticks).size===5) break;
+  check(
+    rows.every((row) => row.unit === unit),
+    'Use one unit throughout the chart.',
+  );
+  const low = Math.min(...rows.map((r) => r.low)),
+    high = Math.max(...rows.map((r) => r.high));
+  const pad = (high - low || Math.abs(high) || 1) * 0.1;
+  const bars = style === 'bars';
+  const a = min.trim() ? number(min.trim(), 'axis minimum') : bars && low >= 0 ? 0 : low - pad;
+  const b = max.trim() ? number(max.trim(), 'axis maximum') : bars && high <= 0 ? 0 : high + pad;
+  let start = bars && !min.trim() ? Math.min(0, a) : a;
+  let end = bars && !max.trim() ? Math.max(0, b) : b;
+  if (start === 0 && end === 0 && !max.trim()) end = 1;
+  check(start < end && start <= low && end >= high, 'The axis must include all values and intervals.');
+  check(!bars || (start <= 0 && end >= 0), 'A bar chart must include zero.');
+  // Use round publication ticks on automatic axes. Manual bounds stay exact.
+  if (!min.trim() && !max.trim()) {
+    const raw = (end - start) / 4;
+    const base = 10 ** Math.floor(Math.log10(raw));
+    for (const multiple of [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12.5, 15, 20]) {
+      const step = multiple * base;
+      if (step < raw) continue;
+      const lower = Math.floor(start / step) * step;
+      const upper = lower + 4 * step;
+      if (upper < end || lower > low) continue;
+      if (bars && high <= 0 && low < 0) {
+        start = -4 * step;
+        end = 0;
+      } else {
+        start = lower;
+        end = upper;
+      }
+      break;
+    }
   }
-  check(new Set(ticks).size===5,'Values are too close to label distinctly. Rescale the units.');
-  return {rows,start,end,ticks,unit,intervals:keys.includes('low')};
+  let ticks;
+  for (let digits = 4; digits <= 12; digits++) {
+    ticks = Array.from({ length: 5 }, (_, i) => {
+      const v = start + ((end - start) * i) / 4;
+      return String(Math.abs(v) < (end - start) * 1e-14 ? 0 : Number(v.toPrecision(digits)));
+    });
+    if (new Set(ticks).size === 5) break;
+  }
+  check(new Set(ticks).size === 5, 'Values are too close to label distinctly. Rescale the units.');
+  return { rows, start, end, ticks, unit, intervals: keys.includes('low') };
 }
 
 export function plotRecipe(r) {
   table(r);
-  return {...r};
+  return { ...r };
 }
-export function changes(previous,next) {
-  const old = table(previous), current = table(next), notes = [];
-  const detail = (row,intervals) => row.label+' '+row.value+(intervals?' ['+row.low+', '+row.high+']':'');
-  const prior = new Map(old.rows.map(r => [r.id,r]));
-  if (old.unit!==current.unit) notes.push('Unit '+(old.unit||'none')+' → '+(current.unit||'none')+'. No conversion applied.');
-  if (old.start!==current.start || old.end!==current.end)
-    notes.push('Axis '+old.ticks[0]+'…'+old.ticks[4]+' → '+current.ticks[0]+'…'+current.ticks[4]);
-  if (previous.style!==next.style) notes.push('Chart '+previous.style+' → '+next.style);
+export function changes(previous, next) {
+  const old = table(previous),
+    current = table(next),
+    notes = [];
+  const detail = (row, intervals) =>
+    row.label + ' ' + row.value + (intervals ? ' [' + row.low + ', ' + row.high + ']' : '');
+  const prior = new Map(old.rows.map((r) => [r.id, r]));
+  if (old.unit !== current.unit)
+    notes.push(
+      'Unit ' + (old.unit || 'none') + ' → ' + (current.unit || 'none') + '. No conversion applied.',
+    );
+  if (old.start !== current.start || old.end !== current.end)
+    notes.push(
+      'Axis ' + old.ticks[0] + '…' + old.ticks[4] + ' → ' + current.ticks[0] + '…' + current.ticks[4],
+    );
+  if (previous.style !== next.style) notes.push('Chart ' + previous.style + ' → ' + next.style);
   for (const row of current.rows) {
     const was = prior.get(row.id);
-    const after = detail(row,current.intervals);
-    if (!was) notes.push('Added '+row.id+' · '+after);
+    const after = detail(row, current.intervals);
+    if (!was) notes.push('Added ' + row.id + ' · ' + after);
     else {
-      const before = detail(was,old.intervals);
-      if (before!==after) notes.push(row.id+' · '+before+' → '+after);
+      const before = detail(was, old.intervals);
+      if (before !== after) notes.push(row.id + ' · ' + before + ' → ' + after);
       prior.delete(row.id);
     }
   }
-  for (const row of prior.values()) notes.push('Removed '+row.id+' · '+detail(row,old.intervals));
-  const kept = old.rows.filter(r => !prior.has(r.id)).map(r => r.id);
-  if (current.rows.filter(r => kept.includes(r.id)).some((r,i) => kept[i]!==r.id)) notes.push('Row order changed.');
+  for (const row of prior.values()) notes.push('Removed ' + row.id + ' · ' + detail(row, old.intervals));
+  const kept = old.rows.filter((r) => !prior.has(r.id)).map((r) => r.id);
+  if (current.rows.filter((r) => kept.includes(r.id)).some((r, i) => kept[i] !== r.id))
+    notes.push('Row order changed.');
   return notes;
 }

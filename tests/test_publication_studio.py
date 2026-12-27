@@ -1,4 +1,5 @@
 """Browser workflows for editable source objects and publication artwork."""
+
 import test_play_molecules as play
 
 page = play.page
@@ -78,7 +79,7 @@ def test_linked_chemistry_plate(page, tmp_path):
             pending.value.save_as(file)
             if fmt == "svg":
                 text = file.read_text()
-                assert f'{width}mm' in text
+                assert f"{width}mm" in text
                 assert "Coordination sphere" in text
             else:
                 deck = Presentation(file)
@@ -122,17 +123,22 @@ def test_editable_csv_revision(page, tmp_path):
     dialog = page.locator(".science-dialog")
     dialog.locator("[name=kind]").select_option("plot")
     dialog.locator("[name=heading]").fill("Daily counts")
-    dialog.locator("input[type=file]").set_input_files({
-        "name": "counts.csv", "mimeType": "text/csv",
-        "buffer": b"id,label,value,low,high,unit\nx,North,8,6,9,n\ny,South,7,5,10,n"
-    })
+    dialog.locator("input[type=file]").set_input_files(
+        {
+            "name": "counts.csv",
+            "mimeType": "text/csv",
+            "buffer": b"id,label,value,low,high,unit\nx,North,8,6,9,n\ny,South,7,5,10,n",
+        }
+    )
     expect(dialog.locator(".science-result")).to_contain_text("2 rows")
     dialog.locator(".solid").click()
     panel = page.locator("#research")
     expect(panel.locator("textarea")).to_have_value(
         "id,label,value,low,high,unit\nx,North,8,6,9,n\ny,South,7,5,10,n"
     )
-    original = Graph.model_validate_json(download(page,tmp_path/"old.json").read_bytes())
+    original = Graph.model_validate_json(
+        download(page, tmp_path / "old.json").read_bytes()
+    )
     panel.locator("textarea").fill("label,value,low,high\nNorth,8,10,5")
     expect(panel.locator(".science-message")).to_contain_text("low ≤")
     expect(panel.locator(".solid")).to_be_disabled()
@@ -147,9 +153,31 @@ def test_editable_csv_revision(page, tmp_path):
     panel.locator(".plot-review input").check()
     panel.locator(".solid").click()
     expect(page.locator("#art")).to_contain_text("West")
-    new = Graph.model_validate_json(download(page,tmp_path/"new.json").read_bytes())
+    new = Graph.model_validate_json(download(page, tmp_path / "new.json").read_bytes())
     assert original.layers[0] == new.layers[0]
     assert any(mark.name == "Bar" for layer in new.layers for mark in layer.marks)
     page.click("#undo")
     expect(page.locator("#art")).to_contain_text("South")
     expect(page.locator("#art")).not_to_contain_text("West")
+
+
+def test_box_select_and_colour_bond(page):
+    cisplatin(page)
+    art = page.locator("#art svg")
+    rect = art.bounding_box()
+    page.keyboard.down("Shift")
+    page.mouse.move(rect["x"] + 1, rect["y"] + 1)
+    page.mouse.down()
+    page.mouse.move(rect["x"] + rect["width"] - 1, rect["y"] + rect["height"] - 1)
+    page.mouse.up()
+    page.keyboard.up("Shift")
+    assert page.locator("#site-overlay .site-ring").count() == 22
+    page.click("#unpick")
+    path = art.locator("#link-1 path").first
+    before = path.get_attribute("stroke")
+    page.locator("#art #link-1").click(force=True)
+    assert page.locator("#paintBond").is_enabled()
+    page.click("#paintBond")
+    assert path.get_attribute("stroke") != before
+    page.click("#resetBond")
+    assert path.get_attribute("stroke") == before

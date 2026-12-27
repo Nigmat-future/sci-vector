@@ -328,3 +328,29 @@ def test_reopen_original_viewer(offline_tabs, app):
     viewer.click("#studio")
     expect(studio.locator("#undo")).to_be_disabled()
     expect(studio.locator("#redo")).to_be_enabled()
+
+
+def test_confirm_before_overwriting_manual_changes(offline_tabs):
+    from playwright.sync_api import expect
+
+    source = offline_tabs
+    source.goto(play.ORIGIN + "chemistry.html?ccd=QPT&view=ball")
+    with source.expect_popup() as opened:
+        source.click("#studio")
+    studio = opened.value
+    expect(studio.locator("#revise-source")).to_have_text("Edit in Chemistry")
+    studio.locator("#art").press("ArrowRight")
+    expect(studio.locator("#research")).to_contain_text("Hand edits detected")
+    with studio.expect_popup() as revision:
+        studio.click("#revise-source")
+    viewer = revision.value
+    viewer.check("#shell")
+    count = studio.locator("#art path").count()
+    studio.once("dialog", lambda confirm: confirm.dismiss())
+    viewer.click("#studio")
+    expect(viewer.locator("#status")).to_contain_text("Update cancelled")
+    assert studio.locator("#art path").count() == count
+    studio.once("dialog", lambda confirm: confirm.accept())
+    viewer.click("#studio")
+    expect(viewer.locator("#status")).to_contain_text("Updated in Studio")
+    assert studio.locator("#art path").count() < count

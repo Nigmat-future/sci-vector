@@ -31,7 +31,8 @@ export const layout = `<div class="desk">
     <div class="name"><div id="code"></div><h1 id="subject"></h1></div>
     <label class="switcher"><select id="specimen" aria-label="Data block"></select><span>⌄</span></label>
   </div>
-  <div id="views" role="group" aria-label="Crystal view"></div>
+  <div class="view-bar"><div id="views" role="group" aria-label="Crystal view"></div><button id="linkSites" aria-pressed="false" hidden>Linked views</button></div>
+  <div id="linkedArt" hidden></div>
   <div id="stage" tabindex="0" aria-label="Drag to turn. Arrow keys rotate. Double-click to reset.">
     <div class="pane" id="before" hidden><div class="label"></div><div class="art"></div></div>
     <div class="pane" id="after"><div class="label"></div><div class="art"></div></div>
@@ -40,9 +41,29 @@ export const layout = `<div class="desk">
   <div id="under"><div id="legend" role="group" aria-label="Spotlight an element"></div><label id="accentRow" hidden><input id="accent" type="checkbox" checked> Highlight one molecule</label><label id="contactRow"><input id="contacts" type="checkbox" checked> Ag···Ag contacts</label><label id="hRow"><input type="checkbox" id="hydrogen">Hydrogen</label></div>
   <div class="credit" id="note"></div><div class="credit">Local CIF files stay on this device. Check the selected coordinates and contacts before publication.</div>
 </section>
-<aside><div class="row"><h2>Drawing style</h2><span id="count"></span></div>
+<aside><div id="linkedTools" hidden>
+  <div class="site-head"><div><span>Selected site</span><h2 id="linkName"></h2></div>
+    <div><button id="linkUndo" title="Undo selection or layout">Undo</button><button id="linkRedo" title="Redo selection or layout">Redo</button></div>
+  </div>
+  <div id="linkLocation"></div>
+  <label for="linkedSite">Pick an atom in any view</label>
+  <select id="linkedSite" aria-label="Site and image"></select>
+  <div class="plate-option" role="group" aria-label="Selection range"><span>Show</span><div>
+    <button data-setting="scope" data-value="all">With copies</button><button data-setting="scope" data-value="instance">Instance only</button>
+  </div></div>
+  <div class="plate-option" role="group" aria-label="Packing window"><span>Unit cell</span><div>
+    <button data-setting="cell" data-value="0">Original</button><button data-setting="cell" data-value="1">Adjacent +b</button>
+  </div></div>
+  <div class="plate-option" role="group" aria-label="Plate width"><span>Layout</span><div>
+    <button data-setting="width" data-value="89">89 mm</button><button data-setting="width" data-value="183">183 mm</button>
+  </div></div>
+  <dl id="linkCounts" aria-live="polite"></dl>
+  <p class="credit">The blue dot marks the selected instance. Open rings mark symmetry or translation copies. A neighbouring cell repeats the pattern at different coordinates.</p>
+</div>
+<div id="styles"><div class="row"><h2>Drawing style</h2><span id="count"></span></div>
 <div id="looks" role="group" aria-label="Drawing style"></div>
 <div id="fit"><label for="size">Atom size</label><input type="range" min="65" max="130" value="100" id="size"><button class="plain" id="scaleReset">100%</button></div>
+</div>
 <p id="message" role="status"></p>
 </aside>
 </main>

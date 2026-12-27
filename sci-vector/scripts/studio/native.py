@@ -20,8 +20,14 @@ from .pigment import primary
 from .state import EditError, Native, Sheet, Step
 
 
-def import_slide(path: Path, slide: int = 1, *, width: int | None = None) -> Sheet:
-    found = read_slide(path, slide, width=width)
+def import_slide(
+    path: Path,
+    slide: int = 1,
+    *,
+    width: int | None = None,
+    reference_page: tuple[int, int] | None = None,
+) -> Sheet:
+    found = read_slide(path, slide, width=width, reference_page=reference_page)
     if len(set(found.shape_ids.values())) != len(found.shape_ids):
         raise EditError("PowerPoint IDs repeat. Save a fresh copy before editing.")
     meta = Native(

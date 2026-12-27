@@ -139,6 +139,10 @@ def _render(folder: Path, request: Preview, journal: Journal, stage: Path) -> di
 
 
 def register(router: APIRouter, root: Path) -> None:
+    from . import section_series
+
+    section_series.register(router, root)
+
     @router.post("/study/validate")
     def validate(body: Recipe):
         plan(body)

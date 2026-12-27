@@ -12,6 +12,7 @@ from harness.graph import Graph, ObjectLayer, save_graph, save_scene
 from harness.scene import Scene, union
 
 from .checkout import Checkout, embedded, slide_identity, stamp
+from .crystal import linked_width
 from .edit import Result, apply, difference
 from .history import (
     Journal,
@@ -66,20 +67,23 @@ def deliver(
         else:
             # The complete drawing is already frozen and validated by read().
             save_graph(sheet.graph, stage / "graph.json")
-        svg = svg_text(scene)
+        width_mm = None if only else linked_width(folder)
+        svg = svg_text(scene, width_mm=width_mm)
         (stage / "figure.svg").write_text(svg, encoding="utf8", newline="\n")
         width = max(
             1,
             round(scene.w * min(2400 / max(scene.w, scene.h), max(1, 1200 / scene.w))),
         )
-        (stage / "figure.png").write_bytes(render_png(svg, width))
-        write_pdf(scene, stage / "figure.pdf")
+        # The raster backend expects pixel dimensions, even for a print SVG.
+        pixels = svg_text(scene) if width_mm is not None else svg
+        (stage / "figure.png").write_bytes(render_png(pixels, width))
+        write_pdf(scene, stage / "figure.pdf", width_mm=width_mm)
         if sheet.native and not only:
             copyfile(
                 directory(folder, journal.head) / "source.pptx", stage / "figure.pptx"
             )
         else:
-            write_powerpoint(scene, stage / "figure.pptx")
+            write_powerpoint(scene, stage / "figure.pptx", width_mm=width_mm)
         if not only:
             ref = Checkout(
                 project=journal.project_id,
@@ -246,11 +250,18 @@ def sync(
         stage = Path(work)
         original = stage / "before.pptx"
         slide = base.native.slide if base.native else 1
+        width_mm = linked_width(folder)
         if base.native:
             original = directory(folder, number) / "source.pptx"
         else:
-            write_powerpoint(base.visible(), original)
-        before = import_slide(original, slide, width=base.graph.w)
+            write_powerpoint(base.visible(), original, width_mm=width_mm)
+        # On subsequent checkouts the source may already have been saved by Office.
+        reference = base.native.page_emu if width_mm and base.native else None
+        before = import_slide(
+            original, slide, width=base.graph.w, reference_page=reference
+        )
+        if width_mm:
+            reference = before.native.page_emu
         copy = stage / "manual.pptx"
         copyfile(deck, copy)
         slide_id = slide_identity(original)[slide - 1]
@@ -260,8 +271,15 @@ def sync(
                 "The original slide was removed or replaced. Import this file as a separate project."
             )
         incoming = import_slide(
-            copy, current_slides.index(slide_id) + 1, width=base.graph.w
+            copy,
+            current_slides.index(slide_id) + 1,
+            width=base.graph.w,
+            reference_page=reference,
         )
+        if reference and incoming.native.page_emu != reference:
+            raise EditError(
+                "Slide dimensions changed. Import the deck as a separate project."
+            )
         external, manual = _manual(base, before, incoming)
         if conflict := manual & {k for item in local for k in item.changed}:
             raise EditError(

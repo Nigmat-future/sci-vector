@@ -111,8 +111,20 @@ def _page_cover(mark, scene):
 
 
 class Reader:
-    def __init__(self, package, slide, width):
+    def __init__(self, package, slide, width, reference_page=None):
         part, count, page, title, default_style = package.presentation(slide)
+        # PowerPoint saves the page on a 1/8 pt grid while preserving drawing
+        # coordinates in EMU. A known checkout can supply its original scale.
+        if reference_page is not None:
+            if len(reference_page) != 2 or not all(
+                type(v) is int and 0 < v <= 2_147_483_647 for v in reference_page
+            ):
+                raise ValueError("Invalid reference page dimensions")
+            rounded = tuple(
+                round(round(v * 8 / 12700) * 12700 / 8) for v in reference_page
+            )
+            if page == rounded:
+                page = reference_page
         scale = 1600 / max(page) if width is None else width / page[0]
         w, h = (max(1, round(n * scale)) for n in page)
         if max(w, h) > 32768 or w * h > 60_000_000:
@@ -568,7 +580,13 @@ class SlideTree(SafeTree):
             raise ValueError("Slide exceeds the XML complexity limit")
 
 
-def read_slide(path: Path, slide=1, *, width: int | None = None) -> SlideResult:
+def read_slide(
+    path: Path,
+    slide=1,
+    *,
+    width: int | None = None,
+    reference_page: tuple[int, int] | None = None,
+) -> SlideResult:
     """Read one 1-based slide in presentation order, without extracting its ZIP."""
     if type(slide) is not int or slide < 1:
         raise ValueError("Slide must be a positive 1-based integer")
@@ -576,6 +594,6 @@ def read_slide(path: Path, slide=1, *, width: int | None = None) -> SlideResult:
         raise ValueError("Width must be an integer in 1..32768")
     try:
         with Package(Path(path)) as package:
-            return Reader(package, slide, width).read()
+            return Reader(package, slide, width, reference_page).read()
     except (BadZipFile, zlib.error, EOFError, UnicodeError) as exc:
         raise ValueError("Invalid or damaged PPTX ZIP package") from exc

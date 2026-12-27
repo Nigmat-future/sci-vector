@@ -8,6 +8,12 @@ Start with one edit. In the vesicle drawing, enter **Make the second receptor bl
 
 [Open the receptor in PowerPoint](media/receptor.pptx?raw=true) · [Open both views on one slide](media/vesicle-detail.pptx?raw=true)
 
+## Try the visual studies in the source build
+
+- **File → Crystal structure · CIF → [Linked views](crystals.md#follow-an-atom-across-views)** follows a selected atom through a molecule, its ellipsoids when available and crystal packing.
+- **Tools → Cutaway studies → [Compare three vesicle cuts](section-series.md)** shows a fixed field at three depths and enlarges it 3×. The first render can take tens of seconds.
+- **Tools → Draw & compare → [Moiré patterns](moire.md)** lets you turn one of two dot lattices, inspect the resulting pattern and download an editable teaching slide.
+
 ## Coordinate colours
 
 Choose **Colour** to preview a palette on the whole drawing or selected layers. **Save map** keeps the replacements for another figure. Check the greyscale proof and legend, then apply the preview as one revision. [Colour guide](studio-palette.md)

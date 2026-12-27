@@ -1,3 +1,4 @@
+import {sectionSeries} from './section-series.js';
 import {S,el,heading,button,work,request,root,select,input,field,note} from './ui.js';
 
 export function saveJSON(data,name){
@@ -18,14 +19,16 @@ export function attachment(title,accept,onfile){
 }
 export async function study(){
   const stamp=S.stamp;
-  const panel=heading('Illustration','Cutaway studies','Redraw the solids in a separate project. Shape and colour are schematic.');
+  const panel=heading('Illustration','Cutaway studies');
   const source=root(),expected=S.doc.revision;
   const old=await request(source+'/study');
   if(stamp!==S.stamp)return;
   const pick=select([['vesicle','Vesicle'],['cell','Animal cell']],old?.recipe.subject);
   pick.setAttribute('aria-label','Subject');
   const form=el('div'),preview=el('div');
-  panel.append(field('Subject',pick),attachment('Open study JSON','.json',async file=>{
+  const custom=el('div');
+  sectionSeries(panel,custom,source,expected);
+  custom.append(el('p','hint','Redraw the solids in a separate project. Shape and colour are schematic.'),field('Subject',pick),attachment('Open study JSON','.json',async file=>{
     if(file.size>32768)throw Error('Use a study under 32 KiB.');
     const data=JSON.parse(await file.text());
     const checked=await request('/api/study/validate',data);

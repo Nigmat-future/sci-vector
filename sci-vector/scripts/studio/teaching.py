@@ -101,6 +101,10 @@ def build(topic: Topic):
 
 
 def register(router: APIRouter, root: Path) -> None:
+    from . import moire
+
+    moire.register(router)
+
     @router.get("/teaching/{subject}/{language}.png")
     def preview(
         subject: Literal["retina", "nephron", "muscle"],

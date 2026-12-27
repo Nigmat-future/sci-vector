@@ -2,6 +2,7 @@ import {readBlocks,maxBytes,requireThat} from './cif.js';
 import {projectBlock} from './views.js';
 import {finishes,positions,render,extra} from './looks.js';
 import {still,about,times,rotate,vector} from './projection.js';
+import {linkControls} from './link-controls.js';
 import {layout} from './layout.js';
 import {aspirin} from './aspirin.js';
 import {bindFinder,keys} from './finder.js';
@@ -38,13 +39,20 @@ export function mount(host,{download,create,close,initial,settings,fetchCod,dire
   const hint=settings?'Redrawing saves a separate project. The original and its manual edits stay intact.':'Select an element to spotlight it. Drag to rotate or use the arrow keys.';
   const warn=e=>{setMsg(e.message||String(e));$('message').classList.add('error');};
   function setMsg(m=hint){$('message').classList.remove('error');$('message').textContent=m;}
+  const links=linkControls($,()=>{
+    ref=null;
+    held=null;
+    refresh();
+  });
   function openBlock(b,modelIndex,cfg={}){
     const next=projectBlock(b[modelIndex],!!cfg.hydrogens);
+    const primary=next.views[cfg.view]||next.views[0];
+    links.reset(next,primary,cfg.linked);
     model=next;blockIndex=modelIndex;
     $('specimen').value=String(blockIndex);
     $('hRow').hidden=!model.hydrogen;
     $('hydrogen').checked=!!cfg.hydrogens;
-    useView(model.views[cfg.view]||model.views[0],cfg);
+    useView(primary,cfg,true);
   }
   function openFile(text,cfg={},key=''){
     const choices=readBlocks(text);
@@ -71,7 +79,8 @@ export function mount(host,{download,create,close,initial,settings,fetchCod,dire
     $('specimen').parentElement.hidden=choices.length===1;
     if(index&&!cfg.block)setMsg('Showing the first supported block. Select another block to check its coordinates.');
   }
-  function useView(v,cfg={}){
+  function useView(v,cfg={},prepared=false){
+    if(!prepared)links.reset(model,v);
     view=v;
     held=null;stage.classList.remove('held');
     turn=cfg.turn||still;chosen=cfg.focus||'';base=positions(v);
@@ -87,15 +96,14 @@ export function mount(host,{download,create,close,initial,settings,fetchCod,dire
     $('views').replaceChildren(...model.views.map(item=>{
       const b=button(item.name,()=>useView(item));press(b,item===v);return b;
     }));
-    $('note').textContent=notes();
     $('source').textContent=(model.reviewed?'Cabral et al.  ·  10.1021/acsami.6c00401   /   ':'')+(model.doi||model.source);
     $('code').textContent=model.source;
     $('subject').textContent=model.name;
     refresh();
   }
-  function notes(){return [model.note,view.note].filter(Boolean).join(' ');}
+  function notes(){return links.value?links.note():[model.note,view.note].filter(Boolean).join(' ');}
   function recipe(){
-    return {look:finishes[active].id,block:blockIndex,view:model.views.indexOf(view),
+    return {...(links.value?{linked:links.value}:{}),look:finishes[active].id,block:blockIndex,view:model.views.indexOf(view),
       contacts:$('contacts').checked,accent:$('accent').checked,hydrogens:$('hydrogen').checked,turn,focus:chosen,size:Number($('size').value)};
   }
 const press=(el,v)=>el.setAttribute('aria-pressed',String(v));
@@ -140,6 +148,13 @@ function miniatures(){
   $('looks').replaceChildren(...previews);
 }
 function refresh(activeOnly=false){
+  $('note').textContent=notes();
+  [...$('views').children].forEach((b,i)=>press(b,!links.value&&view===model.views[i]));
+  if(links.value){
+    setMsg('A linked plate uses fixed views. Select a view above the drawing to return to individual styles.');
+    paintView(false);
+    return;
+  }
   const dual=ref!==null;
   $('before').hidden=!dual;$('stage').classList.toggle('dual',dual);
   if(!dual)$('before').querySelector('.art').replaceChildren();
@@ -162,6 +177,12 @@ function refresh(activeOnly=false){
 }
 function paintView(quick,activeOnly=false){
   if(frame)cancelAnimationFrame(frame);frame=0;
+  if(links.value){
+    current=null;
+    try{current=links.paint($('hydrogen').checked);}
+    catch(error){$('linkedArt').replaceChildren();warn(error);throw error;}
+    return;
+  }
   const points=rotate(base,turn,[0,0]);
   for(let j=ref!==null&&!activeOnly?0:1;j<2;j++){
     const pane=stages[j],f=finishes[j?active:ref];
@@ -251,8 +272,8 @@ if(create){
   menu.open=false;setMsg('Preparing export…');
   try{
     if(!current)paintView(false);
-    const name=['crystal',model.source,view.name,finishes[active].id].join('-').replace(/[^a-z0-9_-]+/gi,'-');
-    const file=await download(current,fmt,name);
+    const name=['crystal',model.source,links.value?'linked-'+links.value.width+'mm':view.name,finishes[active].id].join('-').replace(/[^a-z0-9_-]+/gi,'-');
+    const file=await download(current,fmt,name,links.value?.width);
     if(buttonToken===token)setMsg('Exported '+file);
   }catch(e){if(buttonToken===token)warn(e);}
 };

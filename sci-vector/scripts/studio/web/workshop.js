@@ -1,4 +1,4 @@
-import {S,el,heading,button,request,sym} from './ui.js';
+import {S,el,heading,button,request,sym,work} from './ui.js';
 import {study,teaching} from './study.js';
 const transfer=()=>import('./exchange.js').then(m=>m.transfer());
 const discussion=()=>import('./exchange.js').then(m=>m.discussion());
@@ -26,6 +26,8 @@ const groups=[
     ['study','Cutaway studies','Change the view, cut and light'],
     ['editions','Editions','Compare materials and colours'],
     ['atlas','Atlas & assemblies','Coordinate views and part drawings'],
+    ['moire','Moiré patterns','Twist two triangular lattices',
+      ()=>work('Opening the lattices…',async()=>(await import('./moire.js')).moire())],
     ['teaching','Teaching plates','Three bilingual illustration studies']],
   ['Explain & publish',
     ['orbit','Orbit','Animate a camera, section or light'],
@@ -44,8 +46,8 @@ export function tools(){
   const panel=heading('Workspace','Tools');
   for(const [title,...rows] of groups){
     panel.append(el('h3','',title));
-    for(const [key,name,line] of rows){
-      const item=button(name,()=>S.open(key),'tool-item');
+    for(const [key,name,line,show] of rows){
+      const item=button(name,show||(()=>S.open(key)),'tool-item');
       item.dataset.tool=key;
       const text=el('span','',name);
       text.append(el('small','',line));

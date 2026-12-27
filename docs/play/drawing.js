@@ -252,8 +252,13 @@ export function vector(data) {
   return s;
 }
 
-export function toSVG(data) {
-  return new Blob([new XMLSerializer().serializeToString(vector(data))], { type: 'image/svg+xml' });
+export function toSVG(data, widthMM) {
+  const image = vector(data);
+  if (widthMM) {
+    image.setAttribute('width', widthMM + 'mm');
+    image.setAttribute('height', (widthMM * data.h / data.w) + 'mm');
+  }
+  return new Blob([new XMLSerializer().serializeToString(image)], { type: 'image/svg+xml' });
 }
 
 export async function toPNG(data) {

@@ -188,3 +188,40 @@ input[type="file"]{display:none}
   #compare{padding:4px 2px}summary,#commit{padding:7px 11px}#entry::placeholder{font-size:12px}
 }
 @media(max-width:355px){#find{padding:0 8px}#entry::placeholder{font-size:11px}.examples{gap:10px}#pick{font-size:13px}}
+
+/* A linked plate uses a fixed camera and a single native group per view. */
+.view-bar{display:flex;align-items:end;gap:16px;margin-top:14px}
+.view-bar #views{min-width:0;flex:1;margin-top:0}
+#linkSites{border-bottom:2px solid var(--line);font-weight:600;color:var(--blue);line-height:36px;white-space:nowrap}
+#linkSites[aria-pressed=true]{border-color:currentColor}
+#linkedArt{margin-top:15px;display:flex;align-items:center;justify-content:center;flex:1;min-height:0;background:#fbfaf4}
+#linkedArt svg{display:block;width:100%;height:auto;max-height:clamp(425px,60vh,830px)}
+.pickSite{fill:transparent;cursor:pointer}
+.pickSite:hover{stroke:#B64A2D;stroke-width:3px;stroke-dasharray:6 4}
+#linkedTools{padding-top:8px;line-height:1.5;font-size:14px}
+#linkedTools label,.site-head span,#linkLocation,.plate-option>span{color:var(--muted);font-size:13px}
+.site-head,.plate-option,#linkCounts>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.site-head h2{font:italic 38px var(--serif);margin-top:4px;overflow-wrap:anywhere}
+.site-head button{margin-left:13px;color:var(--blue)}
+.site-head button:disabled{color:var(--muted);opacity:.55;cursor:default}
+#linkLocation{margin:6px 0 20px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#linkedSite{display:block;width:100%;max-width:100%;margin:0 0 12px;appearance:auto;padding:8px 0}
+.plate-option{padding:8px 0}
+.plate-option button{padding:6px 10px;font-size:13px;border-radius:4px}
+.plate-option button[aria-pressed=true]{background:var(--fg);color:white}
+#linkCounts{margin:18px 0 10px;border-block:1px solid var(--line);padding:9px 0}
+#linkCounts>div{padding:5px 0}
+#linkCounts dd{margin:0;font-variant-numeric:tabular-nums}
+#linkCounts .present{color:var(--blue);font-weight:600}
+@media(max-width:940px){
+ main:has(#linkedArt:not([hidden])){grid-template-columns:minmax(0,1fr)}
+ #linkedArt svg{max-height:75vh}
+ #linkedTools{padding:0}
+}
+@media(max-width:640px){
+ .view-bar{flex-wrap:wrap;gap:4px}
+ .view-bar #views{flex-basis:100%;max-width:100%}
+ #linkSites{font-size:13px}
+ #linkedArt svg{max-height:none}
+ #linkedArt{margin-top:8px}
+}

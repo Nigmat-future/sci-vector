@@ -19,12 +19,12 @@ export function saveTab(name, value) {
   }
 }
 
-export async function downloadFile(data, type, base) {
+export async function downloadFile(data, type, base, widthMM) {
   const file =
     type === 'pptx'
-      ? await (await import('./pptx.js')).pptx(data)
+      ? await (await import('./pptx.js')).pptx(data, widthMM)
       : type === 'svg'
-        ? toSVG(data)
+        ? toSVG(data, widthMM)
         : type === 'png'
           ? await toPNG(data)
           : new Blob([JSON.stringify(data)], { type: 'application/json' });

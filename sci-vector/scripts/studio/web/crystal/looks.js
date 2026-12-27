@@ -44,7 +44,7 @@ function bounds(ops){
   }
   return {x:l,y:t,w:q(r-l),h:q(b-t)};
 }
-function layer(graph,id,role,label){
+export function layer(graph,id,role,label){
   const group={id,role,label,marks:[],frame:null};
   graph.layers.push(group);
   const add=(name,ops,fill,stroke=null,width=1,opacity=1)=>{
@@ -60,8 +60,8 @@ function layer(graph,id,role,label){
   add.group=group;
   return add;
 }
-function polygon(arr) {return arr.map((p,i)=>[i?'L':'M',p]).concat([['Z']]);}
-function ellipse(x,y,rx,ry=rx,a=0) {
+export function polygon(arr) {return arr.map((p,i)=>[i?'L':'M',p]).concat([['Z']]);}
+export function ellipse(x,y,rx,ry=rx,a=0) {
   const c=Math.cos(a),s=Math.sin(a),k=.55228475;
   const f=(u,v)=>pt(x+rx*u*c-ry*v*s,y+rx*u*s+ry*v*c);
   return [['M',f(1,0)],['C',f(1,k),f(k,1),f(0,1)],['C',f(-k,1),f(-1,k),f(-1,0)],
@@ -492,7 +492,7 @@ function names(sites,labels,links,size){
     return [best];
   });
 }
-function lettering(draw,name,text,x,y,size,fill,family='sans',bold=false){
+export function lettering(draw,name,text,x,y,size,fill,family='sans',bold=false){
   const w=size*(.62*text.length+.2),h=size*1.13;
   const box={x:q(x-w/2),y:q(y-h/2),w:q(w),h:q(h)},{group}=draw;
   group.marks.push({name,text,size:q(size),family,bold,fill,box,width:1,opacity:1,ops:[]});
@@ -546,6 +546,9 @@ export function render(view,style,opts={}){
       p.plain=joined.has(p.i)&&/^[CHD]$/.test(p.elem);
       p.r=p.plain?thick*(p.elem==='C'?.5:.3):(elementR[p.elem]||.4)*.82*k*scale;
     }else p.r=p.size*style.radius*k;
+    // Linked plates place hits at the actual projected centre, independent of
+    // the style's highlight paths and the order in which atoms are painted.
+    opts.onSite?.(p.i,p.x,p.y,p.reach?Math.max(...p.reach):p.r);
     p.dim=pale(p.z,focus===p.elem,leads(p.i));
     p.color=mix(palette[p.elem]||extra[p.elem]||'6198A4',page,p.dim);
     // A bead and all rod ends meeting here share this frame's exact depth tint.
@@ -598,7 +601,7 @@ export function render(view,style,opts={}){
     }
   }
   // Names would jump from side to side in a moving drawing.
-  if(thermal&&!mini){
+  if(thermal&&!mini&&opts.labels!==false){
     const heavy=sites.filter(p=>!/^[HD]$/.test(p.elem)).length;
     const text=sites.map(p=>/^[HD]$/.test(p.elem)||heavy>60&&p.elem==='C'?'':view.labels[p.i]);
     const size=Math.max(18,Math.min(33,.27*k));

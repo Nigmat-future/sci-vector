@@ -11,11 +11,36 @@ from fastapi import APIRouter
 from harness.graph import Graph, Record
 from pydantic import Field, model_validator
 
-from .library import Key, project
+from .library import Key, inside, project
 from .state import EditError, Sheet
 
 FORMAT = "sci-vector.crystal/1"
 MAX_CIF = 16 * 1024 * 1024
+
+
+class SiteInstance(Record):
+    """The source digest and block live on the parent crystal record.
+
+    A wrapped fractional position, not the transient expanded vertex index,
+    identifies the symmetry image. Its lattice offset identifies one instance.
+    """
+
+    label: str = Field(min_length=1, max_length=64, pattern=r"^[^\x00-\x1f]+$")
+    position: tuple[float, float, float]
+    offset: tuple[int, int, int]
+
+    @model_validator(mode="after")
+    def wrapped(self):
+        if not all(0 <= v < 1 for v in self.position):
+            raise ValueError("Invalid wrapped site position.")
+        return self
+
+
+class LinkedViews(Record):
+    site: SiteInstance
+    scope: Literal["all", "instance"]
+    cell: Literal[0, 1]
+    width: Literal[89, 183]
 
 
 class CrystalView(Record):
@@ -41,6 +66,7 @@ class CrystalView(Record):
     hydrogens: bool
     contacts: bool
     accent: bool = True
+    linked: LinkedViews | None = None
 
     @model_validator(mode="after")
     def rotation(self):
@@ -56,6 +82,20 @@ class Drawing(Record):
     note: str = Field(default="", max_length=4096)
     parent: Key | None = None
     expected: int | None = Field(default=None, ge=1)
+
+
+def linked_width(folder: Path) -> int | None:
+    """Use the same physical scale for a plate and its Office return baseline."""
+    from harness.sources import read_json
+
+    path = inside(folder, "structure.json")
+    if path.is_file():
+        record = read_json(path)
+        if record.get("format") == FORMAT:
+            linked = record["settings"].get("linked")
+            if linked is not None:
+                return LinkedViews.model_validate(linked).width
+    return None
 
 
 def fetch_cod(code: str) -> str:
@@ -159,7 +199,7 @@ def register(router: APIRouter, root: Path):
         metadata = {
             "format": FORMAT,
             "sha256": digest,
-            "settings": body.settings.model_dump(mode="json"),
+            "settings": body.settings.model_dump(mode="json", exclude_none=True),
         }
         with TemporaryDirectory(dir=root, prefix=".crystal-") as tmp:
             path = Path(tmp) / "structure.cif"

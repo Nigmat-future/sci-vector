@@ -44,6 +44,18 @@ Dashed lines mark likely hydrogen bonds found from the listed H positions, inclu
 
 **Thermal ellipsoids** appears when the CIF lists anisotropic U or B values. Each ellipsoid encloses 50% probability. Three curves mark its principal planes, and an open octant shows the principal axes. Atoms moved by a symmetry operation use the correspondingly rotated tensor and share a number, such as O1#1. The note lists each operation. The view shows the asymmetric unit with its molecules completed, or the local motif of an extended network. Atom size is fixed because it is measured. Atoms with isotropic values are spheres at the same probability. H atoms without refined ellipsoids are small spheres of fixed size, and a dot marks an atom without a usable tensor. The note under the drawing lists these.
 
+## Follow an atom across views
+
+Select **Linked views** when the CIF block has both a molecular view and crystal packing. Start with the aspirin example. Click an oxygen in the molecule, the 50% ellipsoids or the packing diagram. For overlapping atoms and keyboard access, use the **Pick an atom in any view** list. If the block lacks usable displacement tensors, the plate contains just the molecule and packing.
+
+The blue dot marks one instance. **With copies** also draws open rings around symmetry and translation copies of the same source site. **Instance only** hides those rings. The label identifies the source site within the CIF block. Its wrapped fractional coordinates and three integer translations identify the particular instance.
+
+Try **Original** and **Adjacent +b** with O1 in aspirin. The second window shifts the packing by one cell along *b*. The selected coordinates stay fixed. **Absent** means that the selected instance falls outside that view, even if it contains other copies. Use **Undo** and **Redo** to revisit selections, windows and layouts. Opening another CIF or switching blocks starts a new selection.
+
+Choose **89 mm** for a narrow plate or **183 mm** for a wide one. Each view keeps its caption and marks together in an editable PowerPoint group. Linked views use fixed cameras and omit contact lines. Select an individual view to rotate it or change its style.
+
+In Studio, choose **Create project** to keep the CIF, its file digest, the block and the linked settings. Under **Figure → Crystal settings**, **Change crystal style or view** reopens those settings. Redrawing creates a separate project so manual edits stay with the original. Export the complete plate for a print-sized SVG, PDF or PowerPoint slide. To [bring PowerPoint edits back](studio.md#bring-powerpoint-edits-back), keep the original slide dimensions. Studio recognises the small rounding of page dimensions introduced by PowerPoint.
+
 ## Reading a CIF
 
 Use a plain UTF-8 CIF 1.1 file with a unit cell, atom labels and fractional positions, up to 16 MiB. The reader understands explicit symmetry operations in the modern or legacy loop, geometry-table links with symmetry codes on either end, numeric uncertainties and conventional-cell translations. Missing operations do not trigger an online lookup. Unless P1 is explicit, a missing operation list limits the drawing to supplied coordinates. Missing geometry records produce positions only. Hydrogen is off by default. Check the on-screen notes for partial occupancy, disorder, omitted contacts and boundaries.
@@ -54,7 +66,7 @@ Two optional framing presets for [Cabral et al. (2026)](https://doi.org/10.1021/
 
 ## Maintaining the two editions
 
-The source is in `sci-vector/scripts/studio/web/crystal`. Run `python tools/build_crystals.py` to refresh the static files. With `SCI_VECTOR_BROWSER=chrome`, run `python -m pytest tests/test_crystals.py` to check both editors, including import, rendering, export and reopening a project.
+The source is in `sci-vector/scripts/studio/web/crystal`. Run `python tools/build_crystals.py` to refresh the static files. With `SCI_VECTOR_BROWSER=chrome`, run `python -m pytest tests/test_crystals.py tests/test_linked_crystals.py` to check both editors, including import, rendering, export and reopening a project.
 
 To publish [Molecules and Crystals together](https://sci-vector.pages.dev/), build a fresh directory from the release checkout. Verify the output contains only public assets, then deploy that directory from a Wrangler session with access to the project.
 

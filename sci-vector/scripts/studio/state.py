@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
 from harness.graph import Color, Content, Graph, Identifier, ObjectLayer, Paint, Record
 from harness.scene import Scene
@@ -37,6 +37,10 @@ class Drawing(Record):
     own: frozenset[Identifier] = frozenset()
 
 
+Alias = Annotated[str, Field(min_length=1, max_length=96)]
+AliasList = Annotated[tuple[Alias, ...], Field(max_length=8)]
+
+
 class Options(Record):
     reference: str = Field(default="", pattern=r"^(?:[0-9a-f]{16})?$")
     locked: frozenset[Identifier] = frozenset()
@@ -45,6 +49,7 @@ class Options(Record):
     warnings: tuple[Content, ...] = ()
     review: frozenset[Identifier] = frozenset()
     revised: frozenset[Identifier] = frozenset()
+    aliases: dict[Identifier, AliasList] = Field(default_factory=dict)
     drawing: Drawing | None = None
 
 
@@ -57,7 +62,10 @@ class Sheet(Options):
 
     @model_validator(mode="after")
     def targets_exist(self) -> Self:
-        missing = (self.hidden | self.locked) - self.objects.keys()
+        known = self.objects.keys()
+        if self.aliases.keys() - known:
+            raise EditError("An alias points to an object that no longer exists.")
+        missing = (self.hidden | self.locked) - known
         if missing:
             raise EditError(
                 f"Unknown hidden or locked object: {', '.join(sorted(missing))}"

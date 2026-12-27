@@ -101,6 +101,7 @@ def apply(sheet: Sheet, steps: Sequence[Step]) -> Result:
     locked, hidden = set(sheet.locked), set(sheet.hidden)
     review = set(sheet.review)
     revised = set(sheet.revised)
+    aliases = sheet.aliases.copy()
     drawing = sheet.drawing
     moved: set[str] = set()
     dependents: set[str] = set()
@@ -144,6 +145,7 @@ def apply(sheet: Sheet, steps: Sequence[Step]) -> Result:
             case "delete":
                 for key in targets | linked:
                     objects.pop(key)
+                    aliases.pop(key, None)
                     hidden.discard(key)
                     review.add(key)
             case "front" | "back":
@@ -191,6 +193,9 @@ def apply(sheet: Sheet, steps: Sequence[Step]) -> Result:
                 hidden &= joined.keys()
                 review = review & joined.keys() | {step.ids[0]}
                 revised = revised & joined.keys() | {step.ids[0]}
+                # A group can reuse the first member's ID, but not its identity.
+                for key in targets | (before - joined.keys()):
+                    aliases.pop(key, None)
                 objects = joined
             case (
                 "move" | "scale" | "rotate" | "text" | "rename" | "opacity" | "recolor"
@@ -251,6 +256,7 @@ def apply(sheet: Sheet, steps: Sequence[Step]) -> Result:
             "hidden": frozenset(hidden),
             "review": frozenset(review),
             "revised": frozenset(revised),
+            "aliases": aliases,
             "drawing": drawing,
         }
     )

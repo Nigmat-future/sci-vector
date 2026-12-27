@@ -122,6 +122,7 @@ def describe(sheet: Sheet) -> list[dict[str, JsonValue]]:
             {
                 "id": obj.id,
                 "label": obj.label,
+                "aliases": list(sheet.aliases.get(obj.id, ())),
                 "role": obj.role,
                 "group": series(obj),
                 "color": primary(sheet.shown(obj)),

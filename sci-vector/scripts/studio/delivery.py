@@ -13,7 +13,15 @@ from harness.scene import Scene, union
 
 from .checkout import Checkout, embedded, slide_identity, stamp
 from .edit import Result, apply, difference
-from .history import Journal, directory, fresh_folder, index, read, replace_sheet
+from .history import (
+    Journal,
+    Revision,
+    directory,
+    fresh_folder,
+    index,
+    read,
+    replace_sheet,
+)
 from .native import import_slide, patch_deck
 from .state import EditError, Sheet, Step
 from .transform import transform
@@ -159,7 +167,28 @@ def _manual(base: Sheet, before: Sheet, after: Sheet) -> tuple[Sheet, set[str]]:
         warnings=after.warnings,
         review=base.review | changes,
         revised=base.revised | changes,
+        aliases={
+            k: names
+            for k, names in base.aliases.items()
+            if k in ids and k not in changes
+        },
     ), changes | reordered
+
+
+def _aliases_only(journal: Journal, entry: Revision) -> bool:
+    """A local naming revision can be replayed without rewriting any Office shape."""
+    if not entry.parent or len(entry.changed) != 1:
+        return False
+    previous = journal.items[entry.parent - 1]
+    names = entry.options.aliases
+    old = previous.options.aliases
+    return (
+        entry.graph_hash == previous.graph_hash
+        and entry.native_hash == previous.native_hash
+        and entry.options == previous.options.model_copy(update={"aliases": names})
+        and {k for k in old.keys() | names.keys() if old.get(k) != names.get(k)}
+        == set(entry.changed)
+    )
 
 
 def sync(
@@ -198,7 +227,7 @@ def sync(
     number = journal.head
     while number and number != base_revision:
         entry = journal.items[number - 1]
-        if not entry.steps:
+        if not entry.steps and not _aliases_only(journal, entry):
             raise EditError(
                 "An independent import or structural edit needs a separate project."
             )
@@ -241,6 +270,14 @@ def sync(
         if not manual and list(before.objects) == list(incoming.objects):
             raise EditError("No supported PowerPoint changes were detected.")
         for i, item in enumerate(reversed(local)):
+            if not item.steps:
+                from .targets import with_aliases
+
+                (key,) = item.changed
+                external = with_aliases(
+                    external, key, item.options.aliases.get(key, ())
+                )
+                continue
             replay = apply(external, item.steps)
             dest = stage / f"replay-{i}.pptx"
             external = patch_deck(copy, dest, external, replay, item.steps)

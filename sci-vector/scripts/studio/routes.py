@@ -27,8 +27,8 @@ from .advice import Suggestion, question
 from .author import Insert, icon, insert
 from .delivery import sync
 from .detail import DetailSettings, compose
-from .edit import apply
-from .history import active, index, read, replace_sheet, restore, update
+from .edit import Result, apply
+from .history import active, directory, index, read, replace_sheet, restore, update
 from .language import Clarification, parse
 from .library import (
     Create,
@@ -53,7 +53,8 @@ from .panels import (
     picture_question,
     preview_picture,
 )
-from .state import EditError, Step
+from .state import AliasList, EditError, Step
+from .targets import with_aliases
 
 BUILTIN_ART = Path(__file__).resolve().parent if getattr(sys, "frozen", False) else None
 
@@ -84,6 +85,11 @@ class Edit(Guarded):
 
 class NameSuggestions(Guarded):
     selection: tuple[Identifier, ...] = Field(min_length=1, max_length=6)
+
+
+class Aliases(Guarded):
+    id: Identifier
+    aliases: AliasList
 
 
 class Jump(Guarded):
@@ -426,6 +432,25 @@ def api(root: Path) -> APIRouter:
         suggestions = suggest_names(folder, sheet, body.selection)
         return {"revision": journal.head, "suggestions": suggestions}
 
+    @router.post("/projects/{key}/aliases")
+    def assign_aliases(key: Key, body: Aliases):
+        folder = project(root, key)
+        journal = index(folder)
+        if journal.head != body.expected:
+            raise EditError("The figure changed. Reload before editing aliases.")
+        sheet = read(folder, journal, journal.head)
+        result = Result(with_aliases(sheet, body.id, body.aliases), (body.id,))
+        replace_sheet(
+            folder,
+            result,
+            title=f"Project aliases · {body.id}",
+            expected=body.expected,
+            source=directory(folder, body.expected) / "source.pptx"
+            if sheet.native
+            else None,
+        )
+        return snapshot(folder)
+
     @router.post("/projects/{key}/edit")
     def change(key: Key, body: Edit):
         folder = project(root, key)
@@ -452,6 +477,7 @@ def api(root: Path) -> APIRouter:
                     body.selection,
                     clarifications=body.clarifications,
                     evidence=facts,
+                    scope=f"{journal.project_id}:{journal.head}",
                 )
             except Clarification as exc:
                 if not body.preview:
@@ -463,6 +489,8 @@ def api(root: Path) -> APIRouter:
                         "target": exc.target,
                         "candidates": exc.candidates,
                         "guessed": exc.guessed,
+                        "direction": exc.direction,
+                        "pick_key": exc.pick_key,
                     },
                 }
         else:
@@ -488,7 +516,11 @@ def api(root: Path) -> APIRouter:
             steps,
             expected=body.expected,
             title=body.prompt or "",
-            confirmed=facts.guessed.intersection(body.clarifications.values()),
+            confirmed=facts.guessed.intersection(
+                value
+                for key, value in body.clarifications.items()
+                if key.startswith("ref-")
+            ),
         )
         return snapshot(
             folder, transition=(saved.head, sheet) if body.partial else None

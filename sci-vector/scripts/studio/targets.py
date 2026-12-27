@@ -30,7 +30,7 @@ from ._phrases import Literals
 from ._relations import AND, Relation, protect, readings
 from ._space import Space
 from ._text import blocks
-from .state import EditError, Sheet
+from .state import AliasList, EditError, Sheet
 
 __all__ = ["NAMES", "ORDINAL", "Clarification", "References", "bounds", "resolve"]
 
@@ -72,7 +72,7 @@ _BLANKET = {
 
 
 class Clarification(EditError):
-    """One unresolved phrase. Only an ID from this question is an answer."""
+    """A list answer and a deliberate new point selection are distinct choices."""
 
     def __init__(
         self,
@@ -81,12 +81,21 @@ class Clarification(EditError):
         candidates: tuple[str, ...],
         *,
         guessed: bool = False,
+        direction: bool = False,
+        pick_key: str = "",
     ):
         self.key = key
         self.target = target
         self.candidates = candidates
         self.guessed = guessed
+        self.direction = direction
+        self.pick_key = pick_key
         phrase = target if target.startswith("“") else f"“{target}”"
+        if direction:
+            super().__init__(
+                f"Check the position of {phrase}. Select the intended object first."
+            )
+            return
         if guessed:
             super().__init__(
                 f"The drawing suggests the name {phrase} for this shape. "
@@ -116,6 +125,45 @@ def _bare(target: str) -> str:
     ).strip()
 
 
+def _alias_name(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def with_aliases(sheet: Sheet, key: str, names: AliasList) -> Sheet:
+    """Bind explicit local names to one layer, without touching its printed text."""
+    objects = sheet.objects
+    if key not in objects:
+        raise EditError("Choose an existing layer.")
+    if key in sheet.locked:
+        raise EditError("Unlock the layer before editing its aliases.")
+    occupied = {_alias_name(k) for k in objects}
+    occupied.update(_alias_name(o.label) for o in objects.values() if o.id != key)
+    occupied.update(
+        _alias_name(name)
+        for other, aliases in sheet.aliases.items()
+        if other != key
+        for name in aliases
+    )
+    clean = []
+    for raw in names:
+        name = " ".join(raw.split())
+        if not name or not raw.isprintable() or '"' in name:
+            raise EditError("Use a printable alias without double quotes.")
+        token = _alias_name(name)
+        if token in occupied or token.removeprefix("#") in occupied:
+            raise EditError(f"“{name}” is already a name, ID or alias in this project.")
+        occupied.add(token)
+        clean.append(name)
+    if tuple(clean) == sheet.aliases.get(key, ()):
+        raise EditError("No aliases changed.")
+    aliases = sheet.aliases.copy()
+    if clean:
+        aliases[key] = tuple(clean)
+    else:
+        aliases.pop(key, None)
+    return sheet.model_copy(update={"aliases": aliases})
+
+
 class References:
     """Resolve named objects against one snapshot, retaining only explicit context."""
 
@@ -126,6 +174,7 @@ class References:
         selection: Sequence[str],
         clarifications: Mapping[str, str] | None = None,
         evidence: Evidence | None = None,
+        scope: str = "",
     ):
         self.sheet = sheet
         self.evidence = evidence or Evidence()
@@ -140,6 +189,8 @@ class References:
         self.literals = Literals(prompt)
         self.answers = dict(clarifications or {})
         self._scope = blake2s(digest_size=10)
+        if scope:
+            self._scope.update(scope.encode() + b"\0")
         self._scope.update(prompt.encode())
         for key in self.selection:
             self._scope.update(b"\0" + key.encode())
@@ -149,7 +200,13 @@ class References:
         return Space(self.sheet)
 
     def _ask(
-        self, target: str, ids: tuple[str, ...], *, guessed: bool = False
+        self,
+        target: str,
+        ids: tuple[str, ...],
+        *,
+        guessed: bool = False,
+        direction: bool = False,
+        repick: bool = False,
     ) -> tuple[str, ...]:
         # Bind each answer to the prompt, candidate set, and earlier choices.
         # Repeated wording in two clauses must not reuse an earlier choice.
@@ -157,11 +214,32 @@ class References:
         for obj_id in ids:
             self._scope.update(b"\0" + obj_id.encode())
         key = "ref-" + self._scope.hexdigest()
-        if key not in self.answers:
-            raise Clarification(key, self._show(target), ids, guessed=guessed)
-        answer = self.answers.pop(key)
-        if answer not in ids:
-            raise EditError("Choose an ID from the current list of candidates.")
+        pick_key = "pick-" + self._scope.hexdigest() if repick else ""
+        if pick_key and pick_key in self.answers:
+            answer = self.answers.pop(pick_key)
+            obj = self.known.get(answer)
+            if (
+                not obj
+                or obj.role in {"ground", "background"}
+                or answer in self.sheet.invisible
+                or answer in self.sheet.locked
+                or not obj.marks
+            ):
+                raise EditError("Point to a visible, unlocked object in this drawing.")
+            self._scope.update(b"\0pick")
+        elif key in self.answers:
+            answer = self.answers.pop(key)
+            if answer not in ids:
+                raise EditError("Choose an ID from the current list of candidates.")
+        else:
+            raise Clarification(
+                key,
+                self._show(target),
+                ids,
+                guessed=guessed,
+                direction=direction,
+                pick_key=pick_key,
+            )
         self._pointed = True
         self._scope.update(b"\0=" + answer.encode())
         return (answer,)
@@ -250,8 +328,36 @@ class References:
             )
         for i, key in enumerate(doubtful, 1):
             label = f"{target} ({i} of {len(doubtful)})" if doubtful[1:] else target
+            if len(ids) == 1:
+                return self._ask(label, ids, guessed=True, repick=True)
             self._ask(label, (key,), guessed=True)
         return ids
+
+    @cached_property
+    def _aliases(self) -> dict[str, list[str]]:
+        names: dict[str, list[str]] = {}
+        for key, aliases in self.sheet.aliases.items():
+            for name in aliases:
+                names.setdefault(_alias_name(name), []).append(key)
+        return names
+
+    def _alias(self, text: str) -> tuple[str, ...] | None:
+        if not self.sheet.aliases:
+            return None
+        name = _alias_name(text)
+        hits = self._aliases.get(name)
+        if not hits:
+            return None
+        # A later rename or import may have made a once-unique name ambiguous.
+        if len(hits) != 1 or any(
+            o.id != hits[0] and name in (_alias_name(o.label), o.id.casefold())
+            for o in self.known.values()
+        ):
+            raise EditError(
+                "This alias conflicts with another layer. Choose an ID or edit the alias."
+            )
+        self._pointed = True
+        return (hits[0],)
 
     def _complete(self, target: str, units: Sequence[Unit]) -> tuple[str, ...]:
         """Refuse "all" when unnamed shapes look the same as the few that are named."""
@@ -270,6 +376,22 @@ class References:
         many = bool(re.match(_MANY, text)) or bool(
             re.search(r".(?:全都|全部|都)$", text)
         )
+        if (
+            self.sheet.aliases
+            and text in self._aliases
+            and (
+                many
+                or text in NAMES
+                or text in MOTIFS
+                or text in TEXT
+                or text in GENERIC | _SINGULAR | _PLURAL | _BLANKET
+                or re.match(
+                    r"(?:currently )?(?:selected|selection)\b|(?:当前)?(?:所选|选中|选择)",
+                    text,
+                )
+            )
+        ):
+            raise EditError("Quote this alias or use the object's ID.")
         query = re.sub(r"(?<=.)(?:全都|全部|都)$", "", re.sub(_MANY, "", text)).strip()
         if not query or query in _BLANKET:
             raise EditError("Specify an object type or ID.")
@@ -304,6 +426,8 @@ class References:
             if not literal.strip():
                 raise EditError("Provide the full object name.")
             name = literal.casefold()
+            if alias := self._alias(name):
+                return alias
             hits = [
                 (o.id,)
                 for o in self.known.values()
@@ -322,6 +446,8 @@ class References:
         if ids:
             self._pointed = True
             return ids if len(ids) == 1 else self._ask(target, ids)
+        if not many and (alias := self._alias(query)):
+            return alias
         # A labelled catalogue entry has a matching key and printed legend.
         # Keep that exact lookup separate from class searches such as "all receptors".
         if not many and (motif := MOTIFS.get(query)):
@@ -383,6 +509,25 @@ class References:
     ) -> tuple[str, ...]:
         """Apply colour and relation first, then order, place, size and count."""
         everything = spec.many or spec.plural and not spec.index
+        if len(units) == 1 and spec.place and not spec.index and spec.count <= 1:
+            # A lone matching name always wins a relative ranking, even on
+            # the opposite side. Ignore attached captions when judging it.
+            u, v = PLACES[spec.place]
+            if (u is None) != (v is None):
+                unit = units[0]
+                marks = [
+                    m.box.box() for k in unit for m in self.known[k].marks if not m.text
+                ]
+                box = union(marks or [bounds(self.known[k]) for k in unit])
+                page = self.sheet.graph
+                at = box.cy / page.h if u is None else box.cx / page.w
+                want = v if u is None else u
+                if abs(at - 0.5) < 0.02 or (at > 0.5) != bool(want):
+                    if len(unit) != 1 or everything:
+                        raise EditError(
+                            "Check the requested side and select the intended objects."
+                        )
+                    return self._ask(target, unit, direction=True, repick=True)
         if spec.size and units:
             if spec.place:
                 units = self._half(units, spec.place)
@@ -625,6 +770,10 @@ class References:
     ) -> tuple[str, ...]:
         parts = re.split(_LIST, protect(text), flags=re.IGNORECASE)
         if len(parts) > 1:
+            if self.sheet.aliases and _bare(text) in self._aliases:
+                raise EditError(
+                    "Quote this alias to distinguish it from a list of objects."
+                )
             # Share a final noun only across otherwise complete ordinals.
             last = re.sub(r"^the ", "", parts[-1], flags=re.IGNORECASE)
             if m := re.match(_ORD, last, re.IGNORECASE):

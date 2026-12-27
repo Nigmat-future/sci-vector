@@ -16,7 +16,21 @@ For a batch, choose **Journal Sheet**. Select one to twelve saved figures, singl
 
 **Multi-panel figure** accepts two to six project revisions in A–F order. Use the grid, physical width, margins, letter size, optional label size, shared key and category colours to set the page style. A named colour matches an exact layer label and changes its dominant non-text paint. Check gradients and the key visually. Blank label size preserves each source's relative typography.
 
-Preview the arranged figure at the target size. **Save new plate** creates an independent editable project and keeps the style for the next page. Reopen this tool on the plate to replace one panel. IDs use letter prefixes, so changing C preserves the other panels' IDs. A changed or unavailable source needs explicit reselection. Recomposition reads saved source revisions and leaves subsequent local edits in the original plate.
+Preview the arranged figure at the target size. **Save new plate** creates an independent editable project and keeps the style for the next page.
+
+### Replace one panel
+
+1. Open the saved plate and choose **Multi-panel figure** → **Replace one panel**. Choose the letter and a replacement source. Check **Kept source versions** to see which revisions will stay on the plate. If A has advanced to v2 since you placed v1, changing C keeps A at v1 with its current plate edits. A can even be offline.
+2. Choose **Preview replacement**. Studio fits the visible artwork from the selected revision into the existing cell using the plate’s grid, width, margins, label size and category colours. Check the source names, versions, layer counts and print findings. Use **Show current plate** and **Show replacement** to compare the drawings. **Cancel** or Esc dismisses the preview without saving.
+3. Choose **Save as new plate** to keep the result as a separate editable project. The plate and replacement source must still be on the previewed revisions. If either changed, choose **Reload plate and sources**, select the revisions again and preview. The original projects stay available.
+
+Outside the chosen panel, Studio keeps the current layer IDs, stacking order, edits, aliases, locks and visibility. The panel letters and shared legend stay in place. The copy records the new source and which panels carry edits, so you can reopen it and replace another clean panel.
+
+Studio stops if the chosen panel has local edits, aliases, locked or hidden layers, or if a group or connector spans panels. Unassigned additions, unclear ownership and PowerPoint edits synced back to the plate also block replacement. Undo the conflicting change or choose an earlier Studio revision. To change a panel with local edits, first keep a copy of the work you want to retain.
+
+### Recompose all panels
+
+Use **Back to full layout** to change the grid, print style or several sources. **Preview layout** and **Save new plate** rebuild the whole page from the selected source revisions. Reselect any changed or unavailable source explicitly. Edits made directly on the previous plate remain in that project.
 
 ## Compare local structures
 

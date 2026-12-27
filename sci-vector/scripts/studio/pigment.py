@@ -54,6 +54,17 @@ def hls(value: str) -> tuple[float, float, float]:
 
 def primary(obj: ObjectLayer) -> str:
     """Use prominent midtone fills. Avoid treating black text as a palette."""
+    # A traced mask has a base fill followed by detail patches. The bounding
+    # box of a thin, nearly black rim can be as large as the whole mask.
+    if obj.marks:
+        base = obj.marks[0]
+        if (
+            base.name == "Outline"
+            and base.fill
+            and not base.stroke
+            and any(m.name.startswith("Paint ") for m in obj.marks[1:])
+        ):
+            return base.fill
     colors: dict[str, float] = {}
     for m in obj.marks:
         color = m.fill or m.stroke

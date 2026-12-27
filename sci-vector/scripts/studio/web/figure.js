@@ -74,7 +74,7 @@ function objectRow(o){
     if(ids.has(o.id))ids.delete(o.id);else ids.add(o.id);
     selectObjects([...ids]);
   },'layer-name');
-  pick.title=(o.label||o.id)+'  ['+o.id+']';
+  pick.title=[(o.label||o.id)+'  ['+o.id+']',...(o.aliases||[])].join(' · ');
   pick.setAttribute('aria-pressed',chosen);
   const line=el('div','layer-line');
   line.classList.toggle('selected',chosen);
@@ -82,7 +82,7 @@ function objectRow(o){
   return line;
 }
 function contents(panel){
-  const search=input('search',S.query||'',{placeholder:'Find a name, text or ID'});
+  const search=input('search',S.query||'',{placeholder:'Find a name, alias, text or ID'});
   search.setAttribute('aria-label','Filter layers');
   const list=el('div','layer-list');
   const mode=el('div','pair');
@@ -94,7 +94,7 @@ function contents(panel){
   const present=()=>{
     const query=search.value.trim().toLowerCase();S.query=search.value;
     const objects=S.doc.objects.filter(o=>(!S.scope||S.scope.includes(o.id))&&
-      [o.label,o.id,...o.text.map(t=>t.value)].some(t=>t.toLowerCase().includes(query)));
+      [o.label,o.id,...(o.aliases||[]),...o.text.map(t=>t.value)].some(t=>t.toLowerCase().includes(query)));
     const groups=new Map();
     for(const o of [...objects].reverse()){
       if(!groups.has(o.group))groups.set(o.group,[]);
@@ -285,6 +285,27 @@ function personalColors(panel,chosen){
   box.append(el('summary','','Personal palette'),colors,row(save,clear),noteText);
   panel.append(box);
 }
+function projectAliases(o){
+  const box=el('details','settings'),aliases=o.aliases||[];
+  const editor=el('textarea');
+  editor.rows=3;
+  editor.value=aliases.join('\n');
+  editor.placeholder='East gate\nEast entrance';
+  const expected=S.doc.revision;
+  const names=()=>editor.value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const save=button('Save aliases',async()=>{
+    const values=names();
+    if(await S.change('/aliases',{id:o.id,expected,aliases:values},'properties')){
+      note(values.length?'Aliases saved for this project.':'Aliases removed.');
+    }
+  },'outlined wide');
+  editor.oninput=()=>{save.disabled=names().join('\n')===aliases.join('\n')};
+  editor.oninput();
+  box.append(el('summary','',aliases.length?'Project aliases · '+aliases.length:'Project aliases'),
+    el('p','hint','Use up to eight names in English or Chinese. Quote an alias in a command for an exact match. Clear the list to remove all aliases.'),
+    field('Aliases, one per line',editor),save);
+  return box;
+}
 export function properties(){
   const chosen=current();
   const panel=heading('Object','Edit selection');
@@ -300,6 +321,7 @@ export function properties(){
   if(chosen.length===1){
     const rename=input('text',o.label,{maxLength:112});
     panel.append(field('Layer name',rename),button('Rename',()=>step('rename',{text:rename.value}),'quiet'));
+    panel.append(projectAliases(o));
     const whole=o.text.length>1&&o.text.map(m=>m.value).join(' ')===o.label;
     for(const m of whole?[{value:o.label}]:o.text){
       const value=input('text',m.value,{maxLength:1024});

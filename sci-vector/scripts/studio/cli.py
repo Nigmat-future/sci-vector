@@ -364,7 +364,9 @@ def run(args: argparse.Namespace) -> int:
                     if not sep or not key or not answer or key in answers:
                         raise ValueError("Use one --choose REF=ID per question.")
                     answers[key] = answer
-                confirmed = facts.guessed.intersection(answers.values())
+                confirmed = facts.guessed.intersection(
+                    value for key, value in answers.items() if key.startswith("ref-")
+                )
                 try:
                     steps = parse(
                         sheet,
@@ -372,6 +374,7 @@ def run(args: argparse.Namespace) -> int:
                         args.select,
                         clarifications=answers,
                         evidence=facts,
+                        scope=f"{current.project_id}:{expected}",
                     )
                 except Clarification as exc:
                     if not args.preview:
@@ -384,6 +387,8 @@ def run(args: argparse.Namespace) -> int:
                                 "target": exc.target,
                                 "candidates": exc.candidates,
                                 "guessed": exc.guessed,
+                                "direction": exc.direction,
+                                "pick_key": exc.pick_key,
                             },
                         }
                     )

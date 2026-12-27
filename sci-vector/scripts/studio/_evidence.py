@@ -6,7 +6,7 @@ uncertain lettering or a pointer without a traced endpoint.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -47,13 +47,22 @@ def _background(item: Mapping[str, Any], canvas: list[int]) -> bool:
     ) >= 2
 
 
+def _clear_tip(item: Mapping[str, Any], tips: Sequence[Sequence[float]]) -> bool:
+    """A leader stopping at a contour may have been cut short by that contour."""
+    if len(tips) != 1 or len(tips[0]) != 2:
+        return False
+    x, y = tips[0]
+    left, top, right, bottom = item["ink_box"]
+    # Require a small inset in source pixels, even for a confident OCR word.
+    inset = min(4, max(1, min(right - left, bottom - top) * 0.03))
+    return min(x - left, right - x, y - top, bottom - y) >= inset
+
+
 def weigh(report: Mapping[str, Any], sheet: Sheet) -> Evidence:
     """A name given by the reader needs no more questions."""
     layers = sheet.objects
     links = {label["id"]: label for label in report["labels"]}
-    traced = {
-        line["id"] for line in report.get("leaders", ()) if len(line["tips"]) == 1
-    }
+    tips = {line["id"]: line["tips"] for line in report.get("leaders", ())}
     items = [
         item
         for item in report["objects"]
@@ -83,7 +92,10 @@ def weigh(report: Mapping[str, Any], sheet: Sheet) -> Evidence:
             if (
                 way == "aligned"
                 or (way == "inside" and _background(item, report["canvas"]))
-                or (way == "leader" and word.get("leader_id") not in traced)
+                or (
+                    way == "leader"
+                    and not _clear_tip(item, tips.get(word.get("leader_id"), []))
+                )
                 or (word.get("method") == "ocr" and word["confidence"] < 0.9)
             ):
                 guessed.add(key)

@@ -76,6 +76,12 @@ class Panels(Revision):
     preview: bool = False
 
 
+class ReplacePanel(Revision):
+    letter: Literal["A", "B", "C", "D", "E", "F"]
+    source: Source
+    preview: bool = Field(strict=True)
+
+
 class Atlas(Revision):
     looks: tuple[Annotated[str, Field(max_length=30)], ...] = Field(
         min_length=2, max_length=4
@@ -130,10 +136,18 @@ def register(router: APIRouter, root: Path) -> None:
 
         return draw(root, project(root, key), body)
 
+    @router.post("/projects/{key}/panels/replace")
+    def replace_panel(key: Key, body: ReplacePanel):
+        from .plates_panels import replace
+
+        return replace(root, project(root, key), body)
+
     @router.get("/projects/{key}/panels")
     def panel_recipe(key: Key):
+        from .plates_panels import saved_recipe
+
         path = inside(project(root, key), "panels.json")
-        return Panels.model_validate_json(path.read_bytes()) if path.is_file() else None
+        return saved_recipe(path)[0] if path.is_file() else None
 
     @router.get("/preferences/panels")
     def panel_style():

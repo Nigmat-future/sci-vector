@@ -208,7 +208,12 @@ def correct_batch(
             "graph": rebuilt.graph.model_copy(update={"layers": layers}),
             "hidden": old.hidden,
             "locked": old.locked,
-            "revised": old.revised,
+            "revised": old.revised - affected,
+            "aliases": {
+                k: names
+                for k, names in old.aliases.items()
+                if k in merged and k not in affected
+            },
             "review": rebuilt.review | (old.review - affected),
         }
     )

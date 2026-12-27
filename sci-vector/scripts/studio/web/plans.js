@@ -1,5 +1,5 @@
 /* Preview and clarify against a single revision. The local model is opt-in per request. */
-import { $, S, el, button, root, note, count, work, request, cancelProposal, proposal } from './ui.js';
+import { $, S, el, button, field, select, root, note, count, work, request, cancelProposal, proposal } from './ui.js';
 import { selectObjects, stopComparison, restoreView, previewChanges } from './stage.js';
 
 function margin(kicker,title,hint){
@@ -25,14 +25,16 @@ function caption(ids){
 
 function question(payload,query){
   const choices=new Set(query.candidates);
-  const box=query.guessed?margin('Selection','Is this the right shape?',
+  const box=query.direction?margin('Selection','Check the position',
+    'The only match for “'+query.target+'” is on the other side or near the centre. Check the highlighted layer before continuing.'):
+    query.guessed?margin('Selection','Is this the right shape?',
     'The drawing suggests “'+query.target+'” for this shape. Confirm it, or cancel and select the right one. Studio remembers a confirmed name once the edit is applied.'):
     margin('Selection','Which object?',
     '“'+query.target+'” matches '+count(choices.size,'layer')+'. Choose one here or in the drawing.');
   const scratch=[];
-  const answer=id=>{
-    if(!choices.has(id)){note('Choose one of the matching layers.',true);return}
-    const clarifications={...payload.clarifications,[query.key]:id};
+  const answer=(id,key=query.key)=>{
+    if(key===query.key&&!choices.has(id)){note('Choose one of the matching layers.',true);return}
+    const clarifications={...payload.clarifications,[key]:id};
     cancelProposal();
     check({...payload,clarifications});
   };
@@ -52,9 +54,40 @@ function question(payload,query){
     }
     box.append(b);
   }
+  if(query.pick_key){
+    if(S.doc.image){
+      const image=el('img','edit-source');
+      image.alt='Original image for comparison';
+      box.append(image);
+      request(root()+'/source',undefined,'blob').then(blob=>{
+        if(!image.isConnected)return;
+        image.src=URL.createObjectURL(blob);
+        scratch.push(()=>URL.revokeObjectURL(image.src));
+      }).catch(()=>{image.remove()});
+    }
+    const pick=button('Choose another object',()=>{
+      const available=S.doc.objects.filter(o=>!o.locked&&!o.hidden&&o.visible_count&&
+        !['ground','background'].includes(o.role));
+      const allowed=new Set(available.map(o=>o.id));
+      S.answer=id=>{
+        if(allowed.has(id))answer(id,query.pick_key);
+        else note('Choose a visible, unlocked object.',true);
+      };
+      const list=select([['','Choose a layer'],...available.map(o=>[o.id,o.label+' · '+o.id])],'');
+      const confirm=button('Preview selected object',()=>S.answer(list.value),'outlined wide');
+      confirm.disabled=true;
+      list.onchange=()=>{confirm.disabled=!list.value};
+      pick.replaceWith(el('p','hint','Click the object in the drawing, or choose its layer below.'),
+        field('Choose a different layer',list),confirm);
+      $('proposal').querySelector('p').textContent='Point to an object to preview the edit.';
+      list.focus({preventScroll:true});
+    },'outlined wide');
+    box.append(pick);
+  }
   const reset=S.endPlan;
   S.endPlan=()=>{scratch.forEach(clear=>clear());reset()};
-  $('proposal').querySelector('p').textContent=query.guessed?'Is this the right shape? Confirm it in the list.':
+  $('proposal').querySelector('p').textContent=query.direction?'Check the position or choose another object.':
+    query.guessed?'Is this the right shape? Confirm it in the list.':
     'Which object? Choose one in the figure or the list.';
   $('proposal').hidden=false;
   $('apply').hidden=true;

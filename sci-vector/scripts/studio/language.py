@@ -349,6 +349,7 @@ def parse(
     *,
     clarifications: Mapping[str, str] | None = None,
     evidence: Evidence | None = None,
+    scope: str = "",
 ) -> tuple[Step, ...]:
     """Resolve a complete edit. Retry a Clarification with its key and one candidate ID.
 
@@ -356,7 +357,7 @@ def parse(
     """
     if len(prompt) > 1600:
         raise EditError("Use at most 1,600 characters per command.")
-    refs = References(sheet, prompt, selection, clarifications, evidence)
+    refs = References(sheet, prompt, selection, clarifications, evidence, scope)
     steps: list[Step] = []
     for part in clauses(refs.literals.masked):
         try:

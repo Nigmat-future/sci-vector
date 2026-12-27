@@ -1,6 +1,12 @@
 # Sci Vector
 
-## Sci Vector v1.4.5
+## Sci Vector v1.4.6
+
+In this source build, [plot pinned distances from Chemistry](docs/chemistry.md#plot-pinned-distances), locate an atom pair from a chart row and review changes when the structure is revised. [CSV charts](docs/browser.md#data-charts) now include lollipops, ordered profiles, fixed axes and row colours by ID.
+
+[Arrange 2–12 panels](docs/browser.md#publication-layout) at 89 or 183 mm and check label sizes, strokes, placement and chart sources before exporting. See the [v1.4.6 guide](docs/v1.4.6.md) to try the workflow locally. The links below point to the public release and hosted site.
+
+### Sci Vector v1.4.5
 
 Use **Scientific object → Data chart · CSV** to place a [local interval plot or bar chart](docs/browser.md#data-charts) alongside illustrations. Update the table and check changed rows, units and axes before applying. A private project keeps the data and drawing together.
 

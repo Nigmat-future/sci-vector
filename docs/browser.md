@@ -115,7 +115,7 @@ Use `python -m pytest tests/test_play_pptx.py` with Node.js 18+ to exercise the 
 
 ## Data charts
 
-Choose **Scientific object → Data chart · CSV**. Replace the example by pasting text or loading a local UTF-8 CSV file (up to 64 KiB and 32 data rows). Set a title, choose **Dot plot** or **Horizontal bars** and check the preview. The example below uses illustrative values only.
+Choose **Scientific object → Data chart · CSV**. Replace the example by pasting text or loading a local UTF-8 CSV file (up to 64 KiB and 32 data rows). Set a title and choose **Dot plot**, **Horizontal bars**, **Lollipop** or **Ordered profile**. The profile connects at least two rows in CSV order at equal spacing. It does not infer time or a numeric axis from the labels. The example below uses illustrative values only.
 
 ```csv
 id,label,value,low,high,unit
@@ -125,8 +125,17 @@ c,Group 2,7.1,6.3,8.2,mg/L
 ```
 
 - Supply **label** and **value**. Use a stable **id** for each row. If omitted, the label becomes the ID, so a rename appears as removal and addition. Duplicate IDs are rejected.
-- Include both **low** and **high** for absolute interval endpoints. Each interval must contain its value. Specify what the endpoints represent in your figure caption. The editor does not compute statistical uncertainty.
+- Include both **low** and **high** for absolute interval endpoints. Each interval must contain its value. Select **95% CI**, **SD**, **SE** or **Range** only if the supplied endpoints have that meaning. Otherwise explain them in the figure caption. The editor does not compute statistical uncertainty.
 - Optional **unit** values must agree across the table. No automatic conversion occurs. Use a decimal point and quote fields containing commas. Use one line per row.
-- Leave the axis fields empty for automatic limits, or enter bounds including every endpoint. Bars require a zero baseline.
+- Leave the axis fields empty for automatic limits, or enter bounds including every endpoint. Bars and lollipops require a zero baseline. Choose **Fix current axis limits** to compare revisions on the same scale. If new values fall outside those bounds, edit the limits or use automatic limits.
+- **Row colours by ID** follows a row when it moves. Choose **As entered**, **Compact**, two or three decimals under **Values**. Positions use numeric values before display rounding. Very small nonzero numbers keep a nonzero label. Input numbers longer than 24 characters use compact labels.
 - Choose **Insert object**. Use the existing figure layout tools to arrange it with artwork. Select any chart layer to revise it. Review added, removed, reordered or changed rows and any scale or unit change, then tick **I checked these changes** before applying. **Undo** restores the previous version. Cancel by switching objects without applying.
-- Keep an unencrypted private project for future revisions. The plot stays editable as drawing elements in SVG and PowerPoint. Those exports do not include a live spreadsheet link.
+- Keep an unencrypted private project for future revisions. The plot stays editable as drawing elements in SVG and PowerPoint. Those exports do not include a live spreadsheet link. To create a linked plot directly from a molecular structure, see [Plot pinned distances](chemistry.md#plot-pinned-distances).
+
+## Publication layout
+
+Choose **Arrange → Publication layout**. Use all visible panels or select complete objects. Each scientific object, inserted figure or separate layer takes one cell in drawing order. Choose 2–12 panels, unlock affected layers and reveal any hidden members. Group separate annotations first.
+
+Preview at **89 mm** or **183 mm**. Adjust the columns, gap and margin. **Fit page height** keeps the current height when other layers need the page. Editable panel letters use 9 pt. Cancel with Escape or apply the layout as a single undoable change.
+
+In **Export → Figure checks**, select a warning to locate the relevant layer. The list flags text below 6 pt, strokes below 0.25 pt, artwork beyond the page, intersecting panel bounds, hand-edited charts, missing interval descriptions and unresolved distance updates. Bounds can include empty space. Check overlaps, spelling, scientific meaning and journal requirements on the final export.

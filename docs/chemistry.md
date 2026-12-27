@@ -56,6 +56,14 @@ Shift-drag across atom centres to select a region. Click a bond or choose two bo
 
 The coordination overlay uses the recorded neighbours. For four contacts, six angles within 16° of 109.47° indicate approximate tetrahedral geometry. For four or six contacts, each neighbour must have one opposite partner (≥160°) and all other angles within 18° of 90° for a square or octahedron. Other environments have no overlay. This is a visual aid, not a crystallographic assignment.
 
+## Plot pinned distances
+
+In a 3D view set **Distance precision** to two or three decimal places. Pin pairs with **Add measurement**, then send the structure to Studio. Select the structure and open **Plot pinned distances**. Check the coordinate source and rows, then choose **Insert distance plot**. Angles, torsions and reversed duplicates are excluded. Hidden sites stay out unless you choose **Include hidden endpoints**.
+
+Click a visible row to highlight the original atom pair in the editor. Highlight rings stay out of the export. The plot uses distances calculated from 3D coordinates, even when the text is rounded. **Download saved rows · CSV** exports the last applied values in Å. **Fix current axis limits** keeps the comparison scale during revisions.
+
+Reopen the structure in Chemistry and choose **Update in Studio** after editing it. Choose **Review changed distances**. Check additions, removals, values and the axis before applying. Switching objects leaves the chart unchanged. When the source disappears or identities change, the last applied plot remains available. Verify the new source before creating a replacement. **Detach as independent chart** keeps the saved data and ends the link. A private project retains the source and chart settings.
+
 ## Linked figure
 
 In a 3D view enable **Linked figure**. Set the width to 89 mm (stacked) or 183 mm (two columns). A plate contains the available 2D structure, ball-and-stick and space-filling views, plus a coordination sphere for metal references. CCD-only models have no 2D diagram. The species, coordinates, camera and 3D style are shared. Drag to rotate the 3D panels together. Set measurements or individual atom styles in a single view first. Captions and shapes stay editable in PowerPoint and SVG. When inserting into an existing figure, the destination page keeps its width.

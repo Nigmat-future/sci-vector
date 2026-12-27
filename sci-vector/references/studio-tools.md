@@ -1,4 +1,8 @@
-# Studio tools in V1.4.5
+# Studio tools in V1.4.6
+
+In Browser Studio, select a 3D Chemistry structure to plot its pinned distances. Click rows to check atom pairs and review changes before rebuilding. CSV charts can use fixed axes and row colours by ID. Use **Arrange → Publication layout** for 2–12 panels and **Export → Figure checks** to locate warnings at the intended print width. Retain the private project with the data.
+
+## Windows Studio
 
 Launch Studio on Windows, then choose **Tools**. Preserve the current project and revision before starting. Keep private project archives on a trusted computer.
 

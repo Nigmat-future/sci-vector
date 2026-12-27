@@ -122,6 +122,13 @@
             <div id="legend" role="group" aria-label="Spotlight an element"></div>
             <label id="hydrogenRow"><input type="checkbox" id="hydrogen" checked />Hydrogen</label>
           </div>
+          <div class="row" id="plateRow" hidden>
+            <label><input type="checkbox" id="plate" />Linked figure</label>
+            <select id="plateWidth" aria-label="Figure width">
+              <option value="89">89 mm · Single column</option>
+              <option value="183" selected>183 mm · Two columns</option>
+            </select>
+          </div>
           <details id="inspect" hidden>
             <summary>Atoms &amp; measurements</summary>
             <div class="atom-tools">

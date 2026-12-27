@@ -869,12 +869,12 @@ function replaceScience(data, recipe, token) {
     'Scientific object rebuilt as a new revision. Check annotations.'
   );
 }
-receiveArtwork(async ({ graph: data, source, insert: adding }) => {
+receiveArtwork(async ({ graph: data, source, insert: adding, widthMM }) => {
   validateGraph(data);
   if (dragging() || document.querySelector('dialog[open]'))
     throw Error('Finish the current Studio operation first.');
   if (!adding || !graph) {
-    if (!(await openFile(data, { origin: source }))) throw Error('The current drawing was kept.');
+    if (!(await openFile(data, { origin: source, meta: { widthMM } }))) throw Error('The current drawing was kept.');
   } else {
     const next = insert(graph, states, data.layers);
     markBatch(next, source + ' · ' + data.title.slice(0, 380));

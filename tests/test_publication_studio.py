@@ -55,3 +55,32 @@ def test_geometry_known_coordinates(page):
         tet.faces.length,oct.faces.length,other,invalid];
     }""")
     assert checks == ["1.00 Å", "90.0°", "-90.0°", 4, 8, None, True]
+
+
+def test_linked_chemistry_plate(page, tmp_path):
+    from pptx import Presentation
+
+    cisplatin(page)
+    page.check("#plate")
+    for width in (183, 89):
+        page.select_option("#plateWidth", str(width))
+        assert page.locator("#art g[id$='-caption']").count() == 4
+        first = page.locator("#art #B-site-1 path").first
+        before = first.get_attribute("d")
+        page.focus("#stage")
+        page.keyboard.press("ArrowUp")
+        assert first.get_attribute("d") != before
+        for fmt in ("svg", "pptx"):
+            page.click("#export")
+            with page.expect_download() as pending:
+                page.click(f"#choices [data-format={fmt}]")
+            file = tmp_path / ("plate." + fmt)
+            pending.value.save_as(file)
+            if fmt == "svg":
+                text = file.read_text()
+                assert f'{width}mm' in text
+                assert "Coordination sphere" in text
+            else:
+                deck = Presentation(file)
+                assert abs(deck.slide_width.mm - width) < 0.01
+                assert len(deck.slides[0].shapes) >= 40

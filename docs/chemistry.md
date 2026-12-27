@@ -55,3 +55,7 @@ In a 3D view click atoms in order, or open **Atoms & measurements** and choose t
 Use **Metal** for the centre or select a donor and choose **Ligand** to extend to its connected component without crossing the metal. Apply colour, radius and opacity together, or add a short label to a single site. **Show all** clears individual hiding. Hydrogen and sphere filters still apply. These changes only affect the drawing. Check the source above the drawing before interpreting values. Generated conformers, ideal CCD geometry and experimental coordinates have different meanings.
 
 The coordination overlay uses the recorded neighbours. For four contacts, six angles within 16° of 109.47° indicate approximate tetrahedral geometry. For four or six contacts, each neighbour must have one opposite partner (≥160°) and all other angles within 18° of 90° for a square or octahedron. Other environments have no overlay. This is a visual aid, not a crystallographic assignment.
+
+## Linked figure
+
+In a 3D view enable **Linked figure**. Set the width to 89 mm (stacked) or 183 mm (two columns). A plate contains the available 2D structure, ball-and-stick and space-filling views, plus a coordination sphere for metal references. CCD-only models have no 2D diagram. The species, coordinates, camera and 3D style are shared. Drag to rotate the 3D panels together. Set measurements or individual atom styles in a single view first. Captions and shapes stay editable in PowerPoint and SVG. When inserting into an existing figure, the destination page keeps its width.

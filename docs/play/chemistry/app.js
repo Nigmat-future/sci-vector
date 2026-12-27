@@ -1,3 +1,4 @@
+import { plate } from './plate.js';
 import { inspector, cleanEdits } from './inspect.js';
 import { outer } from '../drawing.js';
 import { overBudget, studioAction } from '../bridge.js';
@@ -31,6 +32,20 @@ let edits = cleanEdits();
 const inspect = inspector(() => display(view));
 const stage = $('stage');
 const flat = () => view === '2d';
+const linked = () => !flat() && $('plate').checked;
+const sheetWidth = () => linked() ? Number($('plateWidth').value) : undefined;
+function drawPlate(title, clear, mini) {
+  const panels = [];
+  if (record.plain) panels.push(['2D structure',drawDiagram($('cip').checked ? record.stereo : record.plain,
+    pens[pen], { title, weight:Number($('weight').value)/100, clear })]);
+  for (const [label,space,shell] of [['Ball-and-stick',false,false],['Space-filling',true,false],['Coordination sphere',false,true]]) {
+    if (shell && !record.reference) continue;
+    const part = modelTools.prepareModel(record.spatial, $('hydrogen').checked, shell, edits.hidden);
+    if (!part.ids.length) continue;
+    panels.push([label, modelTools.drawModel(part,style(),{title,turn,space,clear,focus,edits,mini})]);
+  }
+  return plate(panels,sheetWidth(),title+' · Linked figure · '+sheetWidth()+' mm',clear);
+}
 const style = () => (flat() ? pens[pen] : modelTools.materials[material]);
 const sourceName = () =>
   record.ccd
@@ -66,7 +81,7 @@ studioAction({
           (record.cid ? ' - CID ' + record.cid : '') +
           (model.shell ? ' - sphere' : '')
         : source + ' - computed 3D';
-    if (!overBudget(current) || flat()) return { graph: current, source: label };
+    if (!overBudget(current) || flat()) return { graph: current, source: label, widthMM: sheetWidth() };
     if (
       !confirm(
         'This model exceeds the Studio limit. Use a lighter rendering? ' +
@@ -74,7 +89,7 @@ studioAction({
       )
     )
       return;
-    const graph = modelTools.drawModel(model, style(), {
+    const graph = linked() ? drawPlate(current.title, $('clear').checked, true) : modelTools.drawModel(model, style(), {
       title: current.title + ' · Simplified rendering',
       turn,
       space: view === 'space',
@@ -82,7 +97,7 @@ studioAction({
       focus,
       edits, mini: true,
     });
-    return { graph, source: label + ' - simplified' };
+    return { graph, source: label + ' - simplified', widthMM: sheetWidth() };
   },
 });
 function inputMode(next, clear = false) {
@@ -173,13 +188,13 @@ function paint(quick = false) {
     sourceName(),
     !flat() && !record.ccd && ref?.source,
     method,
-    viewNames[view],
+    linked() ? 'Linked figure' : viewNames[view],
     f.name,
   ]
     .filter(Boolean)
     .join(' · ');
   const sites = [];
-  const graph = flat()
+  const graph = linked() ? drawPlate(title,clear,quick) : flat()
     ? drawDiagram($('cip').checked ? record.stereo : record.plain, f, {
         title,
         weight: Number($('weight').value) / 100,
@@ -192,7 +207,7 @@ function paint(quick = false) {
   svg.setAttribute('aria-label', title);
   $('art').replaceChildren(svg);
   current = graph;
-  if (!flat()) inspect.bind(model, edits, sites);
+  if (!flat() && !linked()) inspect.bind(model, edits, sites);
   const num = twoDigits(active + 1);
   $('count').textContent = num + ' / ' + twoDigits($('looks').childElementCount);
   [...$('looks').children].forEach((b, i) => press(b, i === active));
@@ -249,7 +264,7 @@ function display(next) {
   drag = null;
   stage.classList.remove('held');
   view = next;
-  if (flat()) model = null;
+  if (flat()) { model = null; $('plate').checked = false; }
   else {
     const prepare = () => modelTools.prepareModel(record.spatial, $('hydrogen').checked, $('shell').checked, edits.hidden);
     model = prepare();
@@ -259,7 +274,9 @@ function display(next) {
       status('All visible atoms were hidden. Restored individual atom visibility.');
     }
   }
-  $('inspect').hidden = flat();
+  $('plateRow').hidden = flat();
+  $('plateWidth').disabled = !linked();
+  $('inspect').hidden = flat() || linked();
   const params = new URLSearchParams(location.search);
   if (params.has('cid') || params.has('ccd')) history.replaceState(null, '', publicLink());
   for (const button of $('views').querySelectorAll('button')) {
@@ -267,7 +284,7 @@ function display(next) {
     button.disabled = button.dataset.view === '2d' ? !!record.ccd : !!record.reason;
     button.title = button.disabled ? record.reason || 'This CCD reference provides 3D only.' : '';
   }
-  $('shellRow').hidden = flat() || !record.reference;
+  $('shellRow').hidden = flat() || !record.reference || linked();
   $('hydrogenRow').hidden = !!record.reference && (!record.spatial.hasH || !!model?.shell);
   $('reset').hidden = $('modelOptions').hidden = flat();
   $('cipRow').hidden = $('lineWeight').hidden = !flat();
@@ -304,6 +321,7 @@ function ready(info, { svg, cip, ...drawing }) {
 function show(next, initial = '2d') {
   record = next;
   edits = cleanEdits();
+  $('plate').checked = false;
   focus = '';
   turn = still;
   $('shell').checked = false;
@@ -531,7 +549,7 @@ stage.onpointerup =
       drag = null;
       stage.classList.remove('held');
       if (!current) paint();
-      if (pick) inspect.pick(e);
+      if (pick && !linked()) inspect.pick(e);
     };
 stage.onkeydown = (e) => {
   if (flat()) return;
@@ -558,6 +576,10 @@ $('weight').onchange = () => {
 $('defaultWeight').onclick = () => {
   $('weight').value = 100;
   paint();
+};
+$('plate').onchange = $('plateWidth').onchange = () => {
+  if (linked()) $('shell').checked = false;
+  display(view);
 };
 $('shell').onchange = $('hydrogen').onchange = () => {
   focus = '';
@@ -605,7 +627,7 @@ for (const button of $('choices').children)
     try {
       button.disabled = true;
       $('saving').textContent = 'Preparing export…';
-      $('saving').textContent = 'Exported ' + (await downloadFile(current, button.dataset.format, file));
+      $('saving').textContent = 'Exported ' + (await downloadFile(current, button.dataset.format, linked() ? file+'-plate-'+sheetWidth()+'mm' : file, sheetWidth()));
       $('download').close();
     } catch {
       $('saving').textContent = 'Export failed. Try another format.';

@@ -37,10 +37,11 @@ export function receiveArtwork(callback) {
     port1.onmessage = async ({ data, ports: [reply] }) => {
       if (!reply) return;
       try {
-        const { graph, source } = data;
+        const { graph, source, widthMM } = data;
+        if (widthMM != null && ![89,183].includes(widthMM)) throw Error('Invalid publication width.');
         if (typeof source !== 'string' || !/^[A-Za-z][A-Za-z0-9 ._-]{0,63}$/.test(source))
           throw Error('Invalid artwork source.');
-        await callback({ graph: validateGraph(graph), source, insert });
+        await callback({ graph: validateGraph(graph), source, insert, widthMM });
         reply.postMessage(null);
       } catch (error) {
         reply.postMessage(error.message || 'Studio could not open the drawing.');
@@ -120,7 +121,7 @@ export function studioAction({ button = document.getElementById('studio'), follo
     });
     window.opener.postMessage(ready, origin);
   }
-  async function send({ graph, source }) {
+  async function send({ graph, source, widthMM }) {
     if (busy) return;
     busy = true;
     update();
@@ -135,7 +136,7 @@ export function studioAction({ button = document.getElementById('studio'), follo
         throw Error('The original Studio tab closed. Choose Open in Studio to open a new copy.');
       }
       const port = destination || await newEditor();
-      await deliver(port, { graph, source });
+      await deliver(port, { graph, source, widthMM });
       if (destination) window.opener?.focus();
       else port.close();
     } finally {

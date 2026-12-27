@@ -638,3 +638,21 @@ input[type='checkbox'] {
     gap: 8px;
   }
 }
+
+#inspect { border-block: var(--hair); padding: 10px 0; }
+#inspect summary { cursor: pointer; font-weight: 600; }
+.atom-tools { display: grid; gap: 10px; padding-top: 12px; }
+.atom-tools p { margin: 0; font-size: .84rem; line-height: 1.5; overflow-wrap: anywhere; }
+.atom-tools .row { justify-content: flex-start; gap: 6px; }
+.atom-tools button, .atom-tools select, #atomText {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: var(--hair);
+  border-radius: 5px;
+  padding: 6px 8px;
+}
+.atom-tools button:enabled:hover { color: var(--blue); border-color: currentColor; }
+.atom-tools button:disabled { opacity: .48; }
+.atom-tools input[type="range"] { width: 128px; accent-color: var(--blue); }
+#selectedSites { color: var(--blue); font-variant-numeric: tabular-nums; }

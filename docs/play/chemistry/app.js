@@ -1,3 +1,4 @@
+import { inspector, cleanEdits } from './inspect.js';
 import { outer } from '../drawing.js';
 import { overBudget, studioAction } from '../bridge.js';
 import { downloadFile } from '../files.js';
@@ -26,6 +27,8 @@ let mode = 'name',
   turn = still,
   focus = '';
 let record, model, modelTools, current, request, drag, frame, samples, editor, sketchJob;
+let edits = cleanEdits();
+const inspect = inspector(() => display(view));
 const stage = $('stage');
 const flat = () => view === '2d';
 const style = () => (flat() ? pens[pen] : modelTools.materials[material]);
@@ -77,7 +80,7 @@ studioAction({
       space: view === 'space',
       clear: $('clear').checked,
       focus,
-      mini: true,
+      edits, mini: true,
     });
     return { graph, source: label + ' - simplified' };
   },
@@ -175,19 +178,21 @@ function paint(quick = false) {
   ]
     .filter(Boolean)
     .join(' · ');
+  const sites = [];
   const graph = flat()
     ? drawDiagram($('cip').checked ? record.stereo : record.plain, f, {
         title,
         weight: Number($('weight').value) / 100,
         clear,
       })
-    : modelTools.drawModel(model, f, { title, turn, space: view === 'space', clear, focus, mini: quick });
+    : modelTools.drawModel(model, f, { title, turn, space: view === 'space', clear, focus, edits, sites, mini: quick });
   const svg = vector(graph, '', quick && $('art').firstElementChild);
   if (quick) return;
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', title);
   $('art').replaceChildren(svg);
   current = graph;
+  if (!flat()) inspect.bind(model, edits, sites);
   const num = twoDigits(active + 1);
   $('count').textContent = num + ' / ' + twoDigits($('looks').childElementCount);
   [...$('looks').children].forEach((b, i) => press(b, i === active));
@@ -245,7 +250,16 @@ function display(next) {
   stage.classList.remove('held');
   view = next;
   if (flat()) model = null;
-  else model = modelTools.prepareModel(record.spatial, $('hydrogen').checked, $('shell').checked);
+  else {
+    const prepare = () => modelTools.prepareModel(record.spatial, $('hydrogen').checked, $('shell').checked, edits.hidden);
+    model = prepare();
+    if (!model.ids.length) {
+      edits.hidden = [];
+      model = prepare();
+      status('All visible atoms were hidden. Restored individual atom visibility.');
+    }
+  }
+  $('inspect').hidden = flat();
   const params = new URLSearchParams(location.search);
   if (params.has('cid') || params.has('ccd')) history.replaceState(null, '', publicLink());
   for (const button of $('views').querySelectorAll('button')) {
@@ -289,6 +303,7 @@ function ready(info, { svg, cip, ...drawing }) {
 }
 function show(next, initial = '2d') {
   record = next;
+  edits = cleanEdits();
   focus = '';
   turn = still;
   $('shell').checked = false;
@@ -511,9 +526,12 @@ stage.onpointerup =
   stage.onlostpointercapture =
     (e) => {
       if (drag?.id !== e.pointerId) return;
+      const pick = e.type === 'pointerup' && Math.hypot(drag.dx,drag.dy) < 4;
+      if (pick) turn = drag.turn;
       drag = null;
       stage.classList.remove('held');
       if (!current) paint();
+      if (pick) inspect.pick(e);
     };
 stage.onkeydown = (e) => {
   if (flat()) return;

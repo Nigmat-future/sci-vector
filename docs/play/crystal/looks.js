@@ -509,7 +509,7 @@ export function render(view,style,opts={}){
   const sites=view.atoms.map(([name,elem],i)=>{
     const [x,y,z]=points[i];
     const base=i===view.metalIndex ? .51 : elementR[elem]||.34;
-    const size=opts.radii?.[elem]??(base*(dense?.81:1)*scale);
+    const size=(opts.radii?.[elem]??(base*(dense?.81:1)*scale))*(opts.atomScale?.[i]??1);
     return {name,elem,x,y,z,size,i};
   });
   const corners=view.cell?points.slice(count,count+8):[];
@@ -554,7 +554,7 @@ export function render(view,style,opts={}){
     // the style's highlight paths and the order in which atoms are painted.
     opts.onSite?.(p.i,p.x,p.y,p.reach?Math.max(...p.reach):p.r);
     p.dim=pale(p.z,focus===p.elem,leads(p.i));
-    p.color=mix(palette[p.elem]||extra[p.elem]||'6198A4',page,p.dim);
+    p.color=mix(opts.atomColor?.[p.i]||palette[p.elem]||extra[p.elem]||'6198A4',page,p.dim);
     // A bead and all rod ends meeting here share this frame's exact depth tint.
     if(view.rods)p.bands=bands(style,p.color,p.dim);
     ordered.push([p.z,1,p.i]);

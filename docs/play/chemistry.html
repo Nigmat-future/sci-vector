@@ -122,6 +122,32 @@
             <div id="legend" role="group" aria-label="Spotlight an element"></div>
             <label id="hydrogenRow"><input type="checkbox" id="hydrogen" checked />Hydrogen</label>
           </div>
+          <details id="inspect" hidden>
+            <summary>Atoms &amp; measurements</summary>
+            <div class="atom-tools">
+              <p id="selectedSites" aria-live="polite"></p>
+              <select id="atomList" aria-label="Choose atom"></select>
+              <div class="row">
+                <button id="unpick">Clear</button><button id="inverse">Invert</button>
+                <button id="metal">Metal</button><button id="ligand">Ligand</button>
+              </div>
+              <div class="row">
+                <button id="pin">Add measurement</button><button id="undoPin">Remove last</button>
+              </div>
+              <p>Pick 2 for distance, 3 for angle or 4 for signed torsion. Values use the displayed model’s source coordinates.</p>
+              <label id="polyRow"><input type="checkbox" id="poly" /><span id="geometry"></span></label>
+              <div class="row">
+                <label>Colour<input type="color" id="atomColor" value="#ce542f" /></label>
+                <label>Label<input id="atomText" maxlength="16" size="10" /></label>
+              </div>
+              <label>Radius<input type="range" id="atomRadius" min="50" max="150" value="100" /></label>
+              <label>Opacity<input type="range" id="atomOpacity" min="20" max="100" value="100" /></label>
+              <div class="row">
+                <button id="paintAtoms">Apply style</button><button id="restoreAtoms">Reset style</button>
+                <button id="hideAtoms">Hide</button><button id="reveal">Show all</button>
+              </div>
+            </div>
+          </details>
           <label><input id="clear" type="checkbox" />Transparent background</label>
         </div>
         <div id="structure">

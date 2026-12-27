@@ -642,6 +642,77 @@ button[aria-pressed='true']:not(.tone),
   width: 78px;
   margin-left: auto;
 }
+#publication {
+  width: min(54rem, 95vw);
+  padding: clamp(16px, 3vw, 30px);
+  overscroll-behavior: contain;
+}
+.layout-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16rem;
+  gap: 22px;
+  margin-top: 20px;
+}
+#layout-preview {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  background: var(--bed);
+  min-width: 0;
+  padding: 12px;
+  height: clamp(16rem, 49vh, 31rem);
+}
+#layout-preview svg {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: white;
+}
+.layout-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  border-bottom: 1px solid var(--pale);
+  font-size: .9rem;
+}
+.layout-options select, .layout-options input[type=number] {
+  width: 7.5rem;
+  padding: 5px;
+  margin-left: auto;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--cut);
+  font: inherit;
+}
+.layout-options input[type=checkbox] { accent-color: var(--blue); }
+#layout-result { font-variant-numeric: tabular-nums; }
+#proof-review {
+  border-block: 1px solid var(--pale);
+  margin-bottom: 10px;
+  font-size: .89rem;
+}
+#proof-review summary { padding-block: 10px; cursor: pointer; color: var(--blue); }
+#proof-review ol { list-style: none; padding: 0; margin: 0 0 10px; max-height: 26vh; overflow-y: auto; }
+#proof-review button {
+  text-align: left;
+  white-space: normal;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 6px;
+  overflow-wrap: anywhere;
+  border: none;
+  border-top: 1px solid var(--pale);
+  border-radius: 0;
+}
+@media (max-width: 680px) {
+  .layout-main { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #layout-preview { height: 26vh; }
+}
 #download .line {
   justify-content: space-between;
   flex-wrap: wrap;

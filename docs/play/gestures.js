@@ -442,7 +442,7 @@ export function gestures({ read, view, select, action, place, move, offset, chan
           s.layer.marks.length &&
           !s.locked &&
           !s.hidden &&
-          (!paper(s.layer) || s.batch) &&
+          (!paper(s.layer) || s.batch || s.study) &&
           nodes[i].getAttribute('display') !== 'none'
             ? [i]
             : []

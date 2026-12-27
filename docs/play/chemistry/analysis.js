@@ -71,34 +71,47 @@ export function annotate(graph, model, sites, edits) {
     graph.layers.splice(Number(graph.layers[0].id === 'paper'), 0, graph.layers.pop());
   }
   const occupied = [];
-  function caption(id, text, x, y, color) {
-    const w = (0.62 * text.length + 0.2) * 28;
-    const cx = Math.max(w / 2 + 10, Math.min(graph.w - w / 2 - 10, x));
-    const candidates = [0, -40, 40, -80, 80, -120, 120]
-      .map((d) => y + d)
-      .filter((c) => c >= 22 && c <= graph.h - 22);
-    const cy =
-      candidates.find((c) =>
-        occupied.every(([a, b, r]) => Math.abs(a - cx) > (r + w) / 2 || Math.abs(b - c) > 36),
-      ) ??
-      candidates[0] ??
-      Math.max(22, Math.min(graph.h - 22, y));
-    occupied.push([cx, cy, w]);
+  function caption(id, text, x, y, color, reading = false) {
+    const size = reading ? 42 : 32;
+    const hw = (0.31 * text.length + 0.1) * size + 6, hh = 0.66 * size;
+    // Search outwards from the bond centre. Give previous labels priority over atom halos.
+    let best = Infinity, cx, cy;
+    for (let radius = reading ? 48 : 0; radius <= 300 && best > radius; radius += 24) {
+      const count = radius ? 16 : 1;
+      for (let i = 0; i < count; i++) {
+        const t = (i * Math.PI) / 8;
+        const a = Math.max(hw + 5, Math.min(graph.w - hw - 5, x + radius * Math.sin(t)));
+        const b = Math.max(hh + 5, Math.min(graph.h - hh - 5, y - radius * Math.cos(t)));
+        let cost = Math.hypot(a - x, b - y);
+        for (const [u, v, w, h] of occupied)
+          if (Math.abs(a - u) < hw + w + 6 && Math.abs(b - v) < hh + h + 6) cost += 10000;
+        for (const [u, v, r] of sites) {
+          const dx = Math.max(0, Math.abs(a - u) - hw);
+          const dy = Math.max(0, Math.abs(b - v) - hh);
+          const clearance = r + (reading ? Math.max(14, r * 0.28) : 4);
+          if (dx < clearance && dy < clearance)
+            cost += 12 * Math.max(0, clearance - Math.hypot(dx, dy));
+          if (cost >= best) break;
+        }
+        if (cost < best) {
+          best = cost;
+          cx = a;
+          cy = b;
+        }
+      }
+    }
+    occupied.push([cx, cy, hw, hh]);
     const plate = [
-      [-1, -1],
-      [1, -1],
-      [1, 1],
-      [-1, 1],
-    ].map(([a, b]) => [cx + a * (w / 2 + 5), cy + b * 18]);
-    layer(graph, id + '-back', 'label', text + ' · backing')(
-      'Backing',
-      polygon(plate),
-      'FFFFFF',
-      null,
-      1,
-      0.92,
-    );
-    lettering(layer(graph, id, 'label', text), 'Label', text, cx, cy, 28, color, 'sans', true);
+      [cx - hw, cy - hh], [cx + hw, cy - hh],
+      [cx + hw, cy + hh], [cx - hw, cy + hh],
+    ];
+    const draw = layer(graph, id + '-back', 'label', text + ' · backing');
+    if (reading && (Math.abs(cx - x) > hw + 10 || Math.abs(cy - y) > hh + 10)) {
+      const edge = Math.min(hw / Math.abs(cx - x), hh / Math.abs(cy - y));
+      draw('Leader', [['M', [x, y]], ['L', [cx + edge * (x - cx), cy + edge * (y - cy)]]], null, color, 2);
+    }
+    draw('Backing', polygon(plate), 'FFFFFF', null, 1, 0.94);
+    lettering(layer(graph, id, 'label', text), 'Label', text, cx, cy, size, color, 'sans', true);
   }
   for (const [id, [x, y, r]] of at)
     if (labels[id]) caption('atom-label-' + id, labels[id], x, y - r - 20, '142E45');
@@ -129,6 +142,6 @@ export function annotate(graph, model, sites, edits) {
     draw('Guide', ops, null, 'FFFFFF', 7);
     draw('Guide', ops, null, 'A53915', 3.5);
     const mean = (axis) => points.reduce((s, p) => s + p[axis], 0) / points.length;
-    caption('reading-' + i, value, mean(0), mean(1) - 32, '962F10');
+    caption('reading-' + i, value, mean(0), mean(1), '962F10', true);
   });
 }

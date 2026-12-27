@@ -25,11 +25,11 @@ export function plot(recipe) {
     const draw = layer(graph, id, 'label', label);
     lettering(draw, 'Text', value, cx, cy, point, ink, /[一-鿿]/.test(value) ? 'cjk' : 'sans', bold);
   };
-  text('heading', 'Axis title', title, w / 2, 47, 38, 1320, true);
+  text('heading', 'Axis title', title, w / 2, 47, 42, 1320, true);
   ticks.forEach((tick, i) => {
     const pos = left + (i * (right - left)) / 4;
     layer(graph, 'grid-' + i, 'axis', 'Grid ' + tick)('Rule', line(pos, 90, pos, bottom), null, 'D2DBDE', 2);
-    text('tick-' + i, 'Tick ' + tick, tick, pos, bottom + 37, 25, 165);
+    text('tick-' + i, 'Tick ' + tick, tick, pos, bottom + 37, 36, 165);
   });
   if (start <= 0 && end >= 0)
     layer(graph, 'baseline', 'axis', 'Zero')('Zero', line(x(0), 90, x(0), bottom), null, '6C8190', 3);
@@ -44,7 +44,7 @@ export function plot(recipe) {
       prefix = 'row-' + i;
     const desc =
       id + ' · ' + label + ' · ' + value + (intervals ? ' [' + low + ', ' + high + ']' : '') + ' ' + unit;
-    text(prefix + '-label', desc, label, 171, y, 29, 318);
+    text(prefix + '-label', desc, label, 171, y, 37, 318);
     const mark = layer(graph, prefix, 'data', desc);
     if (recipe.style === 'bars' && value !== 0)
       mark(
@@ -72,7 +72,7 @@ export function plot(recipe) {
     }
     if (recipe.style !== 'bars') mark('Value', ellipse(pos, y, 12), color || teal, 'FFFFFF', 3);
     else if (value === 0) mark('Zero value', line(pos, y - 16, pos, y + 16), null, color || teal, 5);
-    text(prefix + '-value', desc, display, 1262, y, 27, 234, true);
+    text(prefix + '-value', desc, display, 1262, y, 37, 234, true);
   });
   const result = rows.length + ' rows · ' + ticks[0] + ' to ' + ticks[4] + (unit ? ' ' + unit : '');
   const caption = (recipe.style === 'profile' ? 'Equal spacing follows CSV row order. ' : '') +

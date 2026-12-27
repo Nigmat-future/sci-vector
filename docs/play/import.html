@@ -150,6 +150,7 @@
             <option value="space-x">Space horizontally</option>
             <option value="space-y">Space vertically</option>
             <option value="layout">Arrange as panels</option>
+            <option value="publication">Publication layout…</option>
             <option value="left">Align left</option>
             <option value="top">Align top</option>
             <option value="center">Align centres horizontally</option>
@@ -367,6 +368,37 @@
         <button class="solid">Apply</button>
       </form>
     </dialog>
+    <dialog id="publication" aria-labelledby="layout-title">
+      <form method="dialog"><button class="exit" aria-label="Cancel layout">×</button></form>
+      <h2 id="layout-title">Publication layout</h2>
+      <div class="layout-main">
+        <div id="layout-preview"></div>
+        <div class="layout-options">
+          <label>Panels
+            <select id="layout-scope">
+              <option value="visible">All visible</option>
+              <option value="selected">Selection</option>
+            </select>
+          </label>
+          <label>Print width
+            <select id="layout-width"><option value="89">89 mm</option><option value="183">183 mm</option></select>
+          </label>
+          <label>Columns
+            <select id="layout-columns">
+              <option value="0">Auto</option>
+              <option>1</option><option>2</option><option>3</option><option>4</option>
+            </select>
+          </label>
+          <label>Gap (mm)<input id="layout-gap" type="number" min="0" max="20" step="0.5" value="3" /></label>
+          <label>Margin (mm)<input id="layout-margin" type="number" min="0" max="20" step="0.5" value="4" /></label>
+          <label><input type="checkbox" id="layout-height" checked />Fit page height</label>
+          <label><input type="checkbox" id="layout-letters" /><span id="letter-caption"></span></label>
+          <p class="fine">Each scientific object, inserted figure or separate layer occupies one cell in drawing order.</p>
+        </div>
+      </div>
+      <p id="layout-result" role="status"></p>
+      <button id="apply-layout" class="solid">Apply layout</button>
+    </dialog>
     <dialog id="download" aria-labelledby="export-title">
       <form method="dialog"><button aria-label="Close export" class="exit">×</button></form>
       <h2 id="export-title">Export drawing</h2>
@@ -390,6 +422,11 @@
       </label>
       <p class="fine" id="proof-size"></p>
       <p class="fine" id="proof-objects"></p>
+      <details id="proof-review">
+        <summary>Figure checks</summary>
+        <p class="fine">Review text below 6 pt, strokes below 0.25 pt, page edges, overlapping panel bounds and chart sources. Select a finding to locate its layer. Check the journal’s own requirements.</p>
+        <ol></ol>
+      </details>
       <div id="choices">
         <button data-format="json">Studio <span>Figure graph · JSON</span></button>
         <button data-format="pptx">PowerPoint <span>Editable shapes</span></button>

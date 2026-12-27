@@ -1,3 +1,4 @@
+import { layoutPreview, reviewFigure } from './publication.js';
 import { pendingCharts } from './distances.js';
 import { workbench } from './workbench.js';
 import { gestures } from './gestures.js';
@@ -770,6 +771,20 @@ function action(op, index = null, offset = null) {
     return;
   }
   const ids = index == null ? selection : new Set([index]);
+  if (op === 'publication') {
+    const start = revision;
+    layoutPreview({
+      page: graph, states, selection, widthMM,
+      commit(next) {
+        if (start !== revision) {
+          note('The figure changed. Open the layout again.', true);
+          return false;
+        }
+        return change(next, 'Publication layout applied. Undo restores the previous page.');
+      },
+    });
+    return;
+  }
   if (op === 'lock' || op === 'hide') {
     const field = op === 'lock' ? 'locked' : 'hidden';
     if (op === 'hide' && [...ids].some((i) => states[i].locked))
@@ -1158,6 +1173,14 @@ function sizeInfo() {
     ' × ' +
     graph.h * 2 +
     ' px. Print uses browser settings.';
+  if ($('download').hasAttribute('aria-busy')) return { w, h };
+  reviewFigure(graph, states, w, (index) => {
+    $('download').close();
+    isolated = false;
+    choose(index);
+    view.inspect();
+    note('Review ' + label(states[index].layer) + ' at the selected print width.');
+  });
   return { w, h };
 }
 function setWidth() {

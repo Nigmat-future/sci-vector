@@ -29,6 +29,8 @@ For linked CIF views, three vesicle sections, a moiré demonstration or a single
 
 Treat “the last figure” as the active project and its latest user-approved revision. Reuse its settings. Follow explicit subject, grouping, dimensions and style. Default to a readable presentation, a descriptive filename and editable PPTX plus preview. Ask one focused question only if a wrong target, source, scale, identity or relationship would change the result. Never ask the user to pick an internal command.
 
+When the request leaves a visible design choice open, such as the view, the opening, the accent colour or whether to label, decide and keep working. Note the choice and the options you weighed as you make it, in `DIRECTION.md` or a notes file in the private project. Report it at hand-off.
+
 Resolve paths from this Skill. In the examples below, `<run>` means the installed `run.cmd` on Windows or `python scripts/bootstrap.py run` for the light package. Use absolute paths for inputs and outputs. The launcher verifies a native slide and reopens the recipe on installation, environment changes or failure. For a fresh ZIP, a missing runtime, or an update, follow [setup](references/setup.md). No separate drawing Skill or API key is needed.
 
 | User intent | First action |
@@ -65,7 +67,9 @@ For “开口大一点，颗粒变蓝，其他别动”, inspect the current sec
 
 ## Hand off
 
-Lead with the recommended preview, editable PPTX and how to continue. Keep the recipe, graph, editable source and verification log in the private project. Use Studio's flattened share export only after reviewing visible content and credits. A private project archive can include full history and original material.
+Lead with the recommended preview, editable PPTX and how to continue. Then list the design choices the user did not ask for, up to seven, the most visible first. For each, say what you chose and why, the other options, and what to say to switch. Separate options you drafted from those you only considered, and never make up options afterwards. Describe the picture in the user's language without command or parameter names. Omitted parts, counts, scale, identity and relationships are not matters of taste: report them as limits or ask. Skip the list when a narrow edit left nothing open. See [the format and an example](references/art-direction.md#8-report-the-choices-the-brief-left-open).
+
+Keep the recipe, graph, editable source and verification log in the private project. Use Studio's flattened share export only after reviewing visible content and credits. A private project archive can include full history and original material.
 
 ## Deliver and verify
 

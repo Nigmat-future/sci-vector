@@ -18,6 +18,7 @@ Half a page, saved as `DIRECTION.md` beside the work. Keep it current and reread
 - **Colour roles for the whole set.** Each kind of object keeps one ink family. One accent belongs to the single thing the eye must follow, and nothing else may use it.
 - **The page.** One paper colour, one sans family with lining figures (old-style numerals break names such as H3K4me3), one title position and size, one label size range, at most seven labels unless the design needs more. The art fills 75–85% of the page. No eyebrow line, page number, box or footer slogan.
 - **What was wrong last time**, by name, if there is an earlier version. Record what the user rejected or liked in their own words. Their taste overrides this guide.
+- **Choices.** An empty heading at the end, filled in while you draw. [Section 8](#8-report-the-choices-the-brief-left-open) says what goes there.
 
 ## 2. Work in this order
 
@@ -85,3 +86,31 @@ Name the place, what it looks like, what it should become with an amount, and wh
 ## 7. Stop at the right moment
 
 After each round name the weakest visible thing. If it shows at the size of use, fix it. If it shows only when zoomed in and is not wrong, stop. Tell the user what it is, along with what you checked yourself and what you did not.
+
+## 8. Report the choices the brief left open
+
+No request settles everything. Decide, keep working and tell the user afterwards, so that they can overrule a choice they might not have noticed.
+
+Keep the list under **Choices** in `DIRECTION.md`. Add an entry at the moment you choose. Options written down at the end are usually made up. A choice belongs on the list if the user did not ask for it and would see the difference at the size of use.
+
+Before hand-off, look at the finished picture and check the list against five things: the view, the cut, the colours, the labels and the empty areas. A default nobody weighed still belongs on the list. Say that no alternatives were considered.
+
+Each entry says:
+
+- **What you chose and why**, in terms of the picture. If it came with a ready subject or a default, say so.
+- **The other options.** Mark each one as drafted or only considered.
+- **How to switch**: words the user can send back, and whether that means a recolour, an addition or a new drawing.
+
+At hand-off show up to seven entries, the most visible first. The rest stay in the file. For “a vesicle cutaway for group meeting”, drawn from the ready `vesicle` without changes:
+
+| Choice | Why | Other options | To switch |
+| --- | --- | --- | --- |
+| A wedge is lifted out of the front. Came with the ready vesicle | Shows the cut membrane and the cargo together | A level cut seen from above. Only considered | “Cut it level.” New drawing |
+| The cargo has the strongest warm colour. Came with the ready vesicle | The eye goes to the contents first | Strong colour on the proton pump, pale cargo. Only considered | “Make the pump stand out.” Recolour |
+| No labels | You will name the parts while you talk | Names for the membrane, pump and cargo. Only considered | “Label the main parts.” Addition |
+
+**What does not belong here.** A part left out, a count, a relative size, an identity or a relationship changes what the figure claims. Ask, or report it as a limit under [section 6](#6-keep-the-picture-honest). A weakness you can see is a fault, and section 7 covers it.
+
+**When the user picks another option**, make the change, move the decision into the brief in their words and stop offering it. For a narrow edit such as “make the particles blue, leave the rest”, give no list unless something was really left open.
+
+The list can quote private work. Keep it out of public samples.

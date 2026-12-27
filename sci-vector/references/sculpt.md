@@ -136,4 +136,4 @@ def build():
 
 ## Hand over
 
-Say that form, colour and counts are schematic unless they come from data. Name what you simplified. In PowerPoint each part is one group. A moved part keeps its light and the edge where something covered it, so move solids in the Python file and draw again. Run only subject files you or the user wrote.
+Say that form, colour and counts are schematic unless they come from data. Name what you simplified. List the design choices you made for the user, as [art direction](art-direction.md#8-report-the-choices-the-brief-left-open) describes. In PowerPoint each part is one group. A moved part keeps its light and the edge where something covered it, so move solids in the Python file and draw again. Run only subject files you or the user wrote.

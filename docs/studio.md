@@ -8,7 +8,7 @@ Start with one edit. In the vesicle drawing, enter **Make the second receptor bl
 
 [Open the receptor in PowerPoint](media/receptor.pptx?raw=true) · [Open both views on one slide](media/vesicle-detail.pptx?raw=true)
 
-## Try the visual studies in the source build
+## Visual studies in 1.4.3
 
 - **File → Crystal structure · CIF → [Linked views](crystals.md#follow-an-atom-across-views)** follows a selected atom through a molecule, its ellipsoids when available and crystal packing.
 - **Tools → Cutaway studies → [Compare three vesicle cuts](section-series.md)** shows a fixed field at three depths and enlarges it 3×. The first render can take tens of seconds.

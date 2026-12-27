@@ -1,6 +1,14 @@
-# Studio tools in V1.4.2
+# Studio tools in V1.4.3
 
 Launch Studio on Windows, then choose **Tools**. Preserve the current project and revision before starting. Keep private project archives on a trusted computer.
+
+## Visual studies and revisions
+
+- **File → Crystal structure · CIF → Linked views** follows one instance across the molecule, crystal packing and available thermal ellipsoids. Use **With copies** to include symmetry and translation copies. A blue dot identifies the selected instance. An open ring identifies a copy. Check the block, cell window and fractional position before exporting the complete plate at 89 or 183 mm.
+- **Tools → Cutaway studies → Compare three vesicle cuts** holds the camera and light fixed. The 3× view follows one observation field. The three cuts illustrate depth. Export one cut as PDF or SVG, or all three as editable slides.
+- **Tools → Draw & compare → Moiré patterns** rotates the upper triangular lattice about the common centre. Studio calculates the envelope length for nonzero twists. The PowerPoint slide keeps both groups editable and the example values fixed.
+- **Choose another object** lets you correct the proposed target before applying an edit. **Properties → Project aliases** saves names for a particular layer in this project's history. Review them after regrouping, rebuilding or importing edits.
+- **Multi-panel figure → Replace one panel** previews a new source in the chosen cell and saves a separate plate. Check the revisions and local edits that will carry over. If the target has edits or crosses another panel's boundary, resolve the conflict in Studio before replacing it.
 
 ## Work from a recipe
 

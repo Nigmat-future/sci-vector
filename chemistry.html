@@ -68,7 +68,10 @@
       </button>
     </form>
     <noscript>Enable JavaScript to draw molecules in this browser.</noscript>
-    <p role="status" id="status">Loading the chemistry engine…</p>
+    <div class="progress">
+      <p role="status" id="status">Loading the chemistry engine…</p>
+      <button id="cancel" type="button" hidden>Cancel</button>
+    </div>
     <main>
       <section class="work" aria-labelledby="subject">
         <div class="description">
@@ -89,7 +92,9 @@
           <span id="hint"></span>
         </div>
         <div class="provenance">
-          <a id="source" target="_blank" rel="noopener noreferrer"></a><span id="method"></span>
+          <a id="source" target="_blank" rel="noopener noreferrer"></a>
+          <button id="share" type="button" hidden>Copy link</button>
+          <span id="method"></span>
         </div>
         <div id="samples" role="group" aria-label="Example compounds"></div>
       </section>
@@ -136,7 +141,8 @@
       <h2 id="guideTitle">Draw a compound</h2>
       <p>
         Try <b>Aspirin</b> by name or <b>2244</b> by CID. Names can be ambiguous. Check the linked PubChem
-        record for the exact compound and stereochemistry.
+        record for the exact compound and stereochemistry. <b>Copy link</b> shares only the public
+        compound ID. For example, open <a href="?cid=123591">C60</a> or <a href="?cid=441071">strychnine</a>.
       </p>
       <p>
         Choose <b>SMILES</b> to work locally. Try <b>CCO</b> for ethanol or <b>c1ccccc1</b> for benzene. Use
@@ -144,7 +150,8 @@
       </p>
       <p>
         The 2D diagram shows bond order and specified stereochemistry. Check the wedges, labels and charges
-        before publication. Local drawings support up to 250 explicit atoms.
+        before publication. Drawings support up to 320 explicit atoms in 2D and 120 in 3D.
+        Large models may take up to 90 seconds. Cancel to keep the drawing in 2D.
       </p>
       <p>
         Both 3D views use one computed OpenChemLib conformer. Unspecified stereochemistry may be assigned

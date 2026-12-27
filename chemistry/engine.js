@@ -1,11 +1,13 @@
 // All structure calculations run in this dedicated worker. Never send SMILES to a service.
 import { Molecule, Resources, ConformerGenerator, ForceFieldMMFF94 } from './ocl/openchemlib.js';
 
-import { checkMolecule } from './validate.js';
+import { checkedLayout } from './validate.js';
 
 let resources;
 const sequence = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const threeDElements = new Set('H B C N O F Si P S Cl Br I'.split(' '));
+const maxDiagramAtoms = 320;
+const maxModelAtoms = 120;
 
 function parse(smiles) {
   if (
@@ -26,12 +28,23 @@ function parse(smiles) {
   let m;
   try {
     m = Molecule.fromSmiles(smiles, { smartsMode: 'smiles' });
-    checkMolecule(m);
   } catch {
     throw Error('Could not read this SMILES. Check atom symbols, valences and ring numbers.');
   }
-  if (m.getAllAtoms() > 250) throw Error('Use a smaller structure with at most 250 explicit atoms.');
-  return m;
+  if (m.getAllAtoms() > maxDiagramAtoms) throw Error(`Use at most ${maxDiagramAtoms} explicit atoms for 2D.`);
+  return checkedLayout(Molecule, m);
+}
+
+function modelLimit(m, smiles) {
+  if (smiles.includes('.'))
+    return '2D only. Separate components have no defined relative positions. Use a measured CIF.';
+  if (m.getAllAtoms() > maxModelAtoms)
+    return `2D only. This structure has ${m.getAllAtoms()} explicit atoms. The 3D limit is ${maxModelAtoms}.`;
+  for (let i = 0; i < m.getAllAtoms(); i++) {
+    if (!threeDElements.has(m.getAtomLabel(i)))
+      return '2D only. For unsupported elements, use a measured CIF.';
+  }
+  return '';
 }
 
 function diagram(m, smiles) {
@@ -39,13 +52,7 @@ function diagram(m, smiles) {
   const symbols = sequence(m.getAllAtoms(), (i) => m.getAtomLabel(i));
   const charge = symbols.reduce((sum, _, i) => sum + m.getAtomCharge(i), 0);
   const isotope = symbols.some((_, i) => m.getAtomMass(i) > 0);
-  const reason = smiles.includes('.')
-    ? '3D requires one connected molecule. This entry has multiple components.'
-    : symbols.length > 100
-      ? '3D is available for up to 100 explicit atoms.'
-      : symbols.some((s) => !threeDElements.has(s))
-        ? 'This element combination is supported in 2D only.'
-        : '';
+  const reason = modelLimit(m, smiles);
   // Both depictions use the same molecular graph, including explicit wedge bonds.
   const svg = (cip) =>
     m.toSVG(1280, 800, 'formula', {
@@ -63,6 +70,7 @@ function diagram(m, smiles) {
     charge,
     isotope,
     reason,
+    suggestCif: smiles.includes('.') || symbols.some((symbol) => !threeDElements.has(symbol)),
     svg: svg(false),
     cip: svg(true),
   };
@@ -92,7 +100,9 @@ function coordinates(m) {
   return { atoms, edges };
 }
 
-async function spatial(m) {
+async function spatial(m, smiles) {
+  const reason = modelLimit(m, smiles);
+  if (reason) throw Error(reason);
   resources ??= Resources.registerFromUrl(new URL('./ocl/resources.json', import.meta.url).href);
   try {
     await resources;
@@ -126,7 +136,7 @@ self.onmessage = async ({ data: { job, smiles, mode } }) => {
         ? smiles.map((s) => diagram(parse(s), s))
         : mode === '2d'
           ? diagram(parse(smiles), smiles)
-          : await spatial(parse(smiles));
+          : await spatial(parse(smiles), smiles);
     self.postMessage({ job, result });
   } catch (error) {
     self.postMessage({ job, error: error.message || 'The structure could not be drawn.' });

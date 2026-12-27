@@ -5,7 +5,7 @@ import { still, about, times, vector } from '../crystal/projection.js';
 import { readDiagram, drawDiagram, pens } from './diagram.js';
 import { classify, lookup, compute, examples } from './lookup.js';
 
-import { checkMolecule } from './validate.js';
+import { checkMolecule, checkedLayout } from './validate.js';
 
 const $ = (id) => document.getElementById(id);
 const press = (button, on) => button.setAttribute('aria-pressed', String(on));
@@ -164,6 +164,14 @@ function paint(quick = false) {
         : view === 'space'
           ? ' · Approx. van der Waals radii'
           : '');
+  if (flat() && record.suggestCif) {
+    const link = document.createElement('a');
+    link.href = 'crystals.html';
+    link.textContent = 'Open Crystals ↗';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    $('method').append(' ', link);
+  }
   stage.style.setProperty('--surface', '#' + f.page);
   stage.style.setProperty('--tone', '#' + f.ink);
   stage.classList.toggle('transparent', clear);
@@ -217,6 +225,12 @@ function show(next) {
   $('mass').textContent = Number.isFinite(record.weight) ? record.weight.toFixed(2) + ' g/mol' : '';
   $('mass').title = 'Molar mass calculated from the structure';
   $('source').removeAttribute('href');
+  $('share').hidden = !record.cid;
+  $('share').textContent = 'Copy link';
+  // Never put a local drawing or a pasted string into a URL.
+  if (new URLSearchParams(location.search).has('cid')) {
+    history.replaceState(null, '', location.pathname + (record.cid ? '?cid=' + record.cid : ''));
+  }
   if (record.cid) {
     $('source').textContent = 'PubChem CID ' + record.cid + ' ↗';
     $('source').href = 'https://pubchem.ncbi.nlm.nih.gov/compound/' + record.cid;
@@ -228,14 +242,17 @@ function show(next) {
 function cancel() {
   request?.abort();
   request = null;
+  $('cancel').hidden = true;
   $('export').disabled = $('edit').disabled = !record;
   stage.removeAttribute('aria-busy');
   status();
 }
+$('cancel').onclick = cancel;
 async function work(message, run) {
   cancel();
   const task = new AbortController();
   request = task;
+  $('cancel').hidden = false;
   $('edit').disabled = $('export').disabled = true;
   stage.setAttribute('aria-busy', 'true');
   status(message);
@@ -253,6 +270,7 @@ async function work(message, run) {
     status(problem + (record ? ' Still showing ' + record.title + '.' : ''), true);
   } finally {
     if (request === task) {
+      $('cancel').hidden = true;
       stage.removeAttribute('aria-busy');
       $('edit').disabled = $('export').disabled = !record;
       request = null;
@@ -279,7 +297,7 @@ for (const button of $('modes').children)
     inputMode(button.dataset.mode, true);
   };
 $('entry').oninput = () => {
-  if (record) cancel();
+  cancel();
 };
 $('lookup').onsubmit = (e) => {
   e.preventDefault();
@@ -298,7 +316,7 @@ for (const button of $('views').children)
       if (next !== view) display(next);
       return;
     }
-    work('Computing a 3D conformer on this device…', async (signal) => {
+    work('Computing a 3D conformer locally. Large models can take up to 90 seconds…', async (signal) => {
       try {
         modelTools ??= await import('./model.js');
       } catch {
@@ -371,6 +389,18 @@ $('hydrogen').onchange = () => {
   focus = '';
   display(view);
 };
+$('share').onclick = async () => {
+  if (!record?.cid) return;
+  const link = new URL(location.pathname, location.origin);
+  link.searchParams.set('cid', record.cid);
+  try {
+    await navigator.clipboard.writeText(link.href);
+    $('share').textContent = 'Link copied';
+    setTimeout(() => { $('share').textContent = 'Copy link'; }, 1600);
+  } catch {
+    window.prompt('Copy the public compound link', link.href);
+  }
+};
 $('copy').onclick = async () => {
   if (!record) return;
   try {
@@ -417,7 +447,8 @@ $('edit').onclick = async () => {
     const { CanvasEditor, Molecule } = await import('./ocl/openchemlib.js');
     if (!$('sketch').open) return;
     editor = new CanvasEditor($('editor'), { initialMode: 'molecule' });
-    editor.setMolecule(Molecule.fromSmiles(record.smiles));
+    const molecule = Molecule.fromSmiles(record.smiles, { smartsMode: 'smiles' });
+    editor.setMolecule(checkedLayout(Molecule, molecule));
     $('apply').disabled = $('blank').disabled = false;
   } catch {
     $('sketchError').textContent = 'The sketch editor could not open. You can still edit SMILES.';
@@ -480,8 +511,18 @@ async function start() {
       };
       $('samples').append(button);
     }
-    show(samples[0]);
-    status();
+    const ids = new URLSearchParams(location.search).getAll('cid');
+    const cid = ids.length === 1 && /^[1-9]\d{0,9}$/.test(ids[0]) ? ids[0] : null;
+    const sample = samples.find((item) => String(item.cid) === cid);
+    if (cid && !sample) {
+      $('lookup').inert = false;
+      await find({ mode: 'cid', value: cid });
+    } else {
+      if (ids.length && !cid) history.replaceState(null, '', location.pathname);
+      show(sample || samples[0]);
+      if (ids.length && !cid) status('Invalid compound link. Showing Aspirin.', true);
+      else status();
+    }
   } catch (error) {
     status(error.message + ' Reload to try again.', true);
   } finally {

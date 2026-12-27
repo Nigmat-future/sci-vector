@@ -1,3 +1,5 @@
+import { referenceFor } from './complexes.js';
+
 // Public examples from PubChem. Selection works without a PubChem request.
 export const examples = [
   { cid: 2244, title: 'Aspirin', smiles: 'CC(=O)OC1=CC=CC=C1C(=O)O' },
@@ -17,8 +19,6 @@ const aliases = new Map([
   ['lsd', 5761], ['dmt', 6089],
   ['士的宁', 441071], ['万古霉素', 14969], ['环孢素', 5284373],
   ['雷帕霉素', 5284616], ['司美格鲁肽', 56843331],
-  ['二茂铁', 7611], ['顺铂', 5702198], ['血红素', 4973],
-  ['叶绿素a', 12085802], ['维生素b12', 165339223],
 ]);
 
 export function classify(input, mode) {
@@ -27,7 +27,14 @@ export function classify(input, mode) {
   if (/^smiles\s*[:=]/i.test(value))
     return { mode: 'smiles', value: value.replace(/^smiles\s*[:=]\s*/i, '') };
   if (mode === 'smiles') return { mode, value };
-  if (mode === 'name' && aliases.has(value.toLowerCase())) return { mode, value };
+  if (mode === 'ccd' || (mode === 'name' && /^ccd:/i.test(value))) {
+    value = value.replace(/^ccd:\s*/i, '').toUpperCase();
+    if (!/^(?:[A-Z0-9]{3}|[A-Z0-9]{5})$/.test(value))
+      throw Error('Enter a 3- or 5-character wwPDB ligand ID, for example HEC.');
+    return { mode: 'ccd', value };
+  }
+  if (mode === 'name' && (aliases.has(value.toLowerCase()) || referenceFor({ mode, value })))
+    return { mode, value };
   if (/^(?:(?:pubchem\s+)?cid[\s:#]*)?\d+$/i.test(value)) {
     mode = 'cid';
     value = value.match(/\d+$/)[0];

@@ -1,8 +1,7 @@
-import { mount } from './crystal/viewer.js';
+import { mountCrystal } from './crystal-studio.js';
 
 const host = document.getElementById('crystals');
-mount(host, {
-  download: async (...args) => (await import('./files.js')).downloadFile(...args),
+mountCrystal(host, {
   fetchCod: async (...args) => (await import('./cod.js')).fetchCod(...args),
 });
 host.shadowRoot.getElementById('chemistry').hidden = false;

@@ -7,7 +7,9 @@ description: Create or revise scientific artwork in English or Chinese with Sci 
 
 Use one local workflow. Keep original evidence, files and manually edited slides intact. Respond in the user's language. Choose a new output folder for each delivery.
 
-## V1.4.3 on Windows
+## V1.4.4 on Windows
+
+Use the [Studio workspace](references/studio.md) to arrange and lock layers. Keep the full editable PowerPoint export and its checkout record together for revisions. Submission copies and selections cannot be merged into the original project.
 
 When asked to compare variants, animate a spatial recipe, check a submission, re-light an illustration, restore a project, review an image or trace a manuscript claim, see [Studio tools](references/studio-tools.md). Match the operation to the source project. A full private ZIP, a cropped selection and a flattened proof have different return paths.
 

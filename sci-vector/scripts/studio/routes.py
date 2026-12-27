@@ -584,7 +584,8 @@ def api(root: Path) -> APIRouter:
 
     @router.post("/projects/{key}/preflight")
     def check(key: Key, body: PaperSettings):
-        return preflight(active(project(root, key)).visible(), body.profile())
+        folder = project(root, key)
+        return preflight(active(folder).visible(), body.profile(folder))
 
     @router.post("/projects/{key}/detail")
     def detail(key: Key, body: Proof):

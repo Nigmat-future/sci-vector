@@ -24,13 +24,17 @@ class StaticPage(SimpleHTTPRequestHandler):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=0)
+    parser.add_argument(
+        "--studio", action="store_true", help="Open the figure workspace"
+    )
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
     if not (SITE / "gallery.html").is_file():
         raise SystemExit("Extract the full review bundle before starting the gallery.")
     handler = functools.partial(StaticPage, directory=SITE)
     with ThreadingHTTPServer(("127.0.0.1", args.port), handler) as site:
-        url = f"http://127.0.0.1:{site.server_port}/gallery.html?plate=paired"
+        entry = "import.html" if args.studio else "gallery.html?plate=paired"
+        url = f"http://127.0.0.1:{site.server_port}/{entry}"
         print(url, flush=True)
         print("Keep this window open. Ctrl+C stops the preview.")
         if not args.no_browser:

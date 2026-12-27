@@ -1,6 +1,14 @@
-import { $,S,svg,nodes,current,note,request,root,step,cancelProposal } from './ui.js';
+import { $,S,svg,nodes,current,request,root,cancelProposal } from './ui.js';
 
 import { plate } from './plates.js';
+import { canvas } from './canvas.js';
+import { selection } from './canvas-guides.js';
+
+const style=document.createElement('link');
+style.rel='stylesheet';
+style.href=new URL('./canvas.css',import.meta.url);
+document.head.append(style);
+let cancelCanvas,renderedKey;
 
 export function atlas(){return plate(S.doc)}
 export function legend(){
@@ -31,12 +39,7 @@ export function frame(){
   $('art').style.transform='translate('+x+'px, '+y+'px) scale('+S.zoom+')';
   $('fit').textContent=Math.round(S.zoom*100)+'%';
 }
-export function fit(){S.zoom=1;S.pan=[0,0];frame()}
-function zoom(factor){
-  cacheFrame();
-  S.zoom=Math.max(.5,Math.min(8,S.zoom*factor));
-  if(S.zoom<=1)S.pan=[0,0];frame()
-}
+export function fit(){S.zoom=1;S.pan=[0,0];frame();selection()}
 export function selectObjects(keys,focus=true) {
   cancelProposal();
   restoreView();
@@ -79,23 +82,7 @@ export function annotate(){
   if(S.showKeys)for(const group of S.groups){
     ink(group,S.selected.some(k=>group.keys.includes(k)));
   }
-  if(S.focus && S.selected.length && !S.split){
-    const targets=current().filter(o=>!o.hidden);
-    if(targets.length>20||!targets.length)return;
-    const board=svg('g',{'data-selection':'true','pointer-events':'none'});
-    for(const item of targets) {
-      const [x,y,w,h]=item.bounds;
-      const rect=svg('rect',{x:x-5,y:y-5,width:w+10,height:h+10,fill:'none',stroke:'var(--accent)',
-        'stroke-width':1.25,'vector-effect':'non-scaling-stroke','stroke-dasharray':item.locked?'4 3':'none'});
-      board.append(rect);
-      const size=S.doc.width*0.008;
-      for(const [cx,cy] of [[x-5,y-5],[x+w+5,y+h+5],[x+w+5,y-5],[x-5,y+h+5]]){
-        board.append(svg('rect',{x:cx-size/2,y:cy-size/2,width:size,height:size,fill:'var(--sheet)',
-                 stroke:'var(--accent)','stroke-width':1,'vector-effect':'non-scaling-stroke'}));
-      }
-    }
-    s.append(board);
-  }
+  selection();
 }
 export function parsed(text){
   // Only local exporter markup is accepted. No foreign objects, embedded links or event attributes.
@@ -130,6 +117,7 @@ function swapLayers(surface,order,next){
   return ()=>{for(const [old,shown] of swaps)shown.replaceWith(old)};
 }
 export async function render(){
+  cancelCanvas?.();
   restoreView();
   let art;
   if(S.doc.delta){
@@ -172,11 +160,13 @@ export async function render(){
   $('compare').title=S.doc.image?'Compare with the source image':'Compare with the first version';
   $('revision').replaceChildren('Fig. '+S.doc.revision);
   setHint();
-  S.focus=false;
+  S.focus=renderedKey===S.doc.key&&S.focus;
+  renderedKey=S.doc.key;
   frame();annotate();
 }
 // Reuse unmodified live nodes even on large slides. No journal write until the user accepts.
 export function previewChanges(plan){
+  cancelCanvas?.();
   const delta=parsed(plan.delta);
   const changed=new Map(Array.from(delta.children).filter(n=>n.localName==='g').map(g=>[identify(g),g]));
   const surface=$('art').firstElementChild;
@@ -259,64 +249,7 @@ export function isolate(){
 }
 export function bindCanvas(){
   $('inspect').onclick=isolate;
-  let drag=null;
-  const art=$('art');
-  $('zoom-in').onclick=()=>zoom(1.25);
-  $('zoom-out').onclick=()=>zoom(.8);
   $('fit').onclick=fit;
   $('labels').onclick=()=>{S.showKeys=!S.showKeys;$('labels').setAttribute('aria-pressed',S.showKeys);annotate()};
-  art.onpointerdown=e=>{
-    if(S.answer&&!S.busy){
-      const layer=e.target.closest('[data-key]');
-      if(layer&&e.isPrimary&&e.button===0)S.answer(layer.dataset.key);
-      return;
-    }
-    if(S.isolated){restoreView();return}
-    if(S.busy||S.preview||e.target.closest('[data-ink]')||e.button>1)return;
-    if(!art.firstElementChild)return;
-    const [x,y]=point(e);
-    if(S.split){S.split(x,y);return}
-    const group=e.target.closest('[data-key]');
-    const obj=group?S.layers.get(group.dataset.key):null;
-    const pan=e.button===1||e.altKey||(!obj&&S.zoom>1);
-    if(!pan){
-      if(!obj||['ground','paper','ppt-background'].includes(obj.id)){
-        selectObjects([]);return;
-      }
-      const ids=new Set(S.selected);
-      if(e.shiftKey){
-        if(ids.has(obj.id))ids.delete(obj.id);else ids.add(obj.id);
-        selectObjects([...ids]);return;
-      }
-      if(ids.size!==1||!ids.has(obj.id))selectObjects([obj.id]);
-      else {S.focus=true;annotate()}
-      if(obj.locked){note('This layer is locked. Unlock it to edit.');return}
-    }
-    art.setPointerCapture(e.pointerId);
-    drag={x,y,pan,px:e.clientX,py:e.clientY,sx:S.pan[0],sy:S.pan[1],dx:0,dy:0,group};
-  };
-  art.onpointermove=e=>{
-    if(!drag)return;
-    const d=drag;
-    if(d.pan){cacheFrame();S.pan=[d.sx+e.clientX-d.px,d.sy+e.clientY-d.py];frame();return}
-    const [x,y]=point(e);
-    d.dx=Math.round((x-d.x)*100)/100;d.dy=Math.round((y-d.y)*100)/100;
-    if(Math.hypot(e.clientX-d.px,e.clientY-d.py)<3){d.dx=0;d.dy=0}
-    d.group.setAttribute('transform','translate('+d.dx+' '+d.dy+')');
-    d.group.classList.add('arranging');
-    if(!d.hidden&&(d.dx||d.dy)){
-      nodes('[data-selection],[data-ink]',art).forEach(n=>n.style.visibility='hidden');
-      d.hidden=true;
-    }
-  };
-  function stop(e){
-    if(!drag)return;
-    const d=drag;drag=null;
-    if(d.pan)return;
-    d.group.classList.remove('arranging');
-    d.group.removeAttribute('transform');
-    annotate();
-    if(e.type==='pointerup'&&(d.dx||d.dy))step('move',{dx:d.dx,dy:d.dy});
-  }
-  art.onpointerup=stop;art.onpointercancel=stop;art.onlostpointercapture=stop;
+  cancelCanvas=canvas({annotate,cacheFrame,fit,frame,point,restoreView,selectObjects});
 }

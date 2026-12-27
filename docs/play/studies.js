@@ -2,6 +2,7 @@ import { loadDrawing, svg, vector, outer, center } from './drawing.js';
 import { downloadFile, readTab, saveTab } from './files.js';
 import { swatches } from './commands.js';
 import { installAssistant, openAssistantFromLink } from './assistant.js';
+import { studioAction } from './bridge.js';
 
 const $ = (id) => document.getElementById(id);
 const cases = [
@@ -25,6 +26,16 @@ const pressed = (id, state) => $(id).setAttribute('aria-pressed', String(state))
 const status = (t) => {
   $('status').textContent = t;
 };
+studioAction({
+  follow: $('export'),
+  report: status,
+  artwork() {
+    const graph = isolated ? exportedDetail() : structuredClone(active.graph);
+    const revision = new URL(active.source).searchParams.get('oldid');
+    const title = [graph.title, 'PNG reconstruction', 'Wikimedia Commons revision ' + revision].join(' · ');
+    return { graph: { ...graph, title }, source: 'Studies - ' + active.graph.title };
+  },
+});
 const measure = document.createElement('canvas').getContext('2d');
 const saved = readTab('studies') || {};
 const edits = saved.edits || {};

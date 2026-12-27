@@ -1,0 +1,92 @@
+/* A single action next to the native export tools, including in Crystals' shadow root. */
+button#studio {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--blue, #1d42ab);
+  background: var(--blue, #1d42ab);
+  color: #fff;
+  font-size: .92rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+button#studio::after {
+  content: '';
+  width: 11px;
+  height: 11px;
+  background: linear-gradient(135deg, transparent 43%, currentColor 44% 56%, transparent 57%),
+    linear-gradient(currentColor, currentColor) right top / 85% 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) right top / 1.5px 85% no-repeat;
+}
+button#studio.insert::after {
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+}
+button#studio:enabled:hover {
+  background: var(--ink, #171e2e);
+  border-color: transparent;
+  color: white;
+}
+button#studio:focus-visible {
+  outline: 2px solid var(--blue, #1d42ab);
+  outline-offset: 3px;
+}
+header:has(> #studio) {
+  flex-wrap: wrap;
+  column-gap: 14px;
+}
+header:has(> #studio) nav {
+  margin-left: auto;
+  gap: clamp(12px, 1.4vw, 24px);
+}
+header:has(> #studio) nav .solid {
+  background: transparent;
+  color: var(--ink);
+  border: var(--hair);
+}
+header:has(> #studio) nav .solid:enabled:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.delivery #studio {
+  width: 100%;
+  justify-content: space-between;
+  min-height: 46px;
+  margin-bottom: 10px;
+}
+.heading:has(> #studio) { flex-wrap: wrap; }
+.heading #studio { min-height: 38px; }
+@media (min-width: 1511px) {
+  .library:has(> #studio) .collection {
+    order: 1;
+    flex-basis: 100%;
+    margin-top: 18px;
+  }
+}
+@media (max-width: 1090px) {
+  header:has(> #studio) .get { display: none; }
+}
+@media (min-width: 801px) and (max-width: 940px) {
+  header:has(> #studio) { column-gap: 8px; }
+  header:has(> #studio) nav { gap: 9px; font-size: .84rem; }
+  header > #studio, header:has(> #studio) nav .solid { padding-inline: 10px; gap: 6px; }
+}
+@media (max-width: 800px) {
+  header:has(> #studio) {
+    column-gap: 2px;
+    row-gap: 8px;
+  }
+  header > #studio {
+    order: 2;
+    flex-basis: 100%;
+    min-height: 38px;
+  }
+  .library > #studio { margin-bottom: 10px; }
+  .library:has(> #studio) .collection { margin-top: 0; }
+  header:has(> #studio) nav { gap: 9px; }
+  .heading #studio { padding: 0 10px; font-size: .8rem; }
+}

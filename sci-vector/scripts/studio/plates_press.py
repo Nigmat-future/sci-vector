@@ -16,6 +16,7 @@ from harness.scene import Scene
 from harness.sources import fingerprint, save_json
 from PIL import Image
 from publication import Profile, publish
+from publication.report import Report
 
 from .history import fresh_folder
 from .jobs import checkpoint
@@ -28,7 +29,7 @@ def _size(width: float, height: float, divisor: float = 1.0) -> dict:
     return {"width_mm": width / divisor, "height_mm": height / divisor}
 
 
-def _readback(folder: Path, report: dict) -> dict:
+def _readback(folder: Path, report: Report) -> dict:
     from publication.raster import srgb
     from pypdf import PdfReader
 
@@ -103,7 +104,7 @@ def _readback(folder: Path, report: dict) -> dict:
     return files
 
 
-def _manifest(folder: Path, body: Handoff, report: dict) -> dict:
+def _manifest(folder: Path, body: Handoff, report: Report) -> dict:
     from bootstrap import VERSION
 
     decisions = {
@@ -130,8 +131,7 @@ def _manifest(folder: Path, body: Handoff, report: dict) -> dict:
     }
 
 
-def _profile(body: Handoff, work: Path) -> Profile:
-    profile = body.paper.profile()
+def _profile(body: Handoff, work: Path, profile: Profile) -> Profile:
     if body.icc_base64 is None:
         return profile
     try:
@@ -181,16 +181,17 @@ def _pixels_only(scene: Scene, profile: Profile, folder: Path) -> None:
 
 def deliver(folder: Path, body: Handoff, *, pixels_only: bool = False) -> dict:
     scene = load(folder, body.expected).visible()
+    profile = body.paper.profile(folder)
     dest = new_export(folder)
     with fresh_folder(dest) as stage:
         output = stage / "output"
         checkpoint("Preparing final-size artwork…")
         manifest = None
         if pixels_only:
-            _pixels_only(scene, body.paper.profile(), output)
+            _pixels_only(scene, profile, output)
         else:
             with TemporaryDirectory(dir=stage) as tmp:
-                report = publish(scene, output, _profile(body, Path(tmp)))
+                report = publish(scene, output, _profile(body, Path(tmp), profile))
                 checkpoint("Reading back print dimensions, fonts and profiles…")
                 manifest = _manifest(output, body, report)
         stats = _pixel_proof(output, body, scene.title)

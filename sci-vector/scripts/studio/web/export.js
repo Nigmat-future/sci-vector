@@ -1,6 +1,7 @@
 import { $,S,el,button,input,select,field,heading,row,work,root,note,request,download } from './ui.js';
 import { selectObjects,atlas } from './stage.js';
 import { unfold } from './unfold.js';
+import { exportPreview,measureDelivery,printCopy,printDefaults } from './delivery-preview.js';
 
 function saveButton(label,url,name,cls='download'){
   return button(label,()=>work('Opening file…',()=>download(url,name)),cls,'download');
@@ -13,11 +14,13 @@ export function deliver(result,options){
     const base=safe+'-v'+version;
     const data=await request(root()+'/deliver',{expected:version,...options});
     result.replaceChildren(el('h3','','Version '+version));
+    if(options.mode==='print')result.append(el('p','hint',options.paper.width_mm+' mm · '+options.paper.dpi+' dpi. '+printCopy()));
     const launch=(label,kind)=>button(label,()=>work('Opening…',()=>request(data.desktop+kind,{})),'outlined wide','open');
     if(data.open_pptx)result.append(launch('Open PPTX','pptx'));
     if(data.desktop)result.append(launch('Open folder','folder'));
     if(data.files['figure.pptx']&&options.mode!=='share'){
-      result.append(saveButton('Download PPTX',data.files['figure.pptx'],base+'.pptx','outlined wide'));
+      const suffix=options.mode==='print'?'-print':options.mode==='office'&&options.only?.length?'-selection':'';
+      result.append(saveButton('Download PPTX',data.files['figure.pptx'],base+suffix+'.pptx','outlined wide'));
     }
     result.append(saveButton('Download all files',data.zip,base+'-'+options.mode+'.zip','solid wide'),
       button('Continue editing',()=>S.open('figure'),'quiet wide','back'));
@@ -60,9 +63,9 @@ function findings(container,data){
   const copy=el('details','settings');
   copy.append(el('summary','','Draft caption'),el('p','quote',data.caption));container.append(copy);
 }
-function settings(area,files){
-  const presets=S.catalog.profiles;
-  const preset=select(presets.map(p=>[p.id,p.label.replace(', ',' · ')]));
+function settings(area,files,summary){
+  const {profiles:presets,id}=printDefaults(summary,S.catalog.profiles[0].id);
+  const preset=select(presets.map(p=>[p.id,p.label.replace(', ',' · ')]),id);
   preset.id='profile';
   const width=input('number','',{min:25.4,max:1422.4,step:.1});
   const dpi=input('number','',{min:72,max:2400,step:1});
@@ -78,8 +81,10 @@ function settings(area,files){
     font.value=profile.min_font_pt;line.value=profile.min_line_pt;
     color.value=profile.color_mode;
   }
-  reset();preset.onchange=reset;
-  for(const control of [preset,width,dpi,font,line,color])control.oninput=()=>{files.replaceChildren();preview.replaceChildren()};
+  reset();
+  const changed=()=>{files.replaceChildren();preview.replaceChildren();update()};
+  preset.onchange=()=>{reset();changed()};
+  for(const control of [width,dpi,font,line,color])control.oninput=changed;
   const more=el('details','settings');
   more.append(el('summary','','Thresholds and TIFF color'),row(field('Min. type (pt)',font),field('Min. line (pt)',line)),field('TIFF color space',color),
     el('p','hint','The default CMYK conversion has no press profile. Use the CLI to supply a specific ICC file.'));
@@ -100,12 +105,13 @@ function settings(area,files){
     width.value=saved.width_mm??width.value;dpi.value=saved.dpi??dpi.value;
     font.value=saved.min_font_pt??font.value;line.value=saved.min_line_pt??line.value;
     color.value=saved.color_mode??color.value;
-    files.replaceChildren();preview.replaceChildren();
+    changed();
     note('Print preset applied. Run preflight to check this figure.');
   }),'outlined');
-  area.append(field('Journal and column',preset),row(field('Width (mm)',width),field('Resolution (dpi)',dpi)),more,
-    row(save,load),
-    el('p','hint','Includes TIFF, PDF, PNG, SVG, PPTX, a caption and a preflight report. Check the current journal guidelines.'),inspect,preview);
+  area.append(field('Journal and column',preset),row(field('Width (mm)',width),field('Resolution (dpi)',dpi)));
+  const update=exportPreview(area,summary,()=>({mode:'print',paper:options()}));
+  area.append(el('p','hint',printCopy()),more,row(save,load),
+    el('p','hint','Vector PDF and SVG, raster TIFF and PNG, a caption and a preflight report. Check the current journal guidelines.'),inspect,preview);
   return options;
 }
 async function sharing(area,submit,files){
@@ -117,6 +123,7 @@ async function sharing(area,submit,files){
   catch(error){message.textContent=error.message;return}
   if(!message.isConnected)return;
   message.textContent='PNG, PDF and single-slide PPTX use a flattened image on white. This removes hidden layers, source material and speaker notes. Check all visible text.';
+  if(data.layout_width_mm)area.append(el('p','hint','PDF and PPTX · '+data.layout_width_mm+' mm wide. This copy cannot be merged.'));
   if(data.paths.length){
     area.append(el('p','hint','Remove local file paths before sharing. Check '+data.paths.slice(0,6).join(', ')+'.'));
     return;
@@ -142,6 +149,38 @@ export function output(){
   files.id='files';
   const only=input('checkbox');
   const submit=button('Prepare files',()=>{},'solid wide','download');submit.id='deliver';
+  async function prepare(){
+    const kind=mode.value;
+    const selected=kind==='office'&&only.checked?[...S.selected]:[];
+    const options=()=>({mode:kind,only:selected});
+    const loading=el('p','hint','Checking page size and type…');
+    area.replaceChildren(loading);files.replaceChildren();submit.disabled=true;
+    if(kind==='office')area.prepend(field('Selection only ('+S.selected.length+')',only,'check'));
+    try{
+      const data=await measureDelivery(selected);
+      if(!loading.isConnected)return;
+      loading.remove();
+      if(kind==='print'){
+        const paper=settings(area,files,data);
+        area.append(button('Journal Sheet & colour proof',()=>S.open('proof'),'outlined wide','check'),
+          button('Arrange multiple panels',()=>S.open('panels'),'quiet wide','stack'));
+        submit.onclick=()=>deliver(files,{mode:'print',paper:paper()});
+      }else{
+        exportPreview(area,data,options);
+        area.append(el('p','hint','Editable PPTX, vector SVG and PDF, raster PNG and figure JSON.'),
+          el('p','hint',data.roundtrip?
+            'Keep the full PPTX and checkout.json to merge PowerPoint edits into version '+data.revision+'.':
+            'This cropped slide has no checkout. Open it as a new figure.'));
+        if(S.doc.native)area.append(el('p','hint','The full deck retains other slides and notes. The preview and extracts may omit photos, charts and effects.'));
+        if(kind==='project'){
+          area.append(el('p','hint','Keep this ZIP private. It includes history, hidden layers, input files, original slides and notes where available.'));
+          if(S.doc.scene)area.append(el('p','hint','Rebuilding from the original scene omits later edits to the projection.'));
+        }
+        submit.onclick=()=>deliver(files,options());
+      }
+      submit.disabled=false;
+    }catch(error){if(loading.isConnected)loading.textContent=error.message;else note(error.message,true)}
+  }
   function draw(){
     if(S.closePanel){S.closePanel();S.closePanel=null}
     area.replaceChildren();files.replaceChildren();
@@ -149,11 +188,6 @@ export function output(){
     submit.disabled=false;
     if(mode.value==='share'){
       sharing(area,submit,files);return;
-    }
-    if(mode.value==='project'){
-      area.append(el('p','hint','For your own use. Includes revision history, hidden layers, input files, original slides and notes where available. Keep this copy private.'));
-      if(S.doc.scene)area.append(el('p','hint','The original scene and current projection are separate. Rebuilding from the recipe omits later edits to the projection.'));
-      submit.onclick=()=>deliver(files,{mode:'project'});return;
     }
     if(mode.value==='unfold'){
       unfold(area,submit,files,options=>deliver(files,options));
@@ -218,21 +252,10 @@ export function output(){
     if(mode.value==='motion'){
       area.append(button('Set motion and timing',()=>S.open('motion'),'solid wide','play'));return;
     }
-    if(mode.value==='print'){
-      area.append(button('Journal Sheet & colour proof',()=>S.open('proof'),'outlined wide','check'),
-        button('Arrange multiple panels',()=>S.open('panels'),'quiet wide','stack'));
-      const options=settings(area,files);
-      submit.onclick=()=>deliver(files,{mode:'print',paper:options()});
-      return;
-    }
-    only.checked=Boolean(S.isolated);
+    only.checked=Boolean(S.isolated&&S.selected.length);
     only.disabled=!S.selected.length;
-    only.onchange=()=>files.replaceChildren();
-    area.append(el('p','hint','Includes editable PowerPoint, SVG, PDF, PNG and figure JSON. Selection marks and the letter key stay in the editor.'),
-      field('Selection only ('+S.selected.length+')',only,'check'));
-    if(S.doc.native)area.append(el('p','hint','The full PPTX retains other slides and notes. Photos and charts may be omitted in extracted artwork and other formats.'));
-    else area.append(el('p','hint','To bring PowerPoint edits back, keep the full deck. This export is version '+S.doc.revision+'.'));
-    submit.onclick=()=>deliver(files,{mode:'office',only:only.checked?S.selected:[]});
+    only.onchange=()=>{S.closePanel?.();S.closePanel=null;prepare()};
+    prepare();
   }
   panel.append(field('Format',mode),area,submit,files);
   const linked=el('div','plate-links');

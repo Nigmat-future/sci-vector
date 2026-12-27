@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from copy import copy
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import lxml.etree as ET
 from harness.graph import Record
 from office_reader._package import P, Package
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .jobs import checkpoint
 from .state import EditError
@@ -20,14 +20,34 @@ TYPES = "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"
 CONTENT = "http://schemas.openxmlformats.org/package/2006/content-types"
 REL = "http://schemas.openxmlformats.org/package/2006/relationships"
 NAME = "SciVector.Checkout.v1"
+CURRENT_NAME = "SciVector.Checkout.v2"
 MIME = "application/vnd.openxmlformats-officedocument.custom-properties+xml"
 
 
 class Checkout(Record):
-    format: Literal["sci-vector.checkout/1"] = "sci-vector.checkout/1"
+    format: Literal["sci-vector.checkout/1", "sci-vector.checkout/2"] = (
+        "sci-vector.checkout/1"
+    )
     project: str = Field(pattern="^[0-9a-f]{32}$")
     revision: int = Field(ge=1)
     digest: str = Field(pattern="^[0-9a-f]{64}$")
+    purpose: Literal["editable", "native"] | None = None
+    page_emu: tuple[int, int] | None = None
+
+    @model_validator(mode="after")
+    def dimensions(self) -> Self:
+        if self.format == "sci-vector.checkout/1":
+            if self.purpose is not None or self.page_emu is not None:
+                raise EditError("Unexpected legacy checkout metadata.")
+        elif not self.purpose or not self.page_emu or min(self.page_emu) <= 0:
+            raise EditError("Incomplete PowerPoint checkout. Open a separate project.")
+        return self
+
+
+def page_size(path: Path) -> tuple[int, int]:
+    """Read the actual, unrounded size from the generated or original slide deck."""
+    with Package(path) as package:
+        return package.presentation(1)[2]
 
 
 def _custom(package: Package) -> str | None:
@@ -46,12 +66,15 @@ def embedded(path: Path) -> Checkout | None:
         key = _custom(package)
         if key is None:
             return None
-        hits = [p for p in package.xml(key) if p.get("name") == NAME]
+        hits = [p for p in package.xml(key) if p.get("name") in {NAME, CURRENT_NAME}]
         if not hits:
             return None
         if len(hits) != 1:
             raise EditError("Ambiguous PowerPoint checkout metadata.")
-        return Checkout.model_validate_json(hits[0].findtext(f"{{{TYPES}}}lpwstr", ""))
+        ref = Checkout.model_validate_json(hits[0].findtext(f"{{{TYPES}}}lpwstr", ""))
+        if (hits[0].get("name") == NAME) != (ref.format == "sci-vector.checkout/1"):
+            raise EditError("Inconsistent PowerPoint checkout metadata.")
+        return ref
 
 
 def slide_identity(path: Path) -> list[int]:
@@ -122,7 +145,7 @@ def stamp(path: Path, reference: Checkout) -> None:
             if props.tag != f"{{{CUSTOM}}}Properties":
                 raise EditError("Unexpected custom-properties part.")
         for node in list(props):
-            if node.get("name") == NAME:
+            if node.get("name") in {NAME, CURRENT_NAME}:
                 props.remove(node)
         pid = max([1, *[int(p.get("pid", "1")) for p in props]]) + 1
         ref = ET.SubElement(
@@ -130,9 +153,11 @@ def stamp(path: Path, reference: Checkout) -> None:
             f"{{{CUSTOM}}}property",
             fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}",
             pid=str(pid),
-            name=NAME,
+            name=CURRENT_NAME if reference.page_emu else NAME,
         )
-        ET.SubElement(ref, f"{{{TYPES}}}lpwstr").text = reference.model_dump_json()
+        ET.SubElement(ref, f"{{{TYPES}}}lpwstr").text = reference.model_dump_json(
+            exclude_none=True
+        )
         output[key] = props
         with ZipFile(temp, "x", ZIP_DEFLATED) as target:
             target.comment = package.zip.comment

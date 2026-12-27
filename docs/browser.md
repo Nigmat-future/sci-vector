@@ -19,14 +19,33 @@ The index includes eight structures in thirteen styles, a paired nucleosome view
 
 ## Compose a figure
 
-Choose **New figure** to start with a live title. Use **Page** to set a title and page dimensions. Changing the page scales the drawing proportionally to fit and centres it. The column presets specify proportions in drawing units. Use [publication preflight](publication.md) to check physical output sizes.
+Open **Studio** and choose **New figure**, open a graph, or start from the illustrated example. For a local checkout, run `python tools/preview_site.py --studio --port 8736`. Using the same port lets the same browser profile find its previous saves.
 
-- **Insert** adds another Studio graph or gallery plate. The new layers start selected together. A duplicate or insert has fresh IDs and keeps links between the copied objects.
-- Draw a rectangle on open space to select enclosed layers. Shift-click to toggle an object or turn on **Select more** and tap. Drag or nudge the selection together. The inspector edits the first selected layer.
-- Use **Arrange** to change the stacking order, align, duplicate, scale or delete layers. One layer aligns to the page. Multiple layers align to their joint bounds. **Group as one layer** combines the marks into a single editing target at the frontmost selected position. Undo separates them before leaving. Linked layers are protected when a merge or deletion would break a reference.
-- **Text** adds a live label. Check the fit of long labels and the endpoints of any connecting lines after an edit. **Print / PDF** opens the browser print dialog with editing guides removed. For a dimensioned vector PDF use Studio.
+Drag the dividers to resize the panels. The left panel lists layers from front to back. Press **/** to search. Click an eye or lock to change visibility or protect a layer. **Locate** zooms to the selection. **I** isolates it for inspection. **F** hides both panels and **Esc** returns. Dark mode, the grid, rulers and canvas background affect the workspace only.
 
-Save the graph to keep the edited drawing, including page size, painted paths and labels. The graph does not carry undo history, evidence files or the original recipe. Keep them separately.
+- Zoom with the wheel at the pointer, hold Space and drag to pan, or pinch with two fingers. **0** fits the page. **Snap** displays alignment guides during a drag. Hold Ctrl to bypass them.
+- Drag on open space to enclose layers. Shift-click to toggle an object, or use **Select more** on a touch screen. Alt-drag makes a copy. Right-click for layer actions. Drag the round handle to rotate or the square handle to scale. Live text moves with the selection and stays upright.
+- **Arrange** aligns one layer to the page or several to their joint bounds. Equal spacing needs three layers. **Ctrl/⌘+G** groups ordinary layers. Add Shift to ungroup them. Linked and adjustable objects have safeguards against losing their structure.
+- Double-click a text label to edit it. Select digits or signs and choose **x²** or **x₂** for Unicode superscripts and subscripts. Check glyphs in the target font. **Arrow** creates a connector with editable endpoints, curve, tip and line width. Its endpoints stay in page coordinates when nearby objects move.
+
+## Combine scientific drawings
+
+**Open in Studio** on a source page opens a copy of the visible artwork. To add to an existing figure, choose **Sources** in its left panel, open a source and choose **Insert into Figure** in the new tab. Keep both tabs open. Crystals, Molecules, Chemistry, Sections, Moiré, Vesicle, PNG studies and Gallery share this workflow. A large structure may require explicit approval for a simplified copy. Check which information the prompt says will be omitted.
+
+**Insert** adds a local graph or gallery plate. It allocates new layer IDs and preserves internal links. **Arrange → Arrange as panels** places 2–12 complete selections in a grid, keeping the parts of each inserted figure or scientific object together. Select all relevant layers first. A title or other independent layer counts as its own panel.
+
+For adjustable objects use **Scientific object**. Change settings in the preview, insert the result, then select any of its layers to revisit the settings. Applying a new recipe replaces the object's geometry and can overwrite hand edits. Check the warning and use Undo if needed. A source-page transfer preserves editable artwork. Its original viewer controls remain in the source tab.
+
+- The Moiré calculation uses two ideal triangular lattices. Choose twist angle or theoretical period as the input. Vesicle and mitochondrial sections are schematics.
+- Protein controls use bundled backbone traces. Position 1 means the first observed Cα in a chain. Author residue numbers can differ. Side chains and ligands are omitted. Crystal controls use bundled CIFs and show the space group, cell data and view-specific details. Inspect bond lengths in layer names.
+
+## Save, recover and export
+
+**Projects → Enable local saving** opts into IndexedDB storage for this and future drawings on this origin. Ctrl/⌘+S opens Projects or saves now. Check for **Saved locally** before closing. Use **Recover last save** after reopening, or **History** to compare versions and restore an older one as a copy. A crash can lose edits made after the last completed save. Limits are 50 projects, 12 versions each and 128 MiB overall. Local saving is unavailable in the connected editor.
+
+**Download private project** saves one unencrypted version, including hidden layers, groups, sources, locks, output width and object settings. Reopen it with **Import private project**. Keep original evidence and data files separately. Clearing browser storage, changing the site or port, and switching browser profiles can make previous saves unavailable.
+
+**Export → Studio** saves the visible drawing as a portable graph without private project settings or undo history. The export dialog reports vector dimensions, minimum type size and PNG resolution. **Page** rescales the artwork proportionally. Column and Wide set the initial vector output width to 89 or 183 mm. **Export** can override that width for SVG and editable PPTX. **Print / PDF** uses the browser print settings. For a dimensioned PDF use [publication preflight](publication.md).
 
 ## Edit a saved graph
 
@@ -36,7 +55,7 @@ Save the graph to keep the edited drawing, including page size, painted paths an
 4. Choose a mark in the enlarged view or the menu. Pick **Fill** or **Stroke** and a colour. **All paths** leaves live text alone. **Restore layer** returns to the file you opened. Undo and redo work across layers.
 5. Choose **Export → Studio** to save a new graph with the edits. You can also export the whole drawing as PowerPoint, SVG or PNG.
 
-Once the local graph editor loads, you can go offline to edit or import another local graph. It never uploads your file. Inserting a gallery plate needs the static site. Edits live in this tab until you export them.
+Once the local graph editor loads, you can go offline to edit or import another local graph. It never uploads your file. Gallery plates, generators and structure samples load from the static site on demand. By default, edits live in this tab until you save them.
 
 The browser accepts up to 32 MiB, 4,000 layers, 30,000 marks and 500,000 path commands. Double-resolution PNG export requires a source page of at most 8 megapixels and 8,192 units per side. For larger graphs or PowerPoint slides with over 50,000 lines of text, use Studio.
 

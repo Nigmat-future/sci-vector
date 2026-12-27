@@ -91,7 +91,7 @@ Use `studio undo study`, `studio redo study` and `studio restore study 1` to rec
 
 A full `studio export` includes an editable presentation with an embedded project reference and a `checkout.json` fallback. Preserve that pair and the original project. Slides extracted with `--only`, print files, animations and enlarged plates are independent outputs.
 
-After a supported edit in PowerPoint, use `python scripts/sci_vector.py studio sync study full/figure.pptx`. If the editor removed both the metadata and the sidecar, supply `--base 2` only when you know the exported version. Local operations on disjoint objects can be replayed. If the deck, slide, branch, dimensions, locks or edits conflict, preserve both versions. Open the changed copy separately and investigate the difference.
+After a supported edit in PowerPoint, use `python scripts/sci_vector.py studio sync study full/figure.pptx`. Keep the full editable deck and its original adjacent `checkout.json`. The CLI requires a checkout in the presentation or sidecar. A version number alone cannot establish the source. Publication and cropped copies should open as separate projects. Local operations on disjoint objects can be replayed. If the deck, slide, branch, dimensions, locks or edits conflict, preserve both versions. Open the changed copy separately and investigate the difference.
 
 Full native output can retain other slides, hidden elements, notes and document metadata. Inspect the actual result in PowerPoint before sharing. Cropped exports and previews depict supported shapes and text. Photographs, charts, effects, rich text and rotations may be omitted, simplified or refused. Review all import warnings. Avoid ungrouping or renaming group IDs while editing externally.
 

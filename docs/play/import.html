@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="application-name" content="Sci Vector Studio 1.4.4" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#fcfcf8" />
     <meta
@@ -9,10 +10,13 @@
       content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
-    <title>Open a figure graph · Sci Vector</title>
+    <title>Studio · Sci Vector</title>
     <link rel="icon" href="icon.svg" />
     <link rel="stylesheet" href="play.css" />
     <link rel="stylesheet" href="import.css" />
+    <link rel="stylesheet" href="workbench.css" />
+    <link rel="stylesheet" href="projects.css" />
+    <link rel="stylesheet" href="science.css" />
     <script type="module" src="import.js"></script>
   </head>
   <body>
@@ -21,14 +25,26 @@
         <img src="sign.svg" alt="" width="36" height="36" />
         <img class="wordmark" src="wordmark.svg" alt="Sci Vector" width="429" height="73" />
       </a>
-      <div class="collection">
-        <a href="./">Vesicle</a>
-        <a href="studies.html">PNG studies</a>
-        <a href="molecules.html">Molecules</a>
-        <a href="gallery.html">Gallery</a>
-      </div>
+      <em class="brand-edition">Studio</em>
+      <span id="project-state" role="status"></span>
       <nav aria-label="Drawing">
+        <button id="projects">Projects</button>
         <button id="open" disabled>Open graph</button>
+        <button
+          id="theme"
+          aria-label="Dark workspace"
+          aria-pressed="false"
+          title="Dark workspace"
+          data-glyph="moon"
+        ></button>
+        <button
+          id="focus"
+          aria-label="Focus mode"
+          aria-pressed="false"
+          title="Focus mode (F)"
+          data-glyph="focus"
+          hidden
+        ></button>
         <button id="export" class="solid" disabled>
           Export <svg viewBox="0 0 24 24"><path d="M12 2v14m-5-5 5 5 5-5M4 16v5h16v-5" /></svg>
         </button>
@@ -37,16 +53,68 @@
     <input type="file" id="file" accept=".json,application/json" aria-label="Figure graph" hidden disabled />
     <main id="graph" translate="no">
       <section id="welcome">
-        <em>Figure editor</em>
-        <h1>Compose a figure</h1>
-        <p>Start with a title, bring in an editable plate or open a graph.json from Studio.</p>
-        <div class="starts"><button id="blank" class="solid" disabled>New figure</button><a href="gallery.html">Browse the gallery ↗</a></div>
-        <button id="choose" disabled>Choose graph.json</button>
-        <p id="notice" class="fine" role="status">Or drop a JSON file here · Up to 32 MiB</p>
+        <div class="introduction">
+          <em>Scientific illustration</em>
+          <h1>Compose a figure</h1>
+          <p>Arrange editable drawings, inspect individual paths and prepare a plate at print size.</p>
+          <div class="starts">
+            <button id="blank" class="solid" disabled>New figure</button
+            ><a href="gallery.html">Browse gallery ↗</a>
+          </div>
+          <button id="choose" disabled>Choose graph.json</button>
+          <p id="notice" class="fine" role="status">Or drop a JSON file here · Up to 32 MiB</p>
+        </div>
+        <figure class="specimen">
+          <a href="?plate=membrane" aria-label="Edit the vesicle example"
+            ><img
+              src="plates/studio-plate.png"
+              width="1440"
+              height="918"
+              alt="Vesicle and lipid bilayer with editable labels"
+          /></a>
+          <figcaption><em>Plate I</em><a href="?plate=membrane">Edit this example →</a></figcaption>
+        </figure>
+        <div id="welcome-sources" aria-label="Start from a scientific drawing"></div>
       </section>
+      <aside id="library" aria-label="Layers and assets" hidden>
+        <div class="tabs">
+          <button id="show-layers" aria-pressed="true">Layers</button
+          ><button id="show-assets" aria-pressed="false">Sources</button
+          ><button id="library-projects" hidden>Projects</button>
+        </div>
+        <div id="layers-view">
+          <input type="search" id="find-layer" placeholder="Find a layer" aria-label="Find a layer" />
+          <div id="layer-list"></div>
+          <div class="layer-actions">
+            <button id="isolate" aria-pressed="false" title="Show only selected layers (I)">Isolate</button>
+            <button id="locate" title="Zoom to selection">Locate</button>
+          </div>
+        </div>
+        <div id="assets-view" hidden>
+          <p class="fine">Open a source, then insert its visible artwork into this figure.</p>
+          <div id="sources"></div>
+          <button id="add-gallery">Local file or gallery…</button>
+          <button id="new-page">New figure</button>
+        </div>
+        <div
+          class="grip"
+          id="library-grip"
+          role="separator"
+          tabindex="0"
+          aria-label="Layer panel width"
+          aria-orientation="vertical"
+        ></div>
+      </aside>
       <section id="picture" class="picture" aria-labelledby="title" hidden>
         <div class="line history">
           <div class="caption">
+            <button
+              id="toggle-library"
+              data-glyph="left"
+              title="Layers and sources"
+              aria-label="Layers and sources"
+              aria-expanded="true"
+            ></button>
             <em id="mode">Local</em>
             <h1 id="title"></h1>
           </div>
@@ -59,8 +127,17 @@
             </button>
           </div>
         </div>
+        <button
+          id="toggle-inspector"
+          data-glyph="right"
+          title="Object properties"
+          aria-label="Object properties"
+          aria-expanded="true"
+        ></button>
         <div id="bar" role="group" aria-label="Figure tools">
-          <button id="add">+ Insert</button>
+          <button id="add" data-glyph="add">Insert</button>
+          <button id="science" data-glyph="science">Scientific object</button>
+          <button id="add-arrow" data-glyph="arrow">Arrow</button>
           <button id="add-text">Text</button>
           <button id="page-size">Page</button>
           <select id="arrange" aria-label="Arrange selection">
@@ -69,71 +146,203 @@
             <option value="front">Bring to front</option>
             <option value="back">Send to back</option>
             <option value="merge">Group as one layer</option>
-            <option value="left">Align left</option><option value="top">Align top</option>
-            <option value="center">Align centres horizontally</option><option value="middle">Align centres vertically</option>
-            <option value="right">Align right</option><option value="bottom">Align bottom</option>
-            <option value="larger">Enlarge 10%</option><option value="smaller">Reduce 10%</option>
+            <option value="ungroup">Ungroup</option>
+            <option value="space-x">Space horizontally</option>
+            <option value="space-y">Space vertically</option>
+            <option value="layout">Arrange as panels</option>
+            <option value="left">Align left</option>
+            <option value="top">Align top</option>
+            <option value="center">Align centres horizontally</option>
+            <option value="middle">Align centres vertically</option>
+            <option value="right">Align right</option>
+            <option value="bottom">Align bottom</option>
+            <option value="larger">Enlarge 10%</option>
+            <option value="smaller">Reduce 10%</option>
             <option value="remove">Delete selection</option>
           </select>
-          <button id="multi" aria-pressed="false" title="Select more layers or Shift-click">Select more</button>
+          <button id="multi" aria-pressed="false" title="Select more layers or Shift-click">
+            Select more
+          </button>
           <span id="picked" class="fine"></span>
         </div>
-        <div id="art" tabindex="0" role="group" aria-label="Drawing. Drag a layer or a selection box. Shift-click to select more."></div>
+        <div id="board">
+          <div
+            id="art"
+            tabindex="0"
+            role="group"
+            aria-label="Drawing. Drag a layer or a selection box. Shift-click to select more."
+          ></div>
+          <canvas id="tracking" aria-hidden="true"></canvas>
+          <button
+            id="rescale"
+            class="handle"
+            aria-label="Resize selection"
+            title="Scale selection · drag or use arrow keys"
+            hidden
+          ></button>
+          <button
+            id="rotate"
+            class="handle"
+            aria-label="Rotate selection"
+            title="Rotate · hold Shift for 15° steps"
+            hidden
+          ></button>
+          <div id="quick" hidden>
+            <button data-action="duplicate">Duplicate</button><button data-action="lock">Lock</button>
+            <button data-action="hide">Hide</button><button data-action="merge">Group</button>
+            <button data-action="ungroup">Ungroup</button><button data-action="remove">Delete</button>
+          </div>
+        </div>
+        <div id="view-tools">
+          <span id="page-readout"></span>
+          <button id="grid" aria-pressed="false">Grid</button>
+          <button id="rulers" aria-pressed="false">Rulers</button>
+          <button id="snap" aria-pressed="false" title="Snap to guides while dragging">Snap</button>
+          <select id="backdrop" aria-label="Canvas preview background">
+            <option value="paper">Paper</option>
+            <option value="transparent">Transparent</option>
+            <option value="grey">Grey</option>
+          </select>
+          <button id="zoom-out" aria-label="Zoom out">−</button
+          ><button id="fit" title="Fit page (0)">Fit</button
+          ><button id="zoom-in" aria-label="Zoom in">+</button>
+        </div>
         <p id="status" role="status"></p>
       </section>
       <section id="inspector" class="detail" aria-label="Edit a layer" hidden>
-        <div class="line eyebrow">
-          <em>Layer</em>
-          <span id="count" class="fine"></span>
-          <button id="prev" aria-label="Previous layer">←</button>
-          <button id="next" aria-label="Next layer">→</button>
-        </div>
-        <div class="switch">
-          <select id="subject" aria-label="Selected layer"></select>
-          <svg viewBox="0 0 24 24"><path d="m4 8 8 8 8-8" /></svg>
-        </div>
-        <div id="detail" aria-label="Selected layer. Choose a mark to edit its colour."></div>
-        <div id="fields">
-          <label class="line">Layer name
-            <input id="name" type="text" maxlength="65536" autocomplete="off" spellcheck="false" />
-          </label>
-          <div id="words" class="line">
-            <div>
-              <label for="text">Live text</label>
-              <select id="which" aria-label="Text in layer"></select>
-            </div>
-            <textarea id="text" rows="2" maxlength="65536" autocomplete="off" spellcheck="false"></textarea>
+        <div
+          class="grip"
+          id="inspector-grip"
+          role="separator"
+          tabindex="0"
+          aria-label="Inspector width"
+          aria-orientation="vertical"
+        ></div>
+        <div id="inspect-scroll">
+          <div class="line eyebrow">
+            <em>Layer</em>
+            <span id="count" class="fine"></span>
+            <button id="prev" aria-label="Previous layer">←</button>
+            <button id="next" aria-label="Next layer">→</button>
           </div>
-          <div class="line tools">
-            <select id="part" aria-label="Recolour all shapes or an individual mark"></select>
-            <select id="channel" aria-label="Paint to edit">
-              <option value="fill">Fill</option>
-              <option value="stroke">Stroke</option>
-            </select>
+          <div class="switch">
+            <select id="subject" aria-label="Selected layer"></select>
+            <svg viewBox="0 0 24 24"><path d="m4 8 8 8 8-8" /></svg>
           </div>
-          <div id="inks" class="line" role="group" aria-label="Ink colour">
-            <label class="mix" title="Choose a custom colour">
-              <input id="custom" aria-label="Custom colour" type="color" /><span aria-hidden="true">+</span>
+          <div id="detail" aria-label="Selected layer. Choose a mark to edit its colour."></div>
+          <p id="origin-note" class="fine"></p>
+          <div id="research"></div>
+          <div id="fields">
+            <label class="line"
+              >Layer name
+              <input id="name" type="text" maxlength="65536" autocomplete="off" spellcheck="false" />
             </label>
-          </div>
-          <div class="line restore">
-            <span id="position" class="fine"></span>
-            <button id="reset" disabled>Restore layer</button>
+            <div id="words" class="line">
+              <div>
+                <label for="text">Live text</label>
+                <select id="which" aria-label="Text in layer"></select>
+              </div>
+              <textarea id="text" rows="2" maxlength="65536" autocomplete="off" spellcheck="false"></textarea>
+            </div>
+            <div id="typesetting">
+              <div class="line">
+                <select id="font" aria-label="Typeface">
+                  <option value="sans">Sans</option>
+                  <option value="serif">Serif</option>
+                  <option value="cjk">CJK</option>
+                </select>
+                <input
+                  id="type-size"
+                  type="number"
+                  min="0.01"
+                  max="10000"
+                  step="any"
+                  aria-label="Text size in drawing units"
+                  title="Size in drawing units"
+                />
+                <button id="weight" aria-label="Bold" aria-pressed="false"><strong>B</strong></button>
+                <button id="sup" title="Superscript selected characters">x²</button>
+                <button id="sub" title="Subscript selected characters">x₂</button>
+              </div>
+              <div id="greek" aria-label="Insert a symbol"></div>
+            </div>
+            <div id="connector" hidden>
+              <label
+                >Tip
+                <select id="arrow-tip">
+                  <option value="point">Arrow</option>
+                  <option value="bar">Bar</option>
+                  <option value="none">Line</option>
+                </select></label
+              >
+              <label>Bend <input id="bend" type="range" min="-80" max="80" value="0" /></label>
+              <label>Start X <input type="number" step="any" id="start-x" /></label
+              ><label>Y <input type="number" step="any" id="start-y" /></label>
+              <label>End X <input type="number" step="any" id="end-x" /></label
+              ><label>Y <input type="number" step="any" id="end-y" /></label>
+            </div>
+            <div class="line tools">
+              <select id="part" aria-label="Recolour all shapes or an individual mark"></select>
+              <select id="channel" aria-label="Paint to edit">
+                <option value="fill">Fill</option>
+                <option value="stroke">Stroke</option>
+              </select>
+            </div>
+            <div id="inks" class="line" role="group" aria-label="Ink colour">
+              <label class="mix" title="Choose a custom colour">
+                <input id="custom" aria-label="Custom colour" type="color" /><span aria-hidden="true">+</span>
+              </label>
+            </div>
+            <label class="line" id="stroke-field"
+              >Stroke width<input type="number" id="line-weight" min="0.01" max="1000" step="any"
+            /></label>
+            <div class="line restore">
+              <span id="position" class="fine"></span>
+              <button id="reset" disabled>Restore layer</button>
+            </div>
           </div>
         </div>
       </section>
     </main>
     <footer>
-      <span id="privacy">Local editing · No uploads or autosave. Export before leaving.</span>
-      <a id="opt-in" href="connected.html" target="_blank" rel="noopener">Optional AI editor ↗</a>
+      <span id="privacy">Local editing · Choose Projects to enable recovery on this device.</span>
+      <button id="shortcuts">Shortcuts</button
+      ><a id="opt-in" href="connected.html" target="_blank" rel="noopener">Optional AI editor ↗</a>
     </footer>
+    <dialog id="keys" aria-label="Keyboard shortcuts">
+      <form method="dialog"><button class="exit" aria-label="Close shortcuts">×</button></form>
+      <h2>On the canvas</h2>
+      <p>
+        Wheel to zoom near the pointer. Hold Space and drag to pan. Press 0 to fit the page or F for focus
+        mode.
+      </p>
+      <p>
+        Shift-click or drag a box to select several layers. Alt-drag to copy. Use the arrow keys to nudge, or
+        hold Shift to move ten units.
+      </p>
+      <p>
+        Double-click text to edit. Right-click for actions. I isolates a selection and Esc restores the full
+        picture.
+      </p>
+      <p>
+        Press / to search layers. Ctrl or ⌘ with A selects visible unlocked artwork. Pinch with two fingers to
+        zoom and pan.
+      </p>
+      <p>Ctrl or ⌘ with D duplicates, G groups and Shift G ungroups. Z undoes and Shift Z redoes.</p>
+    </dialog>
     <dialog id="insert" aria-labelledby="insert-title">
       <form method="dialog"><button aria-label="Close insert" class="exit">×</button></form>
       <h2 id="insert-title">Insert artwork</h2>
       <button id="local-insert">Choose a local graph.json ↗</button>
       <input id="second" type="file" accept=".json,application/json" hidden />
-      <label>Gallery plate <select id="plate-list"></select></label>
-      <label id="look-field">Style <select id="plate-look"></select></label>
+      <label
+        >Gallery plate
+        <select id="plate-list"></select
+      ></label>
+      <label id="look-field"
+        >Style
+        <select id="plate-look"></select
+      ></label>
       <p class="fine" id="insert-info" role="status"></p>
       <button class="solid" id="place" disabled>Insert plate</button>
     </dialog>
@@ -142,13 +351,16 @@
       <h2 id="size-title">Page setup</h2>
       <form id="resize">
         <label>Title <input id="page-name" type="text" maxlength="200" required /></label>
-        <label>Layout <select id="sizes">
-          <option value="custom">Custom</option>
-          <option value="1600,900">Slide · 16∶9</option>
-          <option value="1200,1200">Square</option>
-          <option value="890,1100">Column · 89∶110</option>
-          <option value="1830,1200">Wide · 183∶120</option>
-        </select></label>
+        <label
+          >Layout
+          <select id="sizes">
+            <option value="custom">Custom</option>
+            <option value="1600,900">Slide · 16∶9</option>
+            <option value="1200,1200">Square</option>
+            <option value="890,1100">Column · 89∶110</option>
+            <option value="1830,1200">Wide · 183∶120</option>
+          </select></label
+        >
         <label>Width <input id="width" type="number" min="1" max="32768" required /></label>
         <label>Height <input id="height" type="number" min="1" max="32768" required /></label>
         <p class="fine" id="size-info" role="status"></p>
@@ -158,6 +370,26 @@
     <dialog id="download" aria-labelledby="export-title">
       <form method="dialog"><button aria-label="Close export" class="exit">×</button></form>
       <h2 id="export-title">Export drawing</h2>
+      <label class="line"
+        >Vector width
+        <select id="print-size" aria-label="Vector output width">
+          <option value="">Slide default</option>
+          <option value="89">89 mm</option>
+          <option value="183">183 mm</option>
+          <option value="custom">Custom</option>
+        </select>
+        <input
+          id="mm"
+          type="number"
+          min="25.4"
+          max="1422.4"
+          step="any"
+          aria-label="Width in millimetres"
+          hidden
+        />
+      </label>
+      <p class="fine" id="proof-size"></p>
+      <p class="fine" id="proof-objects"></p>
       <div id="choices">
         <button data-format="json">Studio <span>Figure graph · JSON</span></button>
         <button data-format="pptx">PowerPoint <span>Editable shapes</span></button>

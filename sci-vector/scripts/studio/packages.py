@@ -8,16 +8,19 @@ from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from shutil import copyfile
+from typing import get_args
 from zipfile import ZipFile
 
 from harness.exports import points_size, render_png, svg_text
 from harness.sources import read_json, save_json
 from PIL import Image
+from pydantic import JsonValue
 
 from .delivery import selected
 from .history import Journal, directory, read
 from .jobs import checkpoint
 from .library import Payload, inside
+from .plates_io import layout_width
 from .state import EditError, Sheet
 
 # Block common local file references. Label text and diagrams still require
@@ -46,12 +49,13 @@ def review_copy(folder: Path, sheet: Sheet) -> Payload:
             credit = str(item.get("credit") or "").strip()
             if credit and not _local(credit):
                 credits.append(credit)
-    paths = [
+    paths: list[JsonValue] = [
         layer.id
         for layer in sheet.visible().layers
         if any(mark.text and _local(mark.text) for mark in layer.marks)
     ]
     return {
+        "layout_width_mm": layout_width(folder),
         "credits": "\n".join(dict.fromkeys(credits)),
         "paths": paths,
         "hidden": len(sheet.invisible),
@@ -85,7 +89,8 @@ def share(folder: Path, sheet: Sheet, bundle: Path, credits: str, reviewed: bool
         visible.paste(rgba, mask=rgba.getchannel("A"))
     png = bundle / "figure.png"
     visible.save(png)
-    w, h, _ = points_size(scene)
+    mm = info["layout_width_mm"]
+    w, h, _ = points_size(scene, width_mm=mm if isinstance(mm, (int, float)) else None)
     pdf = Canvas(str(bundle / "figure.pdf"), pagesize=(w, h))
     pdf.setTitle("Scientific figure")
     pdf.setAuthor("")
@@ -100,7 +105,7 @@ def share(folder: Path, sheet: Sheet, bundle: Path, credits: str, reviewed: bool
     )
     ppt.core_properties.title = "Scientific figure"
     ppt.core_properties.author = ""
-    ppt.save(bundle / "figure.pptx")
+    ppt.save(str(bundle / "figure.pptx"))
     if credits.strip():
         (bundle / "CREDITS.txt").write_text(credits.strip() + "\n", encoding="utf8")
 
@@ -190,7 +195,7 @@ def archive_history(folder: Path, journal: Journal, archive: ZipFile):
     hashes["deliveries.json"] = sha256(manifest).hexdigest()
     from .recovery import Base
 
-    for base in Base.__args__:
+    for base in get_args(Base):
         add(f"camera-{base}.json")
     refs = set()
     for number, item in enumerate(journal.items, 1):

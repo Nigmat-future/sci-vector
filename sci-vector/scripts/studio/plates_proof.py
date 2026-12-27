@@ -69,10 +69,10 @@ def matrix(root: Path, folder: Path, body: Matrix) -> dict:
 
 
 def inspect(scene: Scene, profile: Profile) -> dict:
-    result = dict(preflight(scene, profile))
+    report = preflight(scene, profile)
     colors = {
         color
-        for pair in result["color_vision"].values()
+        for pair in report["color_vision"].values()
         if pair["simulated_delta_e"] < profile.min_cvd_delta_e
         for color in (pair["first"], pair["second"])
     }
@@ -87,9 +87,10 @@ def inspect(scene: Scene, profile: Profile) -> dict:
             }
             for color in present & colors:
                 matches[color].append(layer.id)
+    result = dict(report)
     result["swatches"] = dict(matches)
     limit = profile.max_height_mm
-    if limit and result["dimensions"]["height_mm"] > limit:
+    if limit and report["dimensions"]["height_mm"] > limit:
         result["fit_width_mm"] = int(limit * scene.w / scene.h * 100) / 100
     return result
 
@@ -124,7 +125,7 @@ def _revise(layer: Layer, fixes: list[Fix], profile: Profile, scale: float) -> N
         layer.frame = union([layer.frame, layer.bounds])
 
 
-def _patched(sheet: Sheet, before: dict, body: Repair) -> Result:
+def _patched(sheet: Sheet, before: dict, body: Repair, profile: Profile) -> Result:
     if sheet.native:
         raise EditError(
             "Keep the original PowerPoint deck. Edit its slide in PowerPoint or open a separate graph copy."
@@ -149,7 +150,6 @@ def _patched(sheet: Sheet, before: dict, body: Repair) -> Result:
         elif (fix.code, fix.layer) not in affected:
             raise EditError("No matching finding. Run preflight again.")
         grouped[fix.layer].append(fix)
-    profile = body.paper.profile()
     scene = sheet.graph.scene()
     for layer in scene.layers:
         if layer.id in grouped:
@@ -167,13 +167,13 @@ def _patched(sheet: Sheet, before: dict, body: Repair) -> Result:
 
 def repair(folder: Path, body: Repair) -> dict:
     sheet = load(folder, body.expected)
-    profile = body.paper.profile()
+    profile = body.paper.profile(folder)
     before = inspect(sheet.visible(), profile)
     if not body.fixes:
         if body.apply:
             raise EditError("Select a finding to adjust first.")
         return {"before": before}
-    change = _patched(sheet, before, body)
+    change = _patched(sheet, before, body, profile)
     scene = change.sheet.visible()
     after = inspect(scene, profile)
     if body.apply:

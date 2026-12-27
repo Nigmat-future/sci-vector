@@ -9,6 +9,7 @@ import { review } from './review.js';
 import { motion } from './motion.js';
 import { palette } from './palette.js';
 import { tools,workshop,loadContent } from './workshop.js';
+import { bindWorkspace,revealTools,workspaceShortcut } from './workspace.js';
 
 const panels={figure,layers,properties,components,files,draft,help,history,export:output,review,motion,palette,tools,...workshop};
 const mobile=()=>matchMedia('(max-width:860px)').matches;
@@ -49,6 +50,7 @@ S.open=(name)=>{
   if(!S.doc)return;
   cancelProposal();
   stopComparison();
+  revealTools();
   display(name);
   if(mobile())$('margin').scrollIntoView({block:'start'});
 };
@@ -64,6 +66,7 @@ S.refresh=()=>{
     annotate();
   }
   strip();
+  syncIndex();
 };
 S.load=async(data,panel='figure')=>{
   const same=S.doc?.key===data.key;
@@ -92,6 +95,7 @@ S.load=async(data,panel='figure')=>{
   if(same&&added.length)S.focus=true;
   display(panel,same&&S.panel===panel);
   strip();
+  syncIndex();
   if(!same)remember(data.key);
   const version='Version '+data.revision+'   ·   '+count(data.objects.length,'layer');
   const advice=data.warnings.length?'See import notes in Review.':
@@ -114,6 +118,7 @@ S.showFigure=()=>display('figure');
 function shortcut(e){
   if(e.target.closest('dialog'))return;
   if(!S.doc||e.isComposing||e.defaultPrevented||S.busy)return;
+  if(workspaceShortcut(e))return;
   if(e.key==='Escape'){
     if(!$('proof').hidden){S.closePanel();return}
     if(S.pending||S.endPlan){cancelProposal();return}
@@ -155,6 +160,7 @@ $('apply').onclick=async()=>{
   if(!await fn()&&restore)restore();
 };
 document.addEventListener('keydown',shortcut);
+const syncIndex=bindWorkspace();
 bindCanvas();
 async function boot(){
   const content=loadContent().catch(error=>{

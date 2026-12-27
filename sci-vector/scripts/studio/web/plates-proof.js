@@ -1,22 +1,35 @@
 import { S,button,el,field,heading,input,note,request,root,row,select } from './ui.js';
 import { selectObjects } from './stage.js';
 import { action,checked,files,group,hint,preview,selectSources,sourceRef,values } from './plates-common.js';
+import { measureDelivery,printCopy,printDefaults,sizeNote } from './delivery-preview.js';
 
 export function draw(){
   const area=heading('Print room','Publication proof','Inspect the source, then compare the final PNG at the same print settings.');
   const mode=select([['one','Figure & colour'],['matrix','Journal Sheet · multiple figures']]);
   const stage=preview(),body=el('div','plate-form');
+  const summary=measureDelivery();
   area.append(field('Proof type',mode),body,button('Back to export',()=>S.open('export'),'quiet wide','back'));
-  function change(){
-    stage.clear();body.replaceChildren();
-    if(mode.value==='matrix')matrix(body);else single(body,stage);
+  async function change(){
+    stage.clear();body.replaceChildren();body.oninput=null;
+    const loading=hint('Checking page size and type…');
+    body.append(loading);
+    try{
+      const data=await summary;
+      if(!loading.isConnected)return;
+      loading.remove();
+      if(mode.value==='matrix')matrix(body,data.layout_width_mm);else single(body,stage,data);
+    }catch(error){
+      if(!loading.isConnected)return;
+      if(mode.value==='matrix'){loading.remove();matrix(body,null);return}
+      loading.textContent=error.message;
+    }
   }
   mode.onchange=change;change();
 }
-function matrix(area){
+function matrix(area,layoutWidth){
   const result=el('div'),figures=group('Figures in this workspace',true);
   const [one,a]=checked('Single · 85 mm',true),[two,b]=checked('Double · 180 mm',true);
-  const widths=input('text','89',{placeholder:'89, 114',maxLength:80});
+  const widths=input('text',[85,180].includes(layoutWidth)?'':layoutWidth??89,{placeholder:'89, 114',maxLength:80});
   let list=[],checks=[];
   const run=action('Build Journal Sheet','Preparing actual-size proofs…',async()=>{
     const sources=checks.filter(([,tick])=>tick.checked).map(([id])=>sourceRef(list,id));
@@ -47,14 +60,15 @@ function matrix(area){
     run.disabled=false;
   }).catch(err=>note(err.message,true));
 }
-function single(area,stage){
-  const choices=S.catalog.profiles.map(p=>[p.id,p.label]);
+function single(area,stage,summary){
+  const {profiles,id}=printDefaults(summary,'nature-single');
+  const choices=profiles.map(p=>[p.id,p.label]);
   const packs=S.content?.('profile')||[];
   const packIndex=packs.findIndex(p=>p.id===S.chosenPack?.id);
   if(S.chosenPack?.kind==='profile')S.chosenPack=null;
   const repeat=S.proofAgain?.key===S.doc.key?S.proofAgain:null;
   S.proofAgain=null;
-  const selected=packIndex>=0?'pack'+packIndex:repeat?.preset||'nature-single';
+  const selected=packIndex>=0?'pack'+packIndex:repeat?.preset||id;
   const preset=select([...choices,...packs.map((p,i)=>['pack'+i,p.name+' · r'+p.revision])],selected);
   const width=input('number',89,{min:25.4,max:1422.4,step:.1}),dpi=input('number',450,{min:72,max:2400});
   const color=select([['RGB','RGB'],['CMYK','CMYK']]);
@@ -62,11 +76,15 @@ function single(area,stage){
   const advanced=group('Type, lines & press profile');
   const font=input('number',5,{min:.1,max:400,step:.1}),line=input('number',.25,{min:.01,max:100,step:.01});
   const iccField=field('CMYK output ICC · optional',icc);
+  const size=hint('');
+  size.setAttribute('aria-live','polite');
+  const update=()=>{size.textContent=sizeNote(summary,+width.value)};
   function reset(){
-    const data=preset.value.startsWith('pack')?packs[+preset.value.slice(4)].data:S.catalog.profiles.find(p=>p.id===preset.value);
+    const data=preset.value.startsWith('pack')?packs[+preset.value.slice(4)].data:profiles.find(p=>p.id===preset.value);
     width.value=data.width_mm;dpi.value=data.dpi??300;color.value=data.color_mode??'RGB';
     font.value=data.min_font_pt??7;line.value=data.min_line_pt??.25;
     iccField.hidden=color.value!=='CMYK';icc.value='';
+    update();
   }
   preset.onchange=reset;color.onchange=()=>{iccField.hidden=color.value!=='CMYK';icc.value=''};reset();
   if(repeat){
@@ -74,6 +92,7 @@ function single(area,stage){
     width.value=profile.width_mm;dpi.value=profile.dpi;color.value=profile.color_mode;
     font.value=profile.min_font_pt;line.value=profile.min_line_pt;
     iccField.hidden=color.value!=='CMYK';paper.value=repeat.background;
+    update();
   }
   const config=()=>({expected:S.doc.revision,paper:{
     id:preset.value.startsWith('pack')?'custom':preset.value,width_mm:+width.value,dpi:+dpi.value,
@@ -82,9 +101,9 @@ function single(area,stage){
   const settings=el('div'),source=el('div'),pixels=el('div'),bundle=el('div');
   advanced.append(row(field('Min. type (pt)',font),field('Min. line (pt)',line)),field('TIFF mode',color),iccField,
     hint('An unmanaged CMYK conversion needs a separate press check. PNG is sRGB and retains transparency.'));
-  settings.append(field('Profile',preset),row(field('Width (mm)',width),field('Resolution (dpi)',dpi)),advanced);
+  settings.append(field('Profile',preset),row(field('Width (mm)',width),field('Resolution (dpi)',dpi)),size,advanced);
   const clear=()=>{
-    stage.clear();source.replaceChildren();pixels.replaceChildren();bundle.replaceChildren();
+    update();stage.clear();source.replaceChildren();pixels.replaceChildren();bundle.replaceChildren();
     for(const tick of Object.values(ticks))tick.checked=false;
   };
   settings.oninput=clear;
@@ -131,6 +150,7 @@ function single(area,stage){
   manual.append(field('Review notes included in the ZIP',notes));
   manual.oninput=()=>bundle.replaceChildren();
   area.append(manual,hint('Unchecked items stay open. Preflight cannot certify journal acceptance.'),
+    hint('Vector PDF and SVG, raster TIFF and PNG. '+printCopy()),
     action('Prepare verified files','Reading back the delivered artwork…',async()=>{
       const review=Object.fromEntries(Object.entries(ticks).map(([key,t])=>[key,t.checked]));
       const file=icc.files[0];
@@ -148,6 +168,7 @@ function single(area,stage){
       await showPixels(data);
       const m=data.handoff,tiff=m.files['figure.tiff'];
       bundle.replaceChildren(el('h3','','Handoff · '+(m.status==='pass'?'No preset warnings':'Review findings')),
+        hint('PPTX, PDF and SVG · '+m.files['figure.pptx'].width_mm.toFixed(2)+' × '+m.files['figure.pptx'].height_mm.toFixed(2)+' mm.'),
         hint('TIFF · '+tiff.width_px+' × '+tiff.height_px+' px · '+tiff.mode+' · '+tiff.icc_status+' · '+m.findings.length+' findings.'));
       files(bundle,data,'publication',[['handoff.json','Readback & review record'],['report.md','Source findings'],['proof.pdf','Colour proof PDF']]);
       bundle.scrollIntoView({block:'nearest'});

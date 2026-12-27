@@ -2,10 +2,21 @@ import { catalog, plateAddress, readPlate } from './catalog.js';
 import { vector } from './drawing.js';
 import { forDisplay } from './import-graph.js';
 import { downloadFile } from './files.js';
+import { studioAction } from './bridge.js';
 
 const $ = (id) => document.getElementById(id);
 let current, request = 0;
 const status = (s) => { $('status').textContent = s; };
+studioAction({
+  follow: $('share'),
+  report: status,
+  artwork() {
+    const { graph, record, look, item } = current;
+    const title = [graph.title, look, record.assembly && 'Assembly ' + record.assembly, record.doi]
+      .filter(Boolean).join(' · ');
+    return { graph: { ...graph, title }, source: 'Gallery - ' + item.id };
+  },
+});
 const serial = (i) => String(i + 1).padStart(2, '0');
 function link(label, url) {
   const a = document.createElement('a');

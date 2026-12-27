@@ -1,12 +1,16 @@
 # Sci Vector Studio
 
-To explore the artwork first, [open the browser edition](https://nigmat-future.github.io/sci-vector/). On Windows x64, [download Studio 1.4.3](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.3/Sci-Vector-Windows.zip). On another system, [run the source](#run-locally). Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
+[Open the browser workspace](https://sci-vector.pages.dev/import) or [read the browser guide](browser.md#compose-a-figure). On Windows x64, [download the latest Studio](https://github.com/Nigmat-future/sci-vector/releases/latest/download/Sci-Vector-Windows.zip). On another system, [run the source](#run-locally). Extract the entire Windows folder before opening `Sci Vector.exe`. Keep its terminal open while you work. This portable build is unsigned.
 
 Start with one edit. In the vesicle drawing, enter **Make the second receptor blue.** Press Enter to preview, then choose **Apply edit**. The blue receptor stays selected. Press **I** to inspect the drawing at full size.
 
 [![The upper right receptor turns blue in an otherwise unchanged vesicle drawing.](media/studio.png)](media/studio.png)
 
 [Open the receptor in PowerPoint](media/receptor.pptx?raw=true) · [Open both views on one slide](media/vesicle-detail.pptx?raw=true)
+
+## Workspace in 1.4.4
+
+Drag a divider to resize a panel. Press **/** to search layers or **Shift+F** to focus on the canvas. Check the preview before exporting a multi-panel figure. For a round trip through PowerPoint, keep the full editable deck and its checkout record. Submission copies and selections cannot merge back into the project.
 
 ## Visual studies in 1.4.3
 
@@ -81,12 +85,16 @@ Keep the library private. It can contain manuscript excerpts, input images, full
 
 ## Work on the drawing
 
+In the workspace build, use **Layers**, **Assets** and **Recent** to search the current drawing, illustrations and projects. Press **/** for search, **Shift+F** for focus mode and **Esc** to return. Drag either divider to resize a panel or double-click it to reset. Theme, grid, rulers and layout preferences belong to the current browser origin. The page itself retains its output colours.
+
 | Task | Control |
 | --- | --- |
 | Select a subject | Click the figure, a letter or its name in the key. The count beside a name opens individual layers. Shift-click to extend the selection. |
-| Move an object | Drag it or nudge with the arrow keys. Shift multiplies the nudge by ten. Hold Alt and drag to pan. |
+| Move an object | Drag or use the arrow keys. Shift multiplies the nudge by ten. Alt-drag duplicates. Hold Ctrl during a drag to bypass guides. |
+| Navigate | Zoom at the pointer with the wheel. Space-drag to pan, pinch with two fingers or press 0 to fit. |
+| Transform | Drag a box to select several objects. Drag a scale or rotation handle. Shared transforms support up to 63 objects. Move attached PowerPoint connectors by their endpoints. |
 | Examine a detail | Press I or choose **Isolate**. Press Escape to return. While isolated, **Export → Editable figure** defaults to **Selection only**. |
-| Change a label | Select the layer and open **Properties**. Edit an individual line of text or change the layer name independently. |
+| Change a label | Double-click live text or press F2. **Properties** also lets you change the layer name independently. |
 | Protect a layer | Use its lock. An edit that would change a locked object or attached connector is refused as a whole. |
 | Undo or branch | Ctrl+Z undoes. Ctrl+Y redoes. The figure number opens the history. Select any saved version and edit it to branch. Earlier versions remain available. |
 | Review your work | **Compare** shows the source image for a reconstruction or the first version of a drawing. **Review** shows linked excerpts, import notes or correction tools. |
@@ -130,7 +138,9 @@ To use your own drawing, select a visible layer containing 2 to 1,024 vector sha
 3. In the same Studio project, modify the second receptor. Open **File → Merge PowerPoint edits → Open the revised deck**.
 4. Compare the imported result and export to a new folder. The first receptor should have its new position and the second its new colour.
 
-The full deck records the project, revision and figure digest in a custom property. If a third-party editor removed it, select the original exported version. The CLI can also use the adjacent checkout file. Studio locates the original slide by its presentation ID after reordering. It replays disjoint local edits and refuses overlapping edits, changes to locked objects, mismatched projects and incompatible branches. For a substantially reorganized deck, open a fresh project and compare manually.
+The full editable deck contains a checkout record for its project, revision, figure digest and page dimensions. A version number alone cannot identify an export. If a third-party editor removed the record, the CLI can read the original adjacent checkout file. Without either record, open the deck as a new project. Publication and cropped copies have no checkout. The export preview indicates which files support merging.
+
+Studio locates the original slide by its presentation ID after reordering. It replays disjoint local edits and refuses overlapping edits, changes to locked objects, mismatched projects and incompatible branches. An unchanged deck leaves the revision and aliases intact. Panel replacement after an Office merge requires returning to a revision before that merge. Keep both copies when comparing a substantially reorganized deck.
 
 An imported slide has two representations. The full PPTX keeps the source package and patches supported native shapes. Previews, cropped groups, print and motion exports use the paths and live text the [slide reader](office-reader.md) can recover. Images, charts, effects, gradients and complex typography can differ or be absent there. Check the import notes and reopen the full file in its target viewer. An extracted group or a detail slide is a separate deliverable and cannot be merged as the full project.
 

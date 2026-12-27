@@ -25,6 +25,24 @@ PUBLIC_EXTENSIONS = {
     ".json",
 }
 FINISHES = ("focused", "original", "etched")
+STUDIO_FILES = {
+    "plates/studio-plate.png",
+    "bridge.js",
+    "bridge.css",
+    "crystal-studio.js",
+    "visual-graphs.js",
+    "workbench.js",
+    "workbench.css",
+    "geometry.js",
+    "gestures.js",
+    "project-state.js",
+    "projects.js",
+    "projects.css",
+    "science.js",
+    "science.css",
+    "science-graphs.js",
+    "science-structures.js",
+}
 SECTION_FILES = {
     f"section-plates/{cut}-{finish}.pdf"
     for cut in ("shallow", "middle", "deep")
@@ -46,6 +64,7 @@ def build(output: Path, domain: str) -> None:
     # build folders and the snapshot lookup used by the GitHub Pages version.
     names.update(("crystals.html", "crystals.css", "chemistry.html"))
     names.update(SECTION_FILES)
+    names.update(STUDIO_FILES)
     names.update(
         "chemistry/" + item
         for item in (
@@ -99,6 +118,18 @@ def build(output: Path, domain: str) -> None:
         target.write_bytes(data)
 
     launcher = (ROOT / "tools/crystal_entry.js").read_text(encoding="utf8")
+    # Only the full site includes Studio. Keep the standalone viewer independent.
+    launcher = (
+        launcher.replace("import { mount, fileText }", "import { fileText }")
+        .replace(
+            "import { downloadFile } from './files.js';",
+            "import { mountCrystal } from './crystal-studio.js';",
+        )
+        .replace(
+            "mount(host, { download: downloadFile, fetchCod, direct: true });",
+            "mountCrystal(host, { fetchCod, direct: true });",
+        )
+    )
     launcher = launcher.replace(GITHUB + "/sci-vector/molecules.html", "/molecules")
     launcher = launcher.replace("https://sci-vector.pages.dev/chemistry", "/chemistry")
     (output / "crystals.js").write_text(launcher, encoding="utf8")

@@ -1,6 +1,8 @@
-# Studio tools in V1.4.3
+# Studio tools in V1.4.4
 
 Launch Studio on Windows, then choose **Tools**. Preserve the current project and revision before starting. Keep private project archives on a trusted computer.
+
+Check the export preview for the intended page width and return options. Keep the complete editable deck and its checkout record if you plan to bring changes back. A revision number alone cannot identify the original export.
 
 ## Visual studies and revisions
 

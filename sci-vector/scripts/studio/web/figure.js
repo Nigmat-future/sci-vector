@@ -185,7 +185,6 @@ export function strip(){
   const selected=current();
   if(!selected.length){
     band.append(button('Add artwork',()=>S.open('components'),'quiet','plus'),button('Layers',()=>S.open('layers'),'quiet','stack'),el('span','spacer'));
-    band.append(el('small','',S.doc.width+' × '+S.doc.height+' px'));
     return;
   }
   const one=selected[0];

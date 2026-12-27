@@ -135,7 +135,9 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p = project("sync", "Re-import edits from a checked-out PowerPoint file")
     p.add_argument("deck", type=Path)
     p.add_argument(
-        "--base", type=int, help="Check-out revision when checkout.json is unavailable"
+        "--base",
+        type=int,
+        help="Require this revision in the embedded or adjacent checkout record",
     )
     p = actions.add_parser("serve", help="Launch the local workbench")
     p.add_argument("--workspace", type=Path, default=Path.home() / "Sci Vector")

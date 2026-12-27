@@ -11,19 +11,21 @@ from threading import Lock
 from typing import Literal
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
+from harness.exports import points_size, svg_text
 from harness.graph import Identifier, Record
 from harness.sources import fingerprint
 from motion import Timeline, animate, reveal
 from publication import Profile, publish
 from pydantic import Field
 
-from .delivery import deliver, selected
+from .delivery import deliver, editable_width, selected
 from .detail import DetailSettings, export_detail
 from .history import fresh_folder, index, read
 from .jobs import checkpoint
 from .library import Key, Payload, inside, project
 from .packages import archive_history, project_files, review_copy, share
+from .plates_io import layout_width
 from .state import EditError
 
 
@@ -37,8 +39,17 @@ class PaperSettings(Record):
     min_line_pt: float | None = None
     color_mode: Literal["RGB", "CMYK"] | None = None
 
-    def profile(self) -> Profile:
-        return Profile.model_validate(self.model_dump(exclude_none=True))
+    def profile(self, folder: Path | None = None) -> Profile:
+        settings = self.model_dump(exclude_none=True)
+        if (
+            folder
+            and self.width_mm is None
+            and ("id" not in self.model_fields_set or self.id == "custom")
+        ):
+            width = layout_width(folder)
+            if width is not None:
+                settings.update(id="custom", width_mm=width)
+        return Profile.model_validate(settings)
 
 
 class Delivery(Record):
@@ -55,6 +66,46 @@ class Delivery(Record):
     fps: int = Field(default=24, ge=1, le=60)
     width: int = Field(default=960, ge=160, le=2560)
     timeline: Timeline | None = None
+
+
+def preview(
+    folder: Path, options: Delivery, artwork: bool = False
+) -> Payload | Response:
+    """Resolve the export at its saved revision without creating files or a checkout."""
+    journal = index(folder)
+    if journal.head != options.expected:
+        raise EditError("The figure changed. Reload before previewing.")
+    if options.mode not in {"office", "project", "print"} or (
+        options.mode == "project" and options.only
+    ):
+        raise EditError("Preview a full figure, an editable selection or a print copy.")
+    sheet = read(folder, journal, journal.head)
+    scene = selected(sheet, options.only)
+    width_mm = None if options.only else editable_width(folder, sheet)
+    if options.mode == "print":
+        width_mm = options.paper.profile(None if options.only else folder).width_mm
+    if artwork:
+        return Response(svg_text(scene, width_mm=width_mm), media_type="image/svg+xml")
+    width, height, scale = points_size(scene, width_mm=width_mm)
+    sizes, letters = [], []
+    for layer in scene.layers:
+        for mark in layer.marks:
+            if mark.text:
+                sizes.append(mark.size * scale)
+                if layer.id.startswith("folio-"):
+                    letters.append(mark.size * scale)
+    return {
+        "revision": journal.head,
+        "layout_width_mm": None if options.only else layout_width(folder),
+        "width_mm": width * 25.4 / 72,
+        "height_mm": height * 25.4 / 72,
+        "min_font_pt": min(sizes, default=None),
+        "max_font_pt": max(sizes, default=None),
+        "min_letter_pt": min(letters, default=None),
+        "max_letter_pt": max(letters, default=None),
+        "poster": scene.poster,
+        "roundtrip": not options.only and options.mode != "print",
+    }
 
 
 def export(folder: Path, options: Delivery) -> Payload:
@@ -77,7 +128,8 @@ def export(folder: Path, options: Delivery) -> Payload:
                 if options.mode == "project":
                     project_files(folder, journal, bundle)
             case "print":
-                publish(selected(sheet, options.only), bundle, options.paper.profile())
+                profile = options.paper.profile(None if options.only else folder)
+                publish(selected(sheet, options.only), bundle, profile)
             case "detail":
                 export_detail(
                     sheet,
@@ -196,6 +248,10 @@ def _launch(folder: Path, export_key: str, kind: Literal["folder", "pptx"]) -> N
 
 
 def register(router: APIRouter, root: Path) -> None:
+    @router.post("/projects/{key}/delivery-preview")
+    def inspect(key: Key, body: Delivery, artwork: bool = False):
+        return preview(project(root, key), body, artwork)
+
     @router.post("/projects/{key}/open/{export_key}/{kind}")
     def launch(key: Key, export_key: Key, kind: Literal["folder", "pptx"]):
         _launch(project(root, key), export_key, kind)

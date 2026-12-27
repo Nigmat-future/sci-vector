@@ -1,14 +1,14 @@
 /* Hallmark · custom · app · a scientific plate with a working marginal key. */
-/* Critique: the page is the canvas. No permanent tool rail frames the drawing. */
+/* The figure sits between the local index and the working margin. */
 body{background:var(--sheet);color:var(--ink)}
-#workbench{max-width:1920px;min-height:100svh;margin:auto;padding:0 clamp(24px,3.4vw,64px);display:grid;grid-template-rows:auto 1fr auto}
+#workbench{max-width:1920px;min-height:100svh;margin:auto;padding:0 clamp(18px,2.2vw,42px);display:grid;grid-template-rows:auto 1fr auto}
 .mast,.actions,.brand,nav,.row,.folio,.zoom,.export,#command,#proposal,#strip,footer,.heading,.value,.split,.key,.returns{display:flex;align-items:center}
-.mast{border-bottom:2px solid var(--ink);justify-content:space-between;gap:20px;padding:23px 0 17px}
-.brand{font-size:2.55rem;gap:.2em;flex:none}
+.mast{border-bottom:2px solid var(--ink);justify-content:space-between;gap:16px;padding:16px 0 12px}
+.brand{font-size:2.25rem;gap:.2em;flex:none}
 /* Trim the square around the mark so the S meets the header rule. */
 .brand img{width:1.15em;height:auto;margin:-.1em -.21em}
 .brand .wordmark{width:4em;margin:0}
-nav{gap:clamp(16px,2.8vw,45px)}
+nav{gap:clamp(13px,2.1vw,38px)}
 nav button{height:38px;font-weight:480}
 nav button[aria-pressed=true]{color:var(--accent);font-weight:680;text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px}
 .icon,.enter{height:36px;min-width:36px;display:inline-grid;place-items:center;flex-shrink:0}
@@ -16,13 +16,13 @@ nav button[aria-pressed=true]{color:var(--accent);font-weight:680;text-decoratio
 .symbol{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;flex-shrink:0}
 .export{padding:0 18px;height:38px;gap:9px;margin-left:20px;background:var(--ink);color:var(--sheet)}
 .export:enabled:hover,.export[aria-pressed=true]{background:var(--accent);color:var(--sheet)}
-.spread{margin-top:4px;border-top:var(--line);display:grid;grid-template-columns:minmax(0,1fr) clamp(305px,25vw,402px);gap:clamp(26px,3.5vw,76px);min-height:0}
-.table{min-width:0;display:flex;flex-direction:column;position:relative}
-.folio{justify-content:space-between;padding:10px 0;flex-wrap:wrap}
+.spread{margin-top:4px;border-top:var(--line);display:grid;grid-template-columns:var(--left-width,0px) auto minmax(0,1fr) auto var(--right-width,0px);min-height:0;min-width:0}
+.table{grid-column:3;min-width:0;display:flex;flex-direction:column;position:relative;container-type:inline-size}
+.folio{justify-content:space-between;padding:5px 0;flex-wrap:wrap;gap:9px}
 #revision{font:italic 540 1.29rem var(--serif);padding-top:3px;min-height:35px}
 #revision span{font:var(--small) var(--sans);color:var(--muted);padding-left:12px}
 .row{gap:12px}
-.folio .row{gap:16px}
+.folio .row{gap:16px;margin-left:auto}
 #compare,#labels,#inspect{color:var(--muted);display:flex;align-items:center;gap:5px;font-size:var(--small);min-height:34px}
 #compare .symbol{width:17px}
 #strip .quiet[aria-pressed=true],#compare[aria-pressed=true],#labels[aria-pressed=true],#inspect[aria-pressed=true]{color:var(--accent)}
@@ -88,7 +88,7 @@ nav button[aria-pressed=true]{color:var(--accent);font-weight:680;text-decoratio
 #proposal .solid{min-height:33px;padding:7px 14px}
 #proposal #cancel{color:var(--muted)}
 @media(max-height:760px),(max-width:860px){#proposal{inset-block-start:6px;font-size:var(--small);gap:9px}}
-#margin{min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--rule) var(--clear);padding:26px 4px 18px 3px}
+#margin{grid-column:5;min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--rule) var(--clear);padding:12px 4px 18px 14px}
 footer{justify-content:space-between;border-top:var(--line);gap:12px;min-height:42px;color:var(--muted);font-size:var(--small)}
 #help{color:var(--accent);white-space:nowrap;min-height:36px}
 #message{overflow-wrap:anywhere;padding:6px 0}
@@ -106,8 +106,8 @@ footer{justify-content:space-between;border-top:var(--line);gap:12px;min-height:
  .mast{padding:14px 0 10px}.brand{font-size:2.18rem}.folio{padding:4px 0}#margin{padding-top:16px}#strip{margin-top:8px;min-height:42px;padding:4px 0}#command{padding:4px 0}
 }
 @media(max-width:1000px){
- #workbench{padding:0 24px}.brand{font-size:2rem}.export{margin-left:9px}
- nav{gap:18px}.spread{gap:24px;grid-template-columns:minmax(0,1fr) 284px}#strip{gap:7px}
+ #workbench{padding:0 18px}.brand{font-size:2rem}.export{margin-left:9px}
+ nav{gap:18px}#strip{gap:7px}
  .swatches{gap:3px}.swatch{width:21px}.swatch::before{width:16px;height:16px}
 }
 @media(max-width:860px){

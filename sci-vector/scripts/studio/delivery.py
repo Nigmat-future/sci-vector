@@ -11,7 +11,7 @@ from harness.exports import render_png, svg_text, write_pdf, write_powerpoint
 from harness.graph import Graph, ObjectLayer, save_graph, save_scene
 from harness.scene import Scene, union
 
-from .checkout import Checkout, embedded, slide_identity, stamp
+from .checkout import Checkout, embedded, page_size, slide_identity, stamp
 from .crystal import linked_width
 from .edit import Result, apply, difference
 from .history import (
@@ -24,6 +24,7 @@ from .history import (
     replace_sheet,
 )
 from .native import import_slide, patch_deck
+from .plates_io import layout_width
 from .state import EditError, Sheet, Step
 from .transform import transform
 
@@ -52,6 +53,13 @@ def selected(sheet: Sheet, only: tuple[str, ...] = ()) -> Scene:
     )
 
 
+def editable_width(folder: Path, sheet: Sheet) -> float | None:
+    """An existing native deck retains its page, including legacy presentation sizes."""
+    if sheet.native:
+        return sheet.native.page_emu[0] / 36000
+    return layout_width(folder)
+
+
 def deliver(
     folder: Path, dest: Path, *, only: tuple[str, ...] = (), expected: int | None = None
 ) -> None:
@@ -67,7 +75,7 @@ def deliver(
         else:
             # The complete drawing is already frozen and validated by read().
             save_graph(sheet.graph, stage / "graph.json")
-        width_mm = None if only else linked_width(folder)
+        width_mm = None if only else editable_width(folder, sheet)
         svg = svg_text(scene, width_mm=width_mm)
         (stage / "figure.svg").write_text(svg, encoding="utf8", newline="\n")
         width = max(
@@ -86,9 +94,12 @@ def deliver(
             write_powerpoint(scene, stage / "figure.pptx", width_mm=width_mm)
         if not only:
             ref = Checkout(
+                format="sci-vector.checkout/2",
                 project=journal.project_id,
                 revision=journal.head,
                 digest=journal.current.graph_hash,
+                purpose="native" if sheet.native else "editable",
+                page_emu=page_size(stage / "figure.pptx"),
             )
             (stage / "checkout.json").write_text(ref.model_dump_json(), encoding="utf8")
             stamp(stage / "figure.pptx", ref)
@@ -207,25 +218,24 @@ def sync(
     if expected is not None and journal.head != expected:
         raise EditError("The figure changed. Reload before importing.")
     ref = embedded(deck)
-    if ref is None and base_revision is None:
+    if ref is None:
         path = deck.with_name("checkout.json")
         if not path.is_file():
             raise EditError(
-                "Keep checkout.json beside the edited file or specify its base revision."
+                "No PowerPoint checkout. A version number alone cannot identify the "
+                "original export. Use the full Editable figure PPTX or open this copy "
+                "as a separate project. The CLI also accepts an adjacent checkout.json."
             )
         ref = Checkout.model_validate_json(path.read_bytes())
-    if ref is not None:
-        if (
-            ref.project != journal.project_id
-            or ref.revision > len(journal.items)
-            or ref.digest != journal.items[ref.revision - 1].graph_hash
-            or base_revision is not None
-            and ref.revision != base_revision
-        ):
-            raise EditError("The deck belongs to another project or revision.")
-        base_revision = ref.revision
-    if base_revision is None:
-        raise EditError("Choose the exported PowerPoint revision.")
+    if (
+        ref.project != journal.project_id
+        or ref.revision > len(journal.items)
+        or ref.digest != journal.items[ref.revision - 1].graph_hash
+        or base_revision is not None
+        and ref.revision != base_revision
+    ):
+        raise EditError("The deck belongs to another project or revision.")
+    base_revision = ref.revision
     base = read(folder, journal, base_revision)
     local = []
     number = journal.head
@@ -250,18 +260,34 @@ def sync(
         stage = Path(work)
         original = stage / "before.pptx"
         slide = base.native.slide if base.native else 1
-        width_mm = linked_width(folder)
         if base.native:
             original = directory(folder, number) / "source.pptx"
         else:
+            # v1 used the default long edge even for a saved multi-panel layout.
+            width_mm = (
+                linked_width(folder)
+                if ref.format == "sci-vector.checkout/1"
+                else editable_width(folder, base)
+            )
             write_powerpoint(base.visible(), original, width_mm=width_mm)
-        # On subsequent checkouts the source may already have been saved by Office.
-        reference = base.native.page_emu if width_mm and base.native else None
+        # Verify against the local revision. Never infer the scale from an upload.
+        if ref.page_emu and (
+            ref.purpose != ("native" if base.native else "editable")
+            or ref.page_emu != page_size(original)
+        ):
+            raise EditError(
+                "The checkout does not match the original export size or type. "
+                "Open the deck as a separate project."
+            )
         before = import_slide(
-            original, slide, width=base.graph.w, reference_page=reference
+            original,
+            slide,
+            width=base.graph.w,
+            reference_page=base.native.page_emu if base.native else None,
         )
-        if width_mm:
-            reference = before.native.page_emu
+        if before.native is None:
+            raise EditError("Cannot verify the original PowerPoint page.")
+        reference = before.native.page_emu
         copy = stage / "manual.pptx"
         copyfile(deck, copy)
         slide_id = slide_identity(original)[slide - 1]
@@ -276,7 +302,7 @@ def sync(
             width=base.graph.w,
             reference_page=reference,
         )
-        if reference and incoming.native.page_emu != reference:
+        if incoming.native is None or incoming.native.page_emu != reference:
             raise EditError(
                 "Slide dimensions changed. Import the deck as a separate project."
             )

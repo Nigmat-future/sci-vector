@@ -1,0 +1,45 @@
+/* All guides are local to the working view and use the current paper palette. */
+#viewport{touch-action:none}
+#art>svg{overflow:visible}
+#art>svg>g:is([ph-role=ground],[ph-role=background],#paper,#ppt-background){cursor:default}
+#viewport.canvas-hand,#viewport.canvas-hand #art *{cursor:grab}
+#viewport[data-gesture=pan],#viewport[data-gesture=pan] #art *,
+#viewport[data-gesture=move],#viewport[data-gesture=move] #art *{cursor:grabbing}
+#viewport[data-gesture=box],#viewport[data-gesture=box] #art *{cursor:crosshair}
+#viewport[data-gesture] :is([data-ink],[data-handle]),#viewport[data-gesture=box] [data-selection]{visibility:hidden}
+#art [data-copy]{pointer-events:none}
+#art [data-handle]{pointer-events:all;outline:none;cursor:nwse-resize}
+#art :is([data-handle=ne],[data-handle=sw]){cursor:nesw-resize}
+#art [data-handle=rotate]{cursor:grab}
+#art .canvas-hit{fill:transparent}
+#art .canvas-frame,#art .canvas-member,#art .canvas-grip,#art .canvas-align,
+#art .canvas-gap,#art .canvas-marquee{vector-effect:non-scaling-stroke;fill:none;stroke:var(--accent);stroke-width:1.25}
+#art .canvas-member{stroke-width:1;stroke-opacity:.65}
+#art .canvas-grip{fill:var(--sheet)}
+#art [data-handle]:is(:hover,:focus-visible) .canvas-grip{fill:var(--accent);stroke-width:2}
+#art [data-handle]:focus-visible .canvas-hit{stroke:var(--ink);stroke-width:2}
+#art .canvas-marquee{fill:var(--accent);fill-opacity:.075}
+#art .canvas-align{stroke-width:1;stroke-dasharray:5 3}
+#art [data-gap] text{font:600 12px var(--sans);fill:var(--accent);stroke:var(--sheet);stroke-width:4;paint-order:stroke}
+.canvas-readout,.canvas-menu,.canvas-editor{position:absolute;z-index:1;font:var(--small)/1.4 var(--sans);
+  background:var(--sheet);color:var(--ink);border:var(--hairline);max-width:calc(100% - 8px)}
+.canvas-readout{white-space:nowrap;color:var(--accent);padding:3px 7px;pointer-events:none}
+.canvas-readout.before{transform:translateX(calc(-100% - 32px))}
+.canvas-menu,.canvas-editor{box-shadow:0 4px 16px var(--shadow);border-color:var(--rule)}
+.canvas-menu{width:15.5rem;padding:4px;overflow:auto;max-height:calc(100% - 8px);overscroll-behavior:contain;touch-action:pan-y}
+.canvas-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:100%;min-height:31px;padding:5px 9px;text-align:left;outline-offset:-2px}
+.canvas-menu button:enabled:is(:hover,:focus-visible){background:var(--tint);color:var(--accent)}
+.canvas-menu kbd{font:inherit;font-size:.92em;color:var(--muted)}
+.canvas-menu [role=menuitemcheckbox]{border-top:var(--hairline);margin-top:3px}
+.canvas-menu [aria-checked=true] kbd{color:var(--accent)}
+.canvas-editor{display:flex;align-items:center;padding:2px;gap:2px;border-color:var(--accent)}
+.canvas-editor input{flex:1;min-width:0;font-size:1rem;background:var(--sheet);color:var(--ink);border:none;padding:4px;outline-offset:-2px}
+.canvas-editor .icon{color:var(--accent)}
+@media(pointer:coarse){
+  .canvas-menu button,.canvas-editor .icon{min-height:44px;min-width:44px}
+  .canvas-menu{font-size:var(--body)}
+}
+@media(forced-colors:active){
+  #art :is(.canvas-frame,.canvas-grip,.canvas-member,.canvas-align,.canvas-marquee,.canvas-gap){stroke:Highlight}
+}

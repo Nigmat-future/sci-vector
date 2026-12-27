@@ -4,6 +4,7 @@ import { $,S,el,button,count,download,input,field,select,heading,row,work,reques
 import { reader, citation } from './reader.js';
 import { spatial } from './spatial.js';
 import { gallery, openIllustration } from './gallery.js';
+import { projectLink,thumbnails } from './workspace-index.js';
 
 const themes={estuary:'Estuary',marine:'Marine',umber:'Umber',nocturne:'Nocturne',graphite:'Graphite',herbarium:'Herbarium'};
 const layouts={flow:'Sequence',focus:'Focal point',panels:'Parallel views',landscape:'Landscape'};
@@ -76,12 +77,10 @@ export async function files(){
       S.change('/name',{name:alias.value.trim()},'files')},'quiet'));
   panel.append(rename,el('p','hint','Sci Vector '+S.catalog.version+' · Local workspace'));
   const list=el('div','projects');panel.append(list);
+  const images=thumbnails();
+  S.closePanel=images.close;
   const items=await request('/api/projects');
-  for(const item of items){
-    const b=button(item.title||'Untitled',()=>work('Opening…',async()=>S.load(await request('/api/projects/'+item.key))),'project-link');
-    b.replaceChildren(el('span','',item.title),el('small','','v'+item.revision));
-    b.setAttribute('aria-pressed',item.key===S.doc?.key);list.append(b);
-  }
+  if(list.isConnected)list.append(...items.map((item,i)=>projectLink(item,i<6?images:null)));
 }
 export function history(){
   const panel=heading('Figure','Version history','Every edit is saved locally. Choose a version to continue from there.');
@@ -261,7 +260,9 @@ export function draft(){
 export function help(){
   const panel=heading('Guide','Working with plates');
   for(const [title,body] of [
-    ['Select and move','Select a part or its letter. Drag to move it. Shift-click to select more, use the arrow keys to nudge and Alt-drag to pan. Press I to isolate the selection.'],
+    ['Arrange the workspace','Drag either divider or focus it and use the arrow keys. Double-click or press Enter to restore its width. Shift F toggles focus mode. The grid and rulers use figure pixels and stay out of exports.'],
+    ['Find a layer or asset','Press / to search the project index. Use the arrow keys and Enter to choose a result. Shift-click to select several layers. Choose Recent to reopen a local project or History to revisit an edit.'],
+    ['Select and move','Select a part or its letter. Drag to move it or Alt-drag to duplicate it. Shift-click to select more, use the arrow keys to nudge and Space-drag to pan. Press I to isolate the selection.'],
     ['Make a local edit','Combine instructions in English or Chinese. If a name matches several objects, choose one in the figure or the margin. Review the steps and affected layers before applying them together.'],
     ['Coordinate colours','In Colour, choose the whole figure or your selection. Pick a preset or enter new layer colours. Preview, check the legend and apply them together. Save a map to reuse it on another figure.'],
     ['Return to a version','Edits are saved locally. Ctrl Z undoes, Ctrl Y redoes. The figure number opens version history.'],

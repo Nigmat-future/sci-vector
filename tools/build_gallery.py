@@ -32,6 +32,10 @@ def pack(name: str, directory: Path, output: Path) -> None:
     ):
         archive.write(payload)
     (output / f"{name}.png").write_bytes(render_png(svg_text(graph.scene()), 320))
+    if name == "membrane":
+        (output / "studio-plate.png").write_bytes(
+            render_png(svg_text(graph.scene()), 1440)
+        )
     print(name, len(graph.layers), "layers")
 
 

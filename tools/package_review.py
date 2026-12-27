@@ -89,10 +89,16 @@ def build(folder: Path):
             '@echo off\ncd /d "%~dp0"\npython "tools\\preview_site.py"\nif errorlevel 1 pause\n',
             encoding="ascii",
         )
+        (target / "Open Studio.cmd").write_text(
+            '@echo off\ncd /d "%~dp0"\npython "tools\\preview_site.py" --studio --port 8736\nif errorlevel 1 pause\n',
+            encoding="ascii",
+        )
         (target / "Read me.txt").write_text(
             "Sci Vector local review build\n\n"
-            "Extract the entire folder. Use Python 3.11 and run python tools/preview_site.py.\n"
-            "Windows users can double-click Open gallery.cmd. The local server stops after four hours.\n"
+            "Extract the entire folder. Use Python 3.11 and run python tools/preview_site.py --studio --port 8736.\n"
+            "Windows users can double-click Open Studio.cmd. The local server stops after four hours.\n"
+            "Use Projects to enable local recovery. Return in the same browser profile on the same port.\n"
+            "Download a private project before changing device, address or browser. It is unencrypted.\n"
             "The gallery includes complete editable examples. Choose Remix to edit a copy.\n"
             "For a private file, choose Open graph. AI editing has a separate entry point.\n"
             "Save a graph before closing the editor. Read CREDITS.md before reusing material.\n"

@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="/assets/plates.css">
 <link rel="stylesheet" href="/assets/readers140.css">
 <link rel="stylesheet" href="/assets/variations.css">
+<link rel="stylesheet" href="/assets/workspace.css">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <script type="module" src="/assets/main.js"></script>
 </head>
@@ -37,28 +38,59 @@
       <button data-panel="tools">Tools</button>
     </nav>
     <div class="actions">
+      <button id="theme-toggle" class="icon" aria-label="Dark workspace" title="Dark workspace" aria-pressed="false">
+        <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/></svg>
+      </button>
+      <button id="focus-mode" class="icon" aria-label="Focus mode" title="Focus mode (Shift F)" aria-keyshortcuts="Shift+F" aria-pressed="false">
+        <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
       <button id="undo" class="icon" aria-label="Undo" title="Undo (Ctrl Z)" disabled data-symbol="undo"></button>
       <button id="redo" class="icon" aria-label="Redo" title="Redo (Ctrl Y)" disabled data-symbol="redo"></button>
       <button data-panel="export" class="export"><span data-symbol="download"></span>Export</button>
     </div>
   </header>
-  <div class="spread">
+  <div class="spread" id="spread">
+    <aside id="navigator" aria-label="Project index">
+      <div class="index-head">
+        <em>Project</em>
+        <button id="open-history" class="quiet" title="Version history">
+          <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l4 2"/></svg>History
+        </button>
+      </div>
+      <button id="project-title" title="Open projects"><span id="project-name"></span><span data-symbol="next"></span></button>
+      <div id="index-tabs" role="group" aria-label="Browse the workspace">
+        <button data-index="layers" aria-controls="index-items" aria-pressed="true">Layers</button>
+        <button data-index="assets" aria-controls="index-items" aria-pressed="false">Assets</button>
+        <button data-index="recent" aria-controls="index-items" aria-pressed="false" aria-label="Recent projects">Recent</button>
+      </div>
+      <div class="index-search">
+        <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>
+        <input id="index-query" type="text" autocomplete="off" spellcheck="false" placeholder="Find a layer" aria-label="Find a layer" aria-controls="index-items" aria-keyshortcuts="/" disabled>
+        <button id="clear-query" class="icon" aria-label="Clear search" data-symbol="close" hidden></button>
+      </div>
+      <div id="index-items"></div>
+      <div id="index-summary" aria-live="polite"></div>
+    </aside>
+    <div id="resize-left" class="resize-panel" role="separator" aria-orientation="vertical" aria-label="Index width" aria-controls="navigator" tabindex="0"></div>
     <section class="table" aria-label="Scientific illustration">
       <div class="folio">
+        <button class="icon" id="toggle-left" title="Project index (/ to search)" aria-label="Toggle index" aria-controls="navigator" aria-expanded="true">
+          <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16M6 8v8"/></svg>
+        </button>
         <button id="revision" data-panel="history" title="Version history">Fig. 1</button>
         <div class="row">
           <button id="compare" title="Compare with the original" aria-pressed="false"><span data-symbol="compare"></span>Compare</button>
           <button id="labels" title="Toggle figure key" aria-pressed="true" hidden>Labels</button>
           <button id="inspect" title="Isolate the selection (I)" aria-pressed="false" hidden>Isolate</button>
-          <div class="zoom">
-            <button class="icon" id="zoom-out" aria-label="Zoom out" data-symbol="minus"></button>
-            <button id="fit" title="Fit to page">100%</button>
-            <button class="icon" id="zoom-in" aria-label="Zoom in" data-symbol="plus"></button>
-          </div>
         </div>
+        <button class="icon" id="toggle-right" title="Figure tools" aria-label="Toggle inspector" aria-controls="margin" aria-expanded="true">
+          <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM15 4v16M18 8v8"/></svg>
+        </button>
       </div>
       <div id="viewport" tabindex="0" aria-label="Select an object, drag to move or Shift-click to add it to the selection">
+        <div id="workspace-paper" aria-hidden="true"></div>
         <figure id="art"></figure>
+        <canvas id="workspace-guides" aria-hidden="true" hidden></canvas>
         <div id="compare-art" hidden></div>
         <div id="proof" hidden></div>
         <div id="contact" hidden></div>
@@ -77,9 +109,27 @@
         <button type="submit" class="enter" title="Preview edit (Enter)" aria-label="Preview edit"><span data-symbol="enter"></span></button>
       </form>
     </section>
-    <aside id="margin" aria-label="Figure tools"></aside>
+    <div id="resize-right" class="resize-panel" role="separator" aria-orientation="vertical" aria-label="Inspector width" aria-controls="margin" tabindex="0"></div>
+    <aside id="margin" aria-label="Figure tools" tabindex="-1"></aside>
   </div>
-  <footer><div id="message" role="status" aria-live="polite"></div><button id="help" data-panel="help">Guide</button></footer>
+  <footer>
+    <div class="view-controls" id="view-controls" role="group" aria-label="Canvas view">
+      <span id="page-size" title="Figure dimensions"></span>
+      <div class="zoom">
+        <button class="icon" id="zoom-out" aria-label="Zoom out" data-symbol="minus"></button>
+        <button id="fit" title="Fit to page">100%</button>
+        <button class="icon" id="zoom-in" aria-label="Zoom in" data-symbol="plus"></button>
+      </div>
+      <button id="grid-toggle" class="icon" aria-label="Grid" aria-pressed="false" title="Grid">
+        <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM9 4v16m6-16v16M4 9h16M4 15h16"/></svg>
+      </button>
+      <button id="rulers-toggle" class="icon" aria-label="Rulers" aria-pressed="false" title="Rulers in figure pixels">
+        <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v6H9v10H3zM8 4v3m4-3v2m4-2v3M3 11h2m-2 4h3"/></svg>
+      </button>
+    </div>
+    <div id="message" role="status" aria-live="polite"></div>
+    <button id="help" data-panel="help">Guide</button>
+  </footer>
   <noscript>Enable JavaScript to use the local editor.</noscript>
 </main>
 </body>

@@ -1,10 +1,12 @@
 # Sci Vector
 
-## Sci Vector 1.5.1
+## Sci Vector v1.4.5
 
 Use **Scientific object → Data chart · CSV** to place a [local interval plot or bar chart](docs/browser.md#data-charts) alongside illustrations. Update the table and check changed rows, units and axes before applying. A private project keeps the data and drawing together.
 
-In [Chemistry](https://sci-vector.pages.dev/chemistry?cid=5702198&view=ball), select atoms, measure geometry and build a linked figure at 89 or 183 mm. From Studio, reopen Chemistry, Crystals or Molecules to update an object in place. [See the version notes](docs/v1.5.1.md) or [download the cisplatin example](https://github.com/Nigmat-future/sci-vector/releases/download/v1.5.1/CPT-example.zip).
+In [Chemistry](https://sci-vector.pages.dev/chemistry?cid=5702198&view=ball), select atoms, measure geometry and build a linked figure at 89 or 183 mm. From Studio, reopen Chemistry, Crystals or Molecules to update an object in place. [See the version notes](docs/v1.4.5.md) or [download the cisplatin example](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.5/CPT-example.zip).
+
+Already using the build labelled v1.5.1? This release keeps its features and project format. [Switch to v1.4.5](docs/v1.4.5.md#switch-to-v145) to stay on the 1.4 release line.
 
 ### Browser and desktop workspaces
 

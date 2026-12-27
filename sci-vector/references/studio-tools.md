@@ -1,4 +1,4 @@
-# Studio tools in V1.5.1
+# Studio tools in V1.4.5
 
 Launch Studio on Windows, then choose **Tools**. Preserve the current project and revision before starting. Keep private project archives on a trusted computer.
 

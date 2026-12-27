@@ -16,6 +16,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from package_review import ROOT, skill_files
 
 
+def test_release_version_matches_studio_and_guides():
+    skill = ROOT / "sci-vector"
+    version = json.loads((skill / "scripts/version.json").read_bytes())["version"]
+    studio = (ROOT / "docs/play/import.html").read_text(encoding="utf8")
+    assert f'content="Sci Vector Studio {version}"' in studio
+    assert f"## V{version}\n" in (skill / "SKILL.md").read_text(encoding="utf8")
+    guide = f"docs/v{version}.md"
+    assert f"]({guide})" in (ROOT / "README.md").read_text(encoding="utf8")
+    assert f"/download/v{version}/Sci-Vector-Web.zip" in (ROOT / guide).read_text(
+        encoding="utf8"
+    )
+
+
 @pytest.fixture(scope="module")
 def release(tmp_path_factory):
     archive = tmp_path_factory.mktemp("zip") / "sci-vector.zip"

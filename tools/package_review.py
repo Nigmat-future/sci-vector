@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 from shutil import copyfile, copytree
@@ -72,9 +73,10 @@ def build(folder: Path):
         copyfile(ROOT / "tools/preview_site.py", target / "tools/preview_site.py")
         for name in ("LICENSE", "CREDITS.md"):
             copyfile(ROOT / name, target / name)
+        version = json.loads((SKILL / "scripts/version.json").read_bytes())["version"]
         for name in (
             "browser.md",
-            "v1.5.1.md",
+            f"v{version}.md",
             "chemistry.md",
             "structures.md",
             "exploded.md",

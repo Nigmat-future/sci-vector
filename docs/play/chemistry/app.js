@@ -1,12 +1,10 @@
-import { plate } from './plate.js';
-import { inspector, cleanEdits } from './inspect.js';
 import { outer } from '../drawing.js';
-import { overBudget, studioAction } from '../bridge.js';
+import { overBudget, studioAction, sourceSettings } from '../bridge.js';
 import { downloadFile } from '../files.js';
 import { still, about, times, vector } from '../crystal/projection.js';
 import { readDiagram, drawDiagram, pens } from './diagram.js';
 import { classify, lookup, compute, examples } from './lookup.js';
-import { complexes, referenceFor, loadReference } from './complexes.js';
+import { complexes, referenceFor, loadReference, checkedComplex } from './complexes.js';
 import { library, suggestions } from './ligand-names.js';
 
 import { checkMolecule, checkedLayout } from './validate.js';
@@ -28,8 +26,11 @@ let mode = 'name',
   turn = still,
   focus = '';
 let record, model, modelTools, current, request, drag, frame, samples, editor, sketchJob;
-let edits = cleanEdits();
-const inspect = inspector(() => display(view));
+function cleanEdits() {
+  return { colors:{}, radii:{}, alpha:{}, labels:{}, hidden:[], measures:[], poly:false };
+}
+
+let edits = cleanEdits(), inspect;
 const stage = $('stage');
 const flat = () => view === '2d';
 const linked = () => !flat() && $('plate').checked;
@@ -44,7 +45,7 @@ function drawPlate(title, clear, mini) {
     if (!part.ids.length) continue;
     panels.push([label, modelTools.drawModel(part,style(),{title,turn,space,clear,focus,edits,mini})]);
   }
-  return plate(panels,sheetWidth(),title+' · Linked figure · '+sheetWidth()+' mm',clear);
+  return modelTools.plate(panels,sheetWidth(),title+' · Linked figure · '+sheetWidth()+' mm',clear);
 }
 const style = () => (flat() ? pens[pen] : modelTools.materials[material]);
 const sourceName = () =>
@@ -59,6 +60,7 @@ const editable = () => Boolean(record?.smiles);
 async function loadModelTools() {
   try {
     modelTools ??= await import('./model.js');
+    inspect ??= modelTools.inspector(() => display(view));
   } catch {
     throw Error('Could not load the 3D drawing tools. Reload to try again.');
   }
@@ -67,6 +69,41 @@ async function loadModelTools() {
 function status(message = '', error = false) {
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
+}
+function sourceRecipe() {
+  const {cid,ccd,smiles,title,formula,weight:mass,charge,spatial} = record;
+  return {
+    kind:'viewer', app:'chemistry', cid,ccd,smiles,title,formula,mass,charge,
+    edited:!!record.edited, reference:!!record.reference,
+    spatial: spatial ? { atoms:spatial.atoms,edges:spatial.edges,optimized:!!spatial.optimized } : null,
+    view, pen, material, turn, focus, edits, width:Number($('plateWidth').value),
+    weight:Number($('weight').value), plate:linked(), hydrogen:$('hydrogen').checked,
+    shell:$('shell').checked, cip:$('cip').checked, clear:$('clear').checked,
+  };
+}
+async function restoreSource(r) {
+  const signal = new AbortController().signal;
+  let info = {cid:r.cid,smiles:r.smiles,title:r.title,edited:r.edited,spatial:r.spatial};
+  if (r.spatial) await loadModelTools();
+  if (r.ccd) {
+    const {ligandRecord,matchesFormula} = await import('./ligand.js');
+    const spatial = checkedComplex(r.spatial.atoms,r.spatial.edges);
+    if (!matchesFormula(spatial,r.formula)) throw Error('Saved ligand formula does not match its coordinates.');
+    info = ligandRecord(r.ccd,spatial,{name:r.title,formula:r.formula,charge:r.charge,weight:r.mass});
+  } else {
+    if (r.reference) {
+      const ref = complexes.find(item => item.cid===r.cid);
+      if (!ref) throw Error('Unknown saved reference.');
+      info = await loadReference(ref,signal);
+      if (JSON.stringify(info.spatial.atoms) !== JSON.stringify(r.spatial.atoms) ||
+          JSON.stringify(info.spatial.edges) !== JSON.stringify(r.spatial.edges))
+        throw Error('Reference coordinates have changed. Keep the saved drawing and review the new source.');
+    }
+    info = ready(info,await compute(info.smiles,'2d',signal));
+  }
+  if (!pens[r.pen] || (r.spatial && !modelTools.materials[r.material])) throw Error('Unknown drawing style.');
+  show(info,r.view,r);
+  status('Review this view and choose Update in Studio.');
 }
 studioAction({
   follow: $('export'),
@@ -81,7 +118,7 @@ studioAction({
           (record.cid ? ' - CID ' + record.cid : '') +
           (model.shell ? ' - sphere' : '')
         : source + ' - computed 3D';
-    if (!overBudget(current) || flat()) return { graph: current, source: label, widthMM: sheetWidth() };
+    if (!overBudget(current) || flat()) return { graph: current, source: label, widthMM: sheetWidth(), recipe: sourceRecipe() };
     if (
       !confirm(
         'This model exceeds the Studio limit. Use a lighter rendering? ' +
@@ -97,7 +134,7 @@ studioAction({
       focus,
       edits, mini: true,
     });
-    return { graph, source: label + ' - simplified', widthMM: sheetWidth() };
+    return { graph, source: label + ' - simplified', widthMM: sheetWidth(), recipe: sourceRecipe() };
   },
 });
 function inputMode(next, clear = false) {
@@ -318,13 +355,19 @@ function ready(info, { svg, cip, ...drawing }) {
   }
   return { ...info, ...drawing, plain, stereo, unspecified };
 }
-function show(next, initial = '2d') {
+function show(next, initial = '2d', saved = null) {
   record = next;
   edits = cleanEdits();
   $('plate').checked = false;
   focus = '';
   turn = still;
   $('shell').checked = false;
+  if (saved) {
+    ({turn, focus, pen, material, edits} = saved);
+    for (const id of ['plate','shell','hydrogen','cip','clear']) $(id).checked = saved[id];
+    $('weight').value = saved.weight;
+    $('plateWidth').value = saved.width;
+  }
   $('subject').textContent = record.title;
   $('subject').title = record.name || record.title;
   $('structure').hidden = !editable();
@@ -717,6 +760,8 @@ async function start() {
       button.onclick = () => find({ mode: 'name', value: item.title });
       $('complexes').append(button);
     }
+    const saved = await sourceSettings('chemistry');
+    if (saved) return await restoreSource(saved);
     const params = new URLSearchParams(location.search);
     const ids = params.getAll('cid'),
       codes = params.getAll('ccd');

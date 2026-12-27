@@ -1,3 +1,5 @@
+export { inspector } from './inspect.js';
+export { plate } from './plate.js';
 import { annotate } from './analysis.js';
 import { finishes, positions, render, extra } from '../crystal/looks.js';
 import { rotate, about, times } from '../crystal/projection.js';

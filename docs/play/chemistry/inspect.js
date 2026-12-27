@@ -2,10 +2,6 @@ import { geometry, measure } from './analysis.js';
 import { svg } from '../crystal/projection.js';
 
 const $ = id => document.getElementById(id);
-export function cleanEdits() {
-  return { colors:{}, radii:{}, alpha:{}, labels:{}, hidden:[], measures:[], poly:false };
-}
-
 export function inspector(redraw) {
   let ids = [], model, edits, sites;
   function update() {

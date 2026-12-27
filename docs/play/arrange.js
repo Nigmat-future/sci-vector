@@ -70,7 +70,7 @@ export function resize(page, states, w, h, title) {
   const next = { ...page, w, h, title };
   if (page.w === w && page.h === h) return { page: next, states };
   const moved = fit(states.map(translated), { x: 0, y: 0, w: page.w, h: page.h }, { x: 0, y: 0, w, h });
-  return { page: next, states: moved.map(stateOf) };
+  return { page: next, states: moved.map((layer,i) => ({ ...states[i], ...stateOf(layer) })) };
 }
 export function arrange(page, states, selection, op) {
   const chosen = states.filter((_, i) => selection.has(i));

@@ -36,7 +36,7 @@ export function mount(host,{download,create,close,initial,settings,fetchCod,dire
   brand.children[1].src=new URL('../wordmark.svg',import.meta.url).href;
   if(!create)brand.href='./';
   let raw='',blocks=[],blockIndex=0,model,view;
-  const hint=settings?'Redrawing saves a separate project. The original and its manual edits stay intact.':'Select an element to spotlight it. Drag to rotate or use the arrow keys.';
+  const hint=settings&&create?'Redrawing saves a separate project. The original and its manual edits stay intact.':'Select an element to spotlight it. Drag to rotate or use the arrow keys.';
   const warn=e=>{setMsg(e.message||String(e));$('message').classList.add('error');};
   function setMsg(m=hint){$('message').classList.remove('error');$('message').textContent=m;}
   const links=linkControls($,()=>{
@@ -284,9 +284,10 @@ if(settings){
   $('size').value=settings.size;scaleFactor=settings.size/100;
 }
 openFile(initial??aspirin,settings);
-const cancelLookup=settings?null:bindFinder($,{
+const cancelLookup=settings&&create?null:bindFinder($,{
   current:()=>({raw,blocks,blockIndex}),open:(text,key)=>openFile(text,{},key),
   fileText,fetchCod,desktop:!!create,direct,warn
 });
 if(create)host.closest('dialog')?.addEventListener('close',()=>cancelLookup?.(),{once:true});
+return () => ({settings:recipe(),cif:raw});
 }

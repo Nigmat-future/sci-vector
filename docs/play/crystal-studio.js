@@ -1,5 +1,5 @@
 import { mount } from './crystal/viewer.js';
-import { overBudget, studioAction } from './bridge.js';
+import { overBudget, studioAction, sourceSettings } from './bridge.js';
 
 // Large packing views can exceed the editor's layer limit. Keep paint order,
 // site labels, bond identities and every cell edge when batching adjacent layers.
@@ -45,15 +45,18 @@ export function crystalArtwork(graph) {
   return { graph: reduced, source: 'Crystals - simplified' };
 }
 
+const saved = await sourceSettings('crystals');
 export function mountCrystal(host, options) {
   let sending = false;
-  mount(host, {
+  const snapshot = mount(host, {
     ...options,
+    initial: saved?.cif, settings: saved?.settings,
     async download(graph, ...args) {
       if (!sending) return (await import('./files.js')).downloadFile(graph, ...args);
       const artwork = crystalArtwork(graph);
       if (!artwork) throw Error('Studio transfer cancelled. The full drawing is unchanged.');
-      await send(artwork);
+      const recipe = {kind:'viewer',app:'crystals',...snapshot()};
+      await send({...artwork, recipe, widthMM:recipe.settings.linked?.width});
       return 'editable layers to Studio.';
     },
   });
@@ -66,6 +69,7 @@ export function mountCrystal(host, options) {
   button.type = 'button';
   button.id = 'studio';
   button.textContent = 'Open in Studio';
+  button.setAttribute('aria-description','The private project includes this entire CIF.');
   root.querySelector('.heading').append(button);
   const send = studioAction({ button });
   // The shared viewer owns rotation, comparison, linked views and pending

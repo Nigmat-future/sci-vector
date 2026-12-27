@@ -75,7 +75,7 @@ function dragPreview({ drawing, states, nodes, selection, page, outline }, scale
   };
 }
 
-export function gestures({ read, view, select, action, place, move, offset, change, notice, blocked, edit }) {
+export function gestures({ read, view, select, action, place, move, offset, change, notice, blocked, edit, revise }) {
   let drag,
     space = false;
   const art = $('art'),

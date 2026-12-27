@@ -1,3 +1,4 @@
+import { viewerRecipe, viewers } from './source-state.js';
 import { vector } from './drawing.js';
 import { validateGraph } from './import-graph.js';
 
@@ -59,6 +60,7 @@ function defaults(kind) {
 }
 
 export function validateRecipe(recipe) {
+  if (recipe?.kind === 'viewer') return viewerRecipe(recipe);
   if (!recipe || typeof recipe !== 'object' || Array.isArray(recipe) ||
       !Object.hasOwn(recipe, 'kind') || typeof recipe.kind !== 'string' || !Object.hasOwn(objects, recipe.kind))
     throw Error('Unknown scientific object.');
@@ -238,7 +240,7 @@ function editor(initial, entry, commit) {
   return root;
 }
 
-export function scienceTools({ panel, insert, replace, notice }) {
+export function scienceTools({ panel, insert, replace, notice, revise }) {
   panel.classList.add('science-panel');
   panel.hidden = true;
   const dialog = element('dialog', 'science-dialog');
@@ -283,6 +285,20 @@ export function scienceTools({ panel, insert, replace, notice }) {
       try {
         const recipe = validateRecipe(entry.recipe);
         const { token, edited } = entry;
+        if (recipe.kind === 'viewer') {
+          if (current === token) return;
+          const open = element('button','solid','Edit in '+viewers[recipe.app]);
+          open.type = 'button';
+          open.id = 'revise-source';
+          open.onclick = () => revise(recipe,token);
+          const detail = element('p','science-caption',edited
+            ? 'Hand edits detected. Updating this object requires confirmation.'
+            : 'Reopen source settings in a new tab and update this object in place.');
+          panel.replaceChildren(open,detail);
+          panel.hidden = false;
+          current = token;
+          return;
+        }
         const identity = JSON.stringify([token, edited, recipe]);
         if (identity === current) return;
         const details = element('details');

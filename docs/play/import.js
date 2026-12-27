@@ -1,7 +1,7 @@
 import { workbench } from './workbench.js';
 import { gestures } from './gestures.js';
 import { createProjects } from './projects.js';
-import { receiveArtwork } from './bridge.js';
+import { receiveArtwork, reviseSource } from './bridge.js';
 import { scienceTools, validateRecipe } from './science.js';
 import { packState, unpackState, flagChanges } from './project-state.js';
 import { distribute, panels, members, separate, arrow, arrowSettings } from './geometry.js';
@@ -62,6 +62,10 @@ const science = scienceTools({
   panel: $('research'),
   insert: insertScience,
   replace: replaceScience,
+  revise(recipe,token) {
+    try { reviseSource(recipe,token); }
+    catch (error) { note(error.message,true); }
+  },
   notice: note,
 });
 $('science').onclick = () => science.open();
@@ -76,6 +80,10 @@ const dragging = gestures({
   change,
   notice: note,
   blocked,
+  revise(i) {
+    select(i);
+    $('revise-source')?.click();
+  },
   edit: (i, n) => {
     choose(i, n, n);
     if (blocked()) return;
@@ -830,7 +838,7 @@ function attach(next, data, recipe) {
   const study = { recipe: validateRecipe(recipe), key: crypto.randomUUID() };
   for (const i of next.indices) {
     next.states[i].study = study;
-    next.states[i].source = data.title;
+    next.states[i].source = data.title.slice(0, 380);
   }
   return next;
 }
@@ -869,15 +877,29 @@ function replaceScience(data, recipe, token) {
     'Scientific object rebuilt as a new revision. Check annotations.'
   );
 }
-receiveArtwork(async ({ graph: data, source, insert: adding, widthMM }) => {
+receiveArtwork(async ({ graph: data, source, insert: adding, widthMM, recipe, token }) => {
   validateGraph(data);
   if (dragging() || document.querySelector('dialog[open]'))
     throw Error('Finish the current Studio operation first.');
+  if (recipe) validateRecipe(recipe);
+  if (token) {
+    const study = current()?.study;
+    if (!study || token !== study.key + '-' + revision)
+      throw Error('Studio changed. Reopen the object from the current revision.');
+    if (states.some(s => s.study === study && s.edited) &&
+        !confirm('Replace hand edits to this object with the new drawing? Other layers stay unchanged.'))
+      throw Error('Update cancelled. Studio kept your hand edits.');
+    if (!replaceScience(data,recipe,token)) throw Error($('status').textContent);
+    view.inspect();
+    return;
+  }
   if (!adding || !graph) {
-    if (!(await openFile(data, { origin: source, meta: { widthMM } }))) throw Error('The current drawing was kept.');
+    const studies = recipe ? [{ recipe, ids:data.layers.map(l => l.id) }] : [];
+    if (!(await openFile(data, { origin: source, meta: { widthMM, studies } }))) throw Error('The current drawing was kept.');
   } else {
     const next = insert(graph, states, data.layers);
-    markBatch(next, source + ' · ' + data.title.slice(0, 380));
+    if (recipe) attach(next,data,recipe);
+    else markBatch(next, source + ' · ' + data.title.slice(0, 380));
     if (!change(next, 'Inserted from ' + source + '. Drag the selected layers together.'))
       throw Error($('status').textContent);
     view.assets(false);

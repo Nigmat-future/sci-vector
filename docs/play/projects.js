@@ -403,7 +403,7 @@ export function createProjects({ snapshot, restore, notice }) {
       saveBlob(pack(snapshot()), 'figure.project.json');
     }));
     body.append(files, element('p',
-      'Private files include one version with hidden layers, sources and study settings. Files and browser saves are unencrypted.',
+      'Private files include hidden layers, source data (including CIF, SMILES and chart rows) and settings. Files and browser saves are unencrypted.',
       'project-note'));
     const items = index.projects;
     if (blocked) return;

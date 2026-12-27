@@ -1,3 +1,4 @@
+import { viewerRecipe } from './source-state.js';
 import { validateGraph } from './import-graph.js';
 
 // A source may send only to the window that launched it, or to a new editor
@@ -27,21 +28,50 @@ export function launchSource(page, insert = false) {
     throw Error('Unknown artwork source.');
   const tab = window.open(new URL(page, import.meta.url), '_blank');
   if (!tab) throw Error(blocked);
-  sources.set(tab, Boolean(insert));
+  sources.set(tab, { insert: Boolean(insert) });
   return tab;
 }
 
+export function reviseSource(recipe, token) {
+  const saved = viewerRecipe(recipe);
+  const tab = window.open(new URL(saved.app + '.html#revise', import.meta.url), '_blank');
+  if (!tab) throw Error(blocked);
+  sources.set(tab, { recipe:saved, token });
+}
+
+// Send the private source only to the tab created by reviseSource. Nothing
+// from the source is encoded in the URL, local storage or a broadcast channel.
+export async function sourceSettings(app) {
+  if (location.hash !== '#revise' || !window.opener) return null;
+  const { port1,port2 } = new MessageChannel();
+  const result = new Promise((resolve,reject) => {
+    const timer = setTimeout(() => { port1.close(); reject(Error(expired)); }, 15000);
+    port1.onmessage = ({data}) => {
+      clearTimeout(timer);
+      port1.close();
+      try {
+        if (viewerRecipe(data).app !== app) throw Error('The source type changed.');
+        resolve(data);
+      } catch (error) { reject(error); }
+    };
+  });
+  window.opener.postMessage('sci-vector:read-source',origin,[port2]);
+  return result;
+}
+
 export function receiveArtwork(callback) {
-  function connect(tab, insert, standalone) {
+  function connect(tab, { insert=false, token, recipe: original }, standalone) {
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = async ({ data, ports: [reply] }) => {
       if (!reply) return;
       try {
-        const { graph, source, widthMM } = data;
+        const { graph, source, widthMM, recipe } = data;
+        if (recipe) viewerRecipe(recipe);
+        if (token && original.app !== recipe?.app) throw Error('Source mismatch.');
         if (widthMM != null && ![89,183].includes(widthMM)) throw Error('Invalid publication width.');
         if (typeof source !== 'string' || !/^[A-Za-z][A-Za-z0-9 ._-]{0,63}$/.test(source))
           throw Error('Invalid artwork source.');
-        await callback({ graph: validateGraph(graph), source, insert, widthMM });
+        await callback({ graph: validateGraph(graph), source, insert, widthMM, recipe, token });
         reply.postMessage(null);
       } catch (error) {
         reply.postMessage(error.message || 'Studio could not open the drawing.');
@@ -50,16 +80,21 @@ export function receiveArtwork(callback) {
         if (standalone) port1.close();
       }
     };
-    tab.postMessage({ type: target, insert, standalone }, origin, [port2]);
+    tab.postMessage({ type: target, insert, standalone, revising: !!token }, origin, [port2]);
   }
   window.addEventListener('message', (e) => {
-    if (e.origin === origin && e.data === ready && sources.has(e.source))
-      connect(e.source, sources.get(e.source), false);
+    if (e.origin !== origin || !sources.has(e.source)) return;
+    const launch = sources.get(e.source);
+    if (e.data === 'sci-vector:read-source' && launch.recipe && e.ports[0]) {
+      e.ports[0].postMessage(launch.recipe);
+      e.ports[0].close();
+    }
+    if (e.data === ready) connect(e.source, launch, false);
   });
   // The separate #receive=<UUID> route remains available to existing senders.
   if (location.hash === '#artwork' && window.opener) {
     history.replaceState(null, '', location.pathname + location.search);
-    connect(window.opener, false, true);
+    connect(window.opener, {}, true);
   }
 }
 
@@ -113,7 +148,11 @@ export function studioAction({ button = document.getElementById('studio'), follo
           e.data.standalone || !e.ports[0]) return;
       destination = e.ports[0];
       button.title = 'Open editable layers in the original Studio tab';
-      if (e.data.insert) {
+      if (e.data.revising) {
+        button.textContent = 'Update in Studio';
+        button.title = 'Replace this object in its original position';
+        button.classList.add('revise');
+      } else if (e.data.insert) {
         button.textContent = 'Insert into Figure';
         button.title = 'Add editable layers to the figure in the original Studio tab';
         button.classList.add('insert');
@@ -121,7 +160,7 @@ export function studioAction({ button = document.getElementById('studio'), follo
     });
     window.opener.postMessage(ready, origin);
   }
-  async function send({ graph, source, widthMM }) {
+  async function send({ graph, source, widthMM, recipe }) {
     if (busy) return;
     busy = true;
     update();
@@ -136,7 +175,7 @@ export function studioAction({ button = document.getElementById('studio'), follo
         throw Error('The original Studio tab closed. Choose Open in Studio to open a new copy.');
       }
       const port = destination || await newEditor();
-      await deliver(port, { graph, source, widthMM });
+      await deliver(port, { graph, source, widthMM, recipe });
       if (destination) window.opener?.focus();
       else port.close();
     } finally {
@@ -150,7 +189,8 @@ export function studioAction({ button = document.getElementById('studio'), follo
       if (!drawing) return;
       report('Sending editable layers to Studio…');
       await send(drawing);
-      report(button.classList.contains('insert') ? 'Layers inserted into your figure.' : 'Opened in Studio.');
+      report(button.classList.contains('revise') ? 'Updated in Studio. Reopen there for another revision.' :
+        button.classList.contains('insert') ? 'Layers inserted into your figure.' : 'Opened in Studio.');
     } catch (error) {
       report(error.message, true);
     }

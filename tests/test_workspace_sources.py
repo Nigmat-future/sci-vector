@@ -272,3 +272,59 @@ def test_oversize_crystal_preserves_sites_and_requires_consent(workspace):
     }""")
     assert result == [True, 8002, 4001, 36009]
     assert "group" in prompts[0].lower() and "shading" in prompts[-1]
+
+
+@pytest.mark.parametrize("app", ["chemistry", "crystals", "molecules"])
+def test_reopen_original_viewer(offline_tabs, app):
+    from playwright.sync_api import expect
+
+    source = offline_tabs
+    address = app + ".html"
+    if app == "chemistry":
+        address += "?cid=5702198&view=ball"
+    source.goto(play.ORIGIN + address)
+    if app == "chemistry":
+        source.check("#plate")
+        source.select_option("#plateWidth", "89")
+    elif app == "crystals":
+        source.locator("#hydrogen").check()
+        source.locator("#stage").press("ArrowRight")
+    else:
+        source.locator("#shelf [data-id='1IGT']").click()
+        expect(source.locator("#code")).to_have_text("1IGT")
+    with source.expect_popup() as opened:
+        source.click("#studio")
+    studio = opened.value
+    expect(studio.locator("#revise-source")).to_have_text("Edit in " + app.title(), timeout=20000)
+    studio.click("#projects")
+    studio.get_by_text("Enable local saving", exact=True).click()
+    expect(studio.locator("#project-state")).to_have_text("Saved locally")
+    studio.reload()
+    studio.click("#projects")
+    studio.get_by_text("Recover last save", exact=True).click()
+    with studio.expect_popup() as revision:
+        studio.click("#revise-source")
+    viewer = revision.value
+    expect(viewer.locator("#studio")).to_have_text("Update in Studio")
+    if app == "chemistry":
+        expect(viewer.locator("#plate")).to_be_checked()
+        expect(viewer.locator("#plateWidth")).to_have_value("89")
+        viewer.uncheck("#plate")
+        viewer.check("#shell")
+    elif app == "crystals":
+        expect(viewer.locator("#hydrogen")).to_be_checked()
+        viewer.locator("#hydrogen").uncheck()
+    else:
+        expect(viewer.locator("#code")).to_have_text("1IGT")
+        viewer.locator("#shelf [data-id='1AOI']").click()
+        expect(viewer.locator("#code")).to_have_text("1AOI")
+    previous = studio.locator("#art path").count()
+    viewer.click("#studio")
+    expect(studio.locator("#undo")).to_be_enabled(timeout=20000)
+    assert studio.locator("#art path").count() != previous
+    studio.click("#undo")
+    assert studio.locator("#art path").count() == previous
+    # The other tab still has a revision token from before Update and Undo.
+    viewer.click("#studio")
+    expect(studio.locator("#undo")).to_be_disabled()
+    expect(studio.locator("#redo")).to_be_enabled()

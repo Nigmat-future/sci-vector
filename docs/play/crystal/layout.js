@@ -39,7 +39,7 @@ export const layout = `<div class="desk">
     <div class="bottom"><span id="help">Drag to turn</span><button id="reset" class="plain" title="Reset angle" aria-label="Reset angle"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></svg></button></div>
   </div>
   <div id="under"><div id="legend" role="group" aria-label="Spotlight an element"></div><label id="accentRow" hidden><input id="accent" type="checkbox" checked> Highlight one molecule</label><label id="contactRow"><input id="contacts" type="checkbox" checked> Ag···Ag contacts</label><label id="hRow"><input type="checkbox" id="hydrogen">Hydrogen</label></div>
-  <div class="credit" id="note"></div><div class="credit">Local CIF files stay on this device. Check the selected coordinates and contacts before publication.</div>
+  <div class="credit" id="note"></div><div class="credit">Private Studio projects include the full CIF when transferred. Check the selected coordinates and contacts before publication.</div>
 </section>
 <aside><div id="linkedTools" hidden>
   <div class="site-head"><div><span>Selected site</span><h2 id="linkName"></h2></div>

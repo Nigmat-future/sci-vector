@@ -206,6 +206,21 @@
   font-variant-numeric: tabular-nums;
 }
 .plot-diff:empty { display: none; }
+.axis-lock { width: 100%; margin-bottom: 8px; justify-content: center; }
+.row-colors { margin-block: 8px; }
+.row-colors summary { cursor: pointer; color: var(--blue); }
+.row-colors > div { max-height: 13rem; overflow: auto; }
+.row-colors > div > div, .row-colors label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+.row-colors > div > div { border-top: 1px solid var(--pale); padding-block: 4px; }
+.row-colors input { width: 2rem; flex: none; padding: 0; height: 1.75rem; }
+
 .distance-tools {
   display: grid;
   gap: 8px;

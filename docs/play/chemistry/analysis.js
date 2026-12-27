@@ -1,3 +1,4 @@
+import { distance } from './measure.js';
 import { layer, lettering, polygon } from '../crystal/looks.js';
 
 const minus = (a, b) => a.map((x, i) => x - b[i]);
@@ -10,11 +11,6 @@ function unit(v) {
 }
 const degrees = (a) => (a * 180) / Math.PI;
 const angle = (a, b) => degrees(Math.atan2(Math.hypot(...cross(a, b)), dot(a, b)));
-
-// Always use the source coordinates. The camera and display radii have no physical units.
-export function distance(atoms, a, b) {
-  return Math.hypot(...minus(atoms[a].slice(2), atoms[b].slice(2)));
-}
 
 export function measure(atoms, ids, digits = 2) {
   if (ids.length < 2 || ids.length > 4 || new Set(ids).size !== ids.length)

@@ -1,4 +1,4 @@
-import { distance } from './chemistry/analysis.js';
+import { distance } from './chemistry/measure.js';
 import { complexes } from './chemistry/complexes.js';
 import { changes, table } from './table.js';
 

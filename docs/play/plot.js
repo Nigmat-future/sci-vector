@@ -3,7 +3,8 @@ import { table } from './table.js';
 
 export function plot(recipe) {
   const { rows, start, end, ticks, unit, intervals } = table(recipe);
-  const title = recipe.heading.trim() + (unit ? ' (' + unit + ')' : '');
+  const title = recipe.heading.trim() + (unit ? ' (' + unit + ')' : '') +
+    (intervals && recipe.interval ? ' · ' + recipe.interval : '');
   const w = 1400,
     h = 200 + rows.length * 80;
   const graph = { format: 'sci-vector.graph/1', w, h, title, layers: [] };
@@ -32,7 +33,12 @@ export function plot(recipe) {
   });
   if (start <= 0 && end >= 0)
     layer(graph, 'baseline', 'axis', 'Zero')('Zero', line(x(0), 90, x(0), bottom), null, '6C8190', 3);
-  rows.forEach(({ id, label, value, low, high }, i) => {
+  // A profile connects ordered categories at equal spacing, without inferring numeric x values.
+  if (recipe.style === 'profile') {
+    const path = rows.map((r, i) => [i ? 'L' : 'M', [x(r.value), 136 + i * 80]]);
+    layer(graph, 'profile', 'data', 'Profile in row order')('Profile', path, null, teal, 4);
+  }
+  rows.forEach(({ id, label, value, display, low, high, color }, i) => {
     const y = 136 + i * 80,
       pos = x(value),
       prefix = 'row-' + i;
@@ -49,8 +55,10 @@ export function plot(recipe) {
           [pos, y + 18],
           [x(0), y + 18],
         ]),
-        '6CB7B0',
+        color || '6CB7B0',
       );
+    if (recipe.style === 'lollipop' && value !== 0)
+      mark('Stem', line(x(0), y, pos, y), null, color || '73A8A5', 8);
     if (intervals) {
       const a = x(low),
         b = x(high);
@@ -62,13 +70,14 @@ export function plot(recipe) {
         4,
       );
     }
-    if (recipe.style === 'points') mark('Value', ellipse(pos, y, 12), teal, 'FFFFFF', 3);
-    else if (value === 0) mark('Zero value', line(pos, y - 16, pos, y + 16), null, teal, 5);
-    text(prefix + '-value', desc, recipe.digits == null ? String(value) : value.toFixed(recipe.digits), 1262, y, 27, 234, true);
+    if (recipe.style !== 'bars') mark('Value', ellipse(pos, y, 12), color || teal, 'FFFFFF', 3);
+    else if (value === 0) mark('Zero value', line(pos, y - 16, pos, y + 16), null, color || teal, 5);
+    text(prefix + '-value', desc, display, 1262, y, 27, 234, true);
   });
   const result = rows.length + ' rows · ' + ticks[0] + ' to ' + ticks[4] + (unit ? ' ' + unit : '');
-  const caption = intervals
-    ? 'Whiskers show the supplied low and high endpoints. Define their meaning in your caption.'
-    : 'Values as supplied. No uncertainty intervals were provided.';
+  const caption = (recipe.style === 'profile' ? 'Equal spacing follows CSV row order. ' : '') +
+    (intervals ? (recipe.interval ? recipe.interval + ' endpoints as supplied.' :
+      'Whiskers show the supplied low and high endpoints. Define their meaning in your caption.') :
+      'Values as supplied. No uncertainty intervals were provided.');
   return { graph, result, caption };
 }

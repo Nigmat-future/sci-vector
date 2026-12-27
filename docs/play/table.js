@@ -1,6 +1,7 @@
 // Keep the original CSV with the object. Reparse it at project and edit boundaries.
 export const plotSample = {
   kind: 'plot',
+  digits: 'source',
   style: 'points',
   heading: 'Example response',
   min: '',
@@ -26,7 +27,7 @@ function number(value, field) {
 // RFC-style quoted fields and escaped quotes. Newlines in a label cannot be
 // represented by a single editable text mark, so reject them explicitly.
 function records(csv) {
-  check(typeof csv === 'string' && csv.length <= 65536, 'Use up to 64 KiB of CSV text.');
+  check(typeof csv === 'string' && csv.length <= 65536 && new TextEncoder().encode(csv).length <= 65536, 'Use up to 64 KiB of CSV text.');
   const rows = [];
   for (const line of csv.replace(/^\uFEFF/, '').split(/\r\n?|\n/)) {
     if (!line.trim()) continue;
@@ -68,11 +69,19 @@ export function table(recipe) {
   const { kind, style, csv, heading, min, max } = recipe;
   check(
     kind === 'plot' &&
-      ['points', 'bars'].includes(style) &&
-      Object.keys(recipe).every((k) => Object.hasOwn(plotSample, k) || k === 'distance' || k === 'digits'),
+      ['points', 'bars', 'lollipop', 'profile'].includes(style) &&
+      Object.keys(recipe).every((k) => Object.hasOwn(plotSample, k) || ['distance', 'colors', 'interval'].includes(k)),
     'Invalid chart settings.',
   );
-  check(recipe.digits === undefined || [2, 3].includes(recipe.digits), 'Invalid display precision.');
+  check(recipe.digits === undefined || ['source', 2, 3].includes(recipe.digits), 'Invalid display precision.');
+  check(recipe.interval === undefined || ['95% CI', 'SD', 'SE', 'Range'].includes(recipe.interval),
+    'Invalid interval description.');
+  const accents = recipe.colors ?? [];
+  check(Array.isArray(accents) && accents.length <= 32 && accents.every((p) => Array.isArray(p) &&
+    p.length === 2 && clean(p[0], 48) && p[0] && clean(p[1], 6) && /^[0-9A-F]{6}$/.test(p[1])),
+    'Invalid row colours.');
+  const colors = new Map(accents);
+  check(colors.size === accents.length, 'Duplicate row colour IDs.');
   if (recipe.distance !== undefined) {
     const link = recipe.distance;
     check(link && style === 'points' && [2, 3].includes(recipe.digits) &&
@@ -108,7 +117,15 @@ export function table(recipe) {
     const low = keys.includes('low') ? number(get('low'), 'low in ' + at) : value;
     const high = keys.includes('high') ? number(get('high'), 'high in ' + at) : value;
     check(low <= value && value <= high, 'Expected low ≤ value ≤ high in ' + at + '.');
-    return { id, label, value, low, high, unit };
+    const raw = get('value');
+    let display = String(value);
+    if (recipe.digits === 'source' && raw.length <= 24) display = raw;
+    if (Number.isInteger(recipe.digits)) {
+      const fixed = value.toFixed(recipe.digits);
+      // Keep non-zero values distinguishable from zero.
+      if (Number(fixed) || !value) display = fixed;
+    }
+    return { id, label, value, display, low, high, unit, color: colors.get(id) };
   });
   const unit = rows[0].unit;
   check(
@@ -120,14 +137,15 @@ export function table(recipe) {
   const low = Math.min(...rows.map((r) => r.low)),
     high = Math.max(...rows.map((r) => r.high));
   const pad = (high - low || Math.abs(high) || 1) * 0.1;
-  const bars = style === 'bars';
+  check(style !== 'profile' || rows.length > 1, 'An ordered profile needs at least two rows.');
+  const bars = style === 'bars' || style === 'lollipop';
   const a = min.trim() ? number(min.trim(), 'axis minimum') : bars && low >= 0 ? 0 : low - pad;
   const b = max.trim() ? number(max.trim(), 'axis maximum') : bars && high <= 0 ? 0 : high + pad;
   let start = bars && !min.trim() ? Math.min(0, a) : a;
   let end = bars && !max.trim() ? Math.max(0, b) : b;
   if (start === 0 && end === 0 && !max.trim()) end = 1;
   check(start < end && start <= low && end >= high, 'The axis must include all values and intervals.');
-  check(!bars || (start <= 0 && end >= 0), 'A bar chart must include zero.');
+  check(!bars || (start <= 0 && end >= 0), 'Bars and lollipop stems must include zero.');
   // Use round publication ticks on automatic axes. Manual bounds stay exact.
   if (!min.trim() && !max.trim()) {
     const raw = (end - start) / 4;
@@ -161,8 +179,15 @@ export function table(recipe) {
 }
 
 export function plotRecipe(r) {
-  table(r);
-  return { ...r };
+  const { rows, intervals } = table(r);
+  const recipe = { ...r };
+  if (!intervals) delete recipe.interval;
+  if (r.colors) {
+    const kept = rows.filter((row) => row.color).map((row) => [row.id, row.color]);
+    if (kept.length) recipe.colors = kept;
+    else delete recipe.colors;
+  }
+  return recipe;
 }
 export function changes(previous, next) {
   const old = table(previous),
@@ -180,6 +205,10 @@ export function changes(previous, next) {
       'Axis ' + old.ticks[0] + '…' + old.ticks[4] + ' → ' + current.ticks[0] + '…' + current.ticks[4],
     );
   if (previous.style !== next.style) notes.push('Chart ' + previous.style + ' → ' + next.style);
+  if (previous.interval !== next.interval)
+    notes.push('Intervals ' + (previous.interval || 'unspecified') + ' → ' + (next.interval || 'unspecified'));
+  if (!next.distance && previous.digits !== next.digits)
+    notes.push('Value format → ' + (next.digits ?? 'compact'));
   for (const row of current.rows) {
     const was = prior.get(row.id);
     const after = detail(row, current.intervals);
@@ -187,6 +216,8 @@ export function changes(previous, next) {
     else {
       const before = detail(was, old.intervals);
       if (before !== after) notes.push(row.id + ' · ' + before + ' → ' + after);
+      else if (was.display !== row.display)
+        notes.push(row.id + ' · display ' + was.display + ' → ' + row.display);
       prior.delete(row.id);
     }
   }

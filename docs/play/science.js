@@ -1,5 +1,4 @@
-import { distanceControls } from './distance-controls.js';
-import { plotSample, plotRecipe, changes } from './table.js';
+import { plotSample, plotRecipe, changes, table } from './table.js';
 import { viewerRecipe, viewers } from './source-state.js';
 import { vector } from './drawing.js';
 import { validateGraph } from './import-graph.js';
@@ -18,7 +17,9 @@ const camera = {
 const objects = {
   plot: {
     title:'Data chart · CSV',
-    fields:{ style:choice('Chart type',{points:'Dot plot',bars:'Horizontal bars'}) },
+    fields: { style: choice('Chart type', {
+      points: 'Dot plot', bars: 'Horizontal bars', lollipop: 'Lollipop', profile: 'Ordered profile',
+    }) },
   },
   moire: {
     title: 'Moiré lattice',
@@ -196,6 +197,7 @@ function editor(initial, entry, commit) {
   checked.type = 'checkbox';
   review.prepend(checked);
   review.hidden = true;
+  let updateRows;
   if (kind === 'plot') {
     const input = (key,title,limit) => {
       const label = element('label','plot-input',title);
@@ -238,9 +240,78 @@ function editor(initial, entry, commit) {
         message.textContent = source.size>65536 ? error.message : 'Could not read a UTF-8 CSV file.';
       }
     };
-    input('min','Axis minimum',24).placeholder = 'Auto';
-    input('max','Axis maximum',24).placeholder = 'Auto';
-    controls.append(diff,review);
+    const min = input('min', 'Axis minimum', 24);
+    const max = input('max', 'Axis maximum', 24);
+    min.placeholder = max.placeholder = 'Auto';
+    const axis = element('button', 'axis-lock');
+    axis.type = 'button';
+    axis.onclick = () => {
+      if (min.value || max.value) min.value = max.value = '';
+      else {
+        const { start, end } = table(draft);
+        min.value = String(start);
+        max.value = String(end);
+      }
+      Object.assign(draft, { min: min.value, max: max.value });
+      refresh();
+    };
+    const format = control('digits', choice('Values', {
+      source: 'As entered', compact: 'Compact', 2: '2 decimals', 3: '3 decimals',
+    }), draft.digits ?? 'compact', (_, value) => {
+      if (value === 'compact') delete draft.digits;
+      else draft.digits = value === 'source' ? value : Number(value);
+      refresh();
+    });
+    const intervals = control('interval', choice('Intervals', {
+      none: 'Unspecified', '95% CI': '95% CI', SD: 'SD', SE: 'SE', Range: 'Range',
+    }), draft.interval ?? 'none', (_, value) => {
+      if (value === 'none') delete draft.interval;
+      else draft.interval = value;
+      refresh();
+    });
+    const accents = element('details', 'row-colors');
+    const colors = element('div');
+    accents.append(element('summary', '', 'Row colours by ID'), colors);
+    let rowKey;
+    updateRows = (recipe) => {
+      axis.textContent = draft.min || draft.max ? 'Use automatic limits' : 'Fix current axis limits';
+      axis.disabled = !recipe && !draft.min && !draft.max;
+      accents.hidden = !recipe;
+      if (!recipe) return;
+      const data = table(recipe);
+      intervals.hidden = !data.intervals;
+      const key = JSON.stringify(data.rows.map((r) => [r.id, r.label]));
+      if (key === rowKey) return;
+      rowKey = key;
+      colors.replaceChildren();
+      for (const row of data.rows) {
+        const line = element('div');
+        const title = element('label', '', row.id === row.label ? row.label : row.id + ' · ' + row.label);
+        const swatch = element('input');
+        Object.assign(swatch, { type: 'color', value: '#' + (row.color || '14716F') });
+        const clear = element('button', '', 'Reset');
+        clear.type = 'button';
+        clear.disabled = !row.color;
+        clear.setAttribute('aria-label', 'Reset colour for ' + row.id);
+        const set = (value) => {
+          const active = new Set(table(draft).rows.map((r) => r.id));
+          const values = new Map((draft.colors || []).filter(([id]) => active.has(id)));
+          if (value) values.set(row.id, value);
+          else values.delete(row.id);
+          if (values.size) draft.colors = [...values];
+          else delete draft.colors;
+          clear.disabled = !value;
+          swatch.value = '#' + (value || '14716F');
+          refresh();
+        };
+        swatch.onchange = () => set(swatch.value.slice(1).toUpperCase());
+        clear.onclick = () => set(null);
+        title.prepend(swatch);
+        line.append(title, clear);
+        colors.append(line);
+      }
+    };
+    controls.append(axis, format, intervals, accents, diff, review);
     checked.onchange = () => { apply.disabled = !checked.checked || !ready; };
   }
   if (entry?.edited) {
@@ -257,6 +328,7 @@ function editor(initial, entry, commit) {
     diff.replaceChildren();
     apply.disabled = true;
     message.textContent = '';
+    if (updateRows) updateRows(null);
     image.setAttribute('aria-busy', 'true');
     scheduled = requestAnimationFrame(async () => {
       if (!root.isConnected) return;
@@ -279,6 +351,7 @@ function editor(initial, entry, commit) {
           result.replaceChildren(link);
         }
         caption.textContent = output.caption;
+        if (updateRows) updateRows(recipe);
         ready = { graph, recipe, geometry: output.geometry };
         apply.disabled = !!entry && !entry.edited && JSON.stringify(recipe) === JSON.stringify(initial);
         if (entry && kind==='plot') {
@@ -340,6 +413,14 @@ export function scienceTools({ panel, insert, replace, notice, revise, insertDis
   }
   select.onchange = show;
   let current = null;
+  async function addDistances(entry, commit) {
+    try {
+      const { distanceControls } = await import('./distance-controls.js');
+      if (current === entry.token) panel.append(distanceControls(entry, commit, notice));
+    } catch (err) {
+      if (current === entry.token) notice(err.message, true);
+    }
+  }
   return {
     open() {
       if (dialog.open) return;
@@ -359,7 +440,8 @@ export function scienceTools({ panel, insert, replace, notice, revise, insertDis
         const { token, edited } = entry;
         if (recipe.distance) {
           if (current === token) return;
-          panel.replaceChildren(distanceControls(entry, replace, notice));
+          panel.replaceChildren();
+          addDistances(entry, replace);
           panel.hidden = false;
           current = token;
           return;
@@ -375,7 +457,7 @@ export function scienceTools({ panel, insert, replace, notice, revise, insertDis
             : 'Reopen source settings in a new tab and update this object in place.');
           panel.replaceChildren(open,detail);
           if (recipe.app === 'chemistry' && recipe.spatial && recipe.view !== '2d')
-            panel.append(distanceControls(entry, insertDistances, notice));
+            addDistances(entry, insertDistances);
           panel.hidden = false;
           current = token;
           return;

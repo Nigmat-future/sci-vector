@@ -1,6 +1,6 @@
 import { validateGraph } from './import-graph.js';
 import { fit, extent, stateOf } from './arrange.js';
-import { matchField, captionParts } from './review-state.js';
+import { matchField, captionParts, originOf } from './review-state.js';
 
 export function compareNote(note, review, current, width) {
   const edition = review.editions.find((e) => e.id === note.edition);
@@ -9,9 +9,11 @@ export function compareNote(note, review, current, width) {
   const caption = captionParts(review.caption, review.links, current);
   const size = (w) => w ? w + ' mm' : 'default width';
   const position = (f) => 'Row ' + f.row + ' · ' + f.display;
+  const heading = before.heading ?? originOf(before.ref).heading;
   const facts = [
     position(before) + ' → ' + (field ? position(field) : status),
     field && status !== 'Matched' && status,
+    field && heading && heading !== field.heading && 'Chart title changed',
     edition.width !== width && size(edition.width) + ' → ' + size(width),
     caption.errors.length ? 'Caption needs verification' : edition.caption !== caption.text && 'Caption changed',
     edition.full && 'Original shared at full precision',

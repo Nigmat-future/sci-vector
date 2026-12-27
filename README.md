@@ -1,6 +1,10 @@
 # Sci Vector
 
-## Sci Vector v1.4.7
+## Sci Vector v1.4.8
+
+Send a figure as an ordinary PPTX and merge the version your co-author edited in PowerPoint or WPS. In [Browser Studio](https://sci-vector.pages.dev/import), choose **Export → PowerPoint round trip**. New titles, colours and layout go back into the project. A dragged data point or retyped reading is held back and listed for you. [Try the cisplatin example](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.8/CPT-example.zip) or [read the guide](docs/v1.4.8.md).
+
+### Sci Vector v1.4.7
 
 Trace a number in a caption to its chart row and atom pair. In [Browser Studio](https://sci-vector.pages.dev/import), choose **Export → Interactive figure** to check the shared precision, export a standalone HTML file for offline review, then import comments and prepare an editable comparison slide. [Try the cisplatin review](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.7/CPT-example.zip) or [follow the review workflow](docs/v1.4.7.md).
 
@@ -16,7 +20,7 @@ Use **Scientific object → Data chart · CSV** to place a [local interval plot 
 
 In [Chemistry](https://sci-vector.pages.dev/chemistry?cid=5702198&view=ball), select atoms, measure geometry and build a linked figure at 89 or 183 mm. From Studio, reopen Chemistry, Crystals or Molecules to update an object in place. [See the version notes](docs/v1.4.5.md) or [download the cisplatin example](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.5/CPT-example.zip).
 
-If you installed the superseded v1.5.1 build, follow the [upgrade instructions](docs/v1.4.7.md#upgrading) to move directly to the current 1.4 release.
+If you installed the superseded v1.5.1 build, follow the [upgrade instructions](docs/v1.4.8.md#upgrading) to move directly to the current 1.4 release.
 
 ### Browser and desktop workspaces
 

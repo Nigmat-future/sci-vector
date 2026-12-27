@@ -19,10 +19,10 @@ export function saveTab(name, value) {
   }
 }
 
-export async function downloadFile(data, type, base, widthMM) {
+export async function downloadFile(data, type, base, widthMM, token) {
   const file =
     type === 'pptx'
-      ? await (await import('./pptx.js')).pptx(data, widthMM)
+      ? await (await import('./pptx.js')).pptx(data, widthMM, token)
       : type === 'svg'
         ? toSVG(data, widthMM)
         : type === 'png'

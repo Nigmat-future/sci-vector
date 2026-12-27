@@ -1,0 +1,83 @@
+#round-trip { width: min(82rem, 96vw); }
+#round-trip .review-message.error { border-color: var(--warn); color: var(--warn); }
+#round-trip .trip-stage svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 52svh;
+  background: white;
+  border: 1px solid #d4d6d4;
+}
+#round-trip .trip-stage rect { fill: none; stroke: #1d42ab; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+#round-trip .trip-stage rect.held { stroke: #b2330d; stroke-width: 2; }
+#round-trip .trip-stage rect.loose { stroke: #575e69; stroke-width: 1.5; stroke-dasharray: 5 4; }
+#round-trip .trip-files { border-bottom: var(--hair); padding-bottom: 8px; }
+#round-trip .trip-file { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 6px 0; }
+#round-trip .trip-file input {
+  background: var(--field, var(--paper));
+  border: var(--hair);
+  border-radius: 4px;
+  padding: 7px 10px;
+  min-width: 0;
+  flex: 0 1 220px;
+}
+#round-trip .trip-file select { flex: 0 1 auto; }
+#round-trip .trip-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 12px 32px; align-items: start; }
+#round-trip .trip-art { position: sticky; top: 0; }
+#round-trip .trip-changes section { margin-bottom: 26px; }
+#round-trip .trip-changes h3 { margin: 10px 0 0; padding-bottom: 6px; border-bottom: var(--hair); }
+#round-trip .trip-changes .fine { margin: 8px 0; }
+#round-trip .pick { display: flex; gap: 2px; align-items: flex-start; }
+#round-trip .pick input { flex: none; margin: 4px 8px 0 0; accent-color: var(--blue); }
+#round-trip .pick span { min-width: 0; overflow: visible; white-space: normal; }
+#round-trip .trip-row { margin: 0; padding: 10px 0; border: 0; border-bottom: var(--hair); display: block; }
+#round-trip label.trip-row { display: flex; }
+#round-trip .trip-row b,
+#round-trip .trip-row small { display: block; }
+#round-trip small { font-size: .84rem; color: var(--soft); }
+#round-trip small.warn { color: var(--warn); font-weight: 550; }
+#round-trip .trip-row legend { position: static; clip-path: none; font-weight: 600; font-size: .91rem; padding: 0; }
+#round-trip .trip-row .pick { margin-top: 6px; }
+#round-trip .trip-row select { margin-top: 8px; width: 100%; }
+#round-trip .chip {
+  display: inline-block;
+  width: .82em;
+  height: .82em;
+  margin-right: 4px;
+  vertical-align: -.06em;
+  background: var(--tone);
+  outline: 1px solid #0003;
+}
+#round-trip .trip-data { background: #fbefe9; color: #3d1a0e; padding: 14px 16px; margin: 10px 0; }
+#round-trip .trip-data > strong { color: #96300f; }
+#round-trip .trip-data dl { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 10px 0; }
+#round-trip .trip-data dt { font-size: .8rem; }
+#round-trip .trip-data dd { margin: 0; font: 450 1.6rem/1.2 var(--serif); font-variant-numeric: tabular-nums; }
+#round-trip .trip-data dl div:last-child dd { color: #1d42ab; }
+#round-trip .trip-data p { margin: 8px 0; font-size: .91rem; }
+#round-trip .trip-data button { color: #1d42ab; }
+#round-trip .trip-data textarea { background: white; color: #171e2e; }
+:root[data-dark] #round-trip .trip-data { background: #3b2620; color: #ffe3d7; }
+:root[data-dark] #round-trip .trip-data > strong { color: #ffb194; }
+:root[data-dark] #round-trip .trip-data dl div:last-child dd,
+:root[data-dark] #round-trip .trip-data button { color: #b9d0ff; }
+#round-trip .trip-list { list-style: none; padding: 0; margin: 8px 0; font-size: .91rem; }
+#round-trip .trip-list li { display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: baseline; padding: 7px 0; border-bottom: var(--hair); }
+#round-trip .trip-list small { flex-basis: 100%; }
+#round-trip .trip-foot {
+  position: sticky;
+  bottom: calc(-1 * clamp(16px, 3vw, 32px));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  background: var(--paper);
+  border-top: var(--rule);
+  padding: 12px 0;
+}
+#round-trip .trip-foot p { flex: 1 1 260px; margin: 0; font-weight: 550; }
+@media (max-width: 860px) {
+  #round-trip .trip-grid { grid-template-columns: minmax(0, 1fr); }
+  #round-trip .trip-art { position: static; }
+  #round-trip .trip-stage svg { max-height: 40svh; }
+}

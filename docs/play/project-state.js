@@ -15,6 +15,7 @@ export function packState(graph, states, widthMM, review = null) {
   if (review) {
     for (const link of review.links) linked.add(link.key);
     for (const edition of review.editions) for (const field of edition.fields) linked.add(field.ref.key);
+    for (const deck of review.decks || []) for (const part of deck.parts) linked.add(part.chart || part.study);
   }
   for (const s of states) {
     const id = s.layer.id;

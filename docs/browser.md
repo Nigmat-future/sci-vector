@@ -1,5 +1,7 @@
 # Inside the drawing
 
+[PowerPoint round trip](v1.4.8.md) · In the standalone Browser Studio editor, choose **Export → PowerPoint round trip** to send an editable PPTX and merge the returned file.
+
 [Interactive figures and offline review](v1.4.7.md) · In the standalone Browser Studio editor, choose **Export → Interactive figure** for sharing controls, linked captions and responses.
 
 [Open a graph](https://nigmat-future.github.io/sci-vector/import.html) · [Vesicle](https://nigmat-future.github.io/sci-vector/) · [PNG studies](https://nigmat-future.github.io/sci-vector/studies.html) · [Molecules](https://nigmat-future.github.io/sci-vector/molecules.html)

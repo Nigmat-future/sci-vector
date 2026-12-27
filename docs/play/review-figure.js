@@ -51,9 +51,20 @@ function redraw(recipe, rows, intervals, full) {
     if (row.color) colors.push([id, row.color]);
     csv.push([id, quote(row.label), ...values, ...(row.unit ? [quote(row.unit)] : [])].join(','));
   });
-  const { graph } = plot({ kind: 'plot', csv: csv.join('\n'), colors, heading: recipe.heading,
-    interval: recipe.interval, style: recipe.style, digits: 'source', min: '', max: '' });
-  return { graph, columns };
+  const shared = { kind: 'plot', csv: csv.join('\n'), colors, heading: recipe.heading,
+    interval: recipe.interval, style: recipe.style, digits: 'source', min: '', max: '' };
+  const { start, end } = table(shared);
+  return { graph: plot(shared).graph, columns, start, end };
+}
+
+// Name each part of a chart by its data row. Only the private project sees this.
+function chartParts(key, layers, rows) {
+  return layers.map((l) => {
+    const [, part, n, detail] = l.id.match(/^(heading|baseline|profile|grid|tick|row)(?:-(\d+))?(?:-(label|value))?$/);
+    if (part === 'row') return { chart: key, part: detail || 'mark', row: rows[n].id,
+      ...(!detail && { kinds: l.marks.map((m) => m.name) }) };
+    return { chart: key, part, ...(n && { n: Number(n) }) };
+  });
 }
 
 function buildChart(study, indices, states, studies, full, number) {
@@ -79,15 +90,20 @@ function buildChart(study, indices, states, studies, full, number) {
     return !hidden.has(row.id);
   });
   if (!visible.length) throw Error('All chart readings hidden. Hide the chart or show a row.');
-  const { graph, columns } = redraw(r, visible, intervals, full);
+  const { graph, columns, start: low, end: high } = redraw(r, visible, intervals, full);
   const head = translated(members[0]).marks[0];
   const [x, y] = center(head.box);
   const k = head.size / graph.layers[0].marks[0].size;
   const [a, b] = center(graph.layers[0].marks[0].box);
-  const layers = graph.layers.map((l) => transform(l, k, x - a * k, y - b * k));
+  const place = { k, x: x - a * k, y: y - b * k };
+  const layers = graph.layers.map((l) => transform(l, k, place.x, place.y));
+  const shape = { key, heading: r.heading, suffix: graph.title.slice(r.heading.trim().length), place,
+    unit: rows[0].unit, start: low, end: high, style: r.style,
+    rows: visible.map((row) => ({ id: row.id, label: row.label, color: row.color || '',
+      display: reading(row, 'value', r.digits, full) })) };
   const offset = layers.length - visible.length * 3;
   const citation = r.distance ? r.distance.source.replace(/^CCD /, 'wwPDB CCD ') : r.citation || 'Author CSV';
-  const origin = JSON.stringify([r.distance?.key, citation, r.heading]);
+  const origin = JSON.stringify([r.distance?.key, citation]);
   const precision = Number.isInteger(r.digits) ? r.digits + ' decimals' : 'source precision';
   const description = [citation, full ? 'full numeric values' : precision, intervals && (r.interval || 'supplied endpoints')]
     .filter(Boolean).join(' · ');
@@ -109,12 +125,13 @@ function buildChart(study, indices, states, studies, full, number) {
       const label = 'Plot ' + number + ' · ' + r.heading + ' · ' + row.label +
         (duplicate ? ' · row ' + (i + 1) : '') + (column === 'value' ? '' : ' · ' + column);
       const display = reading(row, column, r.digits, full) + (row.unit ? ' ' + row.unit : '');
-      fields.push({ ref: { key, id: row.id, column, origin, signature }, label, display,
+      fields.push({ ref: { key, id: row.id, column, origin, signature }, label, display, heading: r.heading,
         row: pos + 1, source: description, parts: [j, j + 1, j + 2],
         sites: siteIndices(states, source, pair), index: indices[start + pos * 3 + 1], pair, sourceStudy: source });
     }
   });
-  return { layers, fields, hidden, overlaps, identified, locked: members.some((s) => s.locked) };
+  return { layers, fields, hidden, overlaps, identified, locked: members.some((s) => s.locked),
+    shape, parts: chartParts(key, graph.layers, visible) };
 }
 
 export function prepareFigure({ graph, states }, full = false) {
@@ -126,15 +143,28 @@ export function prepareFigure({ graph, states }, full = false) {
     if (!groups.has(study.key)) groups.set(study.key, []);
     groups.get(study.key).push(i);
   });
-  const layers = [], fields = [], issues = [], warnings = [], mapped = new Map();
-  const add = (layer) => layers.push(publicLayer(layer, layers.length + 1));
+  const layers = [], parts = [], fields = [], issues = [], warnings = [], mapped = new Map();
+  const add = (layer, part) => {
+    layers.push(publicLayer(layer, layers.length + 1));
+    parts.push(part);
+  };
+  // A rebuilt object gets new layer IDs, so also record what each part is called.
+  const repeats = new Map();
+  const partOf = ({ study, batch, layer: { id, role, label, marks } }) => {
+    const name = JSON.stringify([study?.key, role, label]);
+    const n = repeats.get(name) || 0;
+    repeats.set(name, n + 1);
+    const kept = marks.flatMap((m, i) => m.opacity === 0 ? [] : [i]);
+    return { layer: id, role, label, n, ...(study && { study: study.key }), ...(batch && { batch }),
+      ...(kept.length < marks.length && { marks: kept }) };
+  };
   let number = 0;
   states.forEach((s, i) => {
     const key = s.study?.key, indices = groups.get(key);
     if (!indices) {
       if (!s.hidden && s.layer.marks.some((m) => m.opacity !== 0)) {
         mapped.set(i, layers.length);
-        add(translated(s));
+        add(translated(s), partOf(s));
       }
       return;
     }
@@ -155,7 +185,7 @@ export function prepareFigure({ graph, states }, full = false) {
       if (indices.some((n) => states[n].edited)) warnings.push(name + ' · Chart redrawn from data. Verify hand edits.');
       if (chart.fields.some((f) => f.pair && !f.sites.length)) warnings.push(name + ' · Some atoms cannot be located.');
       for (const f of chart.fields) fields.push({ ...f, parts: f.parts.map((p) => p + layers.length) });
-      chart.layers.forEach(add);
+      chart.layers.forEach((l, j) => add(l, chart.parts[j]));
     } catch (err) {
       charts.set(key, { issue: err.message });
       issues.push(name + ' · ' + err.message);
@@ -165,11 +195,11 @@ export function prepareFigure({ graph, states }, full = false) {
   if (fields.length > 288) issues.push('Use at most 288 review fields.');
   const drawing = { format: graph.format, w: graph.w, h: graph.h, title: 'Scientific figure', layers };
   if (!issues.length) validateGraph(drawing);
-  return { graph: drawing, charts, fields, warnings, issues, full };
+  return { graph: drawing, parts, charts, fields, warnings, issues, full };
 }
 
 export function editionOf(current, caption, width) {
-  const fields = current.fields.map(({ ref, label, display, row, source, parts, sites }) =>
-    ({ ref, label, display, row, source, parts, sites }));
+  const fields = current.fields.map(({ ref, label, display, heading, row, source, parts, sites }) =>
+    ({ ref, label, display, heading, row, source, parts, sites }));
   return { id: crypto.randomUUID(), graph: current.graph, fields, caption, full: current.full, width };
 }

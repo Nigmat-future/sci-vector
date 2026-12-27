@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="application-name" content="Sci Vector Studio 1.4.7" />
+    <meta name="application-name" content="Sci Vector Studio 1.4.8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#fcfcf8" />
     <meta
@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="projects.css" />
     <link rel="stylesheet" href="science.css" />
     <link rel="stylesheet" href="review.css" />
+    <link rel="stylesheet" href="roundtrip.css" />
     <script type="module" src="import.js"></script>
   </head>
   <body>
@@ -51,7 +52,7 @@
         </button>
       </nav>
     </header>
-    <input type="file" id="file" accept=".json,application/json" aria-label="Figure graph" hidden disabled />
+    <input type="file" id="file" accept=".json,application/json,.pptx" aria-label="Figure graph or returned PPTX" hidden disabled />
     <main id="graph" translate="no">
       <section id="welcome">
         <div class="introduction">
@@ -430,6 +431,7 @@
       </details>
       <div id="choices">
         <button id="interactive">Interactive figure <span>Paper · Explore · Review</span></button>
+        <button id="round-trip-open">PowerPoint round trip <span>Send · Merge returned edits</span></button>
         <button data-format="json">Studio <span>Figure graph · JSON</span></button>
         <button data-format="pptx">PowerPoint <span>Editable shapes</span></button>
         <button data-format="svg">SVG <span>Vector drawing</span></button>

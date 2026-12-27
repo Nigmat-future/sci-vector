@@ -6,23 +6,23 @@ import { prepareFigure, editionOf } from './review-figure.js';
 import { activate, legend, reader, standalone } from './review-reader.js';
 import { compareNote, replySlide, replyText } from './review-replies.js';
 
-function make(tag, text = '', cls = '') {
+export function make(tag, text = '', cls = '') {
   const el = document.createElement(tag);
   el.textContent = text;
   el.className = cls;
   return el;
 }
-function row(...children) {
+export function row(...children) {
   const box = make('div', '', 'review-actions');
   box.append(...children);
   return box;
 }
-function control(label, input) {
+export function control(label, input) {
   const el = make('label', label);
   el.append(input);
   return el;
 }
-const plain = (s, name) => saveBlob(new Blob([s], { type: 'text/plain;charset=utf-8' }), name);
+export const plain = (s, name) => saveBlob(new Blob([s], { type: 'text/plain;charset=utf-8' }), name);
 
 export function openReview(studio) {
   let review = studio.review || emptyReview();

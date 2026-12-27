@@ -528,15 +528,56 @@ $('interactive').onclick = async () => {
     else note(err.message, true);
   }
 };
+// A returned PPTX is merged into the open project. It never replaces the drawing.
+const isDeck = (file) => /\.pptx$/i.test(file.name);
+async function roundTrip(files = null) {
+  if (connected) return note('Merge PowerPoint files in Browser Studio.', true);
+  if (!graph) return note('Open the private project this file was sent from, then drop the PPTX again.', true);
+  if (dragging()) return;
+  const token = revision;
+  try {
+    const { openRoundTrip } = await import('./roundtrip.js');
+    if (token !== revision || document.querySelector('dialog[open]:not(#download)')) return;
+    if ($('download').open) $('download').close();
+    openRoundTrip({
+      read: () => ({ graph, states, widthMM, review }),
+      apply(next, message) {
+        validateReview(next.review);
+        const update = next.states || states;
+        const data = packState(graph, update, widthMM, next.review);
+        if (new Blob([JSON.stringify(data)]).size > 64 * 1024 * 1024 - 128)
+          throw Error('This would exceed the 64 MiB private project limit. Remove an old sent copy first.');
+        const indices = next.indices?.length ? next.indices : undefined;
+        if (!change({ states: update, review: next.review, layoutOnly: true, ...(indices && { indices }) }, message))
+          throw Error($('status').textContent);
+      },
+      locate(index) {
+        isolated = false;
+        choose(index);
+        view.inspect();
+      },
+      backup: projects.backup,
+    }, files);
+  } catch (err) {
+    if ($('download').open) $('saving').textContent = err.message;
+    else note(err.message, true);
+  }
+}
+$('round-trip-open').hidden = connected;
+$('round-trip-open').onclick = () => roundTrip();
 $('choose').onclick = $('open').onclick = () => $('file').click();
 $('file').onchange = (e) => {
-  openFile(e.target.files[0]);
+  const [file] = e.target.files;
+  if (file && isDeck(file)) roundTrip([file]);
+  else openFile(file);
   e.target.value = '';
 };
 window.addEventListener('dragover', (e) => e.preventDefault());
 window.addEventListener('drop', (e) => {
   e.preventDefault();
-  if (e.dataTransfer.files.length === 1) openFile(e.dataTransfer.files[0]);
+  const files = [...e.dataTransfer.files];
+  if (files.length && files.every(isDeck)) roundTrip(files);
+  else if (files.length === 1) openFile(files[0]);
   else note('Drop one graph.json file at a time.', true);
 });
 window.addEventListener('beforeunload', (e) => {

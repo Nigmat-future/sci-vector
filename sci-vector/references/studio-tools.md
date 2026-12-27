@@ -1,4 +1,6 @@
-# Studio tools in V1.4.7
+# Studio tools in V1.4.8
+
+Browser Studio's **Export → PowerPoint round trip** records a sent copy, exports a PPTX with an ID on each shape and compares the returned file with that copy and the current project. Review data edits first. They are held back and can be turned into questions. Resolve every version choice and copied shape before merging. Check the drafted reply against the merged figure before confirming it. Rotated, stretched or redrawn shapes and new pictures are listed but not imported. Keep one figure per slide.
 
 Browser Studio's **Export → Interactive figure** offers Paper vectors, a standalone Explore page and a Review page. Insert linked readings in the caption. Keep a new private backup after each Review export. Under **Comments & replies**, preview a comments.json file, import once and compare each original reading with the current version. Treat unresolved, hidden and changed sources as requiring manual attention. Verify the author's reply before exporting a comparison slide or text response. Use the regular vector exports only when original precision and shape names can be disclosed.
 

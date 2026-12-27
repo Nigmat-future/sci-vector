@@ -68,11 +68,17 @@ export function pinTable(study, previous, includeHidden = previous?.distance.inc
   const source = sourceName(r);
   const chosen = rows.filter((item) => !item.hidden || includeHidden);
   const digits = r.edits.digits ?? 2;
+  // Refresh a generated title with its source. Keep one that somebody wrote.
+  const generated = 'Distances · ' + source;
+  const heading = previous && previous.heading !== 'Distances · ' + previous.distance.source
+    ? previous.heading : generated;
+  const colors = previous?.colors?.filter(([id]) => chosen.some((row) => row.id === id));
   const csv = ['id,label,value,unit', ...chosen.map((row) =>
     [row.id, row.label, row.value, 'Å'].join(','))].join('\n');
   const recipe = chosen.length ? {
-    kind: 'plot', style: 'points', heading: 'Distances · ' + source, csv, digits,
-    min: '', max: '', distance: { key: study.key, model, source, includeHidden },
+    kind: 'plot', style: 'points', heading, csv, digits,
+    min: '', max: '', ...(colors?.length && { colors }),
+    distance: { key: study.key, model, source, includeHidden },
   } : null;
   if (recipe && fixed && previous) {
     const { start, end } = table(previous);

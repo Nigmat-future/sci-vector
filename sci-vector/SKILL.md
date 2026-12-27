@@ -7,7 +7,9 @@ description: Create or revise scientific artwork in English or Chinese with Sci 
 
 Use one local workflow. Keep original evidence, files and manually edited slides intact. Respond in the user's language. Choose a new output folder for each delivery.
 
-## V1.4.7
+## V1.4.8
+
+To collect edits made in PowerPoint or WPS, use Browser Studio's Export → PowerPoint round trip. Send the PPTX for edits and download the private project at once, because the returned file can only be matched with it. Merge titles, colours and layout after checking the preview. Never copy a moved data point or a retyped reading into a source table without evidence from the author. A regular PPTX export has no return IDs.
 
 For offline figure review in Browser Studio, choose Export → Interactive figure. Use explicit CSV IDs or a linked Chemistry chart. Verify every public label, source and numeric precision in the preview. Keep the updated private project with the author. Send review.html and import returned comments.json into that same project. Confirm a response only after checking the original and revised figure.
 

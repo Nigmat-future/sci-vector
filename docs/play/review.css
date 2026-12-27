@@ -1,28 +1,28 @@
-#figure-review {
+:is(#figure-review, #round-trip) {
   width: min(72rem, 96vw);
   max-height: 94svh;
   padding: clamp(16px, 3vw, 32px);
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
 }
-#figure-review .review-actions {
+:is(#figure-review, #round-trip) .review-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 16px;
   margin: 10px 0;
 }
-#figure-review > .review-actions {
+:is(#figure-review, #round-trip) > .review-actions {
   border-bottom: var(--rule);
   padding-bottom: 8px;
 }
-#figure-review > .review-actions button:last-child { margin-left: auto; }
-#figure-review button:not(.exit) { min-height: 40px; }
-#figure-review button:not(.solid):enabled:hover,
-#figure-review button[aria-pressed=true] { color: var(--blue); text-decoration: underline; text-underline-offset: 4px; }
-#figure-review label { font-size: .91rem; display: block; margin-top: 12px; }
-#figure-review textarea,
-#figure-review select {
+:is(#figure-review, #round-trip) > .review-actions button:last-child { margin-left: auto; }
+:is(#figure-review, #round-trip) button:not(.exit) { min-height: 40px; }
+:is(#figure-review, #round-trip) button:not(.solid):enabled:hover,
+:is(#figure-review, #round-trip) button[aria-pressed=true] { color: var(--blue); text-decoration: underline; text-underline-offset: 4px; }
+:is(#figure-review, #round-trip) label { font-size: .91rem; display: block; margin-top: 12px; }
+:is(#figure-review, #round-trip) textarea,
+:is(#figure-review, #round-trip) select {
   background: var(--field, var(--paper));
   color: var(--ink);
   border: var(--hair);
@@ -32,9 +32,9 @@
   min-width: 0;
   max-width: 100%;
 }
-#figure-review select { flex: 1 1 250px; }
-#figure-review textarea { width: 100%; display: block; margin-top: 6px; resize: vertical; }
-#figure-review input[type=checkbox] { margin-right: 8px; accent-color: var(--blue); }
+:is(#figure-review, #round-trip) select { flex: 1 1 250px; }
+:is(#figure-review, #round-trip) textarea { width: 100%; display: block; margin-top: 6px; resize: vertical; }
+:is(#figure-review, #round-trip) input[type=checkbox] { margin-right: 8px; accent-color: var(--blue); }
 #figure-review .reader {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(225px, 1fr);
@@ -83,13 +83,13 @@
 #figure-review .legend button { padding: 0 6px; color: var(--blue); font: 600 1rem var(--sans); }
 #figure-review .detail-line,
 #figure-review .review-quote,
-#figure-review .review-message:not(:empty) {
+:is(#figure-review, #round-trip) .review-message:not(:empty) {
   border-left: 3px solid var(--blue);
   padding-left: 12px;
   white-space: pre-wrap;
 }
 #figure-review .detail-line { font-size: .88rem; }
-#figure-review .review-notice p { font-size: .88rem; margin: 4px 0; font-weight: 550; }
+:is(#figure-review, #round-trip) .review-notice p { font-size: .88rem; margin: 4px 0; font-weight: 550; }
 #figure-review .review-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 #figure-review .review-pair .reader { display: block; }
 #figure-review .review-pair .readings { display: none; }
@@ -99,6 +99,6 @@
 #figure-review .review-facts { font-weight: 550; }
 @media (max-width: 760px) {
   #figure-review .reader, #figure-review .review-pair { grid-template-columns: minmax(0,1fr); }
-  #figure-review > .review-actions button:last-child { margin-left: 0; }
+  :is(#figure-review, #round-trip) > .review-actions button:last-child { margin-left: 0; }
   #figure-review .readings { max-height: 30svh; }
 }

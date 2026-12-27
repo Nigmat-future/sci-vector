@@ -202,13 +202,14 @@ function editor(initial, entry, commit) {
     const input = (key,title,limit) => {
       const label = element('label','plot-input',title);
       const field = element(key==='csv' ? 'textarea' : 'input');
-      Object.assign(field,{ name:key,value:draft[key],maxLength:limit });
+      Object.assign(field,{ name:key,value:draft[key] ?? '',maxLength:limit });
       field.oninput = () => change(key,field.value);
       label.append(field);
       controls.append(label);
       return field;
     };
     input('heading','Chart title',48);
+    input('citation','Public source or dataset version (optional)',160);
     const file = element('input');
     Object.assign(file,{ type:'file',accept:'.csv,text/csv' });
     file.setAttribute('aria-label','Load local CSV');

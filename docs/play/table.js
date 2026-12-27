@@ -70,10 +70,11 @@ export function table(recipe) {
   check(
     kind === 'plot' &&
       ['points', 'bars', 'lollipop', 'profile'].includes(style) &&
-      Object.keys(recipe).every((k) => Object.hasOwn(plotSample, k) || ['distance', 'colors', 'interval'].includes(k)),
+      Object.keys(recipe).every((k) => Object.hasOwn(plotSample, k) || ['distance', 'colors', 'interval', 'citation'].includes(k)),
     'Invalid chart settings.',
   );
   check(recipe.digits === undefined || ['source', 2, 3].includes(recipe.digits), 'Invalid display precision.');
+  check(recipe.citation === undefined || clean(recipe.citation, 160), 'Invalid chart source.');
   check(recipe.interval === undefined || ['95% CI', 'SD', 'SE', 'Range'].includes(recipe.interval),
     'Invalid interval description.');
   const accents = recipe.colors ?? [];
@@ -175,7 +176,7 @@ export function table(recipe) {
     if (new Set(ticks).size === 5) break;
   }
   check(new Set(ticks).size === 5, 'Values are too close to label distinctly. Rescale the units.');
-  return { rows, start, end, ticks, unit, intervals: keys.includes('low') };
+  return { rows, start, end, ticks, unit, intervals: keys.includes('low'), identified: keys.includes('id') };
 }
 
 export function plotRecipe(r) {
@@ -196,6 +197,8 @@ export function changes(previous, next) {
   const detail = (row, intervals) =>
     row.label + ' ' + row.value + (intervals ? ' [' + row.low + ', ' + row.high + ']' : '');
   const prior = new Map(old.rows.map((r) => [r.id, r]));
+  if (previous.citation !== next.citation) notes.push('Source → ' + (next.citation || 'unspecified'));
+  if (old.identified !== current.identified) notes.push(current.identified ? 'Explicit row IDs added' : 'Row IDs removed');
   if (old.unit !== current.unit)
     notes.push(
       'Unit ' + (old.unit || 'none') + ' → ' + (current.unit || 'none') + '. No conversion applied.',

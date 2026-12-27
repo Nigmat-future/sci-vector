@@ -7,7 +7,9 @@ description: Create or revise scientific artwork in English or Chinese with Sci 
 
 Use one local workflow. Keep original evidence, files and manually edited slides intact. Respond in the user's language. Choose a new output folder for each delivery.
 
-## V1.4.6
+## V1.4.7
+
+For offline figure review in Browser Studio, choose Export → Interactive figure. Use explicit CSV IDs or a linked Chemistry chart. Verify every public label, source and numeric precision in the preview. Keep the updated private project with the author. Send review.html and import returned comments.json into that same project. Confirm a response only after checking the original and revised figure.
 
 For a distance plot, pin pairs in Chemistry's 3D view, then use Plot pinned distances in Browser Studio. Verify coordinate provenance and review changes before updating the plot. Keep independent CSV charts separate. Use Arrange → Publication layout and Export → Figure checks to review a multi-panel figure at its intended print width.
 

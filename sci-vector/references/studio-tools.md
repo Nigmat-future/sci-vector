@@ -1,4 +1,6 @@
-# Studio tools in V1.4.6
+# Studio tools in V1.4.7
+
+Browser Studio's **Export → Interactive figure** offers Paper vectors, a standalone Explore page and a Review page. Insert linked readings in the caption. Keep a new private backup after each Review export. Under **Comments & replies**, preview a comments.json file, import once and compare each original reading with the current version. Treat unresolved, hidden and changed sources as requiring manual attention. Verify the author's reply before exporting a comparison slide or text response. Use the regular vector exports only when original precision and shape names can be disclosed.
 
 In Browser Studio, select a 3D Chemistry structure to plot its pinned distances. Click rows to check atom pairs and review changes before rebuilding. CSV charts can use fixed axes and row colours by ID. Use **Arrange → Publication layout** for 2–12 panels and **Export → Figure checks** to locate warnings at the intended print width. Retain the private project with the data.
 

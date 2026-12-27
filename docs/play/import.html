@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="application-name" content="Sci Vector Studio 1.4.6" />
+    <meta name="application-name" content="Sci Vector Studio 1.4.7" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#fcfcf8" />
     <meta
@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="workbench.css" />
     <link rel="stylesheet" href="projects.css" />
     <link rel="stylesheet" href="science.css" />
+    <link rel="stylesheet" href="review.css" />
     <script type="module" src="import.js"></script>
   </head>
   <body>
@@ -428,12 +429,14 @@
         <ol></ol>
       </details>
       <div id="choices">
+        <button id="interactive">Interactive figure <span>Paper · Explore · Review</span></button>
         <button data-format="json">Studio <span>Figure graph · JSON</span></button>
         <button data-format="pptx">PowerPoint <span>Editable shapes</span></button>
         <button data-format="svg">SVG <span>Vector drawing</span></button>
         <button data-format="png">PNG <span>Double resolution</span></button>
         <button id="print-pdf">Print / PDF <span>Browser print dialog</span></button>
       </div>
+      <p class="fine">Original vectors can reveal exact values and layer names. Use Interactive figure to share at display precision.</p>
       <p class="fine" id="saving" role="status">Save a Studio graph to edit this drawing again.</p>
     </dialog>
     <noscript>Enable JavaScript to open a Sci Vector graph.</noscript>

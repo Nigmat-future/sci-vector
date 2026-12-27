@@ -1,6 +1,10 @@
 # Sci Vector
 
-## Sci Vector v1.4.6
+## Sci Vector v1.4.7
+
+Trace a number in a caption to its chart row and atom pair. In Browser Studio, choose **Export → Interactive figure** to check the shared precision, export a standalone HTML file for offline review, then import comments and prepare an editable comparison slide. [Follow the review workflow](docs/v1.4.7.md).
+
+### Sci Vector v1.4.6
 
 In [Browser Studio](https://sci-vector.pages.dev/import), [plot pinned distances from Chemistry](docs/chemistry.md#plot-pinned-distances), locate an atom pair from a chart row and review changes when the structure is revised. [CSV charts](docs/browser.md#data-charts) now include lollipops, ordered profiles, fixed axes and row colours by ID.
 

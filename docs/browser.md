@@ -1,5 +1,7 @@
 # Inside the drawing
 
+[Interactive figures and offline review](v1.4.7.md) · In the standalone Browser Studio editor, choose **Export → Interactive figure** for sharing controls, linked captions and responses.
+
 [Open a graph](https://nigmat-future.github.io/sci-vector/import.html) · [Vesicle](https://nigmat-future.github.io/sci-vector/) · [PNG studies](https://nigmat-future.github.io/sci-vector/studies.html) · [Molecules](https://nigmat-future.github.io/sci-vector/molecules.html)
 
 Use a current browser with JavaScript, SVG and the Compression Streams API. The pages load static files from GitHub Pages. Manual edits and exports run in the tab without an account, Office or a model.

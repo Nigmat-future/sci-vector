@@ -6,6 +6,7 @@ import { createProjects } from './projects.js';
 import { receiveArtwork, reviseSource } from './bridge.js';
 import { scienceTools, validateRecipe } from './science.js';
 import { packState, unpackState, flagChanges } from './project-state.js';
+import { unconfirm, validateReview } from './review-state.js';
 import { distribute, panels, members, separate, arrow, arrowSettings } from './geometry.js';
 import { center, outer, svg, vector } from './drawing.js';
 import { downloadFile } from './files.js';
@@ -27,6 +28,7 @@ let graph,
   outline,
   selected,
   bounds,
+  review = null,
   widthMM = null,
   version = 0,
   revision = 0,
@@ -37,7 +39,7 @@ const current = () => states[selected];
 const layer = () => current().layer;
 const dirty = () =>
   !!saved &&
-  (saved.states !== states || saved.graph !== graph || saved.widthMM !== widthMM) &&
+  (saved.states !== states || saved.graph !== graph || saved.widthMM !== widthMM || saved.review !== review) &&
   !projects?.saved();
 const label = (layer) => layer.label || layer.id;
 const exported = () =>
@@ -51,7 +53,7 @@ const connected = !!$('ai-edit');
 const projects = connected
   ? null
   : createProjects({
-      snapshot: () => (graph ? packState(graph, states, widthMM) : null),
+      snapshot: () => (graph ? packState(graph, states, widthMM, review) : null),
       restore: ({ graph, meta }) => openFile(graph, { meta, restore: true }),
       notice: note,
     });
@@ -158,8 +160,9 @@ async function openFile(source, { meta, restore = false, origin = '' } = {}) {
     graph = data;
     states = loaded.states;
     widthMM = loaded.widthMM;
+    review = loaded.review;
     if (origin) for (const s of states) s.source = origin + ' · ' + data.title.slice(0, 380);
-    saved = { graph, states, widthMM };
+    saved = { graph, states, widthMM, review };
     undo.length = redo.length = 0;
     revision++;
     isolated = multi = false;
@@ -282,7 +285,7 @@ function choose(index, part = -1, text = -1, indices = [index]) {
 
 // Each revision shares untouched states and path arrays with its predecessor.
 function remember(stack, other) {
-  stack.push({ graph, states, widthMM, indices: [...selection], other });
+  stack.push({ graph, states, widthMM, review, indices: [...selection], other });
   let marks = 0;
   for (let i = stack.length - 1; i >= 0; i--) {
     for (const s of stack[i].states) marks += s.layer.marks.length;
@@ -303,6 +306,7 @@ function present(next, message, keepPart = false) {
   states = update;
   revision++;
   if ('widthMM' in next) widthMM = next.widthMM;
+  review = 'review' in next ? next.review : unconfirm(review);
   if (newSize) view.fit();
   if (redraw) display();
   else states.forEach((s, i) => nodes[i].setAttribute('transform', 'translate(' + s.x + ' ' + s.y + ')'));
@@ -479,10 +483,11 @@ async function save(type) {
     const file = await downloadFile(type === 'json' ? data : forDisplay(data), type, 'figure', widthMM);
     if (
       type === 'json' &&
+      !review &&
       !widthMM &&
       !states.some((s) => s.hidden || s.locked || s.parts || s.study || s.batch)
     )
-      saved = { states, graph, widthMM };
+      saved = { states, graph, widthMM, review };
     dialog.close();
     note('Prepared ' + file + ' in this browser.');
   } catch (error) {
@@ -493,6 +498,36 @@ async function save(type) {
   }
 }
 
+$('interactive').hidden = connected;
+$('interactive').onclick = async () => {
+  const token = revision;
+  try {
+    const { openReview } = await import('./review.js');
+    if (token !== revision || !$('download').open) return;
+    $('download').close();
+    openReview({
+      graph, states, widthMM, review,
+      apply(next) {
+        validateReview(next);
+        const data = packState(graph, states, widthMM, next);
+        if (new Blob([JSON.stringify(data)]).size > 64 * 1024 * 1024 - 128)
+          throw Error('Review would exceed the 64 MiB private project limit.');
+        if (!change({ states, review: next, layoutOnly: true }, 'Review updated. Save your private project.'))
+          throw Error('Could not update the review.');
+      },
+      locate(field) {
+        isolated = false;
+        choose(field.index);
+        if (field.pair) locateSites(field.sourceStudy, field.pair);
+        else note('Located ' + field.label + ' · row ' + field.row);
+      },
+      backup: projects.backup,
+    });
+  } catch (err) {
+    if ($('download').open) $('saving').textContent = err.message;
+    else note(err.message, true);
+  }
+};
 $('choose').onclick = $('open').onclick = () => $('file').click();
 $('file').onchange = (e) => {
   openFile(e.target.files[0]);

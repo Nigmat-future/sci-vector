@@ -166,12 +166,14 @@ function compare(before, after) {
   const page = ({ graph, meta }) => [graph.w, graph.h, graph.title, graph.poster, meta.widthMM];
   const result = [added + ' added', removed + ' removed', changed.length + ' changed'];
   if (JSON.stringify(page(before)) !== JSON.stringify(page(after))) result.push('Page changed');
+  if (JSON.stringify(before.meta.review) !== JSON.stringify(after.meta.review)) result.push('Review changed');
   if ([...a.keys()].filter((id) => b.has(id)).join() !== [...b.keys()].filter((id) => a.has(id)).join())
     result.push('Order changed');
   return result.join(' · ');
 }
 
 export function createProjects({ snapshot, restore, notice }) {
+  const backup = () => saveBlob(pack(snapshot()), 'figure.project.json');
   const trigger = document.getElementById('projects');
   const state = document.getElementById('project-state');
   const dialog = element('dialog');
@@ -399,9 +401,7 @@ export function createProjects({ snapshot, restore, notice }) {
       : 'Enable autosave for this and future figures in this browser, including hidden layers and sources.',
     'project-note'), actions);
     const files = row(button('Import private project', () => input.click()));
-    if (current) files.prepend(button('Download private project', () => {
-      saveBlob(pack(snapshot()), 'figure.project.json');
-    }));
+    if (current) files.prepend(button('Download private project', backup));
     body.append(files, element('p',
       'Private files include hidden layers, source data (including CIF, SMILES and chart rows) and settings. Files and browser saves are unencrypted.',
       'project-note'));
@@ -563,5 +563,5 @@ export function createProjects({ snapshot, restore, notice }) {
     channel = new BroadcastChannel(name);
     channel.onmessage = () => run(refresh);
   } catch { /* The write transaction checks for conflicts even without notifications. */ }
-  return { start, changed, show, saved, flush };
+  return { start, changed, show, saved, flush, backup };
 }

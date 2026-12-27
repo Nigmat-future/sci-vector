@@ -14,7 +14,7 @@ export function extent(items) {
 export function graphOf(page, states) {
   return validateGraph({ ...page, layers: states.map(translated) });
 }
-function transform(layer, k, x, y) {
+export function transform(layer, k, x, y) {
   const box = (b) => ({ x: b.x * k + x, y: b.y * k + y, w: b.w * k, h: b.h * k });
   const marks = layer.marks.map((m) => {
     const next = { ...m, box: box(m.box) };
@@ -25,7 +25,7 @@ function transform(layer, k, x, y) {
   });
   return { ...layer, marks, frame: box(layer.frame) };
 }
-function fit(layers, from, to) {
+export function fit(layers, from, to) {
   const k = Math.min(to.w / (from.w || 1), to.h / (from.h || 1));
   const x = to.x + to.w / 2 - (from.x + from.w / 2) * k;
   const y = to.y + to.h / 2 - (from.y + from.h / 2) * k;
@@ -91,7 +91,7 @@ export function arrange(page, states, selection, op) {
     if (rest.some(({ layer }) => linked(layer) || layer.marks.some((m) => ids.has(m.owner))))
       throw Error('Another layer references this selection. Include the dependent layers first.');
     if (op === 'remove') {
-      const first = rest.findIndex(material);
+      const first = rest.findIndex(s=>!s.hidden&&material(s));
       if (first < 0) throw Error('Keep at least one visible layer on the page.');
       return { states: rest, indices: [first] };
     }

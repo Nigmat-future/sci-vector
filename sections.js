@@ -1,5 +1,7 @@
 import { loadDrawing } from './drawing.js';
 import { saveBlob } from './files.js';
+import { studioAction } from './bridge.js';
+import { sectionGraph } from './visual-graphs.js';
 
 const $ = (id) => document.getElementById(id);
 const cuts = [...$('cuts').children], styles = [...$('styles').children];
@@ -9,6 +11,14 @@ const cache = new Map();
 let cut = cuts.find((b) => b.value === params.get('cut'))?.value || 'deep';
 let style = styles.find((b) => b.value === params.get('style'))?.value || 'focused';
 let revision = 0, active, saving = false;
+studioAction({
+  follow: downloads[0],
+  artwork: () => ({
+    graph: sectionGraph(active.chunks, active.finish),
+    source: 'Sections - ' + active.name + ' - ' + active.finish,
+  }),
+  report: (message) => { $('saving').textContent = message; },
+});
 
 function enableDownloads() {
   for (const button of downloads) button.disabled = !active || saving;
@@ -55,7 +65,7 @@ async function show() {
     $('observation').textContent = frame.marker_source_xy
       ? 'The dark dot marks the part of cargo 06 exposed at the lower rim. Compare the same field in the middle cut.'
       : 'The membrane covers cargo 06. Choose Deep to see it appear in the same 3× field.';
-    active = { file, name, finish };
+    active = { file, name, finish, chunks };
   } catch {
     if (revision !== current) return;
     cache.delete(name);

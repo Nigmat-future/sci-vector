@@ -1,4 +1,5 @@
-import { loadDrawing, vector, dye } from './drawing.js';
+import { loadDrawing, vector, dye, outer } from './drawing.js';
+import { overBudget, studioAction } from './bridge.js';
 import { downloadFile } from './files.js';
 import { swatches } from './commands.js';
 import { still, times, about, forEngine, sketch } from './turn.js';
@@ -16,7 +17,7 @@ function remember(key, drawing) {
   drawings.set(key, drawing);
   if (drawings.size > 5) drawings.delete(drawings.keys().next().value);
 }
-let latest = 0;
+let latest = 0, opening;
 let shelf, looks, now, selected, worker, busy, queued;
 let spotlight = false;
 let turning = still;
@@ -106,6 +107,29 @@ function painted() {
     }
   return graph;
 }
+function studioView() {
+  if (!same(turning) || [opening, busy?.ticket, queued?.ticket].includes(latest))
+    throw Error('Finish drawing this view first, or press Esc to return to the last drawing.');
+  const source = (now.id.length === 4 ? 'PDB ' : 'AlphaFold prediction ') + now.id;
+  const { graph, trace, record } = now.drawing;
+  const title = [graph.title, source, now.look, record.doi].filter(Boolean).join(' · ');
+  if (!overBudget(graph)) return { graph: { ...painted(), title }, source };
+  // The same sampled centre lines as the local turn preview, in this view's coordinates.
+  if (!confirm('This drawing exceeds the Studio limit. Send a sampled backbone only? ' +
+      'It omits surfaces, atomic detail, depth shading and Spotlight. Use Export for the full drawing.')) return;
+  const layers = trace.filter((part) => part.line.length > 1).map((part, i) => {
+    const ops = part.line.map(([x, y], j) => [j ? 'L' : 'M', [x, y]]);
+    const box = outer(part.line.map(([x, y]) => ({ box: { x, y, w: 0, h: 0 } })));
+    const stroke = now.colours[now.owner(part)] || part.color;
+    const mark = { name: 'Sampled backbone', box, fill: null, width: 3, stroke, ops };
+    return { id: 'trace-' + i, role: 'node', label: part.label, frame: box, marks: [mark] };
+  });
+  return {
+    graph: { ...graph, title: title + ' · Sampled backbone only', layers },
+    source: source + ' - backbone only',
+  };
+}
+studioAction({ follow: $('export'), report: status, artwork: studioView });
 function paint() {
   const art = vector(painted());
   art.setAttribute('role', 'img');
@@ -373,6 +397,7 @@ async function open({ id, look, turn = still }) {
   const colours = now?.id === id ? now.colours : {};
   if (now && now.id !== id) selected = null;
   if (item && same(turn) && !drawings.has([id, look].join())) {
+    opening = ticket;
     status('Opening ' + name + '…');
     try {
       const view = await loadDrawing('./molecules/' + id.toLowerCase() + '-' + look + '.svz');
@@ -381,6 +406,8 @@ async function open({ id, look, turn = still }) {
     } catch (error) {
       if (ticket === latest) throw error;
       return;
+    } finally {
+      if (opening === ticket) opening = null;
     }
   }
   const ready = drawings.get([id, look].join());

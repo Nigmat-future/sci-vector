@@ -1,6 +1,9 @@
 #molecules .caption {
   min-height: 2.6rem;
 }
+@media (min-width: 801px) {
+  #molecules .detail { overflow-y: auto; }
+}
 #title {
   overflow: hidden;
   text-overflow: ellipsis;

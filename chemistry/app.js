@@ -1,4 +1,5 @@
 import { outer } from '../drawing.js';
+import { overBudget, studioAction } from '../bridge.js';
 import { downloadFile } from '../files.js';
 import { still, about, times, vector } from '../crystal/projection.js';
 import { readDiagram, drawDiagram, pens } from './diagram.js';
@@ -30,6 +31,23 @@ function status(message = '', error = false) {
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
 }
+studioAction({
+  follow: $('export'),
+  report: status,
+  artwork() {
+    if (!current) paint();
+    const source = record.cid ? 'PubChem CID ' + record.cid : record.edited ? 'Local sketch' : 'Local SMILES';
+    const label = flat() ? source : source + ' - computed 3D';
+    if (!overBudget(current) || flat()) return { graph: current, source: label };
+    if (!confirm('This conformer exceeds the Studio limit. Use a lighter rendering? ' +
+        'It keeps the projection and atom positions but reduces shading and may omit element labels.')) return;
+    const graph = modelTools.drawModel(model, style(), {
+      title: current.title + ' · Simplified rendering', turn, space: view === 'space',
+      clear: $('clear').checked, focus, mini: true,
+    });
+    return { graph, source: label + ' - simplified' };
+  },
+});
 function inputMode(next, clear = false) {
   mode = next;
   for (const button of $('modes').children) press(button, button.dataset.mode === mode);

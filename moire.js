@@ -1,6 +1,8 @@
 import { loadDrawing, svg } from './drawing.js';
 import { saveBlob } from './files.js';
 import { moirePlate } from './moire-plate.js';
+import { studioAction } from './bridge.js';
+import { moireGraph } from './visual-graphs.js';
 
 const $ = (id) => document.getElementById(id);
 const slider = $('angle'), layers = $('layers'), field = $('lattices');
@@ -30,6 +32,18 @@ async function start() {
       explanation: $('explanation'), formula: $('formula'),
     });
     field.replaceChildren(plate);
+    studioAction({
+      follow: download,
+      artwork() {
+        const visible = layers.querySelector('[aria-pressed=true]').value;
+        const twist = visible === 'lower' ? 0 : slider.valueAsNumber;
+        return {
+          graph: moireGraph(model, twist, visible, plate),
+          source: 'Moire - ' + visible + ' - ' + twist.toFixed(1) + ' deg',
+        };
+      },
+      report: (message) => { $('saving').textContent = message; },
+    });
     layers.inert = false;
     slider.addEventListener('change', remember);
     layers.onclick = remember;

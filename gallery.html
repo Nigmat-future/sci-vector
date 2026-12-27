@@ -9,6 +9,7 @@
     <link rel="icon" href="icon.svg" />
     <link rel="stylesheet" href="play.css" />
     <link rel="stylesheet" href="gallery.css" />
+    <link rel="stylesheet" href="bridge.css" />
     <script src="gallery.js" type="module"></script>
   </head>
   <body>
@@ -23,6 +24,7 @@
         <a href="moire.html">Moiré</a><a href="import.html">Open graph</a>
       </div>
       <nav><a href="import.html?new=1">New figure</a></nav>
+      <button id="studio" type="button" disabled>Open in Studio</button>
     </header>
     <main>
       <section class="picture">
@@ -30,7 +32,7 @@
         <div id="print" aria-busy="true"></div>
         <div class="line tools">
           <label id="style">Style <select id="looks" aria-label="Drawing style"></select></label>
-          <a id="remix" class="solid">Remix figure ↗</a>
+          <a id="remix">Remix in this tab</a>
           <button data-format="pptx">PPTX ↓</button>
           <button data-format="svg">SVG ↓</button>
           <button id="share">Copy link</button>
@@ -43,6 +45,6 @@
         <div id="index"></div>
       </section>
     </main>
-    <footer><span>Remix opens an editable copy. Your changes stay in the tab.</span><a href="connected.html" id="connected">Open with optional AI edits ↗</a></footer>
+    <footer><span>Remix opens an editable copy in this tab.</span><a href="connected.html" id="connected">Open with optional AI edits ↗</a></footer>
   </body>
 </html>

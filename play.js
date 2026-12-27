@@ -14,6 +14,7 @@ import {
 import { blank, swatches, interpret } from './commands.js';
 import { downloadFile, readTab, saveTab } from './files.js';
 import { installAssistant, openAssistantFromLink } from './assistant.js';
+import { studioAction } from './bridge.js';
 
 const $ = (id) => document.getElementById(id);
 const helpMessage = 'Drag a layer or type an edit. Press Enter to preview.';
@@ -470,6 +471,16 @@ function prepareFigure(edits) {
   };
 }
 function listen() {
+  studioAction({
+    follow: $('export'),
+    report: note,
+    artwork() {
+      stop();
+      const detail = !states[selected].hidden && (spread > 0 || part >= 0);
+      const data = graph(scene, states, detail ? selected : null, spread);
+      return { graph: data, source: detail ? 'Vesicle detail' : 'Vesicle' };
+    },
+  });
   installAssistant({
     begin: stop,
     describe: describeFigure,

@@ -35,6 +35,7 @@
     <link rel="preload" href="./vesicle.svz" as="fetch" crossorigin />
     <link rel="stylesheet" href="play.css" />
     <link rel="stylesheet" href="assistant.css" />
+    <link rel="stylesheet" href="bridge.css" />
     <script src="play.js" type="module"></script>
   </head>
   <body>
@@ -66,12 +67,13 @@
           href="https://github.com/Nigmat-future/sci-vector/releases/latest"
           target="_blank"
           rel="noopener"
-          >Get Studio <span aria-hidden="true">↗</span></a
+          >Desktop app <span aria-hidden="true">↗</span></a
         >
         <button id="export" class="solid" disabled>
           Export <svg viewBox="0 0 24 24"><path d="M12 2v14m-5-5 5 5 5-5M4 16v5h16v-5" /></svg>
         </button>
       </nav>
+      <button id="studio" type="button" disabled>Open in Studio</button>
     </header>
     <main id="desk" inert aria-busy="true">
       <section class="picture" aria-labelledby="title">

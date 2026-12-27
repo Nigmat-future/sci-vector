@@ -64,7 +64,7 @@ export function plot(recipe) {
     }
     if (recipe.style === 'points') mark('Value', ellipse(pos, y, 12), teal, 'FFFFFF', 3);
     else if (value === 0) mark('Zero value', line(pos, y - 16, pos, y + 16), null, teal, 5);
-    text(prefix + '-value', desc, String(value), 1262, y, 27, 234, true);
+    text(prefix + '-value', desc, recipe.digits == null ? String(value) : value.toFixed(recipe.digits), 1262, y, 27, 234, true);
   });
   const result = rows.length + ' rows · ' + ticks[0] + ' to ' + ticks[4] + (unit ? ' ' + unit : '');
   const caption = intervals

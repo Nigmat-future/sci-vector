@@ -9,6 +9,8 @@ export function packState(graph, states, widthMM) {
     groups = [],
     batches = [],
     sets = new Map();
+  // Persist only keys referenced by measurement charts. Legacy projects round-trip unchanged.
+  const linked = new Set(states.map((s) => s.study?.recipe.distance?.key).filter(Boolean));
   for (const s of states) {
     const id = s.layer.id;
     if (s.hidden) hidden.push(id);
@@ -19,6 +21,7 @@ export function packState(graph, states, widthMM) {
     if (s.study) {
       if (!sets.has(s.study.key)) sets.set(s.study.key, { recipe: s.study.recipe, edited: false, ids: [] });
       const set = sets.get(s.study.key);
+      if (linked.has(s.study.key)) set.key = s.study.key;
       set.ids.push(id);
       set.edited ||= !!s.edited;
     }
@@ -82,9 +85,13 @@ export function unpackState(graph, meta = {}) {
   check(widthMM === null || (Number.isFinite(widthMM) && widthMM >= 25.4 && widthMM <= 1422.4));
   check(Array.isArray(studies) && studies.length <= ids.size);
   const sets = new Map();
+  const keys = new Set();
   for (const item of studies) {
     check(Array.isArray(item?.ids) && item.ids.length > 0);
-    const set = { key: crypto.randomUUID(), recipe: validateRecipe(item.recipe) };
+    const key = item.key ?? crypto.randomUUID();
+    check(typeof key === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(key) && !keys.has(key));
+    keys.add(key);
+    const set = { key, recipe: validateRecipe(item.recipe) };
     for (const id of item.ids) {
       check(ids.has(id) && !sets.has(id));
       sets.set(id, { study: set, edited: !!item.edited });

@@ -12,11 +12,15 @@ const degrees = (a) => (a * 180) / Math.PI;
 const angle = (a, b) => degrees(Math.atan2(Math.hypot(...cross(a, b)), dot(a, b)));
 
 // Always use the source coordinates. The camera and display radii have no physical units.
-export function measure(atoms, ids) {
+export function distance(atoms, a, b) {
+  return Math.hypot(...minus(atoms[a].slice(2), atoms[b].slice(2)));
+}
+
+export function measure(atoms, ids, digits = 2) {
   if (ids.length < 2 || ids.length > 4 || new Set(ids).size !== ids.length)
     throw Error('Select two, three or four different atoms in order.');
   const [a, b, c, d] = ids.map((i) => atoms[i].slice(2));
-  if (!c) return Math.hypot(...minus(a, b)).toFixed(2) + ' Å';
+  if (!c) return distance(atoms, ids[0], ids[1]).toFixed(digits) + ' Å';
   const v = unit(minus(c, b));
   if (!d) return angle(unit(minus(a, b)), v).toFixed(1) + '°';
   const n = unit(cross(minus(b, a), v)),
@@ -104,7 +108,7 @@ export function annotate(graph, model, sites, edits) {
     if (labels[id]) caption('atom-label-' + id, labels[id], x, y - r - 20, '142E45');
   measures.forEach((ids, i) => {
     if (!ids.every((id) => at.has(id))) return;
-    const value = measure(model.spatial.atoms, ids);
+    const value = measure(model.spatial.atoms, ids, edits.digits);
     const name = ids.map((j) => model.spatial.atoms[j][0]).join('–') + ' · ' + value;
     const draw = layer(graph, 'measure-' + i, 'measurement', name);
     const points = ids.map(xy);

@@ -141,6 +141,13 @@
               <div class="row">
                 <button id="pin">Add measurement</button><button id="undoPin">Remove last</button>
               </div>
+              <label>Distance precision
+                <select id="distance-digits">
+                  <option value="2">0.01 Å</option>
+                  <option value="3">0.001 Å</option>
+                </select>
+              </label>
+              <p id="pinned-count" aria-live="polite"></p>
               <p>Shift-drag to box-select. Pick 2 for distance, 3 for angle or 4 for signed torsion. Values use the displayed model’s source coordinates.</p>
               <label id="polyRow"><input type="checkbox" id="poly" /><span id="geometry"></span></label>
               <div class="row">

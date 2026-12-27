@@ -1,3 +1,4 @@
+import { pendingCharts } from './distances.js';
 import { workbench } from './workbench.js';
 import { gestures } from './gestures.js';
 import { createProjects } from './projects.js';
@@ -61,6 +62,7 @@ else {
 const science = scienceTools({
   panel: $('research'),
   insert: insertScience,
+  insertDistances,
   replace: replaceScience,
   revise(recipe,token) {
     try { reviseSource(recipe,token); }
@@ -224,6 +226,7 @@ function buttons() {
   $('reset').disabled = restricted || (!x && !y && layer === current().base);
 }
 function choose(index, part = -1, text = -1, indices = [index]) {
+  clearSites();
   selection = new Set(indices);
   selected = index;
   const o = layer();
@@ -257,6 +260,13 @@ function choose(index, part = -1, text = -1, indices = [index]) {
   science.update(
     study
       ? {
+          study,
+          source: study.recipe.distance
+            ? states.find((s) => s.study?.key === study.recipe.distance.key)?.study : null,
+          charts: [...new Set(states.map((s) => s.study).filter((c) => c?.recipe.distance?.key === study.key))],
+          locate: locateSites,
+          jump: selectStudy,
+          detach: detachChart,
           recipe: study.recipe,
           edited: states.some((s) => s.study === study && s.edited),
           token: study.key + '-' + revision,
@@ -312,7 +322,7 @@ function change(next, message, keepPart = false) {
     if (!next.states.some((s) => !s.hidden && s.layer.marks.length))
       throw Error('Keep at least one layer visible.');
     graphOf(next.page || graph, next.states);
-    next.states = flagChanges(states, next.states);
+    if (!next.layoutOnly) next.states = flagChanges(states, next.states);
     remember(undo, next.indices || [...selection]);
     redo.length = 0;
     present(next, message, keepPart);
@@ -441,7 +451,7 @@ function toggle(index) {
 }
 async function save(type) {
   const dialog = $('download');
-  if (dialog.hasAttribute('aria-busy')) return;
+  if (dialog.hasAttribute('aria-busy') || !reviewDistances()) return;
   dialog.setAttribute('aria-busy', 'true');
   $('saving').textContent = 'Preparing download…';
   const buttons = dialog.querySelectorAll('button');
@@ -675,12 +685,19 @@ $('second').onchange = (e) => {
 $('place').onclick = () =>
   addGraph(readPlate($('plate-list').value, $('plate-look').value).then((p) => p.graph));
 window.addEventListener('beforeprint', () => {
+  clearSites();
   if (graph) previewVisibility(true);
 });
 window.addEventListener('afterprint', () => {
   if (graph) previewVisibility();
 });
+function reviewDistances() {
+  const pending = pendingCharts(states);
+  return !pending.length || confirm(pending.map((item) => item.title + ' · ' + item.issue).join('\n') +
+    '\nExport the last applied values without updating?');
+}
 $('print-pdf').onclick = () => {
+  if (!reviewDistances()) return;
   $('download').close();
   window.print();
 };
@@ -774,7 +791,7 @@ function action(op, index = null, offset = null) {
     let next;
     const chosen = states.filter((_, i) => selection.has(i));
     if (op.startsWith('space-')) next = distribute(states, selection, op.at(-1));
-    else if (op === 'layout') next = panels(graph, states, selection);
+    else if (op === 'layout') next = { ...panels(graph, states, selection), layoutOnly: true };
     else if (op === 'ungroup') {
       if (selection.size !== 1) throw Error('Select one group to separate.');
       const s = current();
@@ -815,6 +832,15 @@ function action(op, index = null, offset = null) {
           }
         }
       });
+      // A duplicate pair follows the duplicate source. A chart copied alone keeps its source.
+      const copied = new Map([...clones].filter(([s]) => s?.recipe && states.every(
+        (z, k) => z.study !== s || selection.has(k)
+      )).map(([s, copy]) => [s.key, copy]));
+      for (const item of copied.values()) {
+        const link = item.recipe.distance;
+        if (link && copied.has(link.key))
+          item.recipe = { ...item.recipe, distance: { ...link, key: copied.get(link.key).key } };
+      }
     }
     change(
       next,
@@ -834,13 +860,69 @@ function markBatch(next, source) {
     item.batch = batch;
   }
 }
-function attach(next, data, recipe) {
-  const study = { recipe: validateRecipe(recipe), key: crypto.randomUUID() };
+function attach(next, data, recipe, key = crypto.randomUUID()) {
+  const study = { recipe: validateRecipe(recipe), key };
   for (const i of next.indices) {
     next.states[i].study = study;
     next.states[i].source = data.title.slice(0, 380);
   }
   return next;
+}
+function clearSites() {
+  drawing?.querySelectorAll('.distance-site').forEach((ring) => ring.remove());
+}
+function locateSites(study, pair) {
+  clearSites();
+  const atoms = study.recipe.spatial.atoms;
+  const targets = [pair.a, pair.b].map((index) => {
+    const [name, element] = atoms[index];
+    if (atoms.some(([label], i) => label === name && i !== index)) return [];
+    const expected = name + ' · ' + element;
+    return states.filter((s) => s.study === study && !s.hidden && s.layer.role === 'node' &&
+      (s.layer.label === expected ||
+        (study.recipe.plate && /^[A-D] · /.test(s.layer.label) && s.layer.label.slice(4) === expected)));
+  });
+  if (isolated || targets.some((group) => !group.length || (!study.recipe.plate && group.length !== 1)))
+    return note('Show both original atoms in the structure before locating this pair.', true);
+  for (const s of targets.flat()) {
+    const box = extent([s]);
+    drawing.append(svg('circle', {
+      class: 'distance-site', cx: box.x + box.w / 2, cy: box.y + box.h / 2,
+      r: Math.max(box.w, box.h) / 2 + graph.w / 180, fill: 'none',
+      stroke: '#DE4C1C', 'stroke-width': 3, 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none',
+    }));
+  }
+  note('Located ' + pair.label + ' in the structure.');
+}
+function selectStudy(study) {
+  const indices = states.flatMap((s, i) => s.study === study && s.layer.marks.length ? [i] : []);
+  if (indices.length) choose(indices[0], -1, -1, indices);
+}
+function detachChart(token) {
+  const study = current().study;
+  if (!study?.recipe.distance || token !== study.key + '-' + revision) return;
+  const { distance, ...recipe } = study.recipe;
+  const copy = { ...study, recipe };
+  change({ states: states.map((s) => s.study === study ? { ...s, study: copy } : s) },
+    'Independent chart. Undo to restore the link.');
+}
+function insertDistances(data, recipe, token, layout) {
+  const study = current().study;
+  if (!study || token !== study.key + '-' + revision || study.key !== recipe.distance.key)
+    throw Error('Select the current structure again.');
+  const next = attach(insert(graph, states, validateGraph(data).layers), data, recipe);
+  if (layout) {
+    const indices = states.flatMap((s, i) => s.study === study ? [i] : []);
+    if (blocked(indices)) return;
+    const pair = new Set([...indices, ...next.indices]);
+    const arranged = panels(graph, next.states, pair);
+    next.states = arranged.states;
+    next.layoutOnly = true;
+  }
+  if (change(next, 'Distance chart linked. Select a row to locate both atoms.')) {
+    view.inspect();
+    $('inspect-scroll').scrollTop = 0;
+  }
 }
 function insertScience(data, recipe) {
   const next = attach(insert(graph, states, validateGraph(data).layers), data, recipe);
@@ -873,7 +955,7 @@ function replaceScience(data, recipe, token) {
   rest.splice(first, 0, ...added);
   const indices = added.map((_, n) => first + n);
   return change(
-    attach({ states: rest, indices }, data, recipe),
+    attach({ states: rest, indices }, data, recipe, study.key),
     'Scientific object rebuilt as a new revision. Check annotations.'
   );
 }

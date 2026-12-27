@@ -69,9 +69,17 @@ export function table(recipe) {
   check(
     kind === 'plot' &&
       ['points', 'bars'].includes(style) &&
-      Object.keys(recipe).every((k) => Object.hasOwn(plotSample, k)),
+      Object.keys(recipe).every((k) => Object.hasOwn(plotSample, k) || k === 'distance' || k === 'digits'),
     'Invalid chart settings.',
   );
+  check(recipe.digits === undefined || [2, 3].includes(recipe.digits), 'Invalid display precision.');
+  if (recipe.distance !== undefined) {
+    const link = recipe.distance;
+    check(link && style === 'points' && [2, 3].includes(recipe.digits) &&
+      clean(link.key, 36) && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(link.key) &&
+      clean(link.model, 150000) && clean(link.source, 96) && typeof link.includeHidden === 'boolean' &&
+      Object.keys(link).length === 4, 'Invalid distance link.');
+  }
   check(clean(heading, 48) && heading.trim(), 'Use a title of 1–48 characters.');
   check(clean(min, 24) && clean(max, 24), 'Invalid axis bounds.');
   const [fields, ...data] = records(csv);
@@ -107,6 +115,8 @@ export function table(recipe) {
     rows.every((row) => row.unit === unit),
     'Use one unit throughout the chart.',
   );
+  if (recipe.distance) check(unit === 'Å' && !keys.includes('low') && rows.length <= 16 &&
+    rows.every((r) => /^d\d+-\d+$/.test(r.id) && r.value >= 0), 'Invalid distance readings.');
   const low = Math.min(...rows.map((r) => r.low)),
     high = Math.max(...rows.map((r) => r.high));
   const pad = (high - low || Math.abs(high) || 1) * 0.1;

@@ -67,6 +67,7 @@ function chemistry(r) {
       Object.entries(map).every(([key, v]) => String(Number(key)) === key && index(Number(key)) && valid(v)),
     );
   }
+  check(r.edits.digits === undefined || [2, 3].includes(r.edits.digits));
   if (r.edits.bonds !== undefined) {
     const bonds = r.edits.bonds;
     check(bonds && typeof bonds === 'object' && !Array.isArray(bonds));

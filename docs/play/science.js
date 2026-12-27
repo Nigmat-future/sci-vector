@@ -1,3 +1,4 @@
+import { distanceControls } from './distance-controls.js';
 import { plotSample, plotRecipe, changes } from './table.js';
 import { viewerRecipe, viewers } from './source-state.js';
 import { vector } from './drawing.js';
@@ -311,7 +312,7 @@ function editor(initial, entry, commit) {
   return root;
 }
 
-export function scienceTools({ panel, insert, replace, notice, revise }) {
+export function scienceTools({ panel, insert, replace, notice, revise, insertDistances }) {
   panel.classList.add('science-panel');
   panel.hidden = true;
   const dialog = element('dialog', 'science-dialog');
@@ -356,6 +357,13 @@ export function scienceTools({ panel, insert, replace, notice, revise }) {
       try {
         const recipe = validateRecipe(entry.recipe);
         const { token, edited } = entry;
+        if (recipe.distance) {
+          if (current === token) return;
+          panel.replaceChildren(distanceControls(entry, replace, notice));
+          panel.hidden = false;
+          current = token;
+          return;
+        }
         if (recipe.kind === 'viewer') {
           if (current === token) return;
           const open = element('button','solid','Edit in '+viewers[recipe.app]);
@@ -366,6 +374,8 @@ export function scienceTools({ panel, insert, replace, notice, revise }) {
             ? 'Hand edits detected. Updating this object requires confirmation.'
             : 'Reopen source settings in a new tab and update this object in place.');
           panel.replaceChildren(open,detail);
+          if (recipe.app === 'chemistry' && recipe.spatial && recipe.view !== '2d')
+            panel.append(distanceControls(entry, insertDistances, notice));
           panel.hidden = false;
           current = token;
           return;

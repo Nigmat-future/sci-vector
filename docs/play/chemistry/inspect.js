@@ -20,7 +20,7 @@ export function inspector(redraw) {
     const names = ids.map((i) => spatial.atoms[i][0]);
     let value = '';
     try {
-      value = measure(spatial.atoms, ids);
+      value = measure(spatial.atoms, ids, edits.digits);
     } catch (error) {
       if (ids.length >= 2 && ids.length <= 4) value = error.message;
     }
@@ -30,7 +30,14 @@ export function inspector(redraw) {
       : 'Select atoms on the model or from the list, in order.';
     $('paintBond').disabled = bondIndex() < 0;
     $('resetBond').disabled = !edits.bonds?.[bondIndex()];
-    $('pin').disabled = !usable || edits.measures.length >= 16;
+    const duplicate = ids.length === 2 && edits.measures.some(
+      (pair) => pair.length === 2 && pair.every((i) => ids.includes(i)),
+    );
+    $('distance-digits').value = String(edits.digits ?? 2);
+    const count = edits.measures.filter((m) => m.length === 2).length;
+    $('pinned-count').textContent = duplicate ? 'Distance already added.' :
+      count ? count + ' pinned · Open in Studio to plot distances.' : 'Pin a distance to plot it in Studio.';
+    $('pin').disabled = !usable || duplicate || edits.measures.length >= 16;
     $('undoPin').disabled = !edits.measures.length;
     $('hideAtoms').disabled = !ids.length || ids.length === visible.length;
     $('reveal').disabled = !edits.hidden.length;
@@ -131,6 +138,10 @@ export function inspector(redraw) {
   };
   $('reveal').onclick = () => {
     edits.hidden = [];
+    redraw();
+  };
+  $('distance-digits').onchange = (e) => {
+    edits.digits = Number(e.target.value);
     redraw();
   };
   $('pin').onclick = () => {

@@ -206,4 +206,29 @@
   font-variant-numeric: tabular-nums;
 }
 .plot-diff:empty { display: none; }
+.distance-tools {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.distance-tools > *, .distance-tools button { min-width: 0; }
+.distance-tools button { width: 100%; justify-content: center; white-space: normal; }
+.distance-tools .science-warning { color: var(--warn); }
+.distance-tools .science-image { margin: 8px 0; }
+.distance-rows { max-height: 14rem; overflow: auto; margin-block: 8px; }
+.distance-rows button {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  border: none;
+  border-bottom: 1px solid var(--pale);
+  border-radius: 0;
+  text-align: left;
+}
+.distance-rows strong { white-space: nowrap; color: var(--blue); }
+.distance-tools .solid { margin: 8px 0; }
+@media print { .distance-site { display: none; } }
+
 #revise-source { width: 100%; justify-content: center; margin-block: 10px; }

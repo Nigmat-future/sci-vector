@@ -1,3 +1,4 @@
+import { plotSample, plotRecipe, changes } from './table.js';
 import { viewerRecipe, viewers } from './source-state.js';
 import { vector } from './drawing.js';
 import { validateGraph } from './import-graph.js';
@@ -14,6 +15,10 @@ const camera = {
   pitch: number('Tilt (°)', 0, -90, 90),
 };
 const objects = {
+  plot: {
+    title:'Data chart · CSV',
+    fields:{ style:choice('Chart type',{points:'Dot plot',bars:'Horizontal bars'}) },
+  },
   moire: {
     title: 'Moiré lattice',
     fields: {
@@ -54,12 +59,14 @@ const objects = {
 };
 
 function defaults(kind) {
+  if (kind === "plot") return { ...plotSample };
   const recipe = { kind };
   for (const [key, field] of Object.entries(objects[kind].fields)) recipe[key] = field.initial;
   return recipe;
 }
 
 export function validateRecipe(recipe) {
+  if (recipe?.kind === 'plot') return plotRecipe(recipe);
   if (recipe?.kind === 'viewer') return viewerRecipe(recipe);
   if (!recipe || typeof recipe !== 'object' || Array.isArray(recipe) ||
       !Object.hasOwn(recipe, 'kind') || typeof recipe.kind !== 'string' || !Object.hasOwn(objects, recipe.kind))
@@ -182,6 +189,59 @@ function editor(initial, entry, commit) {
     }), input);
     setDriver(selected);
   }
+  const diff = element('ul','plot-diff');
+  const review = element('label','plot-review','I checked these changes');
+  const checked = element('input');
+  checked.type = 'checkbox';
+  review.prepend(checked);
+  review.hidden = true;
+  if (kind === 'plot') {
+    const input = (key,title,limit) => {
+      const label = element('label','plot-input',title);
+      const field = element(key==='csv' ? 'textarea' : 'input');
+      Object.assign(field,{ name:key,value:draft[key],maxLength:limit });
+      field.oninput = () => change(key,field.value);
+      label.append(field);
+      controls.append(label);
+      return field;
+    };
+    input('heading','Chart title',48);
+    const file = element('input');
+    Object.assign(file,{ type:'file',accept:'.csv,text/csv' });
+    file.setAttribute('aria-label','Load local CSV');
+    const help = element('p','','Local CSV · label,value with optional id, low and high, unit. Use stable IDs for updates. Up to 32 rows.');
+    controls.append(help,file);
+    const csv = input('csv','CSV data',65536);
+    csv.spellcheck = false;
+    csv.rows = 5;
+    let load = 0;
+    csv.oninput = () => { load++; change('csv',csv.value); };
+    file.onchange = async () => {
+      const source = file.files[0];
+      if (!source) return;
+      file.value = '';
+      const id = ++load;
+      change('csv','');
+      csv.value = '';
+      try {
+        if (source.size > 65536) throw Error('Use a CSV file up to 64 KiB.');
+        const value = new TextDecoder('utf-8',{fatal:true}).decode(await source.arrayBuffer());
+        if (id!==load || !root.isConnected) return;
+        csv.value = value;
+        change('csv',value);
+      } catch (error) {
+        if (id!==load || !root.isConnected) return;
+        cancelAnimationFrame(scheduled);
+        image.replaceChildren();
+        image.setAttribute('aria-busy','false');
+        message.textContent = source.size>65536 ? error.message : 'Could not read a UTF-8 CSV file.';
+      }
+    };
+    input('min','Axis minimum',24).placeholder = 'Auto';
+    input('max','Axis maximum',24).placeholder = 'Auto';
+    controls.append(diff,review);
+    checked.onchange = () => { apply.disabled = !checked.checked || !ready; };
+  }
   if (entry?.edited) {
     controls.append(element('p', 'science-warning', 'Applying will overwrite hand edits to this object. You can undo the change.'));
     apply.textContent = 'Replace hand edits';
@@ -191,6 +251,9 @@ function editor(initial, entry, commit) {
     const ticket = ++revision;
     cancelAnimationFrame(scheduled);
     ready = null;
+    checked.checked = false;
+    review.hidden = true;
+    diff.replaceChildren();
     apply.disabled = true;
     message.textContent = '';
     image.setAttribute('aria-busy', 'true');
@@ -216,7 +279,15 @@ function editor(initial, entry, commit) {
         }
         caption.textContent = output.caption;
         ready = { graph, recipe, geometry: output.geometry };
-        apply.disabled = entry && !entry.edited && JSON.stringify(recipe) === JSON.stringify(initial);
+        apply.disabled = !!entry && !entry.edited && JSON.stringify(recipe) === JSON.stringify(initial);
+        if (entry && kind==='plot') {
+          const notes = changes(initial,recipe);
+          if (notes.length) {
+            diff.replaceChildren(...notes.map(line => element('li','',line)));
+            review.hidden = false;
+            apply.disabled = true;
+          }
+        }
       } catch (error) {
         if (ticket !== revision || !root.isConnected) return;
         image.replaceChildren();

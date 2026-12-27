@@ -1,5 +1,11 @@
 # Sci Vector
 
+## Sci Vector 1.5.1 · Browser Studio development build
+
+Use **Scientific object → Data chart · CSV** to place a [local interval plot or bar chart](docs/browser.md#data-charts) alongside illustrations. Update the table and check changed rows, units and axes before applying. A private project keeps the data and drawing together.
+
+In [Chemistry](docs/chemistry.md#atoms-and-measurements), select atoms, measure geometry and build a linked figure at 89 or 183 mm. From Studio, reopen Chemistry, Crystals or Molecules to update an object in place. [See the version notes](docs/v1.5.1.md). The source build includes these features. Published downloads and website links below may point to earlier releases.
+
 ## Sci Vector V1.4.4
 
 [Open Studio in your browser](https://sci-vector.pages.dev/import) to combine artwork from eight sources, adjust scientific objects and arrange panels on a single page. Zoom to the pointer, snap layers into place and set the output width for editable PowerPoint or SVG. [Explore the workspace](docs/browser.md#compose-a-figure).

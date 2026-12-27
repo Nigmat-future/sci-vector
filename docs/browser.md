@@ -112,3 +112,21 @@ python tools/build_gallery.py out/paired out/membrane out/leaf
 The `.svz` files are gzip-compressed JSON. The vesicle stores path coordinates to 0.01 drawing unit. Its detail layout comes from the same Studio routine used to generate the animation. The six studies keep the reconstruction graphs and source links. Different OCR or font environments can produce different results. The molecule build downloads missing coordinates into the structure cache. Use `python tools/build_molecules.py --engine-only` to refresh only the worker's Python archive.
 
 Use `python -m pytest tests/test_play_pptx.py` with Node.js 18+ to exercise the PowerPoint writer. For browser checks, install Playwright for Python and set `SCI_VECTOR_BROWSER=chrome` with Chrome installed, then run `python -m pytest tests/test_play.py tests/test_play_import.py tests/test_play_gallery.py tests/test_play_molecules.py`. The tests intercept static files and API responses. The graph round trip also runs with the browser offline. The MCP test starts the connector on loopback and uses a test client. No personal credentials are required.
+
+## Data charts
+
+Choose **Scientific object → Data chart · CSV**. Replace the example by pasting text or loading a local UTF-8 CSV file (up to 64 KiB and 32 data rows). Set a title, choose **Dot plot** or **Horizontal bars** and check the preview. The example below uses illustrative values only.
+
+```csv
+id,label,value,low,high,unit
+a,Control,4.2,3.6,4.9,mg/L
+b,"Group 1, day 3",5.8,5.0,6.4,mg/L
+c,Group 2,7.1,6.3,8.2,mg/L
+```
+
+- Supply **label** and **value**. Use a stable **id** for each row. If omitted, the label becomes the ID, so a rename appears as removal and addition. Duplicate IDs are rejected.
+- Include both **low** and **high** for absolute interval endpoints. Each interval must contain its value. Specify what the endpoints represent in your figure caption. The editor does not compute statistical uncertainty.
+- Optional **unit** values must agree across the table. No automatic conversion occurs. Use a decimal point and quote fields containing commas. Use one line per row.
+- Leave the axis fields empty for automatic limits, or enter bounds including every endpoint. Bars require a zero baseline.
+- Choose **Insert object**. Use the existing figure layout tools to arrange it with artwork. Select any chart layer to revise it. Review added, removed, reordered or changed rows and any scale or unit change, then tick **I checked these changes** before applying. **Undo** restores the previous version. Cancel by switching objects without applying.
+- Keep an unencrypted private project for future revisions. The plot stays editable as drawing elements in SVG and PowerPoint. Those exports do not include a live spreadsheet link.

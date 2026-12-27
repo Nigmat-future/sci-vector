@@ -170,3 +170,40 @@
     font-size: 1.7rem;
   }
 }
+
+.plot-input {
+  display: grid;
+  margin-block: 10px;
+  gap: 4px;
+  font-size: .9rem;
+}
+.plot-input input, .plot-input textarea, .science-controls input[type=file] {
+  min-width: 0;
+  width: 100%;
+  color: inherit;
+  background: var(--field, var(--paper));
+  border: 1px solid var(--pale);
+  font: inherit;
+  padding: 6px;
+}
+.plot-input textarea {
+  font: .82rem/1.5 ui-monospace, monospace;
+  resize: vertical;
+  white-space: pre;
+  overflow: auto;
+}
+.science-controls input[type=file] { margin-top: 9px; font-size: .85rem; }
+.plot-review:not([hidden]) { display: flex; gap: 8px; align-items: center; font-size: .88rem; }
+.plot-diff:not(:empty) {
+  max-height: 12rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  margin-block: 10px;
+  padding: 8px 8px 8px 24px;
+  border-block: 1px solid var(--pale);
+  font-size: .84rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.plot-diff:empty { display: none; }
+#revise-source { width: 100%; justify-content: center; margin-block: 10px; }

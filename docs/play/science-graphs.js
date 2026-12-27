@@ -193,6 +193,7 @@ function section(recipe) {
 }
 
 export async function generate(recipe) {
+  if (recipe.kind === 'plot') return (await import('./plot.js')).plot(recipe);
   if (recipe.kind === 'moire') return moire(recipe);
   if (recipe.kind === 'vesicle' || recipe.kind === 'mitochondrion') return section(recipe);
   const { structure } = await import('./science-structures.js');

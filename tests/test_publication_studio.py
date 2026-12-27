@@ -84,3 +84,72 @@ def test_linked_chemistry_plate(page, tmp_path):
                 deck = Presentation(file)
                 assert abs(deck.slide_width.mm - width) < 0.01
                 assert len(deck.slides[0].shapes) >= 40
+
+
+def test_csv_boundaries(page):
+    page.goto(play.ORIGIN + "import.html?new=1")
+    page.wait_for_selector("#art text")
+    assert page.evaluate(r"""async () => {
+      const {table,plotSample,changes} = await import('./table.js');
+      const {plot} = await import('./plot.js');
+      const {validateGraph} = await import('./import-graph.js');
+      const invalid = ['label,value\nA,NaN','label,value\nA,','label,value\nA,1\nA,2',
+        'label,value\n"x,1','label,value,low\nA,1,0','label,value,low,high\nA,1,2,3',
+        'label,value,unit\nA,1,mg\nB,2,g','label,value\nA,1e999','label,value\nA,1e-300',
+        'label,value\n'+Array.from({length:33},(_,i)=>i+',1').join('\n')];
+      for (const csv of invalid) {
+        try { table({...plotSample,csv}); return false; } catch {}
+      }
+      const next = {...plotSample,csv:'\uFEFFid,label,value\r\nC,"A, B",-2.5\r\nA,"C""D",0\r\nE,New,2e-4'};
+      const rows = table(next).rows;
+      if (rows[0].label!=='A, B' || rows[1].label!=='C"D' || rows[2].value!==0.0002) return false;
+      for (const csv of [next.csv,'label,value\n零,0','label,value\nA,1\nB,1']) {
+        validateGraph(plot({...next,csv,style:'bars'}).graph);
+        validateGraph(plot({...next,csv}).graph);
+      }
+      const diff = changes(plotSample,next).join(' ');
+      return ['Unit','Axis','Added E','Removed B','Row order'].every(t => diff.includes(t));
+    }""")
+
+
+def test_editable_csv_revision(page, tmp_path):
+    from harness.graph import Graph
+    from playwright.sync_api import expect
+    from test_play_import import download
+
+    page.goto(play.ORIGIN + "import.html?new=1")
+    page.click("#science")
+    dialog = page.locator(".science-dialog")
+    dialog.locator("[name=kind]").select_option("plot")
+    dialog.locator("[name=heading]").fill("Daily counts")
+    dialog.locator("input[type=file]").set_input_files({
+        "name": "counts.csv", "mimeType": "text/csv",
+        "buffer": b"id,label,value,low,high,unit\nx,North,8,6,9,n\ny,South,7,5,10,n"
+    })
+    expect(dialog.locator(".science-result")).to_contain_text("2 rows")
+    dialog.locator(".solid").click()
+    panel = page.locator("#research")
+    expect(panel.locator("textarea")).to_have_value(
+        "id,label,value,low,high,unit\nx,North,8,6,9,n\ny,South,7,5,10,n"
+    )
+    original = Graph.model_validate_json(download(page,tmp_path/"old.json").read_bytes())
+    panel.locator("textarea").fill("label,value,low,high\nNorth,8,10,5")
+    expect(panel.locator(".science-message")).to_contain_text("low ≤")
+    expect(panel.locator(".solid")).to_be_disabled()
+    panel.locator("textarea").fill("id,label,value,unit\nx,North,12,n\nz,West,8,n")
+    expect(panel.locator(".plot-diff")).to_contain_text("Added z")
+    expect(panel.locator(".plot-diff")).to_contain_text("Removed y")
+    expect(panel.locator(".solid")).to_be_disabled()
+    panel.locator("[name=style]").select_option("bars")
+    panel.locator("[name=min]").fill("2")
+    expect(panel.locator(".science-message")).to_contain_text("zero")
+    panel.locator("[name=min]").fill("")
+    panel.locator(".plot-review input").check()
+    panel.locator(".solid").click()
+    expect(page.locator("#art")).to_contain_text("West")
+    new = Graph.model_validate_json(download(page,tmp_path/"new.json").read_bytes())
+    assert original.layers[0] == new.layers[0]
+    assert any(mark.name == "Bar" for layer in new.layers for mark in layer.marks)
+    page.click("#undo")
+    expect(page.locator("#art")).to_contain_text("South")
+    expect(page.locator("#art")).not_to_contain_text("West")

@@ -2,9 +2,9 @@
 
 ## Sci Vector v1.4.6
 
-In this source build, [plot pinned distances from Chemistry](docs/chemistry.md#plot-pinned-distances), locate an atom pair from a chart row and review changes when the structure is revised. [CSV charts](docs/browser.md#data-charts) now include lollipops, ordered profiles, fixed axes and row colours by ID.
+In [Browser Studio](https://sci-vector.pages.dev/import), [plot pinned distances from Chemistry](docs/chemistry.md#plot-pinned-distances), locate an atom pair from a chart row and review changes when the structure is revised. [CSV charts](docs/browser.md#data-charts) now include lollipops, ordered profiles, fixed axes and row colours by ID.
 
-[Arrange 2–12 panels](docs/browser.md#publication-layout) at 89 or 183 mm and check label sizes, strokes, placement and chart sources before exporting. See the [v1.4.6 guide](docs/v1.4.6.md) to try the workflow locally. The links below point to the public release and hosted site.
+[Arrange 2–12 panels](docs/browser.md#publication-layout) at 89 or 183 mm and check label sizes, strokes, placement and chart sources before exporting. Download the [linked cisplatin example](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.6/CPT-example.zip) and follow the [v1.4.6 guide](docs/v1.4.6.md) to try both layouts.
 
 ### Sci Vector v1.4.5
 
@@ -12,7 +12,7 @@ Use **Scientific object → Data chart · CSV** to place a [local interval plot 
 
 In [Chemistry](https://sci-vector.pages.dev/chemistry?cid=5702198&view=ball), select atoms, measure geometry and build a linked figure at 89 or 183 mm. From Studio, reopen Chemistry, Crystals or Molecules to update an object in place. [See the version notes](docs/v1.4.5.md) or [download the cisplatin example](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.5/CPT-example.zip).
 
-Already using the build labelled v1.5.1? This release keeps its features and project format. [Switch to v1.4.5](docs/v1.4.5.md#switch-to-v145) to stay on the 1.4 release line.
+If you installed the superseded v1.5.1 build, follow the [upgrade instructions](docs/v1.4.6.md#upgrading) to move directly to the current 1.4 release.
 
 ### Browser and desktop workspaces
 

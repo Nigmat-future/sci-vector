@@ -42,6 +42,9 @@ export function distanceControls(entry, apply, notice) {
   const model = chart ? source : study;
   const state = chart ? distanceStatus(chart, model) : null;
   const hidden = toggle('Include hidden endpoints', chart?.distance.includeHidden ?? false);
+  const wasFixed = Boolean(chart?.min || chart?.max);
+  let fixed = wasFixed;
+  const axis = button('', () => { fixed = !fixed; render(); }, 'axis-lock');
   const layout = toggle('Arrange structure and chart together', true);
   const error = (message) => {
     info.className = 'science-warning';
@@ -59,8 +62,12 @@ export function distanceControls(entry, apply, notice) {
   function render() {
     body.replaceChildren();
     info.className = 'science-caption';
+    if (chart) {
+      axis.textContent = fixed ? 'Use automatic limits' : 'Fix current axis limits';
+      body.append(axis);
+    }
     try {
-      const data = pinTable(model, chart, hidden.box.checked);
+      const data = pinTable(model, chart, hidden.box.checked, fixed);
       const { rows, digits, recipe, angles, duplicates } = data;
       const notes = [data.source, digits + ' decimal places'];
       if (angles) notes.push(angles + ' angular readings excluded');
@@ -87,6 +94,8 @@ export function distanceControls(entry, apply, notice) {
         return;
       }
       const notesList = chart ? changes(chart, recipe) : [];
+      if (chart && fixed !== wasFixed)
+        notesList.push(fixed ? 'Keep these axis limits for revisions' : 'Use automatic axis limits');
       if (chart && digits !== chart.digits) notesList.push('Precision → ' + digits + ' decimals');
       if (chart && recipe.distance.source !== chart.distance.source)
         notesList.push('Source → ' + recipe.distance.source);
@@ -123,7 +132,7 @@ export function distanceControls(entry, apply, notice) {
     if (state.issue) root.append(node('p', state.issue + ' Last applied values kept.', 'science-warning'));
     if (entry.edited) root.append(node('p', 'This chart has hand edits. Review them before rebuilding.', 'science-warning'));
     root.append(info, body);
-    if (state.rows) render();
+    if (model) render();
     if (source) root.append(button('Select structure', () => jump(source)));
     root.append(button('Download saved rows · CSV', () => download(chart)));
     root.append(button('Detach as independent chart', () => {

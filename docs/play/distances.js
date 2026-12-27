@@ -32,7 +32,8 @@ function visibleSites(r) {
   ));
 }
 
-export function pinTable(study, previous, includeHidden = previous?.distance.includeHidden ?? false) {
+export function pinTable(study, previous, includeHidden = previous?.distance.includeHidden ?? false,
+    fixed = Boolean(previous?.min || previous?.max)) {
   const r = study?.recipe;
   if (r?.kind !== 'viewer' || r.app !== 'chemistry' || !r.spatial || r.view === '2d')
     throw Error('No matching 3D source. Keep the last chart or detach a snapshot.');
@@ -73,6 +74,11 @@ export function pinTable(study, previous, includeHidden = previous?.distance.inc
     kind: 'plot', style: 'points', heading: 'Distances · ' + source, csv, digits,
     min: '', max: '', distance: { key: study.key, model, source, includeHidden },
   } : null;
+  if (recipe && fixed && previous) {
+    const { start, end } = table(previous);
+    recipe.min = previous.min || String(start);
+    recipe.max = previous.max || String(end);
+  }
   if (recipe) table(recipe);
   return { rows, source, digits, angles, duplicates, recipe };
 }

@@ -916,6 +916,7 @@ function selectStudy(study) {
 function detachChart(token) {
   const study = current().study;
   if (!study?.recipe.distance || token !== study.key + '-' + revision) return;
+  if (blocked(states.flatMap((s, i) => s.study === study ? [i] : []))) return;
   const { distance, ...recipe } = study.recipe;
   const copy = { ...study, recipe };
   change({ states: states.map((s) => s.study === study ? { ...s, study: copy } : s) },

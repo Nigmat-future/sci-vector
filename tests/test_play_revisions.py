@@ -54,11 +54,18 @@ def test_linked_distance_update(offline_tabs, tmp_path):
     with studio.expect_download() as csv:
         studio.get_by_role("button", name="Download saved rows").click()
     assert "2.299698" in csv.value.path().read_text(encoding="utf8")
+    studio.locator("#research .axis-lock").click()
+    expect(studio.locator("#research .plot-diff")).to_contain_text(
+        "Keep these axis limits"
+    )
+    studio.locator("#research .plot-review input").check()
+    studio.click("#research .solid")
     path = tmp_path / "source.project.json"
     saved = private(studio, path)
     model, chart = saved["meta"]["studies"]
     assert chart["recipe"]["distance"]["key"] == model["key"]
     assert not chart["edited"] and not model["edited"]
+    assert chart["recipe"]["min"] and chart["recipe"]["max"]
     assert "2.300" in studio.locator("#art").inner_text()
     studio.reload()
     studio.click("#projects")
@@ -83,6 +90,8 @@ def test_linked_distance_update(offline_tabs, tmp_path):
     studio.click("#research .solid")
     updated = private(studio, tmp_path / "updated.project.json")
     assert len(updated["meta"]["studies"][1]["recipe"]["csv"].splitlines()) == 4
+    for bound in ("min", "max"):
+        assert updated["meta"]["studies"][1]["recipe"][bound] == chart["recipe"][bound]
     studio.click("#undo")
     expect(studio.locator("#research")).to_contain_text("Distances changed")
     assert private(studio, tmp_path / "undo.json")["meta"]["studies"][1] == chart
@@ -257,6 +266,10 @@ def test_distance_identity_and_visibility(page):
       if(distanceStatus(chart,model).issue || !distanceStatus(chart,null).issue) return false;
       model.recipe.spatial.atoms[1][2] += 0.1;
       if(!distanceStatus(chart,model).notes.length) return false;
+      const fixed = pinTable(model,chart,false,true).recipe;
+      model.recipe.spatial.atoms[1][2] = 15;
+      if (!distanceStatus(fixed,model).issue.includes('axis')) return false;
+      if (!pinTable(model,fixed,false,false).recipe) return false;
       model.recipe.spatial.atoms.reverse();
       return distanceStatus(chart,model).issue.includes('identities changed');
     }""")

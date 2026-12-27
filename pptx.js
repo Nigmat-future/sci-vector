@@ -241,7 +241,7 @@ async function compress(blob) {
   return { method: 0, crc: ~crc, bytes };
 }
 
-async function zip(parts) {
+export async function zipPresentation(parts) {
   const files = [],
     directory = [];
   let offset = 0,
@@ -279,12 +279,12 @@ async function zip(parts) {
   return new Blob([...files, ...directory, end], { type: mime });
 }
 
-export async function pptx(graph) {
+export async function pptx(graph, widthMM) {
   // Match Sci Vector's 960 pt long edge (36 inches for posters), within
   // PowerPoint's 1–56 inch page limits. One point is 12,700 EMU.
   const short = Math.min(graph.w, graph.h),
     long = Math.max(graph.w, graph.h);
   if (!(short > 0 && long <= 56 * short)) throw new Error('Unsupported PowerPoint slide dimensions.');
-  const unit = Math.max((graph.poster ? 2592 : 960) / long, 72 / short) * 12700;
-  return zip(presentation(graph, unit));
+  const unit = widthMM ? widthMM * 36000 / graph.w : Math.max((graph.poster ? 2592 : 960) / long, 72 / short) * 12700;
+  return zipPresentation(presentation(graph, unit));
 }

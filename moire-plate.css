@@ -1,0 +1,12 @@
+.moire-plate text{fill:currentColor;stroke:none;text-anchor:middle}
+.moire-detail{font:500 1.9px var(--sans)}
+.moire-guide,.moire-ring,.moire-ruler line{stroke:currentColor;stroke-width:.17;fill:none}
+.moire-plate .moire-halo{fill:none;stroke:var(--paper);stroke-width:.53}
+.moire-ruler line{stroke-width:.24}
+.moire-ruler>circle{stroke:var(--paper);stroke-width:.22;fill:currentColor}
+.moire-ruler g circle{fill:var(--paper)}
+.moire-ruler text{font:italic 600 2.35px var(--serif)}
+@media(max-width:530px){
+  .moire-detail{font-size:2.85px}
+  .moire-ruler text{font-size:2.7px}
+}

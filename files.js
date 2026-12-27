@@ -19,18 +19,22 @@ export function saveTab(name, value) {
   }
 }
 
-export async function downloadFile(data, type, base) {
+export async function downloadFile(data, type, base, widthMM) {
   const file =
     type === 'pptx'
-      ? await (await import('./pptx.js')).pptx(data)
+      ? await (await import('./pptx.js')).pptx(data, widthMM)
       : type === 'svg'
-        ? toSVG(data)
+        ? toSVG(data, widthMM)
         : type === 'png'
           ? await toPNG(data)
           : new Blob([JSON.stringify(data)], { type: 'application/json' });
+  return saveBlob(file, type === 'json' ? 'graph.json' : base + '.' + type);
+}
+
+export function saveBlob(file, filename) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(file);
-  a.download = type === 'json' ? 'graph.json' : base + '.' + type;
+  a.download = filename;
   document.body.append(a);
   a.click();
   a.remove();

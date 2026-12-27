@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fcfcf8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="Compare three vesicle cuts at the same magnification. Inspect cargo 06 and save vector plates or three editable PowerPoint slides." />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+    <title>Vesicle sections · Sci Vector</title>
+    <link rel="canonical" href="https://nigmat-future.github.io/sci-vector/sections.html" />
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="play.css" />
+    <link rel="stylesheet" href="visual-studies.css" />
+    <script type="module" src="sections.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="identity" href="./">
+        <img src="sign.svg" alt="" width="36" height="36" />
+        <img class="wordmark" src="wordmark.svg" alt="Sci Vector" width="429" height="73" />
+      </a>
+      <nav aria-label="Visual studies">
+        <a href="crystals.html">Crystals</a>
+        <a href="sections.html" aria-current="page">Sections</a>
+        <a href="moire.html">Moiré</a>
+      </nav>
+    </header>
+    <main>
+      <section class="study" aria-labelledby="title">
+        <div class="caption">
+          <em>Fig. 1</em><h1 id="title">Vesicle sections</h1>
+          <button id="inspect" aria-pressed="false" disabled>Enlarge detail</button>
+        </div>
+        <div class="field" id="view" aria-busy="true">
+          <div id="frame"></div>
+          <p id="loading" role="status">Opening the section…</p>
+          <button id="retry" hidden>Try again</button>
+        </div>
+        <div id="cuts" class="options" role="group" aria-label="Cut offset">
+          <button value="shallow">Shallow <span>+0.55</span></button>
+          <button value="middle">Middle <span>0</span></button>
+          <button value="deep">Deep <span>−0.55</span></button>
+        </div>
+      </section>
+      <aside aria-label="Vesicle settings">
+        <div>
+          <h2>Rendering style</h2>
+          <div id="styles" role="group" aria-label="Rendering style">
+            <button value="focused">Two-tone focus</button>
+            <button value="original">Full colour</button>
+            <button value="etched">Hatched detail</button>
+          </div>
+        </div>
+        <div class="reading" role="status">
+          <h2 id="visibility">Observation field</h2>
+          <p id="observation">The circle tracks the same field in all three cuts.</p>
+        </div>
+        <div class="delivery">
+          <div class="formats">
+            <span>Current cut · 183 mm</span>
+            <button data-format="svg" disabled>SVG ↓</button>
+            <button data-format="pdf" disabled>PDF ↓</button>
+          </div>
+          <button class="solid" data-format="pptx" disabled>Three slides · PPTX
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v14m-5-5 5 5 5-5M4 16v5h16v-5" /></svg>
+          </button>
+          <p>Editable shapes and speaker notes, from shallow to deep in the selected style.</p>
+          <p class="message" role="status" id="saving"></p>
+        </div>
+      </aside>
+    </main>
+    <footer>
+      <span>Schematic · Cut offsets are in model units. Camera and lighting stay fixed.</span>
+      <a href="https://github.com/Nigmat-future/sci-vector/blob/main/docs/section-series.md" target="_blank" rel="noopener">How the cuts are drawn ↗</a>
+    </footer>
+    <noscript>Enable JavaScript to compare the three sections.</noscript>
+  </body>
+</html>

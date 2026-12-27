@@ -1,4 +1,5 @@
 import { referenceFor } from './complexes.js';
+import { namedLigands } from './ligand-names.js';
 
 // Public examples from PubChem. Selection works without a PubChem request.
 export const examples = [
@@ -35,6 +36,10 @@ export function classify(input, mode) {
   }
   if (mode === 'name' && (aliases.has(value.toLowerCase()) || referenceFor({ mode, value })))
     return { mode, value };
+  if (mode === 'name') {
+    const matches = namedLigands(value);
+    if (matches) return { mode, value, matches };
+  }
   if (/^(?:(?:pubchem\s+)?cid[\s:#]*)?\d+$/i.test(value)) {
     mode = 'cid';
     value = value.match(/\d+$/)[0];

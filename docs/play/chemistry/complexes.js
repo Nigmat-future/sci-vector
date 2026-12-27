@@ -81,6 +81,13 @@ export const metals = {
   Pd: [2.1, '775397'],
   Ru: [2.07, 'C74884'],
   Au: [2.14, 'CD8F0A'],
+  V: [2.07, '1D9484'],
+  Mo: [2.17, '307B83'],
+  Rh: [2.02, 'B9527D'],
+  W: [2.18, '687494'],
+  Re: [2.16, 'BB5651'],
+  Os: [2.16, '1D908E'],
+  Ir: [2.02, '967349'],
 };
 const elements = new Set('H B C N O F Si P S Cl Br I'.split(' '));
 const orders = new Set(['single', 'double', 'triple', 'aromatic']);

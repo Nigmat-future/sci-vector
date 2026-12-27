@@ -55,7 +55,8 @@
           spellcheck="false"
           maxlength="1600"
           aria-label="Compound name"
-          placeholder="Search PubChem by name"
+          placeholder="Compound or metal complex, e.g. carboplatin"
+          aria-controls="matches"
         />
         <button id="draw" class="solid">
           Draw <svg viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6" /></svg>
@@ -68,6 +69,7 @@
         Edit structure
       </button>
     </form>
+    <div id="matches" role="group" aria-label="Matching metal complexes" aria-live="polite" hidden></div>
     <noscript>Enable JavaScript to draw molecules in this browser.</noscript>
     <div class="progress">
       <p role="status" id="status">Loading the chemistry engine…</p>
@@ -132,7 +134,7 @@
       </aside>
     </main>
     <footer>
-      <span>SMILES and sketches stay here. Lookups use PubChem for names and CIDs, RCSB PDB for CCD IDs.</span>
+      <span>SMILES and sketches stay here. Outside the library, names and CIDs go to PubChem, CCD IDs to RCSB PDB.</span>
       <a
         id="credit"
         href="https://github.com/cheminfo/openchemlib-js"
@@ -165,9 +167,11 @@
         The 2D SMILES can contain separate fragments. Editing removes the reference geometry.
       </p>
       <p>
-        Choose <b>CCD</b> for another wwPDB ligand such as <a href="?ccd=HEC">HEC</a>.
-        This 3D-only view requires ideal MetalCoord coordinates and explicit coordination within one
-        supported single-metal component. Protein and solvent contacts are omitted.
+        In <b>Name</b>, try <a href="?ccd=QPT">carboplatin</a>, <a href="?ccd=CHL">chlorophyll b</a>,
+        <a href="?ccd=FC6">ferricyanide</a> or <a href="?ccd=NCO">六氨合钴(III)</a>.
+        Choose a suggested 3D structure with the arrow keys and Enter. Shared names show a list.
+        You can also enter a wwPDB ID under <b>CCD</b>. These 3D-only references use ideal MetalCoord
+        coordinates and explicit internal contacts. Protein and solvent contacts are omitted.
       </p>
       <p>
         Other 3D views use one computed OpenChemLib conformer. Unspecified stereochemistry may be assigned

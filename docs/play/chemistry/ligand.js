@@ -75,7 +75,38 @@ export function readLigand(text, id) {
     return [indexes.get(label), indexes.get(bond('atom_id_2')[i]), kind];
   });
   const spatial = geometry(atoms, bonds);
-  const metal = atoms[spatial.center][1];
+  const charge = field('pdbx_formal_charge');
+  return ligandRecord(id, spatial, {
+    name: (field('name') || id).replace(/\s+/g, ' ').trim(),
+    formula: (field('formula') || '').replace(/\s/g, ''),
+    charge: /^[-+]?\d{1,2}$/.test(charge) ? Number(charge) : null,
+    weight: Number(field('formula_weight')),
+  });
+}
+
+// Some CCD entries have no formal charge field even when the identity of
+// the ion is explicit. Keep unassigned charges unknown, including for salts.
+const ionCharges = {
+  FC6: -3,
+  NT3: -2,
+  PC4: -2,
+  '3G0': -2,
+  '6BP': -2,
+  NCO: 3,
+  NRU: 3,
+  TCN: -2,
+  AUC: -1,
+  R1Z: 2,
+  RLB: 2,
+  MGF: -1,
+  MF4: -2,
+  CQ4: -2,
+  MOO: -2,
+  REO: -1,
+};
+
+function ligandRecord(id, spatial, { name, title, formula, charge, weight }) {
+  const metal = spatial.atoms[spatial.center][1];
   const reference = {
     source: 'wwPDB CCD ' + id,
     href: 'https://www.rcsb.org/ligand/' + id,
@@ -87,17 +118,43 @@ export function readLigand(text, id) {
       ' contacts within ligand' +
       (spatial.hasH ? '' : ' · heavy atoms only'),
   };
-  const title = field('name') || id;
-  const charge = field('pdbx_formal_charge');
   return {
     ccd: id,
-    title: title.length <= 64 ? title : 'Ligand ' + id,
+    name,
+    title: title || (name.length <= 64 ? name : 'Ligand ' + id),
     reference,
     spatial,
-    formula: (field('formula') || '').replace(/\s/g, ''),
-    charge: /^[-+]?\d{1,2}$/.test(charge) ? Number(charge) : 0,
-    weight: Number(field('formula_weight')),
+    formula,
+    charge: charge ?? ionCharges[id] ?? null,
+    weight,
   };
+}
+
+// Only a heavy-atom model may omit hydrogens from the dictionary formula.
+export function matchesFormula({ atoms, hasH }, formula) {
+  const counts = new Map();
+  for (const [, e] of atoms) counts.set(e, (counts.get(e) || 0) + 1);
+  if (!/^(?:[A-Z][a-z]?\d*)+$/.test(formula)) return false;
+  for (const [, e, n] of formula.matchAll(/([A-Z][a-z]?)(\d*)/g)) {
+    if (e === 'H' && !hasH) continue;
+    if (counts.get(e) !== Number(n || 1)) return false;
+    counts.delete(e);
+  }
+  return counts.size === 0;
+}
+
+let models;
+export async function loadIndexed(entry, signal) {
+  if (!models) {
+    const response = await fetch(new URL('ligand-models.json', import.meta.url), { signal });
+    requireThat(response.ok, 'Could not load the metal complex library.');
+    models = await response.json();
+  }
+  const item = models[entry.id];
+  requireThat(item?.atoms && item.bonds, 'Missing ligand coordinates. Reload the library.');
+  const spatial = checkedComplex(item.atoms, item.bonds, entry);
+  requireThat(matchesFormula(spatial, entry.formula), 'Mismatched ligand formula.');
+  return ligandRecord(entry.id, spatial, { ...entry, charge: item.charge, weight: item.weight });
 }
 
 export async function loadLigand(id, signal) {

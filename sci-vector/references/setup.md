@@ -9,3 +9,9 @@ Extract a trusted package in a temporary folder outside the existing Skill. Resp
 - Start a new Codex session. Try “Use $sci-vector to draw a schematic vesicle cutaway for a talk and give me an editable PPTX.” The local sample uses no external assets.
 - Run the installed launcher with `--version` or `doctor`. Even an unprovisioned Python can run `python -S scripts/sci_vector.py doctor`. Check missing_by_task before repairing. OCR, FFmpeg and desktop Office affect recognition, MP4 and live verification respectively. An optional dependency warning does not invalidate other tasks.
 - A cached verification checks the executable, package paths, dependency timestamps and code changes. A runtime error invalidates it. The sample checks PNG, native groups and recipe round trip. Only report live Office verification when actually performed.
+
+## Updates
+
+In Windows Studio choose Tools → Manage → Updates. Checks are off by default. When enabled, Studio contacts GitHub at startup at most once every 24 hours. GitHub sees your IP address and request time. Set `SCI_VECTOR_NO_UPDATE_CHECK=1` to disable every update request. Settings are stored in `%LOCALAPPDATA%\Sci Vector\update.json`. Use `run.cmd update status` offline or `run.cmd update check` on request.
+
+Use the [latest release](https://github.com/Nigmat-future/sci-vector/releases/latest) for manual installation. Verify SHA-256 before opening unsigned packages. Back up projects before rolling back. To update the offline Skill, close Codex and use the new portable package's Install Skill.cmd. For an interrupted installation, read `.sci-vector-install/restore.txt` before retrying. The lightweight Skill needs a separate installation from the new ZIP. The updater never runs pip.

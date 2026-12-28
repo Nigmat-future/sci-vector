@@ -75,7 +75,8 @@ export async function files(){
   rename.append(el('summary','','Rename this project'),field('Project name',alias),
     button('Save name',()=>{if(!alias.value.trim()){alias.focus();return}
       S.change('/name',{name:alias.value.trim()},'files')},'quiet'));
-  panel.append(rename,el('p','hint','Sci Vector '+S.catalog.version+' · Local workspace'));
+  panel.append(rename,el('p','hint','Sci Vector '+S.catalog.version+' · Local workspace'),
+    button('Check for updates',()=>S.open('updates'),'quiet'));
   const list=el('div','projects');panel.append(list);
   const images=thumbnails();
   S.closePanel=images.close;

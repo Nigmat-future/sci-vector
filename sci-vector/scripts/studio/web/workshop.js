@@ -5,6 +5,7 @@ const discussion=()=>import('./exchange.js').then(m=>m.discussion());
 const extensions=()=>import('./exchange.js').then(m=>m.extensions());
 
 const pages={
+  updates:()=>import('./updates.js').then(m=>m.updates()),
   editions:()=>import('./variations.js').then(m=>m.variations('editions')),
   orbit:()=>import('./variations.js').then(m=>m.variations('orbit')),
   explorer:()=>import('./variations.js').then(m=>m.variations('explorer')),
@@ -40,7 +41,8 @@ const groups=[
     ['discussion','Revision notes','Compare versions and exchange comments']],
   ['Manage',
     ['transfer','Project transfer','Restore an archive or share a proof'],
-    ['extensions','Content packs','Install and manage local presets']]
+    ['extensions','Content packs','Install and manage local presets'],
+    ['updates','Updates','Check releases and manage backups']]
 ];
 export function tools(){
   const panel=heading('Workspace','Tools');

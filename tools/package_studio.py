@@ -192,6 +192,7 @@ def bundle(target: Path) -> None:
             options.extend(["--add-data", f"{f}:{f.parent.relative_to(SCRIPTS)}"])
         for package in (
             "studio",
+            "updates",
             "reconstruction",
             "motion",
             "narratives",
@@ -278,7 +279,37 @@ def bundle(target: Path) -> None:
         startup_art(staged / "_internal/studio")
         if sys.platform == "win32":
             match_ssl_runtime(staged / "_internal")
+            import subprocess
+            from updates.archive import inventory
             from harness.delivery import new_output
+
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "PyInstaller",
+                    "--name",
+                    "Sci Vector Updater",
+                    "--onedir",
+                    "--noupx",
+                    "--log-level",
+                    "WARN",
+                    "--workpath",
+                    work,
+                    "--specpath",
+                    work,
+                    "--distpath",
+                    str(dist),
+                    "--paths",
+                    str(SCRIPTS),
+                    "--icon",
+                    str(icon),
+                    str(ROOT / "tools/launch_updater.py"),
+                ],
+                check=True,
+            )
+            (dist / "Sci Vector Updater").rename(staged / "Updater")
+            inventory(staged)
 
             # Inherit the destination ACL instead of moving the private build ACL.
             with new_output(app) as output:

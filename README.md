@@ -1,6 +1,12 @@
 # Sci Vector
 
-## Sci Vector v1.5.0 · Cursor Swarm
+## Sci Vector v1.5.2 · Windows updates
+
+[Download Windows Studio](https://github.com/Nigmat-future/sci-vector/releases/download/v1.5.2/Sci-Vector-Windows.zip) · [Setup, privacy and recovery](docs/v1.5.2.md)
+
+Install this release in a fresh folder. For later versions, open **Tools → Manage → Updates**. Checks are off by default. Review the release and checksum before restarting. Installed Skills can be upgraded separately.
+
+### Sci Vector v1.5.0 · Cursor Swarm
 
 [Watch 32 cursors draw](https://sci-vector.pages.dev/swarm) · [Download both editable examples](https://github.com/Nigmat-future/sci-vector/releases/download/v1.5.0/Cursor-Swarm-examples.zip) · [Windows Studio](https://github.com/Nigmat-future/sci-vector/releases/download/v1.5.0/Sci-Vector-Windows.zip) · [Setup and downloads](docs/v1.5.0.md)
 
@@ -30,7 +36,7 @@ Use **Scientific object → Data chart · CSV** to place a [local interval plot 
 
 In [Chemistry](https://sci-vector.pages.dev/chemistry?cid=5702198&view=ball), select atoms, measure geometry and build a linked figure at 89 or 183 mm. From Studio, reopen Chemistry, Crystals or Molecules to update an object in place. [See the version notes](docs/v1.4.5.md) or [download the cisplatin example](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.5/CPT-example.zip).
 
-If you installed the superseded v1.5.1 build, follow the [upgrade instructions](docs/v1.5.0.md#upgrading) to move to v1.5.0.
+If you installed the superseded v1.5.1 build, follow the [upgrade instructions](docs/v1.5.2.md#upgrading) to move directly to v1.5.2.
 
 ### Browser and desktop workspaces
 

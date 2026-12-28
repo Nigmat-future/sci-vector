@@ -159,7 +159,9 @@ def api(root: Path, tools: APIRouter) -> APIRouter:
         variations,
     ):
         group.register(router, root)
-    live_session.register(router, tools, root)
+    from . import updates
+    active_swarm = live_session.register(router, tools, root)
+    updates.register(router, root, active_swarm)
 
     @router.post("/projects/{key}/remember")
     def remember(key: Key):

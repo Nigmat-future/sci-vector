@@ -6,6 +6,17 @@ Open Sci Vector.exe and leave its terminal running while you work.
 The editor opens in your default browser on this computer. If the tab
 does not open, copy the printed address into the browser.
 
+Updates
+
+    Choose Tools > Manage > Updates. Automatic checks are off by default.
+    If enabled, GitHub sees your IP address and request time at most once
+    per day at startup. Set SCI_VECTOR_NO_UPDATE_CHECK=1 to block requests.
+    Packages are unsigned. Check the source and checksum. Back up projects
+    and close other copies and terminals in this folder before restarting.
+    If interrupted, run Recover Sci Vector.cmd beside the application folder.
+    Upgrade the Skill separately after closing Codex.
+    https://github.com/Nigmat-future/sci-vector/releases/latest
+
 Cursor Swarm
 
     Double-click Start-Cursor-Swarm.cmd or choose Swarm in Studio.

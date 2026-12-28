@@ -269,7 +269,7 @@ def main():
         return doctor()
     import quick
     quick.register(sub)
-    modules = {"studio":"studio","reconstruct":"reconstruction","narratives":"narratives",
+    modules = {"update":"updates","studio":"studio","reconstruct":"reconstruction","narratives":"narratives",
                "publish":"publication","animate":"motion","structures":"structures",
                "scene":"composition","explode":"exploded","sculpt":"sculpt",
                "orbit":"spatial_motion","atlas":"structure_atlas","editions":"editions"}

@@ -76,7 +76,14 @@ def verify(exe: Path, sample: Path, out: Path):
                     expect(page.locator("#art #receptor-1")).to_be_visible(timeout=60000)
                     expect(version).to_have_text("Fig. 1", timeout=60000)
                     page.locator("[data-panel=tools]").click()
-                    expect(page.locator("[data-tool]")).to_have_count(13, timeout=20000)
+                    for tool in (
+                        "study editions atlas moire teaching orbit explorer panels proof "
+                        "reconstruct evidence discussion transfer extensions updates"
+                    ).split():
+                        expect(page.locator(f"[data-tool={tool}]")).to_have_count(1, timeout=20000)
+                    page.locator("[data-tool=updates]").click()
+                    expect(page.locator("#margin")).to_contain_text("Check now")
+                    page.locator("[data-panel=tools]").click()
                     page.locator("[data-tool=transfer]").click()
                     page.locator("#margin input[type=file]").set_input_files(archive)
                     expect(page.locator("#margin")).to_contain_text(

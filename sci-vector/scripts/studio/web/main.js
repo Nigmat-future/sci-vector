@@ -180,6 +180,7 @@ async function boot(){
   const data=chosen?await request('/api/projects/'+chosen.key):await request('/api/new',{kind:'sample'});
   await content;
   await S.load(data);
+  import('./updates.js').then(m=>m.announce()).catch(()=>{});
   if(new URLSearchParams(location.search).has('swarm')){
     window.history.replaceState(null,'',location.pathname);
     drawWithAgents();

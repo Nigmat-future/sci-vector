@@ -127,6 +127,11 @@ def install(target, current=False):
         raise ValueError("Use a regular Skill directory.")
     target = target.resolve()
     source = SOURCE.resolve()
+    if FROZEN and target.exists():
+        from updates.swap import running
+
+        if running(target):
+            raise ValueError("Close Codex and all running Skill commands first.")
     if (
         target.name != "sci-vector"
         or target.is_relative_to(source)
@@ -278,7 +283,7 @@ def installed():
     if models.is_dir():
         os.environ.setdefault("SCIVECTOR_MODEL", str(models))
     args = sys.argv[2:]
-    if args[:1] not in [["doctor"], ["--version"]]:
+    if args[:1] not in [["doctor"], ["--version"], ["update"]]:
         try:
             check(root)
         except (
@@ -297,7 +302,7 @@ def installed():
 
     del sys.argv[1]
     code = cli()
-    if code:
+    if code and args[:1] != ["update"]:
         (root / ".verified.json").unlink(missing_ok=True)
     return code
 
@@ -305,10 +310,10 @@ def installed():
 def main():
     if sys.argv[1:2] == ["run"]:
         args = sys.argv[2:]
-        if args[:1] not in [["doctor"], ["--version"]]:
+        if args[:1] not in [["doctor"], ["--version"], ["update"]]:
             check(SOURCE)
         rc = subprocess.call([*command(SOURCE), *args])
-        if rc:
+        if rc and args[:1] != ["update"]:
             (SOURCE / ".verified.json").unlink(missing_ok=True)
         return rc
     parser = argparse.ArgumentParser(description=__doc__)

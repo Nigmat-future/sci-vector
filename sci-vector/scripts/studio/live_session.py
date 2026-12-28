@@ -73,7 +73,7 @@ class Session:
         }
 
 
-def register(router: APIRouter, tools: APIRouter, root: Path) -> None:
+def register(router: APIRouter, tools: APIRouter, root: Path):
     sessions: dict[str, Session] = {}
     starting: set[str] = set()
 
@@ -200,6 +200,12 @@ def register(router: APIRouter, tools: APIRouter, root: Path) -> None:
         about = json.loads(head)["session"] | {"base": journal.current.parent}
         text = f'{{"session":{json.dumps(about)},"events":[{",".join(lines)}]}}'
         return Response(text, media_type="application/json")
+
+    def active():
+        return bool(starting) or any(s.running or (not s.applied and s.canvas.stack())
+                                     for s in sessions.values())
+
+    return active
 
 
 def budget(count: int) -> int:

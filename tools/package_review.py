@@ -106,6 +106,7 @@ def build(folder: Path):
             "The gallery includes complete editable examples. Choose Remix to edit a copy.\n"
             "For a private file, choose Open graph. AI editing has a separate entry point.\n"
             "Save a graph before closing the editor. Read CREDITS.md before reusing material.\n"
+            "For updates visit https://github.com/Nigmat-future/sci-vector/releases/latest. Keep the same browser profile, host and port 8736.\n"
             "The separate skill archive is for review and does not update your installation.\n",
             encoding="utf-8",
         )

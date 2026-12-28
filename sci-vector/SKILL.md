@@ -7,7 +7,9 @@ description: Create or revise scientific artwork in English or Chinese with Sci 
 
 Use one local workflow. Keep original evidence, files and manually edited slides intact. Respond in the user's language. Choose a new output folder for each delivery.
 
-## V1.5.0
+## V1.5.2
+
+Use `update status` for local information. Only run `update check` on request. To upgrade an installed Skill, close Codex and use the new portable Studio or its Install Skill.cmd. See [setup](references/setup.md#updates) for recovery and offline options.
 
 To collect edits made in PowerPoint or WPS, use Browser Studio's Export → PowerPoint round trip. Send the PPTX for edits and download the private project at once, because the returned file can only be matched with it. Merge titles, colours and layout after checking the preview. Never copy a moved data point or a retyped reading into a source table without evidence from the author. A regular PPTX export has no return IDs.
 

@@ -40,6 +40,13 @@ def application(folder: Path) -> FastAPI:
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
+    from .updates import Controller
+
+    app.state.tasks = tasks
+    app.state.updates = Controller(root)
+    app.state.writers = 0
+    app.state.closing = False
+
     @app.middleware("http")
     async def local(request: Request, call_next: RequestResponseEndpoint) -> Response:
         h = request.headers
@@ -64,7 +71,22 @@ def application(folder: Path) -> FastAPI:
                 or int(size) > MAX_UPLOAD
             ):
                 return JSONResponse({"detail": "Use one local file up to 72 MB."}, 413)
-        job_id = h.get("x-sv-job", "")
+        writing = request.method == "POST" and not request.url.path.startswith(
+            "/api/updates/"
+        )
+        if app.state.closing and request.method == "POST":
+            return JSONResponse({"detail": "Studio is restarting."}, 409)
+        if writing:
+            app.state.writers += 1
+        try:
+            response = await dispatch(request, call_next)
+        finally:
+            if writing:
+                app.state.writers -= 1
+        return response
+
+    async def dispatch(request, call_next):
+        job_id = request.headers.get("x-sv-job", "")
         if job_id and re.fullmatch("[a-f0-9]{32}", job_id) and request.method == "POST":
             if job_id in tasks:
                 return JSONResponse({"detail": "Task already running."}, 409)
@@ -134,7 +156,12 @@ def application(folder: Path) -> FastAPI:
 
 
 def serve(
-    workspace: Path, port: int = 0, browser: bool = True, *, swarm: bool = False
+    workspace: Path,
+    port: int = 0,
+    browser: bool = True,
+    *,
+    swarm: bool = False,
+    resume: bool = False,
 ) -> int:
     import uvicorn
 
@@ -142,7 +169,14 @@ def serve(
         raise ValueError("Invalid port.")
     app = application(workspace)
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.bind(("127.0.0.1", port))
+        try:
+            sock.bind(("127.0.0.1", port))
+        except OSError:
+            if not resume:
+                raise
+            sock.bind(("127.0.0.1", 0))
+            browser = True
+        app.state.port = sock.getsockname()[1]
         sock.listen(128)
         url = f"http://127.0.0.1:{sock.getsockname()[1]}/"
         if swarm:
@@ -158,6 +192,13 @@ def serve(
             log_level="warning",
             ws="none",
             timeout_keep_alive=4,
+            timeout_graceful_shutdown=15,
         )
-        uvicorn.Server(config).run(sockets=[sock])
+        app.state.server = uvicorn.Server(config)
+        app.state.updates.start()
+        try:
+            app.state.server.run(sockets=[sock])
+        finally:
+            app.state.updates.stop.set()
+            app.state.updates.discard()
     return 0

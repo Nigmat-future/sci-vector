@@ -54,7 +54,15 @@ jobs:
             Write-Warning 'Defender status unavailable on this runner.'
             '{"status":"unavailable"}' | Set-Content out/protection.json
           }
-      - run: python tools/check_update.py out/release/Sci-Vector-Windows.zip --report out/update-report.json
+      - name: Exercise the portable updater
+        shell: pwsh
+        run: |
+          # Hosted Windows may use an 8.3 alias for the runner profile.
+          # Use its canonical path, as required by the directory swap guard.
+          $folder = python -c "from pathlib import Path; import tempfile; print(Path(tempfile.gettempdir()).resolve())"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:TMPDIR = $env:TEMP = $env:TMP = $folder
+          python tools/check_update.py out/release/Sci-Vector-Windows.zip --report out/update-report.json
       - uses: actions/upload-artifact@v4
         with:
           name: Sci-Vector-${{ matrix.name }}

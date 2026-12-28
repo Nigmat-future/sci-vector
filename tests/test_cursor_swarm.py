@@ -31,6 +31,10 @@ def test_recorded_teams(page):
         dialog = page.get_by_role("dialog", name="Cursor swarm")
         expect(dialog.locator(".live-roster li")).to_have_count(32, timeout=15000)
         expect(dialog.locator(".live-info")).to_contain_text("8×")
+        rows = dialog.locator(".live-roster li")
+        first = rows.first.bounding_box()
+        following = rows.nth(2 if width < 860 else 1).bounding_box()
+        assert following["y"] >= first["y"] + first["height"] - 0.5
         dialog.get_by_label("Replay speed").select_option("16")
         expect(dialog.locator(".live-pen:not([hidden]) span").first).to_be_visible(timeout=10000)
         dialog.get_by_role("button", name="Close").click()

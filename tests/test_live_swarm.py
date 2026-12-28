@@ -728,9 +728,12 @@ def test_largest_team_fits_one_graph(team):
 
 
 @desktop.pytestmark
-def test_window_shows_every_cursor_and_applies_once(request, team, tmp_path):
+def test_window_shows_every_cursor_and_applies_once(request, team, tmp_path, monkeypatch):
     from playwright.sync_api import expect
+    from semantics import providers
 
+    # Match the fake team during client discovery on machines without either CLI.
+    monkeypatch.setattr(providers, "_client", lambda name, _: name)
     page = request.getfixturevalue("desktop_page")
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))

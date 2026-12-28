@@ -1,7 +1,7 @@
 """Transports for a model task. Every connection is explicit, single-request and bounded.
 
 `api` and `local` speak HTTP. `claude` and `codex` hand the question to the client
-the user has already signed in to, with its tools and personal settings turned off.
+the user has already signed in to. Drawing agents use the client's model settings.
 None of them reads a credential file, retries, or falls back to another provider.
 """
 
@@ -308,6 +308,8 @@ def _client(name: str, variable: str) -> str:
 
 
 def _run(command: list[str], text: str, folder: Path) -> str:
+    from harness.jobs import checkpoint, current
+
     # A client started by another agent session would otherwise join that session.
     env = {
         k: v
@@ -316,10 +318,36 @@ def _run(command: list[str], text: str, folder: Path) -> str:
     }
     flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     try:
-        done = subprocess.run(
-            command, input=text, cwd=folder, env=env, timeout=TIMEOUT, creationflags=flags,
-            capture_output=True, encoding="utf-8", errors="replace", check=False,
-        )  # fmt: skip
+        if current.get() is None:
+            done = subprocess.run(
+                command, input=text, cwd=folder, env=env, timeout=TIMEOUT, creationflags=flags,
+                capture_output=True, encoding="utf-8", errors="replace", check=False,
+            )  # fmt: skip
+        else:
+            from time import monotonic
+
+            checkpoint()
+            with subprocess.Popen(
+                command, cwd=folder, env=env, creationflags=flags,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                encoding="utf-8", errors="replace",
+            ) as child:
+                deadline = monotonic() + TIMEOUT
+                try:
+                    while True:
+                        checkpoint()
+                        try:
+                            output, _ = child.communicate(text, timeout=0.25)
+                            break
+                        except subprocess.TimeoutExpired:
+                            text = None
+                            if monotonic() >= deadline:
+                                raise
+                finally:
+                    if child.poll() is None:
+                        child.kill()
+                        child.communicate()
+                done = subprocess.CompletedProcess(command, child.returncode, output)
     except subprocess.TimeoutExpired:
         raise ModelError("The model client did not finish in time.") from None
     except OSError:
@@ -370,12 +398,18 @@ def _claude(task: Task[Any]) -> str:
 
 
 def _codex(task: Task[Any]) -> str:
-    """Codex in an empty read-only folder, without personal settings or a saved session."""
+    """Use a temporary read-only folder. Only the swarm opts in to the client profile."""
     with tempfile.TemporaryDirectory(prefix="sci-vector-") as tmp:
         folder = Path(tmp)
+        settings = ["--ignore-user-config", "--ignore-rules"]
+        if task.name.startswith("swarm."):
+            settings = [
+                "--disable", "shell_tool", "--disable", "apps", "--disable", "hooks",
+                "-c", 'web_search="disabled"',
+            ]
         command = [
             _client("codex", "SCI_VECTOR_CODEX"), "exec", "--ephemeral", "--skip-git-repo-check",
-            "--ignore-user-config", "--ignore-rules", "--no-subagents", "-s", "read-only",
+            *settings, "--no-subagents", "-s", "read-only",
             "--color", "never", "-C", str(folder), "-o", str(folder / "reply.txt"), "-",
         ]  # fmt: skip
         for i, p in enumerate(task.pictures, 1):

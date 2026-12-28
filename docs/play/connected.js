@@ -1,6 +1,9 @@
 // A separate page keeps remote providers out of the offline editor's policy.
 import { installAssistant } from './assistant.js';
-import { vector } from './drawing.js';
+import { loadDrawing, vector } from './drawing.js';
+import { transform } from './arrange.js';
+import { showSwarm } from './swarm.js';
+import { agentBriefs, example, showAgents } from './swarm-agents.js';
 import { forDisplay, validateGraph, validText } from './import-graph.js';
 
 const $ = (id) => document.getElementById(id);
@@ -39,8 +42,24 @@ function proposal(tools, edits) {
   return { render: () => vector(forDisplay(result)), apply: () => tools.apply(result, edits[0].id) };
 }
 
+function drawLayers(canvas, inventory, items, agent) {
+  const { w, h } = canvas;
+  const layers = items.map(({ key, x, y, size, text }, index) => {
+    const id = 'agent-' + agent + '-' + index;
+    if (key === 'text') {
+      const box = { x: x - w * 0.14, y: y - size * 0.6, w: w * 0.28, h: size * 1.2 };
+      const mark = { name: 'Label', text, box, size, fill: '151D28', family: 'sans' };
+      return { id, role: 'text', label: text, marks: [mark], frame: box };
+    }
+    const layer = transform(inventory[key], size / 400, x - size / 2, y - size / 2);
+    return { ...layer, id };
+  });
+  const data = validateGraph({ format: 'sci-vector.graph/1', title: '', w, h, layers });
+  return { layers, svg: vector(forDisplay(data)) };
+}
 
 async function start() {
+  const launchAgents = new URLSearchParams(location.search).has('agents');
   const response = await fetch('./import.html');
   if (!response.ok) throw Error('Could not open the figure editor.');
   const template = new DOMParser().parseFromString(await response.text(), 'text/html');
@@ -61,6 +80,7 @@ async function start() {
   const { modelTools } = await import('./import.js');
   const tools = modelTools();
   const open = bindAssistant(tools);
+  await installSwarm(tools, open, launchAgents);
 }
 
 function bindAssistant(tools) {
@@ -83,6 +103,36 @@ function bindAssistant(tools) {
   });
 }
 
+async function installSwarm(tools, open, launchAgents) {
+  let inventory;
+  const draw = async () => {
+    $('swarm').disabled = true;
+    try {
+      const canvas = await tools.agentCanvas();
+      if (!canvas) return;
+      inventory ??= await loadDrawing('./swarm-tools.svz');
+      if (document.querySelector('dialog[open]')) return;
+      const keys = Object.keys(inventory);
+      open({
+        example,
+        briefs: (text) => agentBriefs(text, keys),
+        replay: () => showSwarm(canvas.source, { label: 'Draw with agents', open: draw }),
+        start: (instruction, model, ask) => showAgents(canvas.source, {
+          tools: keys, instruction, model, ask,
+          render: (items, signal, agent) => drawLayers(canvas, inventory, items, agent),
+          apply: (results) => canvas.add(results.flatMap((r) => r.layers)),
+        }),
+      });
+    } catch (error) {
+      $('status').textContent = error.message;
+    } finally {
+      $('swarm').disabled = false;
+    }
+  };
+  $('swarm').title = 'Draw with agents or replay the drawing';
+  $('swarm').onclick = draw;
+  if (launchAgents) await draw();
+}
 
 // Open only at the Studio user's request. The local editor retains the graph,
 // history and project. The provider and pairing clients run in this document.

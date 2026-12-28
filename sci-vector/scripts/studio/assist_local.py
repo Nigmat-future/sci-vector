@@ -6,6 +6,7 @@ import json
 import os
 import re
 import socket
+from concurrent.futures import Future
 from contextlib import suppress
 from http.client import HTTPConnection, HTTPException
 from threading import Timer
@@ -50,7 +51,7 @@ def model_status() -> dict[str, str | bool]:
     }
 
 
-def _post(port: int, body: bytes) -> bytes:
+def _post(port: int, body: bytes, cancelled: Future | None = None) -> bytes:
     # HTTPConnection uses neither environment proxies nor a redirect handler.
     if len(body) > 1_100_000:
         raise EditError("Select fewer objects for the local model.")
@@ -66,6 +67,8 @@ def _post(port: int, body: bytes) -> bytes:
             with suppress(OSError):
                 sock.shutdown(socket.SHUT_RDWR)
 
+        if cancelled is not None:
+            cancelled.add_done_callback(lambda _: expire())
         stop = monotonic() + _TIMEOUT
         deadline = Timer(_TIMEOUT, expire)
         deadline.start()
@@ -113,6 +116,8 @@ def ask(
     content: str | list[dict[str, Any]],
     key: str,
     schema: dict[str, Any],
+    *,
+    cancelled: Future | None = None,
 ) -> list[Any]:
     """Accept a single JSON object containing exactly one named array."""
     port, model = config
@@ -135,7 +140,7 @@ def ask(
         },
     }
     body = json.dumps(request, allow_nan=False).encode("ascii")
-    data = _post(port, body)
+    data = _post(port, body, cancelled) if cancelled is not None else _post(port, body)
     try:
         reply = json.loads(data.decode("utf-8"), object_pairs_hook=_unique)
         (choice,) = reply["choices"]

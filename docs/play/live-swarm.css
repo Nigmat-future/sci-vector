@@ -1,0 +1,106 @@
+/* The shared canvas fills the window. The roster is a plain margin list, not a dashboard. */
+dialog.live {
+  width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: var(--bed); color: var(--ink); overflow: hidden;
+}
+dialog.live[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.live-bar {
+  display: flex; align-items: center; gap: 18px; padding: 0 22px; min-height: 58px;
+  background: var(--sheet); border-bottom: var(--hairline);
+}
+.live-bar img { height: 21px; width: auto; }
+[data-theme=dark] .live-bar img { filter: brightness(0) invert(.94); }
+.live-bar strong {
+  font: 540 1.28rem/1.2 var(--serif); padding: 3px 0 0 18px; border-left: var(--hairline);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.live-info { color: var(--muted); margin-left: auto; white-space: pre; font-variant-numeric: tabular-nums; }
+.live-actions { display: flex; align-items: center; gap: 8px; }
+.live-actions :is(button, select) { min-height: 36px; padding: 0 12px; font-weight: 550; }
+.live-actions select { background: var(--clear); border: 0; }
+.live .live-primary { background: var(--accent); color: var(--sheet); min-height: 38px; padding: 0 18px; font-weight: 600; }
+.live .live-primary:enabled:hover { background: var(--ink); color: var(--sheet); }
+.live-body { display: flex; min-height: 0; }
+.live-room { flex: 1; min-width: 0; container-type: size; display: grid; place-items: center; margin: 18px; }
+.live-stage {
+  position: relative; aspect-ratio: var(--aspect); width: min(100cqw, calc(100cqh * var(--aspect)));
+  background: #fcfcf8; color-scheme: light; isolation: isolate; box-shadow: 0 0 0 1px var(--hair);
+}
+.live-stage > :is(canvas, svg) { position: absolute; display: block; pointer-events: none; }
+.live-stage > :is(.live-base, .live-art) { inset: 0; width: 100%; height: 100%; }
+.live-roster {
+  width: 232px; flex: none; margin: 0; padding: 14px 20px 14px 4px; list-style: none;
+  display: grid; align-content: start; grid-auto-rows: minmax(0, 32px); overflow-y: auto;
+}
+.live-roster li {
+  display: grid; grid-template-columns: 10px 52px minmax(0, 1fr); gap: 0 9px; align-items: center;
+  position: relative; font-size: .8125rem; line-height: 1.25; border-bottom: var(--hairline); min-height: 26px;
+}
+.live-roster li::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--pen); }
+.live-roster b { font-weight: 620; }
+.live-roster span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-roster i {
+  position: absolute; inset: auto 0 -1px; height: 2px; background: var(--pen); transform-origin: 0 50%; scale: 0 1;
+  transition: scale .4s;
+}
+.live-roster [data-state=waiting] { opacity: .55; }
+.live-roster [data-state=failed] span { color: var(--danger); }
+
+/* The tip of the arrow is the exact point on the canvas. */
+.live-pen {
+  position: absolute; z-index: 200000; width: 0; height: 0; pointer-events: none;
+  filter: drop-shadow(0 1px 2px #0009); transition: opacity .3s;
+}
+.live-pen::before, .live-pen::after {
+  content: ""; position: absolute; width: 17px; height: 20px; background: #fff;
+  clip-path: polygon(0 0, 100% 57%, 53% 63%, 28% 100%);
+}
+.live-pen::after { background: var(--pen); transform: translate(1.6px, 2.2px) scale(.78); transform-origin: 0 0; }
+.live-pen span {
+  position: absolute; top: 16px; left: 11px; padding: 1px 7px 2px; border-radius: 2px 9px 9px; white-space: nowrap;
+  background: var(--pen); color: #10141d; font: 640 12px/1.35 var(--sans);
+}
+.live-pen.saying { z-index: 200001; }
+.live-pen.saying span { white-space: normal; width: max-content; max-width: 230px; font-weight: 540; padding: 4px 9px 5px; }
+/* Notes often open with the reader's name, so the writer's name comes first. */
+.live-pen.saying b { display: block; font-weight: 720; }
+.live-pen.west { transform: scaleX(-1); }
+.live-pen.west span { transform: scaleX(-1); border-radius: 9px 2px 9px 9px; }
+.live-pen.north { scale: 1 -1; }
+.live-pen.north span { scale: 1 -1; }
+.live-finder {
+  position: absolute; z-index: 199999; pointer-events: none; animation: live-finder .9s ease-out both;
+  --c: var(--pen) 0 14px, #0000 0 calc(100% - 14px), var(--pen) 0;
+  border: 1.5px solid #0000;
+  background: linear-gradient(90deg, var(--c)) top / 100% 1.5px no-repeat, linear-gradient(90deg, var(--c)) bottom / 100% 1.5px no-repeat,
+    linear-gradient(var(--c)) left / 1.5px 100% no-repeat, linear-gradient(var(--c)) right / 1.5px 100% no-repeat;
+}
+@keyframes live-finder { 0% { opacity: 0; scale: 1.05; } 25%, 60% { opacity: .85; scale: 1; } 100% { opacity: 0; } }
+
+.live-setup { width: min(620px, 100%); margin: auto; padding: 24px; display: grid; gap: 20px; overflow-y: auto; max-height: 100%; }
+.live-setup label { display: grid; gap: 8px; font-weight: 600; }
+.live-setup textarea {
+  resize: vertical; padding: 12px 14px; border: 1px solid var(--rule); background: var(--white);
+  font: 400 1.05rem/1.5 var(--sans);
+}
+.live-setup textarea::placeholder { color: var(--muted); }
+.live-setup input[type=range] { accent-color: var(--accent); width: 100%; margin: 0; }
+.live-crowd { display: flex; flex-wrap: wrap; gap: 5px 7px; min-height: 45px; align-content: start; }
+.live-crowd i { width: 15px; height: 18px; background: var(--pen); clip-path: polygon(0 0, 100% 57%, 53% 63%, 28% 100%); }
+.live-setup fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 22px; align-items: center; }
+.live-setup legend { float: left; font-weight: 600; margin-right: 22px; padding: 0; }
+.live-setup fieldset label { display: flex; align-items: center; gap: 7px; font-weight: 480; min-height: 32px; }
+.live-setup fieldset input { accent-color: var(--accent); margin: 0; }
+.live-note { color: var(--muted); max-width: 62ch; }
+.live-note.error { color: var(--danger); }
+.live-setup .live-primary { min-height: 46px; font-size: 1.02rem; }
+.live-link { justify-self: start; color: var(--link); min-height: 32px; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 860px) {
+  .live-body { flex-direction: column; }
+  .live-room { margin: 10px; }
+  .live-roster { width: auto; max-height: 34%; padding: 6px 14px; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .live-bar { flex-wrap: wrap; gap: 4px 12px; padding: 8px 14px; }
+  .live-bar img { display: none; }
+  .live-bar strong { border: 0; padding: 0; }
+}
+@media print { dialog.live { display: none; } }

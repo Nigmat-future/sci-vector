@@ -13,7 +13,9 @@ SCRIPTS = ROOT / "sci-vector" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from harness.graph import Graph
+from harness.motifs import catalog
 from harness.scene import Box
+from studio.author import Insert, blank, insert
 from studio.detail import DetailSettings, Placement, _bounds
 from studio.edit import apply
 from studio.pigment import primary
@@ -97,6 +99,18 @@ def artwork() -> bytes:
     )
 
 
+def swarm_tools() -> bytes:
+    """The same native vector tools used by Studio, at one reference size."""
+    sheet = blank(width=400, height=400)
+    layers = {}
+    for item in catalog():
+        key = item["id"]
+        result = insert(sheet, Insert(key=key, size=400))
+        layer = result.sheet.graph.layers[-1]
+        layers[key] = layer.model_dump(mode="json", exclude_defaults=True)
+    return gzip.compress(json.dumps(layers, separators=(",", ":")).encode(), mtime=0)
+
+
 def build(destination: Path) -> None:
     destination.mkdir(exist_ok=True, parents=True)
     web = SCRIPTS / "studio" / "web"
@@ -105,8 +119,24 @@ def build(destination: Path) -> None:
         if source.name.endswith((".woff2", "-LICENSE.txt")):
             copyfile(source, destination / "fonts" / source.name)
     copyfile(ROOT / "LICENSE", destination / "LICENSE.txt")
-    for name in ("sign.svg", "icon.svg", "wordmark.svg"):
+    for name in (
+        "sign.svg",
+        "icon.svg",
+        "wordmark.svg",
+        "swarm.js",
+        "swarm.css",
+        "swarm-agents.js",
+        "live-board.js",
+        "live-swarm.css",
+    ):
         copyfile(web / name, destination / name)
+    # The public viewer only needs the recorded canvas and playback controls.
+    player = (web / "live-swarm.js").read_text(encoding="utf8")
+    replay, boundary, _ = player.partition("export async function showLive(")
+    if not boundary or "export function showRecording(" not in replay:
+        raise ValueError("Check the shared replay player before publishing.")
+    (destination / "recording.js").write_text(replay.rstrip() + "\n", encoding="utf8")
+    (destination / "swarm-tools.svz").write_bytes(swarm_tools())
     data = artwork()
     (destination / "vesicle.svz").write_bytes(data)
     print(f"Built {destination} ({len(data):,} bytes of compressed artwork)")

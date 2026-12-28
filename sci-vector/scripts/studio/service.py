@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Final
 from zipfile import BadZipFile
 
-from fastapi import FastAPI, Request, Response
+from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -126,12 +126,16 @@ def application(folder: Path) -> FastAPI:
         RuntimeError,
     ):
         app.add_exception_handler(kind, failure)
-    app.include_router(api(root))
+    tools = APIRouter()
+    app.include_router(api(root, tools))
+    app.include_router(tools)
     app.mount("/assets", StaticFiles(directory=ASSETS), name="assets")
     return app
 
 
-def serve(workspace: Path, port: int = 0, browser: bool = True) -> int:
+def serve(
+    workspace: Path, port: int = 0, browser: bool = True, *, swarm: bool = False
+) -> int:
     import uvicorn
 
     if not 0 <= port <= 65535:
@@ -141,6 +145,8 @@ def serve(workspace: Path, port: int = 0, browser: bool = True) -> int:
         sock.bind(("127.0.0.1", port))
         sock.listen(128)
         url = f"http://127.0.0.1:{sock.getsockname()[1]}/"
+        if swarm:
+            url += "?swarm=1"
         print(f"Sci Vector   {url}\n{workspace.resolve()}", flush=True)
         if browser:
             webbrowser.open(url, new=2)

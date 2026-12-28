@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import sys
+from concurrent.futures import Future
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
 
-from fastapi import APIRouter, Body, Query, Response
+from fastapi import APIRouter, Body, Query, Request, Response
 from fastapi.responses import FileResponse
 from harness.exports import svg_text
 from harness.glyphs import THEMES
@@ -21,7 +23,7 @@ from pydantic import Field
 from reconstruction import Correction
 from reconstruction.model import MAX_EDITS
 
-from . import drafts
+from . import drafts, live_session, swarm
 from ._evidence import name_evidence
 from .advice import Suggestion, question
 from .author import Insert, icon, insert
@@ -122,7 +124,7 @@ class MotionBrief(Guarded):
     prompt: str = Field(min_length=1, max_length=1600)
 
 
-def api(root: Path) -> APIRouter:
+def api(root: Path, tools: APIRouter) -> APIRouter:
     from bootstrap import VERSION
 
     from . import (
@@ -157,6 +159,7 @@ def api(root: Path) -> APIRouter:
         variations,
     ):
         group.register(router, root)
+    live_session.register(router, tools, root)
 
     @router.post("/projects/{key}/remember")
     def remember(key: Key):
@@ -205,6 +208,7 @@ def api(root: Path) -> APIRouter:
             "themes": list(THEMES),
             "profiles": profiles(),
             "assistance": model_status(),
+            "swarm": swarm.connections(),
         }
 
     @router.get("/icons/{name}")
@@ -539,6 +543,43 @@ def api(root: Path) -> APIRouter:
                 pass
         saved = restore(folder, body.target, expected=body.expected)
         return snapshot(folder, transition=(saved.head, before) if before else None)
+
+    @router.post("/swarm/turn")
+    async def drawing_turn(request: Request, body: swarm.Turn):
+        from .jobs import Job, current
+
+        job = Job()
+        token = current.set(job)
+        cancelled = Future()
+        try:
+            task = asyncio.create_task(asyncio.to_thread(swarm.generate, body, cancelled))
+            while not task.done():
+                await asyncio.wait([task], timeout=0.2)
+                if not task.done() and await request.is_disconnected():
+                    job.cancelled = True
+                    cancelled.cancel()
+                    break
+            return await task
+        finally:
+            job.cancelled = True
+            cancelled.cancel()
+            current.reset(token)
+
+    @router.post("/projects/{key}/swarm")
+    def swarm_layers(key: Key, body: swarm.Batch):
+        folder = project(root, key)
+        journal = index(folder)
+        if journal.head != body.expected:
+            raise EditError("The figure changed. Reload before drawing.")
+        sheet = read(folder, journal, body.expected)
+        batch = swarm.compose(sheet, body.items)
+        if body.preview:
+            return Response(
+                svg_text(batch.sheet.visible(only=set(batch.changed))),
+                media_type="image/svg+xml",
+            )
+        replace_sheet(folder, batch, title="Cursor swarm", expected=body.expected)
+        return snapshot(folder)
 
     @router.post("/projects/{key}/add")
     def add(key: Key, body: Add):

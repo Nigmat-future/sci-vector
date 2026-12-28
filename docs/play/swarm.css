@@ -1,0 +1,172 @@
+/* The plate retains its own inks in either workspace theme. */
+dialog.swarm {
+  width: min(1060px, 94vw);
+  max-height: 94dvh;
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid var(--cut, var(--hair));
+  background: var(--paper, var(--sheet));
+  color: var(--ink);
+  box-shadow: 0 18px 75px #10162b35;
+}
+dialog.swarm::backdrop { background: #0d162a73; }
+.swarm-top, .swarm-controls, .swarm-job, .swarm-team {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 14px;
+  font: 450 14px/1.35 var(--sans, sans-serif);
+}
+.swarm-top {
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--pale, var(--hair));
+}
+.swarm-top strong { font: 600 24px/1.25 var(--serif, serif); padding-top: 4px; }
+.swarm-top span, .swarm-counter { color: var(--soft, var(--muted)); }
+.swarm-top button { margin-left: auto; min-height: 36px; }
+.swarm-top .swarm-live, .agent-row button { color: var(--blue, var(--accent)); font-weight: 600; }
+.swarm-live + .swarm-close { margin-left: 0; }
+.swarm-model { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.swarm-top strong, .swarm-top button { flex: none; }
+.swarm-stage {
+  position: relative;
+  aspect-ratio: var(--aspect);
+  margin: auto;
+  background: #fff;
+  color-scheme: light;
+  isolation: isolate;
+  overflow: hidden;
+}
+dialog.swarm .swarm-stage {
+  width: min(100%, calc((94dvh - 195px) * var(--aspect)));
+  min-width: min(210px, 100%);
+}
+.swarm-stage > svg { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+.swarm-pen {
+  pointer-events: none;
+  position: absolute;
+  width: 0;
+  height: 0;
+  filter: drop-shadow(0 1px 1px #17223c42);
+}
+.swarm-pen::before, .swarm-pen::after {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 23px;
+  background: white;
+  clip-path: polygon(0 0, 100% 57%, 53% 63%, 28% 100%);
+}
+.swarm-pen::after { transform: scale(0.74); background: var(--pen); }
+.swarm-pen span {
+  position: absolute;
+  top: 18px;
+  left: 13px;
+  padding: 4px 10px;
+  color: white;
+  background: var(--pen);
+  border-radius: 3px 10px 10px;
+  font: 600 13px/1.25 var(--sans, sans-serif);
+  letter-spacing: 0.01em;
+}
+.swarm-pen.west { transform: scaleX(-1); }
+.swarm-pen.west span { transform: scaleX(-1); border-radius: 10px 3px 10px 10px; }
+.swarm-pen.north { scale: 1 -1; }
+.swarm-pen.north span { scale: 1 -1; }
+.swarm-team { padding: 14px 18px; border-block: 1px solid var(--pale, var(--hair)); }
+.swarm-job { flex: 1; gap: 7px; font-size: 13px; }
+.swarm-job::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--pen);
+  flex: none;
+}
+.swarm-job b { font-weight: 650; }
+.swarm-job span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--soft, var(--muted));
+}
+.swarm-controls { padding: 10px 18px; }
+.swarm-controls button {
+  background: var(--ink);
+  color: var(--paper, var(--sheet));
+  padding: 0;
+  font: inherit;
+  min-height: 36px;
+  min-width: 75px;
+  border: 0;
+  cursor: pointer;
+}
+.swarm-controls button:enabled:hover { background: var(--blue, var(--accent)); color: var(--paper, var(--sheet)); }
+.swarm-controls input { flex: 1; min-width: 30px; margin: 0; accent-color: var(--blue, var(--accent)); cursor: pointer; }
+.swarm-controls select { font: inherit; color: inherit; background: transparent; border: 0; min-height: 36px; cursor: pointer; }
+.swarm-counter { font-variant-numeric: tabular-nums; font-size: 13px; }
+@media (max-width: 760px) {
+  .swarm-team { flex-wrap: wrap; gap: 9px 12px; }
+  .swarm-job { flex: 1 0 40%; }
+  .swarm-controls, .swarm-top, .swarm-team { padding-inline: 10px; gap: 8px; }
+  .swarm-top strong { font-size: 20px; }
+  .swarm-top span { font-size: 12px; }
+}
+@media (max-width: 520px) {
+  .swarm-stage { --pen-scale: 0.8; }
+  .swarm-pen { zoom: var(--pen-scale); }
+  .swarm-counter { display: none; }
+}
+dialog.agents .swarm-stage { width: min(100%, calc((94dvh - 340px) * var(--aspect))); }
+.swarm-providers {
+  display: flex;
+  gap: 6px 21px;
+  flex-wrap: wrap;
+  padding: 6px 18px 0;
+  font: 500 14px/1.4 var(--sans);
+}
+.swarm-providers button { min-height: 34px; border-bottom: 2px solid transparent; }
+.swarm-providers [aria-pressed=true] { color: var(--accent); border-color: currentColor; }
+.agent-instruction {
+  display: block;
+  resize: vertical;
+  width: calc(100% - 36px);
+  margin: 12px 18px;
+  padding: 8px 10px;
+  color: inherit;
+  font: 450 15px/1.4 var(--sans);
+  border: 1px solid var(--cut, var(--hair));
+  background: var(--field, var(--white));
+}
+.agent-instruction:read-only { background: transparent; border-color: transparent; padding-inline: 0; }
+.agent-roster, .agent-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--pale, var(--hair));
+  font: 450 14px/1.4 var(--sans);
+}
+.agent-row { border-top: 2px solid var(--pen); padding-top: 6px; overflow-wrap: anywhere; }
+.agent-row b { font-weight: 650; }
+.agent-row small { margin-left: 8px; font-size: 13px; font-weight: 450; }
+.agent-row span, .agent-row small, .agent-notice { color: var(--soft, var(--muted)); }
+.agent-row span { display: block; font-size: 13px; }
+.agent-actions { display: flex; align-items: center; flex-wrap: wrap; }
+.agent-notice { flex: 1 1 230px; overflow-wrap: anywhere; }
+.agent-actions button { min-height: 38px; font-weight: 550; }
+.agent-actions .agent-primary { padding: 0 16px; background: var(--blue, var(--accent)); color: white; }
+.agent-actions .agent-primary:enabled:hover { background: var(--ink); color: var(--paper, var(--sheet)); }
+:root[data-dark] .agent-primary { color: var(--paper); }
+@media (max-width: 660px) {
+  .agent-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .agent-actions, .agent-roster { padding: 10px; gap: 8px; }
+  .agent-notice { flex-basis: 100%; }
+  .swarm-top:has(.swarm-live) { flex-wrap: wrap; }
+  .swarm-top:has(.swarm-live) span { display: none; }
+}
+@media (max-width: 410px) {
+  .swarm-top:has(.swarm-live) strong { font-size: 17px; }
+  .swarm-top:has(.swarm-live) button { font-size: 12px; }
+}
+@media print { dialog.swarm { display: none; } }

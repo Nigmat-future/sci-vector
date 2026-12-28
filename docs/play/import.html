@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="application-name" content="Sci Vector Studio 1.4.8" />
+    <meta name="application-name" content="Sci Vector Studio 1.5.0" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#fcfcf8" />
     <meta
@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="play.css" />
     <link rel="stylesheet" href="import.css" />
     <link rel="stylesheet" href="workbench.css" />
+    <link rel="stylesheet" href="swarm.css" />
     <link rel="stylesheet" href="projects.css" />
     <link rel="stylesheet" href="science.css" />
     <link rel="stylesheet" href="review.css" />
@@ -39,6 +40,8 @@
       <nav aria-label="Drawing">
         <button id="projects" aria-label="Projects" data-glyph="folder" title="Projects and local saving"><span>Projects</span></button>
         <button id="open" data-glyph="open" title="Open a graph, project, table or returned PowerPoint" aria-label="Open graph" disabled><span>Open graph</span></button>
+        <button id="swarm" data-glyph="swarm" aria-haspopup="dialog" aria-label="Cursor swarm"
+          title="Cursor swarm · Replay the drawing with named cursors" disabled><span>Cursor swarm</span></button>
         <button
           id="theme"
           aria-label="Dark workspace"
@@ -66,6 +69,7 @@
         <aside id="tool-shelf" aria-label="Drawing tools">
           <h2>Drawing tools</h2>
           <div id="start-tools"></div>
+          <p><a href="swarm.html" target="_blank" rel="noopener">Watch 32 cursors draw ↗</a></p>
           <p>Choose <b>Open in Studio</b> in the tool to edit its layers here.</p>
           <details open>
             <summary>Example studies</summary>

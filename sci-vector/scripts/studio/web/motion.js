@@ -1,6 +1,56 @@
 import { $,S,el,input,field,row,select,button,heading,root,request,work,note,current } from './ui.js';
 import { player } from './player.js';
+import { showSwarm } from './swarm.js';
+import { showAgents } from './swarm-agents.js';
+import { showLive, showRecording } from './live-swarm.js';
+import { drawingCopy } from './swarm.js';
+import { parsed,selectObjects } from './stage.js';
 import { deliver } from './export.js';
+
+// Many cursors on one canvas. Each is a separate session of the user's own client.
+export function drawWithAgents(){
+  const path=root(), expected=S.doc.revision;
+  const { codex,claude }=S.catalog.swarm;
+  return showLive({
+    source:()=>drawingCopy($('art').firstElementChild),
+    connections:{codex,claude},
+    limit:{codex:32,claude:32},
+    api:{
+      current:()=>request(path+'/live'),
+      begin:body=>request(path+'/live',{expected,...body}),
+      events:(id,after)=>request('/api/live/'+id+'?after='+after),
+      stop:id=>request('/api/live/'+id+'/stop',{}),
+      discard:id=>request('/api/live/'+id+'/discard',{}),
+      apply:id=>request('/api/live/'+id+'/apply',{}),
+    },
+    apply:async(doc)=>{
+      if(root()!==path)return;
+      await S.load(doc);
+      selectObjects([]);  // Show the finished picture without hundreds of outlines.
+    },
+    quick:drawPanels,
+  }).catch(error=>note(error.message,true));
+}
+
+function drawPanels(){
+  const path=root(), expected=S.doc.revision;
+  showAgents($('art').firstElementChild,{
+    tools:S.catalog.items.map(o=>o.id),
+    connections:S.catalog.swarm,
+    ask:({data},signal,provider,instruction)=>request('/api/swarm/turn',{
+      agent:data.agent,provider,instruction,draft:data.draft,
+    },'json',signal),
+    render:async(items,signal)=>({
+      svg:parsed(await request(path+'/swarm',{expected,items,preview:true},'text',signal)),
+    }),
+    apply:async(results)=>{
+      if(root()!==path||S.doc.revision!==expected)throw Error('Reopen the current figure first.');
+      const items=results.flatMap(r=>r.items);
+      const doc=await request(path+'/swarm',{expected,items,preview:false});
+      await S.load(doc);
+    },
+  });
+}
 
 export async function motion(){
   const panel=heading('Motion','Sequence');
@@ -36,7 +86,25 @@ export async function motion(){
       note('Check the preview before saving. Your saved sequence is unchanged.');
     });
   },'outlined wide');
-  panel.append(transport,summary,field('Describe motion',prompt),generate,decision);
+  const live={label:'Draw with agents',open:()=>{
+    if(S.preview)preview.restore();
+    drawWithAgents();
+  }};
+  const agents=button(live.label,live.open,'outlined wide','pen');
+  agents.setAttribute('aria-haspopup','dialog');
+  const swarm=button('Cursor swarm',async()=>{
+    if(S.preview)preview.restore();
+    // A drawing made by live agents replays exactly as it was recorded.
+    const recorded=await request(root()+'/recording').catch(()=>null);
+    if(recorded){
+      const before=recorded.session.base&&await request(root()+'/art?revision='+recorded.session.base,undefined,'text');
+      return showRecording(recorded,before?drawingCopy(parsed(before)):undefined);
+    }
+    showSwarm($('art').firstElementChild,live);
+  },'outlined wide','play');
+  swarm.setAttribute('aria-haspopup','dialog');
+  swarm.title='Replay the drawing with named cursors';
+  panel.append(agents,swarm,transport,summary,field('Describe motion',prompt),generate,decision);
   show(saved);
   function save(value){
     return work('Saving the animation…',async()=>{

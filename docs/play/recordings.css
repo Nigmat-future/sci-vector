@@ -1,0 +1,45 @@
+.recordings { max-width: 1550px; height: auto; }
+.recordings main { display: block; padding: 0 0 3rem; height: auto; max-height: none; }
+.recordings .intro {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: clamp(32px, 4vw, 68px) 0 clamp(20px, 2.5vw, 42px); gap: 16px;
+}
+.recordings h1 { font: 470 clamp(3rem, 6.5vw, 7.5rem)/1 var(--serif); letter-spacing: -.046em; }
+.recordings h1 i, .recordings main a { color: var(--blue); }
+.recordings p { font: 420 1.03rem/1.55 var(--sans); color: var(--soft); max-width: 59ch; }
+.recordings .intro p { max-width: min(45%, 47ch); }
+.recordings :is(.pair, .notes) { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 3vw, 56px); }
+.recordings article { min-width: 0; }
+.recordings [data-take] { display: block; width: 100%; position: relative; }
+.recordings [data-take] img { display: block; width: 100%; height: auto; }
+.recordings [data-take] span {
+  display: flex; align-items: center; gap: 10px; position: absolute; bottom: 15px; left: 15px;
+  padding: 10px 18px; background: var(--paper); color: var(--ink); font: 560 .95rem/1.4 var(--sans);
+}
+.recordings [data-take] span::before { content: ""; border: 6px solid transparent; border-left: 10px solid currentColor; border-right: 0; }
+.recordings [data-take]:is(:hover, :focus-visible) span { background: var(--blue); color: var(--paper); }
+.recordings .credit {
+  display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  margin: 17px 0 9px; color: var(--soft); font-size: .88rem;
+}
+.recordings .credit strong { font-weight: 600; color: var(--blue); }
+.recordings h2 { font: 490 clamp(1.7rem, 2.65vw, 3.1rem)/1.13 var(--serif); letter-spacing: -.02em; }
+.recordings .notes { margin-top: var(--space); padding-top: 24px; border-top: var(--rule); }
+.recordings .notes h2 { font: 600 1.03rem/1.4 var(--sans); letter-spacing: normal; }
+.recordings .notes p { margin: 6px 0; }
+.recordings .notes a { display: inline-block; margin: 6px 20px 0 0; }
+.recordings main [role=status]:not(:empty) { margin-top: 1em; color: #932d28; }
+.recordings .live {
+  --bed: #e9eae6; --sheet: var(--paper); --hairline: var(--hair);
+  --muted: var(--soft); --clear: #e5e8ee;
+}
+.recordings .live-bar { justify-content: start; padding-block: 8px; }
+@media (max-width: 760px) {
+  .recordings .intro { flex-direction: column; align-items: flex-start; }
+  .recordings .intro p { max-width: 52ch; }
+  .recordings :is(.pair, .notes) { grid-template-columns: 1fr; gap: 32px; }
+  .recordings .mast { flex-wrap: wrap; gap: 12px; }
+  .recordings .identity { font-size: 28px; }
+  .recordings .credit { font-size: .8rem; }
+  .recordings .live-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

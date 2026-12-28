@@ -279,6 +279,7 @@ def main():
         "colour-proof": "figure_tools.colour_proof",
         "journal-sheet": "figure_tools.journal_sheet",
         "layer-explorer": "figure_tools.layer_explorer",
+        "swarm": "figure_tools.swarm",
     })
     try:
         from importlib import import_module

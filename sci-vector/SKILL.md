@@ -1,13 +1,13 @@
 ---
 name: sci-vector
-description: Create or revise scientific artwork in English or Chinese with Sci Vector. Use for editable PowerPoint, existing slides and schematic images, sculpted 2.5D illustrations and cutaways, spatial recipes, exploded layers, PDB structures, manuscript evidence, Paper Harness, journal preflight, animation and Studio.
+description: Create or revise scientific artwork in English or Chinese with Sci Vector. Use for Cursor Swarm (鼠标蜂群), parallel drawing in Codex or Claude Code, editable PowerPoint, existing slides and schematic images, sculpted 2.5D illustrations and cutaways, spatial recipes, exploded layers, PDB structures, manuscript evidence, Paper Harness, journal preflight, animation and Studio.
 ---
 
 # Sci Vector
 
 Use one local workflow. Keep original evidence, files and manually edited slides intact. Respond in the user's language. Choose a new output folder for each delivery.
 
-## V1.4.8
+## V1.5.0
 
 To collect edits made in PowerPoint or WPS, use Browser Studio's Export → PowerPoint round trip. Send the PPTX for edits and download the private project at once, because the returned file can only be matched with it. Merge titles, colours and layout after checking the preview. Never copy a moved data point or a retyped reading into a source table without evidence from the author. A regular PPTX export has no return IDs.
 
@@ -35,6 +35,7 @@ Resolve paths from this Skill. In the examples below, `<run>` means the installe
 
 | User intent | First action |
 | --- | --- |
+| Let many AI cursors draw one picture together (鼠标蜂群) | Follow [Cursor Swarm](references/swarm.md). Each cursor is a separate Codex or Claude Code agent on a shared live canvas. Run `swarm` to let the user watch in Studio, or `swarm "BRIEF" --agents N -o DIR`. Use `--panels`, an API or a local model only for a simple three-part comparison. |
 | Edit a slide or selected object | Follow [Studio](references/studio.md). Use the original PPTX or graph. Preview the named object, position, group, locks and connector changes. Resolve ambiguity before applying. Skip composition search for small edits. |
 | Make an image editable | Prefer its editable source. For a schematic use Studio import or [reconstruction](references/rebuild.md). Check labels, grouping and arrows. For quantitative charts request data when needed. |
 | Interpret a paper | Use [Paper Harness](references/harness.md). Trace claims, conditions, direction and uncertainties before ranking layouts. Never infer experimental measurements from artwork. |

@@ -16,7 +16,7 @@ table = (
 )
 
 
-def test_public_studio_excludes_experiments(tmp_path):
+def test_public_studio_includes_swarm_without_local_clients(tmp_path):
     site = tmp_path / "site"
     subprocess.run(
         [
@@ -29,18 +29,18 @@ def test_public_studio_excludes_experiments(tmp_path):
         check=True,
     )
     assert (site / "chart-start.js").is_file()
-    assert not list(site.rglob("swarm*"))
     for name in (
-        "import.html",
-        "connected.html",
-        "import.js",
-        "connected.js",
-        "workbench.js",
-        "assistant.js",
+        "swarm.html", "swarm.js", "swarm-agents.js", "swarm.css", "swarm-tools.svz",
+        "recording.js", "live-board.js", "live-swarm.css", "swarm-codex.svz", "swarm-claude.svz",
     ):
-        content = (site / name).read_text(encoding="utf8")
-        for token in ("swarm", "agent-replay", "local-only", "Start 4 agents"):
-            assert token not in content
+        assert (site / name).is_file(), name
+    assert 'id="swarm"' in (site / "import.html").read_text(encoding="utf8")
+    assert "showSwarm" in (site / "import.js").read_text(encoding="utf8")
+    assert "showAgents" in (site / "connected.js").read_text(encoding="utf8")
+    player = (site / "recording.js").read_text(encoding="utf8")
+    assert "showRecording" in player and "showLive" not in player
+    assert not (site / "live-swarm.js").exists()
+    assert not list(site.rglob("*.jsonl"))
 
 
 def command(tab, text):

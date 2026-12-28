@@ -1,6 +1,7 @@
 import { layoutPreview, reviewFigure } from './publication.js';
 import { pendingCharts } from './distances.js';
 import { workbench } from './workbench.js';
+import { showSwarm } from './swarm.js';
 import { gestures } from './gestures.js';
 import { isSection, sectionExample, thumbnail } from './figure-key.js';
 import { localEdit, proofArt, compareDrawing, printScale, pigment, tint } from './studio-review.js';
@@ -811,6 +812,17 @@ $('download').oncancel = (e) => {
 };
 for (const b of document.querySelectorAll('[data-format]')) b.onclick = () => save(b.dataset.format);
 for (const id of ['file', 'choose', 'open', 'blank']) $(id).disabled = false;
+$('swarm').disabled = false;
+$('swarm').onclick = async () => {
+  if (dragging()) return;
+  if (!graph && !await openPlate('membrane'))
+    return;
+  showDrawing(true);
+  showSwarm(drawing, {
+    label: 'Draw with agents ↗',
+    open: () => window.open('connected.html?agents=1', '_blank', 'noopener'),
+  });
+};
 $('multi').onclick = () => {
   multi = !multi;
   $('multi').setAttribute('aria-pressed', String(multi));
@@ -822,7 +834,7 @@ $('arrange').onchange = (e) => {
   if (op) action(op);
 };
 $('isolate').onclick = () => action('isolate');
-$('blank').onclick = () =>
+const newFigure = () =>
   openFile({
     format: 'sci-vector.graph/1',
     title: 'New figure',
@@ -830,6 +842,7 @@ $('blank').onclick = () =>
     h: 900,
     layers: [titleLayer(1600, 900, 'Figure title', true)],
   });
+$('blank').onclick = newFigure;
 $('add-text').onclick = () => {
   if (
     change(
@@ -977,6 +990,22 @@ else if (/^#receive=[a-f0-9-]{36}$/.test(location.hash) && globalThis.BroadcastC
 export function modelTools() {
   return {
     exported,
+    async agentCanvas() {
+      if (dragging() || (!graph && !(await newFigure()))) return;
+      showDrawing(true);
+      const expected = revision;
+      return {
+        w: graph.w, h: graph.h, revision: expected,
+        source: vector(forDisplay(exported())),
+        add(layers) {
+          if (expected !== revision) throw Error('The figure changed. Reopen Cursor swarm.');
+          const next = insert(graph, states, layers, false);
+          if (!change(next, 'Agent layers added. Check the subjects and labels.'))
+            throw Error('Could not add the layers. Check the figure limits.');
+          if (isolated) action('isolate');
+        },
+      };
+    },
     instruction: () => $('request').value.trim(),
     selected: () => layer().id,
     apply: (data, id) => {

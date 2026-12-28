@@ -88,6 +88,41 @@ def test_zoom_pan_and_cancel(drawing):
     revision(p, 1)
 
 
+def test_drop_never_jumps_back(drawing):
+    p = drawing
+    here, there = xy(p, 120, 120), xy(p, 120, 200)
+    first = p.locator("#west").bounding_box()["y"]
+    watch = """() => {
+        window.seen = [];
+        const look = () => {
+            const g = document.querySelector('#west');
+            if (g) window.seen.push(g.getBoundingClientRect().y);
+            window.watching = requestAnimationFrame(look);
+        };
+        look();
+    }"""
+    stop = "() => { cancelAnimationFrame(window.watching); return window.seen; }"
+    p.route("**/edit", lambda route: (p.wait_for_timeout(250), route.continue_()))
+    start(p, here, there)
+    p.evaluate("() => new Promise(requestAnimationFrame)")
+    p.evaluate(watch)
+    p.mouse.up()
+    revision(p, 2)
+    seen = p.evaluate(stop)
+    assert len(seen) > 5 and min(seen) > first + 40
+    assert not p.locator("#west").get_attribute("transform")
+    p.unroute("**/edit")
+
+    # An edit that cannot be saved returns to the last saved position.
+    kept = p.locator("#west").bounding_box()
+    p.route("**/edit", lambda route: route.abort())
+    start(p, there, here)
+    p.mouse.up()
+    p.wait_for_function("() => !document.querySelector('#west').hasAttribute('transform')")
+    assert p.locator("#west").bounding_box() == kept
+    revision(p, 2)
+
+
 def test_spacing_duplicate_multi_drag_and_undo(drawing):
     from playwright.sync_api import expect
 

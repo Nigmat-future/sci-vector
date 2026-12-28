@@ -24,6 +24,10 @@ The port must be a decimal integer from 1 to 65535. Use a short model alias, up 
 
 To disable assistance, close Studio and restart it without either variable. Stop the model server separately when you finish.
 
+## Cursor Swarm
+
+In local Studio choose **Swarm**, follow the link **Use an API or local model for a simple three-part figure** and select **Local model** to use the loopback server configured above. The shared live canvas needs Codex or Claude Code. The three illustrators and the caption writer submit four independent requests, which the server may queue. A review submits four more. For signed-in clients or a separately configured API, see the [connection guide](../sci-vector/references/swarm.md). The swarm sends the drawing brief and native tool choices. The optional review also includes the team draft.
+
 ## Review an edit
 
 1. Select the layers to change. If the ordinary command parser cannot express your request, enter an instruction such as “Give the selected circles a softer orange tint and lift them by 12 pixels.”
@@ -85,7 +89,7 @@ Development checks used Qwen3-VL-2B-Instruct through `llama.cpp` with synthetic 
 
 ## Explicit CLI model requests
 
-The Studio controls and `studio edit --assist --preview` still use only the configured loopback server. The separate `studio edit --say` and `animate --say` commands run locally by default. A parse failure never triggers a network request.
+The Studio local edit and naming controls and `studio edit --assist --preview` use only the configured loopback server. The separate `studio edit --say` and `animate --say` commands run locally by default. A parse failure never triggers a network request.
 
 To request a proposal through files, choose a new folder. The first command writes `task.json` and stops. Review its contents before sharing it with a coding agent. Put the answer in `reply.json` beside it, then run the second command.
 

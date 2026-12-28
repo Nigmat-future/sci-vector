@@ -6,6 +6,14 @@ Open Sci Vector.exe and leave its terminal running while you work.
 The editor opens in your default browser on this computer. If the tab
 does not open, copy the printed address into the browser.
 
+Cursor Swarm
+
+    Double-click Start-Cursor-Swarm.cmd or choose Swarm in Studio.
+    Sign in to Codex or Claude Code on this machine first. Each cursor
+    uses your account allowance and shares the canvas with that client.
+    Choose 2 to 32 cursors, then Start. Review before Apply layers.
+    Watch two recorded sessions at https://sci-vector.pages.dev/swarm
+
 Crystal structures
 
     Choose File > Crystal structure > Open CIF to draw a small-molecule CIF.

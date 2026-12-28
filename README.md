@@ -1,6 +1,16 @@
 # Sci Vector
 
-## Sci Vector v1.4.8
+## Sci Vector v1.5.0 · Cursor Swarm
+
+[Watch 32 cursors draw](https://sci-vector.pages.dev/swarm) · [Download both editable examples](https://github.com/Nigmat-future/sci-vector/releases/download/v1.5.0/Cursor-Swarm-examples.zip) · [Windows Studio](https://github.com/Nigmat-future/sci-vector/releases/download/v1.5.0/Sci-Vector-Windows.zip) · [Setup and downloads](docs/v1.5.0.md)
+
+<a href="https://sci-vector.pages.dev/swarm"><img src="docs/play/swarm-codex.png" alt="Teal immune cells press against a wall of tumour cells, drawn by 32 Codex agents." width="49%" /> <img src="docs/play/swarm-claude.png" alt="Gold cells surround a purple cell cluster in a blood vessel, drawn by 32 Claude Code agents." width="49%" /></a>
+
+Two recorded drawing sessions, replayed at 8× after planning. Each cursor follows the actions of one agent. Open the examples to edit 19,270 native PowerPoint shapes in the first drawing and 7,562 in the second. Both scenes are conceptual illustrations.
+
+In local Studio choose **Swarm** to draw a new figure with 2 to 32 agents from your signed-in Codex or Claude Code client. The [connected browser editor](https://sci-vector.pages.dev/connected?agents=1) offers a separate four-agent workflow with your own API.
+
+### Sci Vector v1.4.8
 
 Send a figure as an ordinary PPTX and merge the version your co-author edited in PowerPoint or WPS. In [Browser Studio](https://sci-vector.pages.dev/import), choose **Export → PowerPoint round trip**. New titles, colours and layout go back into the project. A dragged data point or retyped reading is held back and listed for you. [Try the cisplatin example](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.8/CPT-example.zip) or [read the guide](docs/v1.4.8.md).
 
@@ -20,7 +30,7 @@ Use **Scientific object → Data chart · CSV** to place a [local interval plot 
 
 In [Chemistry](https://sci-vector.pages.dev/chemistry?cid=5702198&view=ball), select atoms, measure geometry and build a linked figure at 89 or 183 mm. From Studio, reopen Chemistry, Crystals or Molecules to update an object in place. [See the version notes](docs/v1.4.5.md) or [download the cisplatin example](https://github.com/Nigmat-future/sci-vector/releases/download/v1.4.5/CPT-example.zip).
 
-If you installed the superseded v1.5.1 build, follow the [upgrade instructions](docs/v1.4.8.md#upgrading) to move directly to the current 1.4 release.
+If you installed the superseded v1.5.1 build, follow the [upgrade instructions](docs/v1.5.0.md#upgrading) to move to v1.5.0.
 
 ### Browser and desktop workspaces
 
@@ -55,6 +65,20 @@ Draw an editable scientific figure from a brief, manuscript, slide or structure.
 | Edit a sample in a browser | [Try the vesicle](https://nigmat-future.github.io/sci-vector/) | Select a receptor, change its colour and export before closing the tab. No account required. |
 | Work with a local image, presentation or manuscript | [Windows Studio](#try-studio) | Open your figure, start with a description or try the sample. |
 | Ask Codex to draw and revise | [Install one Skill](#use-it-in-codex) | Describe the source, what matters and where the figure will appear. |
+| Let up to 32 AI cursors draw one figure together | [Cursor Swarm guide](sci-vector/references/swarm.md) | Use local Studio with your signed-in Codex or Claude Code. On Windows, double-click [Start-Cursor-Swarm.cmd](Start-Cursor-Swarm.cmd) to open local Studio. |
+
+### Cursor Swarm in local Studio
+
+Many mouse cursors draw one editable figure at the same time. Each cursor is a separate agent in your own Codex or Claude Code. The agents share a canvas, look at the picture as it grows and correct their own work.
+
+Choose **Swarm** in local Studio, describe the picture, pick 2 to 32 cursors and press **Start**. Watch them draw, then add the result as ordinary editable layers. More cursors use more of your account's allowance.
+
+```bash
+python sci-vector/scripts/sci_vector.py swarm
+python sci-vector/scripts/sci_vector.py swarm "T cells attack a tumour. Dark and cinematic." --agents 16 -o out/storm
+```
+
+The second command draws without a window. Its folder holds the editable figure and `swarm.html`, an offline replay of the real strokes. A quick three-part mode also accepts your own API or a local model. See the [setup and privacy guide](sci-vector/references/swarm.md).
 
 ## Compare, animate and check figures
 

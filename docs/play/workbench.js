@@ -23,6 +23,7 @@ const glyphs = {
   isolate: 'M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M8 8h8v8H8z',
   back: 'M20 12H4m6-6-6 6 6 6',
   prev: 'm15 6-6 6 6 6', next: 'm9 6 6 6-6 6',
+  swarm: 'M3 3l13 5-6 2-2 6ZM14 13l7 3-3.5 1.5L16 21Z',
   moon: 'M20 14A9 9 0 1 1 10 3a8 8 0 0 0 10 11Z',
   focus: 'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
   left: 'M3 4h18v16H3zM9 4v16',

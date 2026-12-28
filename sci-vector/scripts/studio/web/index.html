@@ -18,6 +18,8 @@
 <link rel="stylesheet" href="/assets/readers140.css">
 <link rel="stylesheet" href="/assets/variations.css">
 <link rel="stylesheet" href="/assets/workspace.css">
+<link rel="stylesheet" href="/assets/swarm.css">
+<link rel="stylesheet" href="/assets/live-swarm.css">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <script type="module" src="/assets/main.js"></script>
 </head>
@@ -105,6 +107,7 @@
       <form id="command">
         <span data-symbol="pen"></span>
         <input id="request" autocomplete="off" maxlength="1600" aria-label="Edit instruction" placeholder="Try “Make the second receptor blue”">
+        <button type="button" id="agent-draw" class="quiet" aria-haspopup="dialog" title="Let many Codex or Claude Code cursors draw together">Swarm</button>
         <button type="button" id="assist" class="quiet" hidden>Local model</button>
         <button type="submit" class="enter" title="Preview edit (Enter)" aria-label="Preview edit"><span data-symbol="enter"></span></button>
       </form>

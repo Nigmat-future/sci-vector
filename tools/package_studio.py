@@ -171,6 +171,8 @@ def bundle(target: Path) -> None:
             "--hidden-import",
             "figure_tools.layer_explorer",
             "--hidden-import",
+            "figure_tools.swarm",
+            "--hidden-import",
             "exploded.recipes.axial",
             "--collect-submodules",
             "uvicorn",
@@ -265,6 +267,10 @@ def bundle(target: Path) -> None:
             copyfile(source, dest)
         (staged / "Install Skill.cmd").write_text(
             '@echo off\n"%~dp0Sci Vector.exe" --install-skill\nif errorlevel 1 (echo Installation failed.) else (echo Ready. Start a new Codex session.)\npause\n',
+            encoding="ascii",
+        )
+        (staged / "Start-Cursor-Swarm.cmd").write_text(
+            '@echo off\n"%~dp0Sci Vector.exe" --cli swarm %*\nif errorlevel 1 pause\n',
             encoding="ascii",
         )
         notices(staged)

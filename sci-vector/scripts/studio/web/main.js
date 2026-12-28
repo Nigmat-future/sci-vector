@@ -6,7 +6,7 @@ import { components } from './components.js';
 import { files,draft,help,history } from './intake.js';
 import { output } from './export.js';
 import { review } from './review.js';
-import { motion } from './motion.js';
+import { drawWithAgents,motion } from './motion.js';
 import { palette } from './palette.js';
 import { tools,workshop,loadContent } from './workshop.js';
 import { bindWorkspace,revealTools,workspaceShortcut } from './workspace.js';
@@ -161,6 +161,11 @@ $('apply').onclick=async()=>{
 };
 document.addEventListener('keydown',shortcut);
 const syncIndex=bindWorkspace();
+$('agent-draw').onclick=()=>{
+  if(S.busy||!S.doc)return;
+  S.showFigure();
+  drawWithAgents();
+};
 bindCanvas();
 async function boot(){
   const content=loadContent().catch(error=>{
@@ -175,6 +180,10 @@ async function boot(){
   const data=chosen?await request('/api/projects/'+chosen.key):await request('/api/new',{kind:'sample'});
   await content;
   await S.load(data);
+  if(new URLSearchParams(location.search).has('swarm')){
+    window.history.replaceState(null,'',location.pathname);
+    drawWithAgents();
+  }
 }
 work('Opening the plate…',boot);
 S.parentFigure=(key,revision)=>work('Opening source…',async()=>{

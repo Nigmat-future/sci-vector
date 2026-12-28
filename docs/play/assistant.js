@@ -23,6 +23,7 @@ const markup = `
         <option value="all">All layers</option>
       </select></label>
       <p class="fine" id="edit-hint"></p>
+      <button id="agent-replay" class="thin" hidden>Local replay</button>
       <label class="tick" id="include-row"><input type="checkbox" id="include-image"> Include a preview of the whole figure</label>
       <details id="brief-detail"><summary>Inspect shared data</summary><pre id="brief-text"></pre></details>
     </div>
@@ -155,8 +156,10 @@ export function installAssistant({ describe, render, prepare, begin, instruction
     $('test-model').disabled = !!missing;
     $('test-model').title = missing;
     $('propose').textContent = missing ? 'Complete setup' : 'Request preview';
+    if (agents && !missing) $('propose').textContent = 'Start 4 agents';
   }
   let context, snapshot, controller, link, proposal, original, proof;
+  let agents;
   const status = (text = '', error = false) => {
     $('ai-status').textContent = text;
     $('ai-status').classList.toggle('error', error);
@@ -172,6 +175,10 @@ export function installAssistant({ describe, render, prepare, begin, instruction
   function inspect() {
     if (!$('brief-detail').open) return;
     try {
+      if (agents) {
+        $('brief-text').textContent = agents.briefs($('instruction').value).map(copyBrief).join('\n\n');
+        return;
+      }
       $('brief-text').textContent = copyBrief(brief());
     } catch (error) {
       $('brief-text').textContent = error.message;
@@ -180,6 +187,7 @@ export function installAssistant({ describe, render, prepare, begin, instruction
   function stage(name) {
     for (const id of ['compose', 'pending', 'review']) $('ai-' + id).hidden = id !== name;
     $('ai-title').textContent = name === 'review' ? 'Review the edit' : 'Edit with AI';
+    if (agents) $('ai-title').textContent = 'Draw with agents';
     dialog.scrollTop = 0;
     status();
   }
@@ -205,6 +213,10 @@ export function installAssistant({ describe, render, prepare, begin, instruction
     $('api-fields').hidden = !api();
     $('client-fields').hidden = api();
     $('include-row').hidden = !api();
+    dialog.querySelector('.routes').hidden = !!agents;
+    $('edit-scope').parentElement.hidden = !!agents;
+    if (agents) $('include-row').hidden = true;
+    $('agent-replay').hidden = !agents;
     configure();
     $('setup').hidden = !native || !!link;
     $('linked').hidden = !native || !link;
@@ -313,6 +325,11 @@ export function installAssistant({ describe, render, prepare, begin, instruction
     }
   }
   function open(drawing = null) {
+    agents = drawing;
+    if (agents) {
+      unlink();
+      dialog.querySelector('[value="api"]').checked = true;
+    }
     begin();
     context = describe();
     snapshot = JSON.stringify(context);
@@ -329,6 +346,12 @@ export function installAssistant({ describe, render, prepare, begin, instruction
         ? 'Change colours or existing labels.'
         : 'Change colour, position, size or visibility.') +
       ' The request includes your instruction, figure title, page size and the layers in scope.';
+    if (agents) {
+      $('instruction').value = agents.example;
+      $('instruction').placeholder = 'Left subject | Centre subject | Right subject';
+      $('edit-hint').textContent = 'Separate three subjects with |. Mira, Kai and Sol draw one each. Iris writes the labels. ' +
+        'Four parallel requests share the brief and tool list only. Check together sends the draft in four more requests.';
+    }
     $('include-image').checked = false;
     $('brief-detail').open = false;
     $('pasted').value = '';
@@ -340,8 +363,14 @@ export function installAssistant({ describe, render, prepare, begin, instruction
     $(nextField).focus({ preventScroll: true });
   }
   $('ai-edit').onclick = () => open();
+  $('agent-replay').onclick = () => {
+    const replay = agents.replay;
+    dialog.close();
+    replay();
+  };
   function clearDialog() {
     forget();
+    agents = null;
     stop();
     $('instruction').value = $('pasted').value = $('pair-code').value = $('brief-text').textContent = '';
   }
@@ -465,6 +494,19 @@ export function installAssistant({ describe, render, prepare, begin, instruction
     }
     try {
       guard();
+      if (agents) {
+        const connection = {
+          protocol: $('api-format').value, base: $('api-base').value,
+          model: $('api-model').value, key: $('api-key').value.trim(),
+        };
+        checkModel(connection);
+        const instruction = $('instruction').value;
+        agents.briefs(instruction);
+        agents.start(instruction, connection.model, (brief, signal) =>
+          requestModel(connection, brief, null, signal));
+        dialog.close();
+        return;
+      }
       request = brief();
       if (copying()) {
         review($('pasted').value, request);

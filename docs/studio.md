@@ -75,6 +75,19 @@ Your default library is `~/Sci Vector`. **File** shows its projects. Studio reme
 
 Keep the library private. It can contain manuscript excerpts, input images, full presentations, project history and previous exports. Back up the whole library with the app closed. Share the reviewed output files. A full native presentation can still contain other slides, hidden objects, notes, embedded material and document properties.
 
+## Draw with agents
+
+Many cursors can draw one figure together. Each cursor is a separate agent in your own Codex or Claude Code. From source, run `python sci-vector/scripts/sci_vector.py swarm` or double-click [Start-Cursor-Swarm.cmd](../Start-Cursor-Swarm.cmd) in the Windows bundle or checkout. In an open project, choose **Swarm** or **Motion → Draw with agents**.
+
+1. Describe the picture, choose the number of cursors and pick **Codex** or **Claude Code**, each with up to 32. Press **Start**.
+2. An art director session plans the picture for about a minute. Then all agents draw at the same time. The list on the right shows what each one is doing.
+3. **Stop** ends every session and keeps the strokes made so far. **Hide** closes the window while the drawing continues.
+4. **Apply layers** adds the drawing to the figure. One **Undo** removes it.
+
+Each cursor uses your account's allowance. The brief and pictures of the canvas, including artwork already on the page, go to the client you choose. **Motion → Cursor swarm** replays the recorded session afterwards.
+
+To use your own API or a local model, follow the link at the bottom of the Swarm window. It opens the three-part mode, where four agents arrange catalogue artwork and write captions. See the [Cursor Swarm guide](../sci-vector/references/swarm.md) for details.
+
 ## Draw and revise a molecular structure
 
 1. Choose **File → Draw a molecular structure**. Enter a public ID such as `6X18` or `pdb_00006X18`. **Start with a description** can fill the ID for you. Only **Fetch structure** contacts RCSB. It sends the ID for coordinates and optional ECOD or CATH boundaries, reusing cached responses. Cancel the task to keep the current project. For unpublished or offline work, use **Open mmCIF** with an uncompressed local file.
@@ -156,6 +169,7 @@ An imported slide has two representations. The full PPTX keeps the source packag
 - **File → Start with a manuscript** accepts a brief, searchable PDF, DOCX, Markdown, text or FigureSpec JSON. **Draw four compositions** offers Sequence, Focal point, Parallel views and Landscape. The local parser extracts a small number of statements. Use a curated FigureSpec for precise authoring. See [four compositions](narratives.md).
 - **Review** links objects and arrows to the original excerpts. It flags possible quotation, direction, uncertainty, negation, numeric or unit mismatches. Editing a label leaves the original passage intact and marks that layer for review. A user brief provides art direction. It cannot substantiate a scientific claim.
 - **Export → For publication** applies a width and raster resolution. **Run preflight** reports dimensions, small type, thin strokes, contrast and other findings. Read [print profiles](publication.md) and verify current instructions for the journal. Use the CLI for a printer-supplied CMYK profile.
+- **Motion → Cursor swarm** in local Studio replays the recorded session of a figure that agents drew. For other figures it traces the visible layers with up to four illustrative cursors. **Esc** returns to the editor. The replay leaves the saved motion sequence and exported artwork unchanged.
 - **Motion** accepts a short description in English or Chinese. Try “Highlight the first receptor” on the vesicle and choose **Preview sequence**. Use the slider to check the result. **Save sequence** keeps it with this version. **Discard preview** restores the previous animation. You can also set timing and transforms manually. For custom keyframes and captions, see [motion](motion.md).
 
 ## Check a reading before editing

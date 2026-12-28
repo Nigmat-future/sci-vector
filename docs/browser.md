@@ -29,6 +29,12 @@ Under **Chart your data**, put labels first and values second. Check the row cou
 
 Click the drawing title at the top to return to My figures. **Continue editing** keeps the selection and undo history while the tab stays open. For a local checkout, run `python tools/preview_site.py --studio --port 8736`. Using the same port lets the same browser profile find its previous saves.
 
+[Watch two 32-agent sessions](https://sci-vector.pages.dev/swarm) at 1×, 4×, 8× or 16×. The player starts at 8× with the shared plan. It loads the selected recording on demand and makes no model calls.
+
+In Browser Studio, **Cursor swarm** replays the visible layers locally with up to four named cursors. Starting without a drawing loads a bundled example. Pause, scrub or change playback speed and press **Esc** to edit. The replay runs on a copy without any model calls or changes to exports.
+
+Choose **Draw with agents ↗** to open a separate connected editor with a fresh canvas. It can send four requests to your own browser-compatible API. The offline tab keeps its original figure and network restrictions. For your signed-in Codex or Claude Code client, use [local Studio](studio.md#draw-with-agents).
+
 Pick a part on the drawing or in **Figure key**. The arrows beside the selected name step through related parts, such as the five receptors. The eye beside a group controls its members together. Open **Layers** or press **/** to search all layers in stacking order and hide or lock one at a time. **Source** shows the original layer and any available record. Use the back arrow above Layers to return to the key.
 
 Choose **Shaded** to recolour a set of paths while retaining highlights and shadows. For direct paint edits, choose **Fill** or **Stroke**. Choose **Local** below the drawing for help. The input accepts one command at a time in English or Chinese. You can use a selected layer, its name or ID, or a data row from a chart. For instance, if your table has a row called Highlands, “Make Highlands hot pink” changes its data mark. For a selected layer, try “把它改成粉色”, “Make it #238A82”, “Move it right 12 px”, “Shrink it by 10%”, “Hide this” or “Restore this”. Press Enter to preview, then Enter to apply or Esc to cancel. If several layers match, select the one you want. These commands run in the tab without a model.

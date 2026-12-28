@@ -1,4 +1,6 @@
-# Studio tools in V1.4.8
+# Studio tools in V1.5.0
+
+Choose **Swarm** in local Studio for 2 to 32 Codex or Claude Code agents on one canvas. Check the figure before applying the layers. See the [Cursor Swarm guide](swarm.md) for the command line, replay and account usage.
 
 Browser Studio's **Export → PowerPoint round trip** records a sent copy, exports a PPTX with an ID on each shape and compares the returned file with that copy and the current project. Review data edits first. They are held back and can be turned into questions. Resolve every version choice and copied shape before merging. Check the drafted reply against the merged figure before confirming it. Rotated, stretched or redrawn shapes and new pictures are listed but not imported. Keep one figure per slide.
 

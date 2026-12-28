@@ -41,5 +41,4 @@
   .recordings .mast { flex-wrap: wrap; gap: 12px; }
   .recordings .identity { font-size: 28px; }
   .recordings .credit { font-size: .8rem; }
-  .recordings .live-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

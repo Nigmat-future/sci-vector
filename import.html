@@ -2,21 +2,25 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="application-name" content="Sci Vector Studio 1.4.4" />
+    <meta name="application-name" content="Sci Vector Studio 1.5.0" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#fcfcf8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <title>Studio · Sci Vector</title>
     <link rel="icon" href="icon.svg" />
+    <link rel="preload" href="fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="play.css" />
     <link rel="stylesheet" href="import.css" />
     <link rel="stylesheet" href="workbench.css" />
+    <link rel="stylesheet" href="swarm.css" />
     <link rel="stylesheet" href="projects.css" />
     <link rel="stylesheet" href="science.css" />
+    <link rel="stylesheet" href="review.css" />
+    <link rel="stylesheet" href="roundtrip.css" />
     <script type="module" src="import.js"></script>
   </head>
   <body>
@@ -26,69 +30,107 @@
         <img class="wordmark" src="wordmark.svg" alt="Sci Vector" width="429" height="73" />
       </a>
       <em class="brand-edition">Studio</em>
-      <span id="project-state" role="status"></span>
+      <button id="project-title" class="in-editor" title="Return to My figures">
+        <span id="title"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <button id="library-projects" data-glyph="history" aria-label="Local saving and project history" title="Local saving and project history" hidden>
+        <span id="project-state" role="status"></span>
+      </button>
+      <em id="mode" class="in-editor">Local</em>
       <nav aria-label="Drawing">
-        <button id="projects">Projects</button>
-        <button id="open" disabled>Open graph</button>
+        <button id="projects" aria-label="Projects" data-glyph="folder" title="Projects and local saving"><span>Projects</span></button>
+        <button id="open" data-glyph="open" title="Open a graph, project, table or returned PowerPoint" aria-label="Open graph" disabled><span>Open graph</span></button>
+        <button id="swarm" data-glyph="swarm" aria-haspopup="dialog" aria-label="Cursor swarm"
+          title="Cursor swarm · Replay the drawing with named cursors" disabled><span>Cursor swarm</span></button>
         <button
           id="theme"
           aria-label="Dark workspace"
           aria-pressed="false"
           title="Dark workspace"
           data-glyph="moon"
-        ></button>
-        <button
-          id="focus"
-          aria-label="Focus mode"
-          aria-pressed="false"
-          title="Focus mode (F)"
-          data-glyph="focus"
-          hidden
-        ></button>
-        <button id="export" class="solid" disabled>
-          Export <svg viewBox="0 0 24 24"><path d="M12 2v14m-5-5 5 5 5-5M4 16v5h16v-5" /></svg>
+        ><span>Dark workspace</span></button>
+        <div class="history in-editor">
+          <button id="undo" aria-label="Undo" title="Undo (Ctrl Z)" disabled>
+            <svg viewBox="0 0 24 24"><path d="m9 5-6 6 6 6M4 11h10q7 0 7 8" /></svg>
+          </button>
+          <button id="redo" aria-label="Redo" title="Redo (Ctrl Shift Z)" disabled>
+            <svg viewBox="0 0 24 24"><path d="m15 5 6 6-6 6m5-6H10q-7 0-7 8" /></svg>
+          </button>
+        </div>
+        <button id="review-changes" data-glyph="compare" class="in-editor" aria-label="Review changes" title="Compare with opening version"><span>Review</span></button>
+        <button id="export" class="solid in-editor" aria-label="Export" disabled>
+          <span>Export</span> <svg viewBox="0 0 24 24"><path d="M12 2v14m-5-5 5 5 5-5M4 16v5h16v-5" /></svg>
         </button>
       </nav>
     </header>
-    <input type="file" id="file" accept=".json,application/json" aria-label="Figure graph" hidden disabled />
+    <input type="file" id="file" accept=".json,application/json,.pptx,.csv,.tsv" aria-label="Studio graph, private project, data table or returned PPTX" hidden disabled />
     <main id="graph" translate="no">
       <section id="welcome">
-        <div class="introduction">
-          <em>Scientific illustration</em>
-          <h1>Compose a figure</h1>
-          <p>Arrange editable drawings, inspect individual paths and prepare a plate at print size.</p>
-          <div class="starts">
-            <button id="blank" class="solid" disabled>New figure</button
-            ><a href="gallery.html">Browse gallery ↗</a>
+        <aside id="tool-shelf" aria-label="Drawing tools">
+          <h2>Drawing tools</h2>
+          <div id="start-tools"></div>
+          <p><a href="swarm.html" target="_blank" rel="noopener">Watch 32 cursors draw ↗</a></p>
+          <p>Choose <b>Open in Studio</b> in the tool to edit its layers here.</p>
+          <details open>
+            <summary>Example studies</summary>
+            <div id="welcome-sources" aria-label="Explore studies and examples"></div>
+          </details>
+          <button id="how-to" data-glyph="help" aria-haspopup="dialog">How to use Studio</button>
+        </aside>
+        <div id="home-body">
+          <div class="introduction">
+            <h1>My figures</h1>
+            <div class="starts">
+              <button id="choose" data-glyph="folder" disabled>Open file</button>
+              <button id="blank" class="solid" data-glyph="add" disabled>New figure</button>
+            </div>
           </div>
-          <button id="choose" disabled>Choose graph.json</button>
-          <p id="notice" class="fine" role="status">Or drop a JSON file here · Up to 32 MiB</p>
+          <p id="notice" class="fine" role="status">Open or drop a Studio graph, private project or CSV / TSV file.</p>
+          <button id="continue" hidden><canvas aria-hidden="true"></canvas><span></span><em>Continue editing →</em></button>
+          <section id="chart-start" aria-labelledby="chart-start-title">
+            <div class="start-heading">
+              <h2 id="chart-start-title">Chart your data</h2>
+              <button id="load-table" data-glyph="open">Load CSV or TSV</button>
+            </div>
+            <input type="file" id="table-file" accept=".csv,.tsv,text/csv,text/tab-separated-values" hidden />
+            <p class="fine" id="chart-help">Paste two columns from a spreadsheet. Put labels first and values second.</p>
+            <div id="chart-entry">
+              <textarea id="table-data" aria-label="Table data" aria-describedby="chart-help" rows="4"
+                autocomplete="off" spellcheck="false" placeholder="Paste your table here"></textarea>
+              <div id="table-view" hidden></div>
+            </div>
+            <div class="chart-options">
+              <label id="heading-option" hidden><input type="checkbox" id="heading-row" /> First row is a header</label>
+              <button id="edit-table" hidden>Change data</button>
+              <select id="chart-type" aria-label="Chart type">
+                <option value="points">Dot plot</option><option value="bars">Horizontal bars</option>
+                <option value="lollipop">Lollipop</option><option value="profile">Ordered profile</option>
+              </select>
+              <button id="draw-table" class="solid" disabled>Create chart →</button>
+            </div>
+            <p class="fine" id="chart-status" role="status">Up to 32 rows · Processed in this tab</p>
+          </section>
+        <section class="other-figures">
+          <div class="start-heading"><h2>Editable examples</h2><a href="gallery.html">Browse gallery ↗</a></div>
+          <div class="samples">
+            <a id="specimen" href="?plate=vesicle"><img src="plates/vesicle.png" alt="" /><span>Vesicle in section</span></a>
+            <a href="?plate=leaf"><img src="plates/leaf.png" alt="" /><span>Inside a leaf</span></a>
+            <a href="?plate=paired"><img src="plates/paired.png" alt="" /><span>Nucleosome · 1AOI</span></a>
+            <a href="?plate=membrane"><img src="plates/membrane.png" alt="" /><span>Membranes</span></a>
+          </div>
+        </section>
         </div>
-        <figure class="specimen">
-          <a href="?plate=membrane" aria-label="Edit the vesicle example"
-            ><img
-              src="plates/studio-plate.png"
-              width="1440"
-              height="918"
-              alt="Vesicle and lipid bilayer with editable labels"
-          /></a>
-          <figcaption><em>Plate I</em><a href="?plate=membrane">Edit this example →</a></figcaption>
-        </figure>
-        <div id="welcome-sources" aria-label="Start from a scientific drawing"></div>
       </section>
       <aside id="library" aria-label="Layers and assets" hidden>
         <div class="tabs">
-          <button id="show-layers" aria-pressed="true">Layers</button
-          ><button id="show-assets" aria-pressed="false">Sources</button
-          ><button id="library-projects" hidden>Projects</button>
+          <h2>Figure key</h2>
+          <button id="key-mode" aria-label="Back to figure key" data-glyph="back" title="Back to figure key" hidden></button>
+          <button id="show-layers" data-glyph="layers" aria-pressed="false">Layers</button>
+          <button id="show-assets" data-glyph="source" aria-pressed="false">Sources</button>
         </div>
         <div id="layers-view">
           <input type="search" id="find-layer" placeholder="Find a layer" aria-label="Find a layer" />
           <div id="layer-list"></div>
-          <div class="layer-actions">
-            <button id="isolate" aria-pressed="false" title="Show only selected layers (I)">Isolate</button>
-            <button id="locate" title="Zoom to selection">Locate</button>
-          </div>
         </div>
         <div id="assets-view" hidden>
           <p class="fine">Open a source, then insert its visible artwork into this figure.</p>
@@ -106,40 +148,14 @@
         ></div>
       </aside>
       <section id="picture" class="picture" aria-labelledby="title" hidden>
-        <div class="line history">
-          <div class="caption">
-            <button
-              id="toggle-library"
-              data-glyph="left"
-              title="Layers and sources"
-              aria-label="Layers and sources"
-              aria-expanded="true"
-            ></button>
-            <em id="mode">Local</em>
-            <h1 id="title"></h1>
-          </div>
-          <div class="line">
-            <button id="undo" aria-label="Undo" title="Undo (Ctrl Z)" disabled>
-              <svg viewBox="0 0 24 24"><path d="m9 5-6 6 6 6M4 11h10q7 0 7 8" /></svg>
-            </button>
-            <button id="redo" aria-label="Redo" title="Redo (Ctrl Shift Z)" disabled>
-              <svg viewBox="0 0 24 24"><path d="m15 5 6 6-6 6m5-6H10q-7 0-7 8" /></svg>
-            </button>
-          </div>
-        </div>
-        <button
-          id="toggle-inspector"
-          data-glyph="right"
-          title="Object properties"
-          aria-label="Object properties"
-          aria-expanded="true"
-        ></button>
         <div id="bar" role="group" aria-label="Figure tools">
-          <button id="add" data-glyph="add">Insert</button>
-          <button id="science" data-glyph="science">Scientific object</button>
-          <button id="add-arrow" data-glyph="arrow">Arrow</button>
-          <button id="add-text">Text</button>
-          <button id="page-size">Page</button>
+          <button id="pointer" data-glyph="pointer" aria-label="Select" title="Select and move" aria-pressed="true"></button>
+          <button id="hand" data-glyph="hand" aria-label="Pan" title="Pan · Hold Space" aria-pressed="false"></button>
+          <button id="add" data-glyph="add" title="Insert artwork" aria-label="Insert"><span>Insert</span></button>
+          <button id="science" data-glyph="science" title="Scientific object" aria-label="Scientific object"><span>Scientific object</span></button>
+          <button id="add-arrow" data-glyph="arrow" title="Arrow" aria-label="Arrow"><span>Arrow</span></button>
+          <button id="add-text" title="Text" aria-label="Text" data-glyph="text"><span>Text</span></button>
+
           <select id="arrange" aria-label="Arrange selection">
             <option value="">Arrange</option>
             <option value="duplicate">Duplicate</option>
@@ -150,6 +166,7 @@
             <option value="space-x">Space horizontally</option>
             <option value="space-y">Space vertically</option>
             <option value="layout">Arrange as panels</option>
+            <option value="publication">Publication layout…</option>
             <option value="left">Align left</option>
             <option value="top">Align top</option>
             <option value="center">Align centres horizontally</option>
@@ -160,10 +177,16 @@
             <option value="smaller">Reduce 10%</option>
             <option value="remove">Delete selection</option>
           </select>
-          <button id="multi" aria-pressed="false" title="Select more layers or Shift-click">
-            Select more
+          <button id="multi" data-glyph="multi" aria-pressed="false" aria-label="Select more" title="Select more layers or Shift-click">
+            <span>Select more</span>
           </button>
           <span id="picked" class="fine"></span>
+          <button id="labels" data-glyph="label" title="Toggle label guides" aria-label="Label guides" aria-pressed="true" hidden><span>Labels</span></button>
+          <button id="toggle-inspector" data-glyph="right" title="Object properties"
+            aria-label="Object properties" aria-expanded="true"><span>Object properties</span></button>
+          <button id="view-menu" data-glyph="settings" title="View and panels" aria-label="View and panels" popovertarget="view-options"></button>
+          <button id="focus" aria-label="Focus mode" aria-pressed="false"
+            title="Focus mode (F)" data-glyph="focus" hidden></button>
         </div>
         <div id="board">
           <div
@@ -172,6 +195,7 @@
             role="group"
             aria-label="Drawing. Drag a layer or a selection box. Shift-click to select more."
           ></div>
+          <div id="trial-art" hidden></div>
           <canvas id="tracking" aria-hidden="true"></canvas>
           <button
             id="rescale"
@@ -194,18 +218,18 @@
           </div>
         </div>
         <div id="view-tools">
-          <span id="page-readout"></span>
-          <button id="grid" aria-pressed="false">Grid</button>
-          <button id="rulers" aria-pressed="false">Rulers</button>
-          <button id="snap" aria-pressed="false" title="Snap to guides while dragging">Snap</button>
-          <select id="backdrop" aria-label="Canvas preview background">
-            <option value="paper">Paper</option>
-            <option value="transparent">Transparent</option>
-            <option value="grey">Grey</option>
-          </select>
-          <button id="zoom-out" aria-label="Zoom out">−</button
-          ><button id="fit" title="Fit page (0)">Fit</button
-          ><button id="zoom-in" aria-label="Zoom in">+</button>
+          <button id="page-size" data-glyph="ruler" title="Page setup" aria-label="Page setup"><span id="page-readout"></span></button>
+          <form id="local-edit">
+            <button type="button" id="command-help" aria-label="Local commands and help" aria-haspopup="dialog">Local <span>⌄</span></button>
+            <input id="request" maxlength="500" autocomplete="off" placeholder="Local command…" aria-label="Describe a local edit" />
+            <button type="submit" data-glyph="enter" title="Preview edit (Enter)" aria-label="Preview edit"><span>Preview</span></button>
+            <button type="button" id="ai-setup" aria-haspopup="dialog" title="Set up AI editing for this figure">AI edit</button>
+          </form>
+          <div class="zoom">
+            <button id="zoom-out" aria-label="Zoom out">−</button>
+            <button id="fit" title="Fit page (0)">Fit</button>
+            <button id="zoom-in" aria-label="Zoom in">+</button>
+          </div>
         </div>
         <p id="status" role="status"></p>
       </section>
@@ -219,21 +243,46 @@
           aria-orientation="vertical"
         ></div>
         <div id="inspect-scroll">
-          <div class="line eyebrow">
-            <em>Layer</em>
+          <div class="subject-line">
+            <div class="switch">
+              <select id="subject" aria-label="Selected layer"></select>
+              <svg viewBox="0 0 24 24"><path d="m4 8 8 8 8-8" /></svg>
+            </div>
+            <button id="prev" aria-label="Previous layer" data-glyph="prev"></button>
             <span id="count" class="fine"></span>
-            <button id="prev" aria-label="Previous layer">←</button>
-            <button id="next" aria-label="Next layer">→</button>
+            <button id="next" aria-label="Next layer" data-glyph="next"></button>
           </div>
-          <div class="switch">
-            <select id="subject" aria-label="Selected layer"></select>
-            <svg viewBox="0 0 24 24"><path d="m4 8 8 8 8-8" /></svg>
+          <div class="sample">
+            <div id="detail" aria-label="Selected layer. Choose a mark to edit its colour."></div>
+            <span id="marks" class="fine"></span>
+            <button id="locate" data-glyph="expand" title="Zoom to selection" aria-label="Locate"></button>
+            <button id="isolate" data-glyph="isolate" title="Show only selected layers (I)" aria-pressed="false" aria-label="Isolate"></button>
           </div>
-          <div id="detail" aria-label="Selected layer. Choose a mark to edit its colour."></div>
-          <p id="origin-note" class="fine"></p>
+          <div id="palette">
+            <div class="line tools">
+              <select id="part" aria-label="Recolour all shapes or an individual mark"></select>
+              <select id="channel" aria-label="Paint to edit">
+                <option value="fill">Fill</option>
+                <option value="shade" hidden>Shaded</option>
+                <option value="stroke">Stroke</option>
+              </select>
+            </div>
+            <div class="colour-line">Colour <span id="colour-value"></span></div>
+            <div id="inks" class="line" role="group" aria-label="Ink colour">
+              <label class="mix" title="Choose a custom colour">
+                <input id="custom" aria-label="Custom colour" type="color" /><span aria-hidden="true">+</span>
+              </label>
+            </div>
+          </div>
           <div id="research"></div>
+          <details id="provenance">
+            <summary><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>Source <span id="source-kind"></span></summary>
+            <p id="origin-note" class="fine"></p>
+            <div id="source-preview"></div>
+            <p class="fine">Original layer when opened or inserted</p>
+          </details>
           <div id="fields">
-            <label class="line"
+            <label class="line layer-name"
               >Layer name
               <input id="name" type="text" maxlength="65536" autocomplete="off" spellcheck="false" />
             </label>
@@ -281,18 +330,6 @@
               <label>End X <input type="number" step="any" id="end-x" /></label
               ><label>Y <input type="number" step="any" id="end-y" /></label>
             </div>
-            <div class="line tools">
-              <select id="part" aria-label="Recolour all shapes or an individual mark"></select>
-              <select id="channel" aria-label="Paint to edit">
-                <option value="fill">Fill</option>
-                <option value="stroke">Stroke</option>
-              </select>
-            </div>
-            <div id="inks" class="line" role="group" aria-label="Ink colour">
-              <label class="mix" title="Choose a custom colour">
-                <input id="custom" aria-label="Custom colour" type="color" /><span aria-hidden="true">+</span>
-              </label>
-            </div>
             <label class="line" id="stroke-field"
               >Stroke width<input type="number" id="line-weight" min="0.01" max="1000" step="any"
             /></label>
@@ -304,11 +341,74 @@
         </div>
       </section>
     </main>
+    <div id="view-options" popover>
+      <div id="more-files"></div>
+      <div id="more-tools"></div>
+      <h3>View</h3>
+      <button id="grid" aria-pressed="false">Grid</button>
+      <button id="rulers" aria-pressed="false">Rulers</button>
+      <button id="snap" aria-pressed="false" title="Snap to guides while dragging">Snap</button>
+      <select id="backdrop" aria-label="Canvas preview background">
+        <option value="paper">Paper</option>
+        <option value="transparent">Transparent</option>
+        <option value="grey">Grey</option>
+      </select>
+      <button id="toggle-library" data-glyph="left" title="Layers and sources"
+        aria-label="Layers and sources" aria-expanded="true">Figure key</button>
+    </div>
+    <dialog id="confirm-edit" aria-label="Preview edit">
+      <span id="edit-description"></span>
+      <button id="cancel-edit">Cancel</button>
+      <button id="apply-edit" class="solid" autofocus>Apply edit</button>
+    </dialog>
+    <dialog id="comparison" class="studio-proof" aria-labelledby="comparison-heading">
+      <div class="proof-bed">
+        <div class="proof-label"><span>Original</span><span>Current</span></div>
+        <div id="comparison-sheet">
+          <div id="current-art"></div><div id="original-art"></div>
+          <input id="divider" type="range" min="0" max="100" value="50" aria-label="Compare original and current artwork" />
+        </div>
+        <p>Drag the divider to compare versions.</p>
+      </div>
+      <div class="proof-rail">
+        <form method="dialog"><button class="exit" aria-label="Close comparison">×</button></form>
+        <h2 id="comparison-heading">Review</h2>
+        <p class="fine" id="change-count"></p>
+        <div id="differences"></div>
+        <div id="pair"></div>
+        <button id="edit-change" class="solid">Edit this part</button>
+        <p class="fine">Compared with the drawing as opened. Review source data separately.</p>
+      </div>
+    </dialog>
     <footer>
       <span id="privacy">Local editing · Choose Projects to enable recovery on this device.</span>
-      <button id="shortcuts">Shortcuts</button
-      ><a id="opt-in" href="connected.html" target="_blank" rel="noopener">Optional AI editor ↗</a>
+      <button id="shortcuts">Shortcuts</button>
+      <button id="ai-guide" aria-haspopup="dialog">How AI editing works</button>
     </footer>
+    <dialog id="start-guide" aria-labelledby="guide-title">
+      <form method="dialog"><button class="exit" aria-label="Close guide">×</button></form>
+      <h2 id="guide-title">Working in Studio</h2>
+      <div id="guide-start">
+        <h3>Bring your own figure</h3>
+        <p>Open a Sci Vector graph or a private project. For PowerPoint, first open the project that sent the deck. Studio merges returned edits from that project.</p>
+        <p>For data, paste a label and a value per row. A header names the chart. For intervals, use the column names <code>label,value,low,high</code> with optional <code>id</code> and <code>unit</code>.</p>
+      </div>
+      <h3>Local commands · No AI required</h3>
+      <p>Select a layer, then type one change at a time. Change its colour by name, hex, RGB or HSL. Move it in pixels, scale it by a percentage, hide it or restore it. Press Enter to preview, Enter to apply or Esc to cancel.</p>
+      <div id="command-list">
+        <button>Make this #238A82</button><button>Show all layers</button>
+        <button>Move it right 12 px</button><button>Shrink it by 10%</button>
+        <button>Hide this</button><button>Restore this</button>
+      </div>
+      <p id="guide-target" class="fine"></p>
+      <h3 id="guide-ai">AI edits · Your own model</h3>
+      <p>Studio has no built-in model. Open a figure, select a layer and choose <b>AI edit</b> to change colours or rewrite existing labels. Connect an API, pair Codex or Claude Code, or copy a request to your own chat. Check the proposed changes before applying.</p>
+      <a id="opt-in" href="connected.html" target="_blank" rel="noopener">Open a separate editor without local saving ↗</a>
+      <button id="guide-connect" class="solid">Set up AI editing</button>
+    </dialog>
+    <dialog id="ai-window" aria-label="Set up and review AI edits">
+      <div id="ai-loading"><button class="exit" aria-label="Cancel setup">×</button><p role="status">Opening AI settings…</p></div>
+    </dialog>
     <dialog id="keys" aria-label="Keyboard shortcuts">
       <form method="dialog"><button class="exit" aria-label="Close shortcuts">×</button></form>
       <h2>On the canvas</h2>
@@ -328,6 +428,7 @@
         Press / to search layers. Ctrl or ⌘ with A selects visible unlocked artwork. Pinch with two fingers to
         zoom and pan.
       </p>
+      <p>Preview a local edit in the box below the canvas. Enter applies the preview and Esc cancels it.</p>
       <p>Ctrl or ⌘ with D duplicates, G groups and Shift G ungroups. Z undoes and Shift Z redoes.</p>
     </dialog>
     <dialog id="insert" aria-labelledby="insert-title">
@@ -367,37 +468,86 @@
         <button class="solid">Apply</button>
       </form>
     </dialog>
-    <dialog id="download" aria-labelledby="export-title">
-      <form method="dialog"><button aria-label="Close export" class="exit">×</button></form>
-      <h2 id="export-title">Export drawing</h2>
-      <label class="line"
-        >Vector width
-        <select id="print-size" aria-label="Vector output width">
-          <option value="">Slide default</option>
-          <option value="89">89 mm</option>
-          <option value="183">183 mm</option>
-          <option value="custom">Custom</option>
-        </select>
-        <input
-          id="mm"
-          type="number"
-          min="25.4"
-          max="1422.4"
-          step="any"
-          aria-label="Width in millimetres"
-          hidden
-        />
-      </label>
-      <p class="fine" id="proof-size"></p>
-      <p class="fine" id="proof-objects"></p>
-      <div id="choices">
-        <button data-format="json">Studio <span>Figure graph · JSON</span></button>
-        <button data-format="pptx">PowerPoint <span>Editable shapes</span></button>
-        <button data-format="svg">SVG <span>Vector drawing</span></button>
-        <button data-format="png">PNG <span>Double resolution</span></button>
-        <button id="print-pdf">Print / PDF <span>Browser print dialog</span></button>
+    <dialog id="publication" aria-labelledby="layout-title">
+      <form method="dialog"><button class="exit" aria-label="Cancel layout">×</button></form>
+      <h2 id="layout-title">Publication layout</h2>
+      <div class="layout-main">
+        <div id="layout-preview"></div>
+        <div class="layout-options">
+          <label>Panels
+            <select id="layout-scope">
+              <option value="visible">All visible</option>
+              <option value="selected">Selection</option>
+            </select>
+          </label>
+          <label>Print width
+            <select id="layout-width"><option value="89">89 mm</option><option value="183">183 mm</option></select>
+          </label>
+          <label>Columns
+            <select id="layout-columns">
+              <option value="0">Auto</option>
+              <option>1</option><option>2</option><option>3</option><option>4</option>
+            </select>
+          </label>
+          <label>Gap (mm)<input id="layout-gap" type="number" min="0" max="20" step="0.5" value="3" /></label>
+          <label>Margin (mm)<input id="layout-margin" type="number" min="0" max="20" step="0.5" value="4" /></label>
+          <label><input type="checkbox" id="layout-height" checked />Fit page height</label>
+          <label><input type="checkbox" id="layout-letters" /><span id="letter-caption"></span></label>
+          <p class="fine">Each scientific object, inserted figure or separate layer occupies one cell in drawing order.</p>
+        </div>
       </div>
-      <p class="fine" id="saving" role="status">Save a Studio graph to edit this drawing again.</p>
+      <p id="layout-result" role="status"></p>
+      <button id="apply-layout" class="solid">Apply layout</button>
+    </dialog>
+    <dialog id="download" class="studio-proof" aria-labelledby="export-title">
+      <div class="proof-bed">
+        <div id="print-preview"></div>
+        <p id="print-caption"></p>
+      </div>
+      <div class="proof-rail">
+        <form method="dialog"><button aria-label="Close export" class="exit">×</button></form>
+        <h2 id="export-title">Export figure</h2>
+        <div class="width-options">
+          <button data-mm="89">89 mm <small>Single column</small></button>
+          <button data-mm="183">183 mm <small>Double column</small></button>
+        </div>
+        <label class="line"
+          >Vector width
+          <select id="print-size" aria-label="Vector output width">
+            <option value="">Slide default</option>
+            <option value="89">89 mm</option>
+            <option value="183">183 mm</option>
+            <option value="custom">Custom</option>
+          </select>
+          <input
+            id="mm"
+            type="number"
+            min="25.4"
+            max="1422.4"
+            step="any"
+            aria-label="Width in millimetres"
+            hidden
+          />
+        </label>
+        <p class="fine" id="proof-size"></p>
+        <p class="fine" id="proof-objects"></p>
+        <details id="proof-review">
+          <summary>Figure checks</summary>
+          <p class="fine">Review text below 6 pt, strokes below 0.25 pt, page edges, overlapping panel bounds and chart sources. Select a finding to locate its layer. Check the journal’s own requirements.</p>
+          <ol></ol>
+        </details>
+        <div id="choices">
+          <button id="interactive">Interactive figure <span>Paper · Explore · Review</span></button>
+          <button id="round-trip-open">PowerPoint round trip <span>Send · Merge returned edits</span></button>
+          <button data-format="json">Studio <span>Figure graph · JSON</span></button>
+          <button data-format="pptx">PowerPoint <span>Editable shapes</span></button>
+          <button data-format="svg">SVG <span>Vector drawing</span></button>
+          <button data-format="png">PNG <span>Double resolution</span></button>
+          <button id="print-pdf">Print / PDF <span>Browser print dialog</span></button>
+        </div>
+        <p class="fine">Original vectors can reveal exact values and layer names. Use Interactive figure to share at display precision.</p>
+        <p class="fine" id="saving" role="status">Save a Studio graph to edit this drawing again.</p>
+      </div>
     </dialog>
     <noscript>Enable JavaScript to open a Sci Vector graph.</noscript>
   </body>

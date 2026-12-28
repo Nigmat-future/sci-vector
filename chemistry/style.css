@@ -638,3 +638,38 @@ input[type='checkbox'] {
     gap: 8px;
   }
 }
+
+#inspect { border-block: var(--hair); padding: 10px 0; }
+#inspect summary { cursor: pointer; font-weight: 600; }
+.atom-tools { display: grid; gap: 10px; padding-top: 12px; }
+.atom-tools p { margin: 0; font-size: .84rem; line-height: 1.5; overflow-wrap: anywhere; }
+.atom-tools .row { justify-content: flex-start; gap: 6px; }
+.atom-tools button, .atom-tools select, #atomText {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: var(--hair);
+  border-radius: 5px;
+  padding: 6px 8px;
+}
+.atom-tools button:enabled:hover { color: var(--blue); border-color: currentColor; }
+.atom-tools button:disabled { opacity: .48; }
+.atom-tools input[type="range"] { width: 128px; accent-color: var(--blue); }
+#selectedSites { color: var(--blue); font-variant-numeric: tabular-nums; }
+
+@media (min-width: 801px) {
+  .work { align-self: start; position: sticky; top: 8px; }
+  #stage { min-height: clamp(355px, calc(100svh - 460px), 670px); }
+  .atom-tools #selectedSites { max-height: 4.5em; overflow: auto; }
+}
+
+#site-overlay {
+  position: absolute;
+  inset: 16px 2%;
+  width: 96%;
+  height: calc(100% - 32px);
+  pointer-events: none;
+}
+@media (max-width: 800px) {
+  #site-overlay { inset: 26px 2%; height: calc(100% - 52px); }
+}

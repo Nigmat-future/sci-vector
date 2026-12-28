@@ -1,9 +1,15 @@
+import { layoutPreview, reviewFigure } from './publication.js';
+import { pendingCharts } from './distances.js';
 import { workbench } from './workbench.js';
+import { showSwarm } from './swarm.js';
 import { gestures } from './gestures.js';
-import { createProjects } from './projects.js';
-import { receiveArtwork } from './bridge.js';
+import { isSection, sectionExample, thumbnail } from './figure-key.js';
+import { localEdit, proofArt, compareDrawing, printScale, pigment, tint } from './studio-review.js';
+import { createProjects, preview, unpackProject } from './projects.js';
+import { receiveArtwork, reviseSource } from './bridge.js';
 import { scienceTools, validateRecipe } from './science.js';
 import { packState, unpackState, flagChanges } from './project-state.js';
+import { unconfirm, validateReview } from './review-state.js';
 import { distribute, panels, members, separate, arrow, arrowSettings } from './geometry.js';
 import { center, outer, svg, vector } from './drawing.js';
 import { downloadFile } from './files.js';
@@ -11,6 +17,8 @@ import { swatches } from './commands.js';
 import { forDisplay, readGraph, translated, validateGraph, validText } from './import-graph.js';
 import { arrange, extent, fit, graphOf, insert, resize, stateOf, titleLayer } from './arrange.js';
 import { catalog, readPlate } from './catalog.js';
+import { chartStart } from './chart-start.js';
+import { chartRow } from './table.js';
 import './pptx.js'; // Load the optional writer before the user goes offline.
 
 const $ = (id) => document.getElementById(id);
@@ -19,12 +27,17 @@ const undo = [],
   redo = [];
 let graph,
   states,
+  opening,
   saved,
+  siblings,
+  section = false,
+  labelsOn = true,
   drawing,
   nodes,
   outline,
   selected,
   bounds,
+  review = null,
   widthMM = null,
   version = 0,
   revision = 0,
@@ -35,9 +48,16 @@ const current = () => states[selected];
 const layer = () => current().layer;
 const dirty = () =>
   !!saved &&
-  (saved.states !== states || saved.graph !== graph || saved.widthMM !== widthMM) &&
+  (saved.states !== states || saved.graph !== graph || saved.widthMM !== widthMM || saved.review !== review) &&
   !projects?.saved();
 const label = (layer) => layer.label || layer.id;
+function subjectName(state) {
+  const row = chartRow(state);
+  if (!row) return label(state.layer);
+  const { role, marks } = state.layer;
+  const part = role === 'data' ? row.display : marks[0]?.text === row.label ? 'Label' : 'Value';
+  return row.label + ' · ' + part;
+}
 const exported = () =>
   graphOf(
     graph,
@@ -49,8 +69,10 @@ const connected = !!$('ai-edit');
 const projects = connected
   ? null
   : createProjects({
-      snapshot: () => (graph ? packState(graph, states, widthMM) : null),
-      restore: ({ graph, meta }) => openFile(graph, { meta, restore: true }),
+      snapshot: () => (graph ? packState(graph, states, widthMM, review) : null),
+      restore: ({ graph, meta }, focus) => openFile(graph, { meta, focus, restore: true }),
+      selection: () => layer().id,
+      revisit: () => showDrawing(true),
       notice: note,
     });
 if (connected) $('projects').hidden = true;
@@ -61,7 +83,12 @@ else {
 const science = scienceTools({
   panel: $('research'),
   insert: insertScience,
+  insertDistances,
   replace: replaceScience,
+  revise(recipe,token) {
+    try { reviseSource(recipe,token); }
+    catch (error) { note(error.message,true); }
+  },
   notice: note,
 });
 $('science').onclick = () => science.open();
@@ -76,6 +103,10 @@ const dragging = gestures({
   change,
   notice: note,
   blocked,
+  revise(i) {
+    select(i);
+    $('revise-source')?.click();
+  },
   edit: (i, n) => {
     choose(i, n, n);
     if (blocked()) return;
@@ -100,7 +131,11 @@ function blocked(ids = selection) {
 }
 function previewVisibility(printing = false) {
   for (let i = 0; i < nodes.length; i++) {
-    const hidden = states[i].hidden || (!printing && isolated && !selection.has(i));
+    const item = states[i].layer;
+    const guide = section && /^sv-section-[a-d]$/.test(item.id);
+    const hidden = states[i].hidden || (!printing &&
+      ((isolated && !selection.has(i)) || (guide && !labelsOn)));
+    nodes[i].classList.toggle('guide-selected', !printing && guide && item.owner === layer().id);
     if (hidden) nodes[i].setAttribute('display', 'none');
     else nodes[i].removeAttribute('display');
     nodes[i].classList.toggle('locked', !!states[i].locked);
@@ -108,8 +143,14 @@ function previewVisibility(printing = false) {
   $('isolate').setAttribute('aria-pressed', isolated);
 }
 
+let statusTimer;
 function note(text = hint, error = false) {
-  const el = $(graph ? 'status' : 'notice');
+  const el = $(document.body.classList.contains('editing') ? 'status' : 'notice');
+  if (el.id === 'status') {
+    el.classList.toggle('quiet', text === hint);
+    clearTimeout(statusTimer);
+    if (!error) statusTimer = setTimeout(() => el.classList.add('quiet'), 3900);
+  }
   el.textContent = text;
   el.classList.toggle('error', error);
 }
@@ -118,6 +159,7 @@ function display() {
   drawing = vector(forDisplay({ ...graph, layers: states.map((s) => s.layer) }));
   nodes = [...drawing.querySelectorAll('g')];
   nodes.forEach((node, i) => {
+    node.dataset.key = node.id;
     node.removeAttribute('id');
     node.dataset.index = i;
     const { x, y } = states[i];
@@ -126,34 +168,86 @@ function display() {
   outline = svg('rect', { fill: 'none' });
   drawing.append(outline);
   $('art').replaceChildren(drawing);
-  view.render(graph, drawing);
   $('subject').replaceChildren(
-    ...states.flatMap(({ layer: o }, i) => (o.marks.length ? [new Option(label(o), i)] : []))
+    ...states.flatMap((state, i) => (state.layer.marks.length ? [new Option(subjectName(state), i)] : []))
   );
   $('title').textContent = graph.title || 'Untitled drawing';
+  section = isSection(states);
+  $('request').dataset.hint = 'Colour, move, scale or hide a layer';
+  $('labels').hidden = !section;
+  view.render(graph, drawing);
 }
-async function openFile(source, { meta, restore = false, origin = '' } = {}) {
+const footer = document.querySelector('footer');
+function showDrawing(show) {
+  $('welcome').hidden = show;
+  document.body.classList.toggle('editing', show);
+  if (show) $('view-options').append(footer);
+  else $('graph').after(footer);
+  view.arrangeTools();
+}
+$('project-title').onclick = () => {
+  if (dragging()) return;
+  const recent = $('continue');
+  const image = preview({ graph: exported(), meta: {} }, 1200, 750);
+  image.setAttribute('aria-hidden', 'true');
+  recent.querySelector('canvas').replaceWith(image);
+  recent.querySelector('span').textContent = $('title').textContent;
+  recent.hidden = false;
+  $('notice').textContent = dirty() ? 'Unsaved changes · Continue editing to save your work.' :
+    projects?.saved() ? 'Saved locally · Open Projects for other figures and versions.' : 'Your current figure is open in this tab.';
+  $('notice').classList.remove('error');
+  showDrawing(false);
+  recent.focus({ preventScroll: true });
+};
+$('continue').onclick = () => {
+  showDrawing(true);
+  $('art').focus({ preventScroll: true });
+};
+$('labels').onclick = () => {
+  labelsOn = !labelsOn;
+  $('labels').setAttribute('aria-pressed', labelsOn);
+  previewVisibility();
+  place();
+  note(labelsOn ? 'Label guides visible.' : 'Labels hidden on the canvas only. Use Layers to hide them in exports.');
+};
+function plateSource({ item, record, look }) {
+  const model = record.pdb ? 'PDB ' + record.pdb : 'Schematic';
+  return [model, 'Gallery · ' + item.name, look, record.assembly && 'Assembly ' + record.assembly,
+    record.doi && 'DOI ' + record.doi, record.note].filter(Boolean).join(' · ');
+}
+async function openFile(source, { meta, restore = false, origin = '', focus, plate = false, project = false, created = false } = {}) {
   if (!source || dragging() || (!restore && document.querySelector('dialog[open]'))) return false;
   const request = ++version;
   note('Opening graph…');
   try {
-    const data = await (source instanceof File ? readGraph(source) : source);
+    const result = await (source instanceof File ? readGraph(source) : source);
     if (request !== version) return false;
+    const data = plate || project ? result.graph : result;
+    if (project) meta = result.meta;
+    if (plate) origin = plateSource(result);
     const loaded = unpackState(data, meta);
     if (!restore && dirty() && !confirm('Discard your edits and open this graph?')) {
       note('Kept the current drawing.');
       return false;
     }
     graph = data;
+    $('channel').value = 'fill';
     states = loaded.states;
     widthMM = loaded.widthMM;
-    if (origin) for (const s of states) s.source = origin + ' · ' + data.title.slice(0, 380);
-    saved = { graph, states, widthMM };
+    review = loaded.review;
+    if (origin) for (const s of states) s.source = plate ? origin : origin + ' · ' + data.title.slice(0, 380);
+    opening = { graph, states, widthMM, review };
+    saved = created ? {} : opening;
     undo.length = redo.length = 0;
     revision++;
     isolated = multi = false;
     $('multi').setAttribute('aria-pressed', 'false');
-    $('welcome').hidden = true;
+    showDrawing(true);
+    labelsOn = true;
+    $('labels').setAttribute('aria-pressed', 'true');
+    $('request').value = '';
+    $('provenance').open = false;
+    $('inspect-scroll').scrollTop = 0;
     $('inspector').hidden = $('picture').hidden = $('export').disabled = false;
     view.start();
     display();
@@ -161,8 +255,11 @@ async function openFile(source, { meta, restore = false, origin = '' } = {}) {
       ({ layer: o, hidden }) =>
         !hidden && o.marks.length && o.role !== 'background' && !['paper', 'ground'].includes(o.id)
     );
-    choose(first < 0 ? states.findIndex((s) => !s.hidden && s.layer.marks.length) : first);
-    if (!restore) projects?.start();
+    const preferred = states.findIndex(s => !s.hidden && s.layer.marks.length &&
+      (s.layer.id === focus || (!focus && plate && s.layer.role === 'node')));
+    const index = preferred >= 0 ? preferred : first >= 0 ? first : states.findIndex(s => !s.hidden && s.layer.marks.length);
+    choose(index, -1, -1, [index], { rememberFocus: false });
+    if (!restore) projects?.start(created);
     note();
     if (location.search) history.replaceState(null, '', location.pathname);
     return true;
@@ -181,7 +278,7 @@ function place(dx = 0, dy = 0, guides = [], b = selectedBox()) {
   outline.setAttribute('y', b.y + dy - pad);
   outline.setAttribute('width', b.w + 2 * pad);
   outline.setAttribute('height', b.h + 2 * pad);
-  const concealed = [...selection].some((i) => states[i].hidden);
+  const concealed = [...selection].some(i => nodes[i].getAttribute('display') === 'none');
   if (concealed) outline.setAttribute('display', 'none');
   else outline.removeAttribute('display');
   view.handles(
@@ -196,7 +293,10 @@ function detail() {
   const group = nodes[selected].cloneNode(true);
   group.removeAttribute('transform');
   group.removeAttribute('display');
-  const { x, y, w, h } = bounds;
+  // An editable text frame can be much wider than the actual lettering.
+  const ink = layer().marks.every(m => m.text) ? nodes[selected].getBBox() : null;
+  const { x, y, w, h } = ink?.width && ink.height
+    ? { x: ink.x, y: ink.y, w: ink.width, h: ink.height } : bounds;
   const pad = Math.max(1, w, h) * 0.08;
   const preview = svg('svg', {
     viewBox: [x - pad, y - pad, w + 2 * pad, h + 2 * pad].join(' '),
@@ -211,18 +311,30 @@ function buttons() {
   $('redo').disabled = !redo.length;
   const { x, y, layer } = current();
   const restricted = !!(current().hidden || current().locked);
-  for (const b of document.querySelectorAll('#fields button,#fields input,#fields select,#fields textarea'))
+  for (const b of document.querySelectorAll(':is(#fields, #palette) :is(button, input, select, textarea)'))
     b.disabled = restricted;
   $('reset').disabled = restricted || (!x && !y && layer === current().base);
 }
-function choose(index, part = -1, text = -1, indices = [index]) {
+function choose(index, part = -1, text = -1, indices = [index], options = {}) {
+  const { rememberFocus = true, preserveChannel = false } = options;
+  clearSites();
   selection = new Set(indices);
   selected = index;
+  if (rememberFocus) {
+    projects?.remember();
+    $('inspect-scroll').scrollTop = 0;
+  }
   const o = layer();
+  $('request').title = 'Local command for ' + (selection.size > 1 ? selection.size + ' layers' : subjectName(current()));
+  if (section && !labelsOn && /^sv-section-[a-d]$/.test(o.id) && rememberFocus) {
+    labelsOn = true;
+    $('labels').setAttribute('aria-pressed', 'true');
+  }
   const menu = $('subject');
   menu.value = index;
-  menu.selectedOptions[0].textContent = label(o);
-  $('count').textContent = menu.selectedIndex + 1 + ' / ' + menu.length;
+  menu.selectedOptions[0].textContent = subjectName(current());
+  $('page-readout').textContent = widthMM ? widthMM + ' mm' : graph.w + ' × ' + graph.h;
+  $('marks').textContent = o.marks.length + (o.marks.length === 1 ? ' mark' : ' marks');
   $('name').value = o.label;
   const labels = [];
   const parts = [];
@@ -239,16 +351,37 @@ function choose(index, part = -1, text = -1, indices = [index]) {
     parts.unshift(new Option(labels.length === parts.length ? 'All text' : 'All paths', '-1'));
   $('part').replaceChildren(...parts);
   if (o.marks[part]) $('part').value = part;
+  if (section && part === -1 && !o.marks.some(m => m.text) && o.marks.length > 1 && !preserveChannel)
+    $('channel').value = 'shade';
   bounds = outer(o.marks.map((m) => ({ width: 1, ...m })));
   $('picked').textContent = selection.size > 1 ? selection.size + ' selected' : '';
   previewVisibility();
-  view.layers(states, selection);
-  $('origin-note').textContent = current().source || '';
-  $('origin-note').hidden = !current().source;
+  siblings = view.layers(states, selection, nodes, selected);
+  updateCount();
+  $('source-kind').textContent = current().study ? 'Scientific object' :
+    current().source?.split(' · ')[0] || 'Original layer';
+  updateSource();
+  $('origin-note').textContent = current().source || 'No source information was supplied for this layer.';
+  const entry = current().source?.match(/^PDB ([0-9][a-z0-9]{3}) · /i);
+  if (entry) {
+    const link = document.createElement('a');
+    link.textContent = 'View PDB ' + entry[1] + ' ↗';
+    link.href = 'https://www.rcsb.org/structure/' + entry[1];
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    $('origin-note').append(' ', link);
+  }
   const study = current().study;
   science.update(
     study
       ? {
+          study,
+          source: study.recipe.distance
+            ? states.find((s) => s.study?.key === study.recipe.distance.key)?.study : null,
+          charts: [...new Set(states.map((s) => s.study).filter((c) => c?.recipe.distance?.key === study.key))],
+          locate: locateSites,
+          jump: selectStudy,
+          detach: detachChart,
           recipe: study.recipe,
           edited: states.some((s) => s.study === study && s.edited),
           token: study.key + '-' + revision,
@@ -261,9 +394,24 @@ function choose(index, part = -1, text = -1, indices = [index]) {
   buttons();
 }
 
+function updateSource() {
+  $('source-preview').replaceChildren(...($('provenance').open ? [thumbnail(current().base)] : []));
+}
+$('provenance').ontoggle = updateSource;
+function withinGroup() {
+  return siblings?.length > 1 && !document.body.classList.contains('browsing');
+}
+function updateCount() {
+  const menu = $('subject');
+  $('count').textContent = withinGroup()
+    ? siblings.indexOf(selected) + 1 + ' / ' + siblings.length
+    : menu.selectedIndex + 1 + ' / ' + menu.length;
+}
+$('library').addEventListener('viewchange', updateCount);
+
 // Each revision shares untouched states and path arrays with its predecessor.
 function remember(stack, other) {
-  stack.push({ graph, states, widthMM, indices: [...selection], other });
+  stack.push({ graph, states, widthMM, review, indices: [...selection], other });
   let marks = 0;
   for (let i = stack.length - 1; i >= 0; i--) {
     for (const s of stack[i].states) marks += s.layer.marks.length;
@@ -284,10 +432,11 @@ function present(next, message, keepPart = false) {
   states = update;
   revision++;
   if ('widthMM' in next) widthMM = next.widthMM;
+  review = 'review' in next ? next.review : unconfirm(review);
   if (newSize) view.fit();
   if (redraw) display();
   else states.forEach((s, i) => nodes[i].setAttribute('transform', 'translate(' + s.x + ' ' + s.y + ')'));
-  choose(indices[0], part, text, indices);
+  choose(indices[0], part, text, indices, { rememberFocus: false, preserveChannel: keepPart });
   note(message);
   projects?.changed();
 }
@@ -304,7 +453,7 @@ function change(next, message, keepPart = false) {
     if (!next.states.some((s) => !s.hidden && s.layer.marks.length))
       throw Error('Keep at least one layer visible.');
     graphOf(next.page || graph, next.states);
-    next.states = flagChanges(states, next.states);
+    if (!next.layoutOnly) next.states = flagChanges(states, next.states);
     remember(undo, next.indices || [...selection]);
     redo.length = 0;
     present(next, message, keepPart);
@@ -342,17 +491,26 @@ function paints() {
   group.children[Number($('part').value)]?.classList.add('picked');
   const marks = targets();
   const channel = $('channel');
-  for (const option of channel.options)
-    option.disabled = !marks.some((m) => m[option.value] && (!m.text || option.value === 'fill'));
-  if (channel.selectedOptions[0].disabled) channel.value = channel.value === 'fill' ? 'stroke' : 'fill';
-  const colours = new Set(marks.map((m) => m[channel.value]?.toUpperCase()).filter(Boolean));
+  for (const option of channel.options) {
+    if (option.value === 'shade') option.disabled = option.hidden = marks.length < 2 || !!marks[0].text;
+    else option.disabled = !marks.some(m => m[option.value] && (!m.text || option.value === 'fill'));
+  }
+  if (channel.selectedOptions[0].disabled) channel.value = channel.options[0].disabled ? 'stroke' : 'fill';
+  const colours = channel.value === 'shade' ? new Set([pigment(marks).toUpperCase()]) :
+    new Set(marks.map(m => m[channel.value]?.toUpperCase()).filter(Boolean));
   $('custom').value = '#' + colours.values().next().value;
+  $('colour-value').textContent = colours.size > 1 ? 'Mixed' : $('custom').value.toUpperCase();
   for (const el of document.querySelectorAll('.tone'))
     el.setAttribute('aria-pressed', String(colours.size === 1 && colours.has(el.dataset.hex)));
 }
 function ink(colour) {
   const target = new Set(targets());
   const key = $('channel').value;
+  if (key === 'shade') {
+    if (pigment(layer().marks).toUpperCase() !== colour)
+      commit({ ...current(), layer: tint(layer(), colour) }, 'Colour changed. Shading preserved.');
+    return;
+  }
   let changed = false;
   const marks = layer().marks.map((m) => {
     if (!target.has(m) || !m[key] || m[key].toUpperCase() === colour) return m;
@@ -433,7 +591,7 @@ function toggle(index) {
 }
 async function save(type) {
   const dialog = $('download');
-  if (dialog.hasAttribute('aria-busy')) return;
+  if (dialog.hasAttribute('aria-busy') || !reviewDistances()) return;
   dialog.setAttribute('aria-busy', 'true');
   $('saving').textContent = 'Preparing download…';
   const buttons = dialog.querySelectorAll('button');
@@ -460,10 +618,11 @@ async function save(type) {
     const file = await downloadFile(type === 'json' ? data : forDisplay(data), type, 'figure', widthMM);
     if (
       type === 'json' &&
+      !review &&
       !widthMM &&
       !states.some((s) => s.hidden || s.locked || s.parts || s.study || s.batch)
     )
-      saved = { states, graph, widthMM };
+      saved = { states, graph, widthMM, review };
     dialog.close();
     note('Prepared ' + file + ' in this browser.');
   } catch (error) {
@@ -474,16 +633,108 @@ async function save(type) {
   }
 }
 
+$('interactive').hidden = connected;
+$('interactive').onclick = async () => {
+  const token = revision;
+  try {
+    const { openReview } = await import('./review.js');
+    if (token !== revision || !$('download').open) return;
+    $('download').close();
+    openReview({
+      graph, states, widthMM, review,
+      apply(next) {
+        validateReview(next);
+        const data = packState(graph, states, widthMM, next);
+        if (new Blob([JSON.stringify(data)]).size > 64 * 1024 * 1024 - 128)
+          throw Error('Review would exceed the 64 MiB private project limit.');
+        if (!change({ states, review: next, layoutOnly: true }, 'Review updated. Save your private project.'))
+          throw Error('Could not update the review.');
+      },
+      locate(field) {
+        isolated = false;
+        choose(field.index);
+        if (field.pair) locateSites(field.sourceStudy, field.pair);
+        else note('Located ' + field.label + ' · row ' + field.row);
+      },
+      backup: projects.backup,
+    });
+  } catch (err) {
+    if ($('download').open) $('saving').textContent = err.message;
+    else note(err.message, true);
+  }
+};
+// A returned PPTX is merged into the open project. It never replaces the drawing.
+const isDeck = (file) => /\.pptx$/i.test(file.name);
+async function roundTrip(files = null) {
+  if (connected) return note('Merge PowerPoint files in Browser Studio.', true);
+  if (!graph) return note('Open the private project this file was sent from, then drop the PPTX again.', true);
+  if (dragging()) return;
+  const token = revision;
+  try {
+    const { openRoundTrip } = await import('./roundtrip.js');
+    if (token !== revision || document.querySelector('dialog[open]:not(#download)')) return;
+    if ($('download').open) $('download').close();
+    openRoundTrip({
+      read: () => ({ graph, states, widthMM, review }),
+      apply(next, message) {
+        validateReview(next.review);
+        const update = next.states || states;
+        const data = packState(graph, update, widthMM, next.review);
+        if (new Blob([JSON.stringify(data)]).size > 64 * 1024 * 1024 - 128)
+          throw Error('This would exceed the 64 MiB private project limit. Remove an old sent copy first.');
+        const indices = next.indices?.length ? next.indices : undefined;
+        if (!change({ states: update, review: next.review, layoutOnly: true, ...(indices && { indices }) }, message))
+          throw Error($('status').textContent);
+      },
+      locate(index) {
+        isolated = false;
+        choose(index);
+        view.inspect();
+      },
+      backup: projects.backup,
+    }, files);
+  } catch (err) {
+    if ($('download').open) $('saving').textContent = err.message;
+    else note(err.message, true);
+  }
+}
+$('round-trip-open').hidden = connected;
+$('round-trip-open').onclick = () => roundTrip();
+const charts = chartStart((data, recipe) => {
+  if (document.body.classList.contains('editing')) return insertScience(data, recipe);
+  const studies = [{ recipe, ids: data.layers.map(layer => layer.id) }];
+  return openFile(data, { created: true, origin: 'Data chart', meta: { widthMM: 183, studies },
+    focus: data.layers.find(layer => layer.role === 'data' && layer.id !== 'profile')?.id });
+});
+function openInput(file) {
+  if (!file || document.querySelector('dialog[open]')) return;
+  if (isDeck(file)) return roundTrip([file]);
+  if (/\.project\.json$/i.test(file.name)) {
+    if (connected) return note('Open private projects in the local Studio workspace.', true);
+    return openFile(unpackProject(file), { project: true });
+  }
+  if (/\.(csv|tsv)$/i.test(file.name)) {
+    const editing = document.body.classList.contains('editing');
+    const stamp = revision;
+    return charts.load(file, editing ? value => {
+      if (stamp === revision && !document.querySelector('dialog[open]')) science.chart(value);
+    } : null, note);
+  }
+  openFile(file);
+}
 $('choose').onclick = $('open').onclick = () => $('file').click();
 $('file').onchange = (e) => {
-  openFile(e.target.files[0]);
+  const [file] = e.target.files;
+  openInput(file);
   e.target.value = '';
 };
 window.addEventListener('dragover', (e) => e.preventDefault());
 window.addEventListener('drop', (e) => {
   e.preventDefault();
-  if (e.dataTransfer.files.length === 1) openFile(e.dataTransfer.files[0]);
-  else note('Drop one graph.json file at a time.', true);
+  const files = [...e.dataTransfer.files];
+  if (files.length && files.every(isDeck)) roundTrip(files);
+  else if (files.length === 1) openInput(files[0]);
+  else if (files.length) note('Drop one Studio graph, project or table at a time.', true);
 });
 window.addEventListener('beforeunload', (e) => {
   if (dirty()) e.preventDefault();
@@ -493,6 +744,7 @@ $('redo').onclick = () => back(redo, undo);
 $('reset').onclick = () => commit({ ...current(), ...stateOf(current().base) }, 'Original layer restored.');
 $('subject').onchange = (e) => (multi ? toggle : choose)(Number(e.target.value));
 function step(d) {
+  if (withinGroup()) return choose(siblings[(siblings.indexOf(selected) + d + siblings.length) % siblings.length]);
   const menu = $('subject');
   choose(Number(menu.options[(menu.selectedIndex + d + menu.length) % menu.length].value));
 }
@@ -550,14 +802,27 @@ $('export').onclick = () => {
   $('print-size').value = widthMM ? (widthMM === 89 || widthMM === 183 ? String(widthMM) : 'custom') : '';
   $('mm').hidden = $('print-size').value !== 'custom';
   $('mm').value = widthMM || 120;
+  $('print-preview').replaceChildren(proofArt(exported()));
   sizeInfo();
   $('download').showModal();
+  $('download').querySelector('.proof-rail').scrollTop = 0;
 };
 $('download').oncancel = (e) => {
   if ($('download').hasAttribute('aria-busy')) e.preventDefault();
 };
 for (const b of document.querySelectorAll('[data-format]')) b.onclick = () => save(b.dataset.format);
 for (const id of ['file', 'choose', 'open', 'blank']) $(id).disabled = false;
+$('swarm').disabled = false;
+$('swarm').onclick = async () => {
+  if (dragging()) return;
+  if (!graph && !await openPlate('membrane'))
+    return;
+  showDrawing(true);
+  showSwarm(drawing, {
+    label: 'Draw with agents ↗',
+    open: () => window.open('connected.html?agents=1', '_blank', 'noopener'),
+  });
+};
 $('multi').onclick = () => {
   multi = !multi;
   $('multi').setAttribute('aria-pressed', String(multi));
@@ -569,7 +834,7 @@ $('arrange').onchange = (e) => {
   if (op) action(op);
 };
 $('isolate').onclick = () => action('isolate');
-$('blank').onclick = () =>
+const newFigure = () =>
   openFile({
     format: 'sci-vector.graph/1',
     title: 'New figure',
@@ -577,6 +842,7 @@ $('blank').onclick = () =>
     h: 900,
     layers: [titleLayer(1600, 900, 'Figure title', true)],
   });
+$('blank').onclick = newFigure;
 $('add-text').onclick = () => {
   if (
     change(
@@ -640,15 +906,16 @@ $('add').onclick = async () => {
   }
 };
 let pending = 0;
-async function addGraph(promise) {
+async function addGraph(promise, plate = false) {
   const id = ++pending;
   $('place').disabled = true;
   $('insert-info').textContent = 'Preparing artwork…';
   try {
-    const data = await promise;
+    const result = await promise;
+    const data = plate ? result.graph : result;
     if (!$('insert').open || pending !== id) return;
     const next = insert(graph, states, data.layers);
-    markBatch(next, data.title || 'Inserted drawing');
+    markBatch(next, plate ? plateSource(result) : data.title || 'Inserted drawing');
     graphOf(graph, next.states);
     if (!change(next, 'Artwork inserted. Drag to move the whole selection.')) return;
     $('insert').close();
@@ -665,24 +932,42 @@ $('second').onchange = (e) => {
   e.target.value = '';
 };
 $('place').onclick = () =>
-  addGraph(readPlate($('plate-list').value, $('plate-look').value).then((p) => p.graph));
+  addGraph(readPlate($('plate-list').value, $('plate-look').value), true);
 window.addEventListener('beforeprint', () => {
+  clearSites();
   if (graph) previewVisibility(true);
 });
 window.addEventListener('afterprint', () => {
   if (graph) previewVisibility();
 });
+function reviewDistances() {
+  const pending = pendingCharts(states);
+  return !pending.length || confirm(pending.map((item) => item.title + ' · ' + item.issue).join('\n') +
+    '\nExport the last applied values without updating?');
+}
 $('print-pdf').onclick = () => {
+  if (!reviewDistances()) return;
   $('download').close();
   window.print();
 };
 
+function openPlate(id, look) {
+  if (id === 'vesicle') return openFile(sectionExample(), {
+    origin: 'Schematic · Positions and sizes are illustrative', meta: { widthMM: 183 }, focus: 'receptor-2',
+  });
+  return openFile(readPlate(id, look), { plate: true });
+}
+for (const link of $('welcome').querySelectorAll('a[href^="?plate="]')) {
+  link.onclick = e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    openPlate(new URL(link.href).searchParams.get('plate'));
+  };
+}
 const query = new URLSearchParams(location.search);
-if (query.has('plate'))
-  openFile(
-    readPlate(query.get('plate'), query.get('look')).then((p) => p.graph),
-    { origin: 'Gallery · ' + query.get('plate') }
-  );
+if (!location.search && !location.hash)
+  projects?.resume(() => !graph && !version && !document.querySelector('dialog[open]'));
+else if (query.has('plate')) openPlate(query.get('plate'), query.get('look'));
 else if (query.has('new')) $('blank').click();
 else if (/^#receive=[a-f0-9-]{36}$/.test(location.hash) && globalThis.BroadcastChannel) {
   const channel = new BroadcastChannel('sci-vector-' + location.hash.slice(9));
@@ -705,6 +990,23 @@ else if (/^#receive=[a-f0-9-]{36}$/.test(location.hash) && globalThis.BroadcastC
 export function modelTools() {
   return {
     exported,
+    async agentCanvas() {
+      if (dragging() || (!graph && !(await newFigure()))) return;
+      showDrawing(true);
+      const expected = revision;
+      return {
+        w: graph.w, h: graph.h, revision: expected,
+        source: vector(forDisplay(exported())),
+        add(layers) {
+          if (expected !== revision) throw Error('The figure changed. Reopen Cursor swarm.');
+          const next = insert(graph, states, layers, false);
+          if (!change(next, 'Agent layers added. Check the subjects and labels.'))
+            throw Error('Could not add the layers. Check the figure limits.');
+          if (isolated) action('isolate');
+        },
+      };
+    },
+    instruction: () => $('request').value.trim(),
     selected: () => layer().id,
     apply: (data, id) => {
       const layers = new Map(data.layers.map((l) => [l.id, l]));
@@ -720,6 +1022,7 @@ export function modelTools() {
         )
       )
         throw Error('Could not apply the edits. Check locked layers.');
+      $('request').value = '';
     },
   };
 }
@@ -744,7 +1047,21 @@ function action(op, index = null, offset = null) {
     );
     return;
   }
-  const ids = index == null ? selection : new Set([index]);
+  const ids = index == null ? selection : new Set(Array.isArray(index) ? index : [index]);
+  if (op === 'publication') {
+    const start = revision;
+    layoutPreview({
+      page: graph, states, selection, widthMM,
+      commit(next) {
+        if (start !== revision) {
+          note('The figure changed. Open the layout again.', true);
+          return false;
+        }
+        return change(next, 'Publication layout applied. Undo restores the previous page.');
+      },
+    });
+    return;
+  }
   if (op === 'lock' || op === 'hide') {
     const field = op === 'lock' ? 'locked' : 'hidden';
     if (op === 'hide' && [...ids].some((i) => states[i].locked))
@@ -766,7 +1083,7 @@ function action(op, index = null, offset = null) {
     let next;
     const chosen = states.filter((_, i) => selection.has(i));
     if (op.startsWith('space-')) next = distribute(states, selection, op.at(-1));
-    else if (op === 'layout') next = panels(graph, states, selection);
+    else if (op === 'layout') next = { ...panels(graph, states, selection), layoutOnly: true };
     else if (op === 'ungroup') {
       if (selection.size !== 1) throw Error('Select one group to separate.');
       const s = current();
@@ -807,6 +1124,15 @@ function action(op, index = null, offset = null) {
           }
         }
       });
+      // A duplicate pair follows the duplicate source. A chart copied alone keeps its source.
+      const copied = new Map([...clones].filter(([s]) => s?.recipe && states.every(
+        (z, k) => z.study !== s || selection.has(k)
+      )).map(([s, copy]) => [s.key, copy]));
+      for (const item of copied.values()) {
+        const link = item.recipe.distance;
+        if (link && copied.has(link.key))
+          item.recipe = { ...item.recipe, distance: { ...link, key: copied.get(link.key).key } };
+      }
     }
     change(
       next,
@@ -826,13 +1152,70 @@ function markBatch(next, source) {
     item.batch = batch;
   }
 }
-function attach(next, data, recipe) {
-  const study = { recipe: validateRecipe(recipe), key: crypto.randomUUID() };
+function attach(next, data, recipe, key = crypto.randomUUID()) {
+  const study = { recipe: validateRecipe(recipe), key };
   for (const i of next.indices) {
     next.states[i].study = study;
-    next.states[i].source = data.title;
+    next.states[i].source = data.title.slice(0, 380);
   }
   return next;
+}
+function clearSites() {
+  drawing?.querySelectorAll('.distance-site').forEach((ring) => ring.remove());
+}
+function locateSites(study, pair) {
+  clearSites();
+  const atoms = study.recipe.spatial.atoms;
+  const targets = [pair.a, pair.b].map((index) => {
+    const [name, element] = atoms[index];
+    if (atoms.some(([label], i) => label === name && i !== index)) return [];
+    const expected = name + ' · ' + element;
+    return states.filter((s) => s.study === study && !s.hidden && s.layer.role === 'node' &&
+      (s.layer.label === expected ||
+        (study.recipe.plate && /^[A-D] · /.test(s.layer.label) && s.layer.label.slice(4) === expected)));
+  });
+  if (isolated || targets.some((group) => !group.length || (!study.recipe.plate && group.length !== 1)))
+    return note('Show both original atoms in the structure before locating this pair.', true);
+  for (const s of targets.flat()) {
+    const box = extent([s]);
+    drawing.append(svg('circle', {
+      class: 'distance-site', cx: box.x + box.w / 2, cy: box.y + box.h / 2,
+      r: Math.max(box.w, box.h) / 2 + graph.w / 180, fill: 'none',
+      stroke: '#DE4C1C', 'stroke-width': 3, 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none',
+    }));
+  }
+  note('Located ' + pair.label + ' in the structure.');
+}
+function selectStudy(study) {
+  const indices = states.flatMap((s, i) => s.study === study && s.layer.marks.length ? [i] : []);
+  if (indices.length) choose(indices[0], -1, -1, indices);
+}
+function detachChart(token) {
+  const study = current().study;
+  if (!study?.recipe.distance || token !== study.key + '-' + revision) return;
+  if (blocked(states.flatMap((s, i) => s.study === study ? [i] : []))) return;
+  const { distance, ...recipe } = study.recipe;
+  const copy = { ...study, recipe };
+  change({ states: states.map((s) => s.study === study ? { ...s, study: copy } : s) },
+    'Independent chart. Undo to restore the link.');
+}
+function insertDistances(data, recipe, token, layout) {
+  const study = current().study;
+  if (!study || token !== study.key + '-' + revision || study.key !== recipe.distance.key)
+    throw Error('Select the current structure again.');
+  const next = attach(insert(graph, states, validateGraph(data).layers), data, recipe);
+  if (layout) {
+    const indices = states.flatMap((s, i) => s.study === study ? [i] : []);
+    if (blocked(indices)) return;
+    const pair = new Set([...indices, ...next.indices]);
+    const arranged = panels(graph, next.states, pair);
+    next.states = arranged.states;
+    next.layoutOnly = true;
+  }
+  if (change(next, 'Distance chart linked. Select a row to locate both atoms.')) {
+    view.inspect();
+    $('inspect-scroll').scrollTop = 0;
+  }
 }
 function insertScience(data, recipe) {
   const next = attach(insert(graph, states, validateGraph(data).layers), data, recipe);
@@ -865,22 +1248,37 @@ function replaceScience(data, recipe, token) {
   rest.splice(first, 0, ...added);
   const indices = added.map((_, n) => first + n);
   return change(
-    attach({ states: rest, indices }, data, recipe),
+    attach({ states: rest, indices }, data, recipe, study.key),
     'Scientific object rebuilt as a new revision. Check annotations.'
   );
 }
-receiveArtwork(async ({ graph: data, source, insert: adding }) => {
+receiveArtwork(async ({ graph: data, source, insert: adding, widthMM, recipe, token }) => {
   validateGraph(data);
   if (dragging() || document.querySelector('dialog[open]'))
     throw Error('Finish the current Studio operation first.');
+  if (recipe) validateRecipe(recipe);
+  if (token) {
+    const study = current()?.study;
+    if (!study || token !== study.key + '-' + revision)
+      throw Error('Studio changed. Reopen the object from the current revision.');
+    if (states.some(s => s.study === study && s.edited) &&
+        !confirm('Replace hand edits to this object with the new drawing? Other layers stay unchanged.'))
+      throw Error('Update cancelled. Studio kept your hand edits.');
+    if (!replaceScience(data,recipe,token)) throw Error($('status').textContent);
+    view.inspect();
+    return;
+  }
   if (!adding || !graph) {
-    if (!(await openFile(data, { origin: source }))) throw Error('The current drawing was kept.');
+    const studies = recipe ? [{ recipe, ids:data.layers.map(l => l.id) }] : [];
+    if (!(await openFile(data, { origin: source, meta: { widthMM, studies } }))) throw Error('The current drawing was kept.');
   } else {
     const next = insert(graph, states, data.layers);
-    markBatch(next, source + ' · ' + data.title.slice(0, 380));
+    if (recipe) attach(next,data,recipe);
+    else markBatch(next, source + ' · ' + data.title.slice(0, 380));
     if (!change(next, 'Inserted from ' + source + '. Drag the selected layers together.'))
       throw Error($('status').textContent);
-    view.assets(false);
+    showDrawing(true);
+    view.compact();
   }
 });
 
@@ -1029,7 +1427,7 @@ function sizeInfo() {
     marks = 0;
   for (const s of visible)
     for (const m of s.layer.marks) {
-      if (m.text) size = Math.min(size, (m.size * unit * 72) / 25.4);
+      if (m.text && m.opacity !== 0) size = Math.min(size, (m.size * unit * 72) / 25.4);
       marks++;
     }
   $('proof-size').textContent =
@@ -1054,8 +1452,27 @@ function sizeInfo() {
     ' × ' +
     graph.h * 2 +
     ' px. Print uses browser settings.';
+  if ($('download').hasAttribute('aria-busy')) return { w, h };
+  printScale(w, h, size, widthMM);
+  reviewFigure(graph, states, w, locateFinding);
   return { w, h };
 }
+function locateFinding(index, part = -1) {
+  if ($('download').hasAttribute('aria-busy')) return;
+  $('download').close();
+  isolated = false;
+  choose(index, part, part);
+  view.inspect();
+  view.locate();
+  note('Review ' + label(states[index].layer) + ' at the selected print width.');
+}
+$('print-preview').onclick = event => {
+  if (!event.target.matches('text.small-type')) return;
+  const group = event.target.parentNode;
+  const row = [...group.ownerSVGElement.querySelectorAll('g')].indexOf(group);
+  const entry = states.filter(s => !s.hidden)[row];
+  if (entry) locateFinding(states.indexOf(entry), [...group.children].indexOf(event.target));
+};
 function setWidth() {
   const v = $('print-size').value;
   $('mm').hidden = v !== 'custom';
@@ -1071,3 +1488,101 @@ function setWidth() {
   sizeInfo();
 }
 $('print-size').onchange = $('mm').onchange = setWidth;
+for (const button of document.querySelectorAll('[data-mm]')) button.onclick = () => {
+  $('print-size').value = button.dataset.mm;
+  setWidth();
+};
+$('download').onclose = () => $('print-preview').replaceChildren();
+$('review-changes').onclick = () => {
+  if (dragging()) return;
+  compareDrawing(opening, { graph, states, widthMM, review }, index => {
+    isolated = false;
+    choose(index);
+    view.inspect();
+    $('inspect-scroll').scrollTop = 0;
+  });
+};
+function guide() {
+  const editing = document.body.classList.contains('editing');
+  if ($('view-options').matches(':popover-open')) $('view-options').hidePopover();
+  $('guide-start').hidden = editing;
+  $('guide-connect').hidden = !editing;
+  $('opt-in').hidden = editing && !connected;
+  $('command-list').hidden = !editing;
+  $('guide-target').textContent = editing
+    ? 'Selected · ' + (selection.size > 1 ? selection.size + ' layers' : subjectName(current())) +
+      '. Edit any command before you preview it. You can also name a layer or chart row.'
+    : 'Use a layer name, a chart row or “this” for the selection. Colours can be names, hex, RGB or HSL.';
+  $('start-guide').showModal();
+}
+$('how-to').onclick = $('command-help').onclick = guide;
+$('ai-guide').onclick = () => {
+  guide();
+  $('guide-ai').scrollIntoView({ block: 'center' });
+};
+$('command-list').onclick = e => {
+  if (!e.target.matches('button')) return;
+  $('start-guide').close();
+  const field = $('request');
+  field.value = e.target.textContent;
+  field.focus();
+  field.select();
+};
+$('guide-connect').onclick = () => {
+  $('start-guide').close();
+  $(connected ? 'ai-edit' : 'ai-setup').click();
+};
+
+// Keep the local editor's network policy restricted to this origin. Only a
+// deliberate click loads the separate document that can contact a provider.
+if (!connected) {
+  const panel = $('ai-window'), loading = $('ai-loading');
+  let frame, open;
+  loading.querySelector('button').onclick = () => panel.close();
+  panel.onclose = () => {
+    if (open) frame.contentDocument.getElementById('assistant')?.close();
+    else { frame?.remove(); frame = null; }
+  };
+  function launch() {
+    if (!panel.open) return;
+    loading.hidden = true;
+    frame.contentDocument.documentElement.toggleAttribute('data-dark', document.documentElement.hasAttribute('data-dark'));
+    open();
+  }
+  $('ai-setup').onclick = () => {
+    if (!graph || dragging() || blocked()) return;
+    panel.showModal();
+    if (open) return launch();
+    loading.hidden = false;
+    loading.querySelector('p').textContent = 'Opening AI settings…';
+    const child = document.createElement('iframe');
+    child.id = 'model-frame';
+    child.title = 'AI editing and connection settings';
+    child.referrerPolicy = 'no-referrer';
+    child.src = 'connected.html#edit-panel';
+    child.onload = () => {
+      if (child !== frame || !panel.open) return;
+      try {
+        const { selected, exported, instruction, apply } = modelTools();
+        open = child.contentWindow.bindStudio({ selected, exported, instruction, apply }, () => panel.close());
+        launch();
+      } catch {
+        child.remove();
+        frame = open = null;
+        loading.hidden = false;
+        loading.querySelector('p').textContent = 'Could not load AI settings. Check your connection or continue with Local commands.';
+      }
+    };
+    frame = child;
+    panel.append(frame);
+  };
+}
+
+localEdit({
+  read: () => ({ graph, states, selection, revision, drawing }),
+  apply(next, message) {
+    isolated = false;
+    return change(next, message);
+  },
+  notice: note,
+});

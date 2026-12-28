@@ -1,4 +1,4 @@
-import { endpoint, requestModel, createBrief, copyBrief, parseEdits } from './model.js';
+import { checkModel, endpoint, requestModel, createBrief, copyBrief, parseEdits } from './model.js';
 import { pair, disconnect, share } from './link.js';
 
 // This is fixed markup. Provider output, instructions and figure text only enter text nodes.
@@ -11,19 +11,24 @@ const markup = `
     <label><input type="radio" name="provider" value="api" checked>API key</label>
     <label><input type="radio" name="provider" value="codex">Codex</label>
     <label><input type="radio" name="provider" value="claude">Claude Code</label>
+    <label><input type="radio" name="provider" value="manual">Copy &amp; paste</label>
   </fieldset>
+  <div id="connection-state" role="status"></div>
   <div class="columns">
-    <div>
+    <div id="edit-fields">
+      <h3 id="edit-step">Describe your edit</h3>
       <label class="field">Instruction<textarea id="instruction" rows="3" maxlength="1600" spellcheck="false" autocomplete="off"></textarea></label>
       <label class="field">Share and edit<select id="edit-scope">
         <option value="selected">Selected layer</option>
         <option value="all">All layers</option>
       </select></label>
       <p class="fine" id="edit-hint"></p>
+      <button id="agent-replay" class="thin" hidden>Local replay</button>
       <label class="tick" id="include-row"><input type="checkbox" id="include-image"> Include a preview of the whole figure</label>
       <details id="brief-detail"><summary>Inspect shared data</summary><pre id="brief-text"></pre></details>
     </div>
     <div id="api-fields">
+      <h3>Set up your model</h3>
       <label class="field">API format<select id="api-format">
         <option value="chat">Chat Completions</option>
         <option value="responses">OpenAI Responses</option>
@@ -46,6 +51,7 @@ const markup = `
       <span class="fine">Sends a short test without figure data. Charges may apply.</span>
     </div>
     <div id="client-fields" hidden>
+      <h3 id="client-step">Link a client</h3>
       <label class="field">Connection<select id="transfer"><option value="mcp">Local MCP connector</option><option value="copy">Copy &amp; paste</option></select></label>
       <div id="setup">
         <details id="install"><summary>Set up once</summary>
@@ -60,7 +66,7 @@ const markup = `
       </div>
       <div id="linked" hidden><p>Linked to the local connector. Keep <span class="client-name"></span> open.</p><button class="thin" id="unlink">Disconnect</button></div>
       <div id="handoff" hidden>
-        <p>Copy the request into your signed-in <span class="client-name"></span> chat. Paste its JSON reply below.</p>
+        <p>Write an instruction and check the shared data. Copy the request into <span class="client-name"></span>. Paste its JSON reply below to preview the edit.</p>
         <button id="copy-brief" class="thin">Copy request</button>
         <label class="field">Reply<textarea id="pasted" rows="3" spellcheck="false" maxlength="65536" placeholder='{"edits":[…]}'></textarea></label>
       </div>
@@ -113,7 +119,7 @@ function description(edit, layer) {
   return rows.join(' · ');
 }
 
-export function installAssistant({ describe, render, prepare, begin }) {
+export function installAssistant({ describe, render, prepare, begin, instruction }) {
   const dialog = document.createElement('dialog');
   dialog.id = 'assistant';
   dialog.setAttribute('aria-labelledby', 'ai-title');
@@ -122,9 +128,38 @@ export function installAssistant({ describe, render, prepare, begin }) {
   const $ = (id) => document.getElementById(id);
   const mode = () => dialog.querySelector('[name=provider]:checked').value;
   const api = () => mode() === 'api';
-  const copying = () => !api() && $('transfer').value === 'copy';
-  const client = () => (mode() === 'codex' ? 'Codex' : 'Claude Code');
+  const copying = () => mode() === 'manual' || (!api() && $('transfer').value === 'copy');
+  const client = () => mode() === 'manual' ? 'your AI chat' : (mode() === 'codex' ? 'Codex' : 'Claude Code');
+  let tested = false;
+  function connection() {
+    return { protocol: $('api-format').value, base: $('api-base').value,
+      key: $('api-key').value.trim(), model: $('api-model').value };
+  }
+  function configure() {
+    const message = $('connection-state');
+    message.classList.remove('verified');
+    $('client-step').textContent = copying() ? 'Bring back a reply' : 'Link ' + client();
+    $('transfer').parentElement.hidden = mode() === 'manual';
+    $('edit-fields').parentElement.classList.toggle('manual', copying());
+    if (!api()) {
+      message.textContent = copying() ? 'No API key needed. Studio only reads the reply you paste.'
+        : link ? 'Paired with ' + client() + '. Ask the client to process each request.'
+        : 'Sign in to ' + client() + ' on this computer, then pair this tab.';
+      return;
+    }
+    let missing = '';
+    try { checkModel(connection()); } catch (error) { missing = error.message; }
+    message.textContent = missing ? 'Setup required · ' + missing + ' No built-in model. Use Copy & paste without an API key.'
+      : tested ? 'Connection tested · Check the sharing scope before requesting a preview.'
+      : 'Settings entered · Test the connection without sending your figure or request a preview.';
+    message.classList.toggle('verified', tested && !missing);
+    $('test-model').disabled = !!missing;
+    $('test-model').title = missing;
+    $('propose').textContent = missing ? 'Complete setup' : 'Request preview';
+    if (agents && !missing) $('propose').textContent = 'Start 4 agents';
+  }
   let context, snapshot, controller, link, proposal, original, proof;
+  let agents;
   const status = (text = '', error = false) => {
     $('ai-status').textContent = text;
     $('ai-status').classList.toggle('error', error);
@@ -140,6 +175,10 @@ export function installAssistant({ describe, render, prepare, begin }) {
   function inspect() {
     if (!$('brief-detail').open) return;
     try {
+      if (agents) {
+        $('brief-text').textContent = agents.briefs($('instruction').value).map(copyBrief).join('\n\n');
+        return;
+      }
       $('brief-text').textContent = copyBrief(brief());
     } catch (error) {
       $('brief-text').textContent = error.message;
@@ -148,10 +187,12 @@ export function installAssistant({ describe, render, prepare, begin }) {
   function stage(name) {
     for (const id of ['compose', 'pending', 'review']) $('ai-' + id).hidden = id !== name;
     $('ai-title').textContent = name === 'review' ? 'Review the edit' : 'Edit with AI';
+    if (agents) $('ai-title').textContent = 'Draw with agents';
     dialog.scrollTop = 0;
     status();
   }
   function forget() {
+    tested = false;
     $('api-key').value = '';
     $('forget-key').disabled = true;
   }
@@ -172,11 +213,16 @@ export function installAssistant({ describe, render, prepare, begin }) {
     $('api-fields').hidden = !api();
     $('client-fields').hidden = api();
     $('include-row').hidden = !api();
+    dialog.querySelector('.routes').hidden = !!agents;
+    $('edit-scope').parentElement.hidden = !!agents;
+    if (agents) $('include-row').hidden = true;
+    $('agent-replay').hidden = !agents;
+    configure();
     $('setup').hidden = !native || !!link;
     $('linked').hidden = !native || !link;
     $('handoff').hidden = !copying();
     $('propose').disabled = native && !link;
-    $('propose').textContent = api() ? 'Request preview' : native ? 'Share request' : 'Preview reply';
+    if (!api()) $('propose').textContent = native ? 'Share request' : 'Preview reply';
     for (const el of dialog.querySelectorAll('.client-name')) el.textContent = client();
     const windows = navigator.platform.startsWith('Win');
     $('shell').textContent = windows ? 'PowerShell' : 'a terminal';
@@ -197,7 +243,7 @@ export function installAssistant({ describe, render, prepare, begin }) {
         $('destination').textContent = 'Enter a trusted API endpoint that permits browser requests.';
       }
     } else
-      $('destination').textContent =
+      $('destination').textContent = copying() ? 'Review the request before sharing it outside Studio.' :
         'Sign in only inside ' + client() + '. Your client’s model, limits and billing apply.';
     inspect();
   }
@@ -278,7 +324,12 @@ export function installAssistant({ describe, render, prepare, begin }) {
       status('Clipboard blocked. Select the text and copy it manually.', true);
     }
   }
-  $('ai-edit').onclick = () => {
+  function open(drawing = null) {
+    agents = drawing;
+    if (agents) {
+      unlink();
+      dialog.querySelector('[value="api"]').checked = true;
+    }
     begin();
     context = describe();
     snapshot = JSON.stringify(context);
@@ -286,26 +337,40 @@ export function installAssistant({ describe, render, prepare, begin }) {
       'Selected · ' + context.layers.find((o) => o.id === context.selected).label;
     $('edit-scope').options[1].textContent = 'Whole drawing · ' + context.layers.length + ' layers';
     $('edit-scope').value = 'selected';
-    $('instruction').value = $('prompt')?.value.trim() || '';
-    $('instruction').placeholder =
-      context.kind === 'study'
-        ? 'Recolour this object in a muted blue.'
-        : 'Give this receptor a deep indigo tint and lift it 12 px.';
+    $('instruction').value = instruction?.() || $('prompt')?.value.trim() || '';
+    $('instruction').placeholder = context.kind === 'study'
+      ? 'Describe a colour or label change'
+      : 'Describe a change to colour, position, size or visibility';
     $('edit-hint').textContent =
       (context.kind === 'study'
         ? 'Change colours or existing labels.'
         : 'Change colour, position, size or visibility.') +
-      ' Only the instruction and listed layer details are shared by default.';
+      ' The request includes your instruction, figure title, page size and the layers in scope.';
+    if (agents) {
+      $('instruction').value = agents.example;
+      $('instruction').placeholder = 'Left subject | Centre subject | Right subject';
+      $('edit-hint').textContent = 'Separate three subjects with |. Mira, Kai and Sol draw one each. Iris writes the labels. ' +
+        'Four parallel requests share the brief and tool list only. Check together sends the draft in four more requests.';
+    }
     $('include-image').checked = false;
     $('brief-detail').open = false;
     $('pasted').value = '';
     stage('compose');
     update();
     dialog.showModal();
-    $('instruction').focus({ preventScroll: true });
+    const nextField = api() && !$('api-model').value ? 'api-model'
+      : api() && $('test-model').disabled ? 'api-key' : 'instruction';
+    $(nextField).focus({ preventScroll: true });
+  }
+  $('ai-edit').onclick = () => open();
+  $('agent-replay').onclick = () => {
+    const replay = agents.replay;
+    dialog.close();
+    replay();
   };
   function clearDialog() {
     forget();
+    agents = null;
     stop();
     $('instruction').value = $('pasted').value = $('pair-code').value = $('brief-text').textContent = '';
   }
@@ -338,19 +403,23 @@ export function installAssistant({ describe, render, prepare, begin }) {
     forget();
     update();
   };
-  $('api-key').oninput = () => {
+  $('api-model').oninput = $('api-key').oninput = () => {
+    tested = false;
+    status();
     $('forget-key').disabled = !$('api-key').value;
+    configure();
   };
   $('forget-key').onclick = () => {
     forget();
+    configure();
     status('Key cleared.');
   };
   $('brief-detail').ontoggle = inspect;
   $('test-model').onclick = () => {
+    tested = false;
     run('Checking the model without sending the figure…', 30000, async (signal) => {
       await requestModel(
-        { base: $('api-base').value, protocol: $('api-format').value,
-          key: $('api-key').value, model: $('api-model').value },
+        connection(),
         { rules: 'Reply only with OK.', data: { instruction: 'Connection test' } },
         null,
         signal,
@@ -358,6 +427,8 @@ export function installAssistant({ describe, render, prepare, begin }) {
       if (signal.aborted) return;
       stage('compose');
       update();
+      tested = true;
+      configure();
       status('The model returned text. No drawing data was sent.');
     });
   };
@@ -412,8 +483,30 @@ export function installAssistant({ describe, render, prepare, begin }) {
     showFigure($('compare-proposal').getAttribute('aria-pressed') !== 'true');
   $('propose').onclick = () => {
     let request;
+    if (api()) {
+      try { checkModel(connection()); } catch (error) {
+        status(error.message, true);
+        const target = error.message.includes('model ID') ? 'api-model'
+          : error.message.includes('key') ? 'api-key' : 'api-base';
+        $(target).focus();
+        return;
+      }
+    }
     try {
       guard();
+      if (agents) {
+        const connection = {
+          protocol: $('api-format').value, base: $('api-base').value,
+          model: $('api-model').value, key: $('api-key').value.trim(),
+        };
+        checkModel(connection);
+        const instruction = $('instruction').value;
+        agents.briefs(instruction);
+        agents.start(instruction, connection.model, (brief, signal) =>
+          requestModel(connection, brief, null, signal));
+        dialog.close();
+        return;
+      }
       request = brief();
       if (copying()) {
         review($('pasted').value, request);
@@ -466,6 +559,7 @@ export function installAssistant({ describe, render, prepare, begin }) {
     }
   };
   forget();
+  return open;
 }
 
 // Links can open a panel. They cannot supply credentials, set a destination or start a request.

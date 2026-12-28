@@ -1,3 +1,6 @@
+import { plotSample, plotRecipe, changes, table } from './table.js';
+import { launchSource } from './bridge.js';
+import { viewerRecipe, viewers } from './source-state.js';
 import { vector } from './drawing.js';
 import { validateGraph } from './import-graph.js';
 
@@ -13,6 +16,12 @@ const camera = {
   pitch: number('Tilt (°)', 0, -90, 90),
 };
 const objects = {
+  plot: {
+    title:'Data chart · CSV',
+    fields: { style: choice('Chart type', {
+      points: 'Dot plot', bars: 'Horizontal bars', lollipop: 'Lollipop', profile: 'Ordered profile',
+    }) },
+  },
   moire: {
     title: 'Moiré lattice',
     fields: {
@@ -53,12 +62,15 @@ const objects = {
 };
 
 function defaults(kind) {
+  if (kind === "plot") return { ...plotSample };
   const recipe = { kind };
   for (const [key, field] of Object.entries(objects[kind].fields)) recipe[key] = field.initial;
   return recipe;
 }
 
 export function validateRecipe(recipe) {
+  if (recipe?.kind === 'plot') return plotRecipe(recipe);
+  if (recipe?.kind === 'viewer') return viewerRecipe(recipe);
   if (!recipe || typeof recipe !== 'object' || Array.isArray(recipe) ||
       !Object.hasOwn(recipe, 'kind') || typeof recipe.kind !== 'string' || !Object.hasOwn(objects, recipe.kind))
     throw Error('Unknown scientific object.');
@@ -180,6 +192,130 @@ function editor(initial, entry, commit) {
     }), input);
     setDriver(selected);
   }
+  const diff = element('ul','plot-diff');
+  const review = element('label','plot-review','I checked these changes');
+  const checked = element('input');
+  checked.type = 'checkbox';
+  review.prepend(checked);
+  review.hidden = true;
+  let updateRows;
+  if (kind === 'plot') {
+    const input = (key,title,limit) => {
+      const label = element('label','plot-input',title);
+      const field = element(key==='csv' ? 'textarea' : 'input');
+      Object.assign(field,{ name:key,value:draft[key] ?? '',maxLength:limit });
+      field.oninput = () => change(key,field.value);
+      label.append(field);
+      controls.append(label);
+      return field;
+    };
+    input('heading','Chart title',48);
+    input('citation','Public source or dataset version (optional)',160);
+    const file = element('input');
+    Object.assign(file,{ type:'file',accept:'.csv,text/csv' });
+    file.setAttribute('aria-label','Load local CSV');
+    const help = element('p','','Local CSV · label,value with optional id, low and high, unit. Use stable IDs for updates. Up to 32 rows.');
+    controls.append(help,file);
+    const csv = input('csv','CSV data',65536);
+    csv.spellcheck = false;
+    csv.rows = 5;
+    let load = 0;
+    csv.oninput = () => { load++; change('csv',csv.value); };
+    file.onchange = async () => {
+      const source = file.files[0];
+      if (!source) return;
+      file.value = '';
+      const id = ++load;
+      change('csv','');
+      csv.value = '';
+      try {
+        if (source.size > 65536) throw Error('Use a CSV file up to 64 KiB.');
+        const value = new TextDecoder('utf-8',{fatal:true}).decode(await source.arrayBuffer());
+        if (id!==load || !root.isConnected) return;
+        csv.value = value;
+        change('csv',value);
+      } catch (error) {
+        if (id!==load || !root.isConnected) return;
+        cancelAnimationFrame(scheduled);
+        image.replaceChildren();
+        image.setAttribute('aria-busy','false');
+        message.textContent = source.size>65536 ? error.message : 'Could not read a UTF-8 CSV file.';
+      }
+    };
+    const min = input('min', 'Axis minimum', 24);
+    const max = input('max', 'Axis maximum', 24);
+    min.placeholder = max.placeholder = 'Auto';
+    const axis = element('button', 'axis-lock');
+    axis.type = 'button';
+    axis.onclick = () => {
+      if (min.value || max.value) min.value = max.value = '';
+      else {
+        const { start, end } = table(draft);
+        min.value = String(start);
+        max.value = String(end);
+      }
+      Object.assign(draft, { min: min.value, max: max.value });
+      refresh();
+    };
+    const format = control('digits', choice('Values', {
+      source: 'As entered', compact: 'Compact', 2: '2 decimals', 3: '3 decimals',
+    }), draft.digits ?? 'compact', (_, value) => {
+      if (value === 'compact') delete draft.digits;
+      else draft.digits = value === 'source' ? value : Number(value);
+      refresh();
+    });
+    const intervals = control('interval', choice('Intervals', {
+      none: 'Unspecified', '95% CI': '95% CI', SD: 'SD', SE: 'SE', Range: 'Range',
+    }), draft.interval ?? 'none', (_, value) => {
+      if (value === 'none') delete draft.interval;
+      else draft.interval = value;
+      refresh();
+    });
+    const accents = element('details', 'row-colors');
+    const colors = element('div');
+    accents.append(element('summary', '', 'Row colours by ID'), colors);
+    let rowKey;
+    updateRows = (recipe) => {
+      axis.textContent = draft.min || draft.max ? 'Use automatic limits' : 'Fix current axis limits';
+      axis.disabled = !recipe && !draft.min && !draft.max;
+      accents.hidden = !recipe;
+      if (!recipe) return;
+      const data = table(recipe);
+      intervals.hidden = !data.intervals;
+      const key = JSON.stringify(data.rows.map((r) => [r.id, r.label]));
+      if (key === rowKey) return;
+      rowKey = key;
+      colors.replaceChildren();
+      for (const row of data.rows) {
+        const line = element('div');
+        const title = element('label', '', row.id === row.label ? row.label : row.id + ' · ' + row.label);
+        const swatch = element('input');
+        Object.assign(swatch, { type: 'color', value: '#' + (row.color || '14716F') });
+        const clear = element('button', '', 'Reset');
+        clear.type = 'button';
+        clear.disabled = !row.color;
+        clear.setAttribute('aria-label', 'Reset colour for ' + row.id);
+        const set = (value) => {
+          const active = new Set(table(draft).rows.map((r) => r.id));
+          const values = new Map((draft.colors || []).filter(([id]) => active.has(id)));
+          if (value) values.set(row.id, value);
+          else values.delete(row.id);
+          if (values.size) draft.colors = [...values];
+          else delete draft.colors;
+          clear.disabled = !value;
+          swatch.value = '#' + (value || '14716F');
+          refresh();
+        };
+        swatch.onchange = () => set(swatch.value.slice(1).toUpperCase());
+        clear.onclick = () => set(null);
+        title.prepend(swatch);
+        line.append(title, clear);
+        colors.append(line);
+      }
+    };
+    controls.append(axis, format, intervals, accents, diff, review);
+    checked.onchange = () => { apply.disabled = !checked.checked || !ready; };
+  }
   if (entry?.edited) {
     controls.append(element('p', 'science-warning', 'Applying will overwrite hand edits to this object. You can undo the change.'));
     apply.textContent = 'Replace hand edits';
@@ -189,8 +325,12 @@ function editor(initial, entry, commit) {
     const ticket = ++revision;
     cancelAnimationFrame(scheduled);
     ready = null;
+    checked.checked = false;
+    review.hidden = true;
+    diff.replaceChildren();
     apply.disabled = true;
     message.textContent = '';
+    if (updateRows) updateRows(null);
     image.setAttribute('aria-busy', 'true');
     scheduled = requestAnimationFrame(async () => {
       if (!root.isConnected) return;
@@ -213,8 +353,17 @@ function editor(initial, entry, commit) {
           result.replaceChildren(link);
         }
         caption.textContent = output.caption;
+        if (updateRows) updateRows(recipe);
         ready = { graph, recipe, geometry: output.geometry };
-        apply.disabled = entry && !entry.edited && JSON.stringify(recipe) === JSON.stringify(initial);
+        apply.disabled = !!entry && !entry.edited && JSON.stringify(recipe) === JSON.stringify(initial);
+        if (entry && kind==='plot') {
+          const notes = changes(initial,recipe);
+          if (notes.length) {
+            diff.replaceChildren(...notes.map(line => element('li','',line)));
+            review.hidden = false;
+            apply.disabled = true;
+          }
+        }
       } catch (error) {
         if (ticket !== revision || !root.isConnected) return;
         image.replaceChildren();
@@ -238,7 +387,7 @@ function editor(initial, entry, commit) {
   return root;
 }
 
-export function scienceTools({ panel, insert, replace, notice }) {
+export function scienceTools({ panel, insert, replace, notice, revise, insertDistances }) {
   panel.classList.add('science-panel');
   panel.hidden = true;
   const dialog = element('dialog', 'science-dialog');
@@ -257,16 +406,50 @@ export function scienceTools({ panel, insert, replace, notice }) {
   dialog.append(heading, close, label, body);
   document.body.append(dialog);
   dialog.onclose = () => { if (!dialog.open) body.replaceChildren(); };
-  function show() {
-    body.replaceChildren(editor(defaults(select.value), null, (graph, recipe) => {
+  function show(recipe = defaults(select.value)) {
+    body.replaceChildren();
+    const source = {
+      protein: ['molecules.html', 'Look up a PDB ID'],
+      crystal: ['crystals.html', 'Open a CIF or COD ID'],
+    }[recipe.kind];
+    if (source) {
+      const hint = element('p', 'science-help fine', 'The entries below are bundled examples. ');
+      const open = element('button', 'thin', source[1] + ' ↗');
+      open.onclick = () => {
+        try {
+          launchSource(source[0], true);
+          dialog.close();
+        } catch (err) { hint.textContent = err.message; hint.append(' ', open); }
+      };
+      hint.append(open, ', then choose Insert into Figure in the new tab.');
+      body.append(hint);
+    }
+    if (recipe.kind === 'plot' && recipe.csv === plotSample.csv)
+      body.append(element('p', 'science-help fine', 'Example data. Replace the CSV and title below to chart your own values.'));
+    body.append(editor(recipe, null, (graph, recipe) => {
       if (!dialog.open || !insert(graph, recipe)) return false;
       dialog.close();
       return true;
     }));
   }
-  select.onchange = show;
+  select.onchange = () => show();
   let current = null;
+  async function addDistances(entry, commit) {
+    try {
+      const { distanceControls } = await import('./distance-controls.js');
+      if (current === entry.token) panel.append(distanceControls(entry, commit, notice));
+    } catch (err) {
+      if (current === entry.token) notice(err.message, true);
+    }
+  }
   return {
+    chart(recipe) {
+      if (dialog.open) return;
+      select.value = 'plot';
+      show(recipe);
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    },
     open() {
       if (dialog.open) return;
       show();
@@ -283,6 +466,30 @@ export function scienceTools({ panel, insert, replace, notice }) {
       try {
         const recipe = validateRecipe(entry.recipe);
         const { token, edited } = entry;
+        if (recipe.distance) {
+          if (current === token) return;
+          panel.replaceChildren();
+          addDistances(entry, replace);
+          panel.hidden = false;
+          current = token;
+          return;
+        }
+        if (recipe.kind === 'viewer') {
+          if (current === token) return;
+          const open = element('button','solid','Edit in '+viewers[recipe.app]);
+          open.type = 'button';
+          open.id = 'revise-source';
+          open.onclick = () => revise(recipe,token);
+          const detail = element('p','science-caption',edited
+            ? 'Hand edits detected. Updating this object requires confirmation.'
+            : 'Reopen source settings in a new tab and update this object in place.');
+          panel.replaceChildren(open,detail);
+          if (recipe.app === 'chemistry' && recipe.spatial && recipe.view !== '2d')
+            addDistances(entry, insertDistances);
+          panel.hidden = false;
+          current = token;
+          return;
+        }
         const identity = JSON.stringify([token, edited, recipe]);
         if (identity === current) return;
         const details = element('details');

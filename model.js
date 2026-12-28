@@ -173,13 +173,19 @@ function assistantText(reply, protocol) {
       .join('');
 }
 
-export async function requestModel({ base, protocol, key, model }, brief, image, signal) {
+export function checkModel({ base, protocol, key, model }) {
   const url = endpoint(base, protocol);
   if (!model.trim() || model.length > 256 || /[\u0000-\u001f]/.test(model))
     throw Error('Enter the model ID from your provider.');
   if (!key && !local(url)) throw Error('Enter your API key for this provider.');
   if (key && (key.length > 4096 || !/^[\x21-\x7e]+$/.test(key)))
     throw Error('Check the API key for spaces or invalid characters.');
+  return url;
+}
+
+export async function requestModel(connection, brief, image, signal) {
+  const { protocol, key, model } = connection;
+  const url = checkModel(connection);
   const headers = { 'Content-Type': 'application/json' };
   const payload = { model: model.trim() };
   const text = JSON.stringify(brief.data);

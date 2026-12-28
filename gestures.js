@@ -75,7 +75,7 @@ function dragPreview({ drawing, states, nodes, selection, page, outline }, scale
   };
 }
 
-export function gestures({ read, view, select, action, place, move, offset, change, notice, blocked, edit }) {
+export function gestures({ read, view, select, action, place, move, offset, change, notice, blocked, edit, revise }) {
   let drag,
     space = false;
   const art = $('art'),
@@ -98,7 +98,7 @@ export function gestures({ read, view, select, action, place, move, offset, chan
   function start(e) {
     if (!e.isPrimary || drag || !(e.button === 0 || e.button === 1)) return;
     const { states, selection, page, multi } = read();
-    const pan = space || e.button === 1;
+    const pan = space || view.panning() || e.button === 1;
     const index = getIndex(e);
     const blank = paper(states[index]?.layer);
     const additive = e.shiftKey || multi;
@@ -416,7 +416,8 @@ export function gestures({ read, view, select, action, place, move, offset, chan
     true
   );
   document.addEventListener('keydown', (e) => {
-    if (!read().page || e.defaultPrevented || e.isComposing || document.querySelector('dialog[open]')) return;
+    if (!document.body.classList.contains('editing') || !read().page ||
+        e.defaultPrevented || e.isComposing || document.querySelector('dialog[open], :popover-open')) return;
     if (e.target.closest('input,textarea,select,[contenteditable=true]')) return;
     if (e.key === 'Escape') {
       menu.hidden = true;
@@ -442,7 +443,7 @@ export function gestures({ read, view, select, action, place, move, offset, chan
           s.layer.marks.length &&
           !s.locked &&
           !s.hidden &&
-          (!paper(s.layer) || s.batch) &&
+          (!paper(s.layer) || s.batch || s.study) &&
           nodes[i].getAttribute('display') !== 'none'
             ? [i]
             : []

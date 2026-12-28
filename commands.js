@@ -19,6 +19,63 @@ export const swatches = {
   cobalt: '2044A9',
   brown: '875534',
 };
+// The toolbar and local commands share the same inks. Other opaque CSS
+// colours are resolved by the browser, never by injecting text into a stylesheet.
+const colourNames = {
+  蓝: 'blue', 红: 'red', 绿: 'green', 紫: 'purple', 黑: 'black', 白: 'white', 黄: 'yellow',
+  青: 'teal', 橙: 'orange', 金: 'gold', 灰: 'grey', 粉: 'pink', 粉红: 'pink', 青绿: 'teal',
+  钴蓝: 'cobalt', 天蓝: 'skyblue', 藏蓝: 'navy', 棕: 'brown', 玫红: 'deeppink', 透明: '',
+};
+let palette;
+export function colourHex(value) {
+  let raw = value.trim().toLowerCase().replace(/^(?:an? |the )/, '').replace(/色$/, '');
+  if (!raw || raw.length > 72) return;
+  if (/^#[\da-f]{3}(?:[\da-f]{3})?$/.test(raw)) {
+    const digits = raw.slice(1).toUpperCase();
+    return digits.length === 6 ? digits : digits.replace(/./g, '$&$&');
+  }
+  const tone = raw.match(/^(light |pale |dark |deep |浅|淡|深)(.+)$/);
+  const translated = key => Object.hasOwn(colourNames, key) ? colourNames[key] : key;
+  raw = translated(raw);
+  if (Object.hasOwn(swatches, raw)) return swatches[raw];
+  const css = raw.replace(/[ -]/g, '');
+  if (/^[a-z]+$/.test(css) && !/^(currentcolor|transparent|inherit|unset|initial|revert|revertlayer)$/.test(css)
+    || /^(?:rgb|hsl)\([\d.% ,+-]+\)$/.test(raw)) {
+    const input = raw.includes('(') ? raw : css;
+    // Reject CSS system colours, which depend on the user's OS/theme.
+    if (!/^(canvas|linktext|activetext|visitedtext|button|field|highlight|mark|graytext|accentcolor|selecteditem)/.test(input)
+        && CSS.supports('color', input)) {
+      palette ??= document.createElement('canvas').getContext('2d');
+      palette.fillStyle = input;
+      if (/^#[0-9a-f]{6}$/i.test(palette.fillStyle)) return palette.fillStyle.slice(1).toUpperCase();
+    }
+  }
+  if (tone) {
+    const base = colourHex(translated(tone[2]));
+    const light = /^(light|pale|浅|淡)/.test(tone[1]);
+    if (base) return base.match(/../g).map(n => Math.round(parseInt(n, 16) * .65 + (light ? 255 * .35 : 0))
+      .toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+}
+
+// Try the full colour first, then split at word boundaries. This preserves
+// names such as “Peak 12” and multi-word colours such as “light sea green”.
+export function parsePaint(text) {
+  const cn = text.match(/^(?:把|将)?(.*?)(?:的颜色)?(?:改成|改为|换成|变成|设为|涂成|染成|调整为|设置为)\s*(.+)$/);
+  if (cn) return { target: cn[1].trim() || 'this', hex: colourHex(cn[2]) };
+  const words = text.replace(/^(?:(?:make|paint|recolou?r|colou?r|change|turn|set) )(?:(?:the )?colou?r of )?/, '');
+  if (words === text) {
+    const hex = colourHex(text);
+    return hex ? { target: 'this', hex } : null;
+  }
+  for (let i = 0; i < words.length; i++) {
+    if (i && words[i - 1] !== ' ') continue;
+    const hex = colourHex(words.slice(i));
+    if (hex) return { target: words.slice(0, i).trim().replace(/ (?:to|in|into|colou?r to)$/, '') || 'this', hex };
+  }
+  return { target: '' };
+}
+
 const receptor = /^receptor-[1-5]$/;
 const ordinals = ['first', 'second', 'third', 'fourth', 'fifth'];
 const named = new Map([
@@ -36,6 +93,7 @@ function targets(phrase, states, prev, selected) {
   const s = phrase.replace(/^(?:the |a |my )/, '').trim();
   if (s === 'it' || s === 'them' || s === 'these') {
     if (prev.length) return prev;
+    if (selected) return [selected];
     throw Error('Name the object before referring to it.');
   }
   if (/^(?:this|selected|selection|selected (?:object|layer|receptor))$/.test(s)) {
@@ -78,7 +136,7 @@ export function interpret(command, states, selected) {
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .replace(/[.!]+$/, '')
-    .split(/[,;] *(?:(?:and )?then |and )?| (?:and then|and|then) /);
+    .split(/,(?![^(]*\)) *(?:(?:and )?then |and )?|; *| (?:and then|and|then) /);
   if (!clauses.length || clauses.length > 8) throw Error('Use one to eight instructions.');
   let prev = [];
   for (const clause of clauses) {
@@ -90,17 +148,14 @@ export function interpret(command, states, selected) {
         affected.add(id);
       }
     };
-    const part = clause.replace(/^please /, '').trim();
+    const part = clause.replace(/^(?:please |请)/, '').trim();
+    const paint = parsePaint(part);
     let m;
-    if (
-      (m = part.match(
-        /^(?:make|paint|recolou?r|colou?r|change|turn) (.+?)(?: to| in)? (#[0-9a-f]{6}|[a-z]+)$/,
-      ))
-    ) {
-      const color = m[2][0] === '#' ? m[2].slice(1).toUpperCase() : swatches[m[2]];
+    if (paint) {
+      const color = paint.hex;
       if (typeof color !== 'string')
         throw Error('Try a colour such as blue, teal, amber or a six-digit hex code.');
-      set(m[1], (s) => {
+      set(paint.target === '它' || paint.target === '这个' ? 'this' : paint.target, (s) => {
         s.color = color;
         s.inks = {};
       });

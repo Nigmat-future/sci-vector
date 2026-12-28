@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+    <title>Cursor Swarm · Sci Vector</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="play.css" />
+    <link rel="stylesheet" href="live-swarm.css" />
+    <link rel="stylesheet" href="recordings.css" />
+    <script type="module" src="recordings.js"></script>
+  </head>
+  <body class="recordings">
+    <header class="mast">
+      <a class="identity" href="./">
+        <img src="sign.svg" alt="" width="36" height="36" />
+        <img class="wordmark" src="wordmark.svg" alt="Sci Vector" width="429" height="73" />
+      </a>
+      <nav aria-label="Studio">
+        <a href="import.html">Open Studio</a>
+        <a href="https://github.com/Nigmat-future/sci-vector/releases/tag/v1.5.0">Get v1.5.0 ↗</a>
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Cursor <i>Swarm</i></h1>
+        <p>Watch 32 agents draw on one canvas. Each cursor follows a recorded stroke.
+          Playback starts at 8× after planning. No sign-in or model calls.</p>
+      </div>
+      <div class="pair">
+        <article>
+          <button data-take="codex" disabled aria-haspopup="dialog" aria-label="Replay The Siege of the Tumour">
+            <img src="swarm-codex.png" width="1024" height="576" alt="Teal immune cells press against a wall of red tumour cells." />
+            <span>Replay</span>
+          </button>
+          <div class="credit"><strong>01 / Codex</strong>19,270 PowerPoint shapes</div>
+          <h2>The Siege of the Tumour</h2>
+        </article>
+        <article>
+          <button data-take="claude" disabled aria-haspopup="dialog" aria-label="Replay Caught in the Bloodstream">
+            <img src="swarm-claude.png" width="1024" height="576" alt="Gold immune cells surround a purple cluster in a flowing blood vessel." />
+            <span>Replay</span>
+          </button>
+          <div class="credit"><strong>02 / Claude Code</strong>7,562 PowerPoint shapes</div>
+          <h2>Caught in the Bloodstream</h2>
+        </article>
+      </div>
+      <noscript>Enable JavaScript for playback or download the films from the release.</noscript>
+      <p role="status"></p>
+      <div class="notes">
+        <div>
+          <h2>Edit the illustrations</h2>
+          <p>Both scenes are conceptual. Cell sizes, colours and counts are illustrative.
+            Open the native PowerPoint shapes or edit the vector paths in SVG.</p>
+          <a href="https://github.com/Nigmat-future/sci-vector/releases/download/v1.5.0/Cursor-Swarm-examples.zip">Download both figures and offline replays ↓</a>
+        </div>
+        <div>
+          <h2>Draw with your own agents</h2>
+          <p>Choose Swarm in local Studio for 2 to 32 cursors. Each uses your Codex or Claude Code allowance.
+            In a browser, use your own API for a three-part figure.</p>
+          <a href="https://github.com/Nigmat-future/sci-vector/blob/v1.5.0/docs/v1.5.0.md">Local setup ↗</a>
+          <a href="connected.html?agents=1">Connect an API →</a>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

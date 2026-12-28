@@ -1,3 +1,6 @@
+export { inspector } from './inspect.js';
+export { plate } from './plate.js';
+import { annotate } from './analysis.js';
 import { finishes, positions, render, extra } from '../crystal/looks.js';
 import { rotate, about, times } from '../crystal/projection.js';
 import { metals } from './complexes.js';
@@ -117,23 +120,31 @@ function camera(spatial) {
   return points;
 }
 
-export function prepareModel(spatial, hydrogen, shell = false) {
+export function prepareModel(spatial, hydrogen, shell = false, hidden = []) {
   const { atoms, edges } = spatial,
     indexes = new Map();
   spatial.points ??= camera(spatial);
   const hasHeavy = atoms.some((a) => a[1] !== 'H');
   const shown = atoms.filter((a, i) => {
+    if (hidden.includes(i)) return false;
     if (shell && !spatial.sphere.has(i)) return false;
     if (!shell && a[1] === 'H' && !hydrogen && hasHeavy) return false;
     indexes.set(i, indexes.size);
     return true;
   });
-  const links = edges
-    .filter(([a, b]) => indexes.has(a) && indexes.has(b))
-    .map(([a, b, ...rest]) => [indexes.get(a), indexes.get(b), ...rest]);
+  const links = [],
+    bondIds = [];
+  edges.forEach(([a, b, ...rest], i) => {
+    if (!indexes.has(a) || !indexes.has(b)) return;
+    bondIds.push(i);
+    links.push([indexes.get(a), indexes.get(b), ...rest]);
+  });
   return {
+    ids: [...indexes.keys()],
+    spatial,
     atoms: shown,
     edges: links,
+    bondIds,
     points: [...indexes.keys()].map((i) => spatial.points[i]),
     hydrogen,
     shell,
@@ -141,10 +152,14 @@ export function prepareModel(spatial, hydrogen, shell = false) {
   };
 }
 
-export function drawModel(model, material, { space = false, turn, title, clear, focus, mini = false }) {
+export function drawModel(
+  model,
+  material,
+  { space = false, turn, title, clear, focus, edits, sites = [], mini = false },
+) {
   const points = rotate(model.points, turn, [0, 0]);
   const style = space ? { ...material, radius: 1 } : material;
-  return render(space ? { ...model, edges: [] } : model, style, {
+  const graph = render(space ? { ...model, edges: [] } : model, style, {
     points,
     focus,
     mini,
@@ -156,7 +171,15 @@ export function drawModel(model, material, { space = false, turn, title, clear, 
     scale: !space && model.edges.some((edge) => edge[2] === 'eta5') ? 0.84 : 1,
     radii: space ? radii : null,
     paint: palette,
+    bondColor: edits?.bonds && model.bondIds.map((i) => edits.bonds[i]),
+    atomColor: edits && model.ids.map((id) => edits.colors[id]),
+    atomScale: edits && model.ids.map((id) => edits.radii[id]),
+    onSite: (i, x, y, r) => {
+      sites[i] = [x, y, r];
+    },
   });
+  if (edits) annotate(graph, model, sites, edits);
+  return graph;
 }
 export function tile(material) {
   const sample = {

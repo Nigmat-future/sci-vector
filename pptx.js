@@ -76,8 +76,15 @@ function bounds(marks) {
   return { x, y, w: r - x, h: b - y };
 }
 
-function slide(graph, unit) {
+// A returned deck finds its shapes again through PowerPoint's own Tags. WPS drops
+// extension lists on save but keeps these. Number single shapes, not groups:
+// ungrouping discards the container. rId1 is the slide layout.
+export const tagName = 'SCIVECTOR';
+const tagRef = (n) => `<p:nvPr><p:custDataLst><p:tags r:id="rId${n + 2}"/></p:custDataLst></p:nvPr>`;
+
+function slide(graph, unit, token) {
   let id = 1; // Reserved for the root shape tree.
+  let serial = 0;
   const nv = (name) => `<p:cNvPr id="${++id}" name="${xml(name)}"/>`;
   const emu = (n) => Math.round(n * unit);
   function transform(box, group = false) {
@@ -97,7 +104,7 @@ function slide(graph, unit) {
       ? '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/>'
       : geometry(mark) + solid(mark.fill, opacity);
     return (
-      `<p:sp><p:nvSpPr>${nv(name)}<p:cNvSpPr${text ? ' txBox="1"' : ''}/><p:nvPr/></p:nvSpPr>` +
+      `<p:sp><p:nvSpPr>${nv(name)}<p:cNvSpPr${text ? ' txBox="1"' : ''}/>${token ? tagRef(serial++) : '<p:nvPr/>'}</p:nvSpPr>` +
       `<p:spPr>${transform(mark.box)}${style}${line}</p:spPr>${text ? textBody(mark, unit) : ''}</p:sp>`
     );
   }
@@ -163,7 +170,7 @@ function rels(links) {
   return `<Relationships xmlns="${pkg}/relationships">${items.join('')}</Relationships>`;
 }
 
-function presentation(graph, unit) {
+function presentation(graph, unit, token) {
   const width = Math.round(graph.w * unit),
     height = Math.round(graph.h * unit);
   const blank = `<p:cSld name="Blank">${tree}</p:spTree></p:cSld>`;
@@ -195,7 +202,7 @@ function presentation(graph, unit) {
       slideMaster: '../slideMasters/slideMaster1.xml',
     }),
     'ppt/theme/theme1.xml': theme(),
-    'ppt/slides/slide1.xml': slide(graph, unit),
+    'ppt/slides/slide1.xml': slide(graph, unit, token),
     'ppt/slides/_rels/slide1.xml.rels': rels({ slideLayout: '../slideLayouts/slideLayout1.xml' }),
   };
   const types = {
@@ -210,6 +217,19 @@ function presentation(graph, unit) {
     ([name, type]) =>
       `<Override PartName="/${name}" ContentType="application/vnd.openxmlformats-${type}+xml"/>`,
   );
+  if (token) {
+    const links = [];
+    const count = graph.layers.reduce((n, layer) => n + layer.marks.length, 0);
+    for (let n = 0; n < count; n++) {
+      const name = `tags/tag${n + 1}.xml`;
+      parts['ppt/' + name] = `<p:tagLst ${ns}><p:tag name="${tagName}" val="${token}-${n}"/></p:tagLst>`;
+      links.push(`<Relationship Id="rId${n + 2}" Type="${office}/tags" Target="../${name}"/>`);
+      overrides.push(`<Override PartName="/ppt/${name}" ` +
+        'ContentType="application/vnd.openxmlformats-officedocument.presentationml.tags+xml"/>');
+    }
+    const key = 'ppt/slides/_rels/slide1.xml.rels';
+    parts[key] = parts[key].replace('</Relationships>', links.join('') + '</Relationships>');
+  }
   parts['[Content_Types].xml'] =
     `<Types xmlns="${pkg}/content-types">` +
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
@@ -217,10 +237,17 @@ function presentation(graph, unit) {
   return parts;
 }
 
+const crcTable = Uint32Array.from({ length: 256 }, (_, i) => {
+  let n = i;
+  for (let bit = 0; bit < 8; bit++) n = (n >>> 1) ^ (n & 1 ? 0xedb88320 : 0);
+  return n;
+});
+
 // gzip provides both the raw DEFLATE stream ZIP needs and its CRC-32.
 // Fall back to stored entries if the browser lacks native compression.
-async function compress(blob) {
-  if (typeof CompressionStream === 'function') {
+// Thousands of tiny tags are quicker to store than to stream one by one.
+async function compress(blob, store = false) {
+  if (!store && typeof CompressionStream === 'function') {
     const stream = blob.stream().pipeThrough(new CompressionStream('gzip'));
     const buffer = await new Response(stream).arrayBuffer();
     const gzip = new DataView(buffer);
@@ -231,13 +258,8 @@ async function compress(blob) {
     }
   }
   const bytes = new Uint8Array(await blob.arrayBuffer());
-  const table = Uint32Array.from({ length: 256 }, (_, i) => {
-    let n = i;
-    for (let bit = 0; bit < 8; bit++) n = (n >>> 1) ^ (n & 1 ? 0xedb88320 : 0);
-    return n;
-  });
   let crc = -1;
-  for (let i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ table[(crc ^ bytes[i]) & 255];
+  for (let i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ crcTable[(crc ^ bytes[i]) & 255];
   return { method: 0, crc: ~crc, bytes };
 }
 
@@ -250,7 +272,7 @@ export async function zipPresentation(parts) {
   // signature are also stored in the central directory after its creator version.
   for (const [name, content] of Object.entries(parts)) {
     const blob = content instanceof Blob ? content : new Blob([content]);
-    const { method, crc, bytes } = await compress(blob);
+    const { method, crc, bytes } = await compress(blob, name.startsWith('ppt/tags/'));
     const header = new DataView(new ArrayBuffer(30));
     header.setUint32(0, 0x04034b50, true);
     header.setUint16(4, 20, true);
@@ -279,12 +301,16 @@ export async function zipPresentation(parts) {
   return new Blob([...files, ...directory, end], { type: mime });
 }
 
-export async function pptx(graph, widthMM) {
+export function slideUnit(graph, widthMM) {
   // Match Sci Vector's 960 pt long edge (36 inches for posters), within
   // PowerPoint's 1–56 inch page limits. One point is 12,700 EMU.
   const short = Math.min(graph.w, graph.h),
     long = Math.max(graph.w, graph.h);
   if (!(short > 0 && long <= 56 * short)) throw new Error('Unsupported PowerPoint slide dimensions.');
-  const unit = widthMM ? widthMM * 36000 / graph.w : Math.max((graph.poster ? 2592 : 960) / long, 72 / short) * 12700;
-  return zipPresentation(presentation(graph, unit));
+  return widthMM ? widthMM * 36000 / graph.w : Math.max((graph.poster ? 2592 : 960) / long, 72 / short) * 12700;
+}
+
+// Only a deck sent out for edits carries a token. Paper exports stay untagged.
+export async function pptx(graph, widthMM, token = '') {
+  return zipPresentation(presentation(graph, slideUnit(graph, widthMM), token));
 }

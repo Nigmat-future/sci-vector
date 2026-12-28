@@ -105,7 +105,7 @@ const ionCharges = {
   REO: -1,
 };
 
-function ligandRecord(id, spatial, { name, title, formula, charge, weight }) {
+export function ligandRecord(id, spatial, { name, title, formula, charge, weight }) {
   const metal = spatial.atoms[spatial.center][1];
   const reference = {
     source: 'wwPDB CCD ' + id,

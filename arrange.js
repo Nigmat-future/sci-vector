@@ -36,10 +36,11 @@ export function fit(layers, from, to) {
 function independent(layers, states) {
   const used = new Set(states.map((s) => s.layer.id));
   const ids = new Map();
-  let serial = 0;
+  // Never hand out the ID of a layer that was deleted. A returned slide may still refer to it.
+  const fresh = () => 'insert-' + Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => n.toString(16).padStart(2, '0')).join('');
   for (const l of layers) {
     let key;
-    do key = 'insert-' + (++serial); while (used.has(key));
+    do key = fresh(); while (used.has(key));
     used.add(key);
     ids.set(l.id, key);
   }
@@ -70,7 +71,7 @@ export function resize(page, states, w, h, title) {
   const next = { ...page, w, h, title };
   if (page.w === w && page.h === h) return { page: next, states };
   const moved = fit(states.map(translated), { x: 0, y: 0, w: page.w, h: page.h }, { x: 0, y: 0, w, h });
-  return { page: next, states: moved.map(stateOf) };
+  return { page: next, states: moved.map((layer,i) => ({ ...states[i], ...stateOf(layer) })) };
 }
 export function arrange(page, states, selection, op) {
   const chosen = states.filter((_, i) => selection.has(i));

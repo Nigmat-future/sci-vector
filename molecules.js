@@ -1,5 +1,5 @@
 import { loadDrawing, vector, dye, outer } from './drawing.js';
-import { overBudget, studioAction } from './bridge.js';
+import { overBudget, studioAction, sourceSettings } from './bridge.js';
 import { downloadFile } from './files.js';
 import { swatches } from './commands.js';
 import { still, times, about, forEngine, sketch } from './turn.js';
@@ -9,7 +9,8 @@ const tones = ['ink', 'blue', 'teal', 'vermilion', 'amber', 'purple'];
 const pdb = /^[0-9][A-Z0-9]{3}$/;
 const uniprot = /^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})$/;
 const drawings = new Map();
-const incoming = new URLSearchParams(location.hash.slice(1));
+const saved = await sourceSettings('molecules');
+const incoming = new URLSearchParams(saved?.parts ?? location.hash.slice(1));
 let restoreLink;
 // Large graphs contain thousands of curves. Keep a few recent views, not every
 // structure visited during a session.
@@ -111,9 +112,10 @@ function studioView() {
   if (!same(turning) || [opening, busy?.ticket, queued?.ticket].includes(latest))
     throw Error('Finish drawing this view first, or press Esc to return to the last drawing.');
   const source = (now.id.length === 4 ? 'PDB ' : 'AlphaFold prediction ') + now.id;
+  const recipe = {kind:'viewer',app:'molecules',query:location.search,parts:location.hash.slice(1)};
   const { graph, trace, record } = now.drawing;
   const title = [graph.title, source, now.look, record.doi].filter(Boolean).join(' · ');
-  if (!overBudget(graph)) return { graph: { ...painted(), title }, source };
+  if (!overBudget(graph)) return { graph: { ...painted(), title }, source, recipe };
   // The same sampled centre lines as the local turn preview, in this view's coordinates.
   if (!confirm('This drawing exceeds the Studio limit. Send a sampled backbone only? ' +
       'It omits surfaces, atomic detail, depth shading and Spotlight. Use Export for the full drawing.')) return;
@@ -126,7 +128,7 @@ function studioView() {
   });
   return {
     graph: { ...graph, title: title + ' · Sampled backbone only', layers },
-    source: source + ' - backbone only',
+    source: source + ' - backbone only', recipe,
   };
 }
 studioAction({ follow: $('export'), report: status, artwork: studioView });
@@ -532,7 +534,7 @@ async function begin() {
     b.onclick = () => now && open({ id: now.id, look, turn: now.turn }).catch(fail);
     $('looks').append(b);
   }
-  const q = new URLSearchParams(location.search);
+  const q = new URLSearchParams(saved?.query ?? location.search);
   const id = (q.get('id') || '').toUpperCase();
   const look = looks.some(([k]) => k === q.get('look')) ? q.get('look') : null;
   const turn = (q.get('turn') || '').split(',').map(Number);
@@ -540,6 +542,11 @@ async function begin() {
   const valid = turn.length === 4 && length > 0.5 && length < 2;
   const first = shelf[0];
   if (incoming.size) restoreLink = { id: id || first.id, look };
+  if (saved) {
+    if (!(pdb.test(id) || uniprot.test(id)) || !look) throw Error('Invalid molecule settings.');
+    await open({id,look,turn:valid ? turn.map(v => v/length) : still});
+    return;
+  }
   const direct = !valid && id === first.id && look;
   await open({ id: first.id, look: direct || first.look });
   if (direct) return;

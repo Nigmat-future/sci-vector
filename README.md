@@ -16,5 +16,7 @@ Molecular drawings made on request with [Sci Vector](https://github.com/Nigmat-f
 | [4F5S](4F5S) | Bovine serum albumin | Ribbon, cutout, engraving, darkfield |
 | [7M0M](7M0M) | Human HPK1 kinase domain with an inhibitor | Ribbon, cutout, engraving, darkfield |
 | [1RCX](1RCX) | Spinach RuBisCO large subunits with RuBP | All 13 styles |
+| [DMT, LSD and mescaline](DMT-LSD-Mescaline) | Three small molecules with skeletal structures | Poster |
 
-Released with the project under the [MIT license](https://github.com/Nigmat-future/sci-vector/blob/main/LICENSE). Please cite the PDB ID and the original article when you use a drawing.
+Released with the project under the [MIT license](https://github.com/Nigmat-future/sci-vector/blob/main/LICENSE). Please cite the relevant PDB ID or PubChem CID and the original article where applicable.
+

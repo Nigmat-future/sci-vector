@@ -32,6 +32,10 @@ STUDIO_FILES = {
     "crystal-studio.js",
     "visual-graphs.js",
     "workbench.js",
+    "figure-key.js",
+    "chart-start.js",
+    "studio-review.js",
+    "plates/vesicle.png",
     "workbench.css",
     "geometry.js",
     "gestures.js",
@@ -91,6 +95,9 @@ def build(output: Path, domain: str) -> None:
         for p in (PLAY / "crystal").iterdir()
         if p.suffix in {".js", ".css"}
     )
+    # The local replay and agent experiments are not part of the public site.
+    # Exclude them even after their files have been added to the Git index.
+    names = {name for name in names if not name.startswith(("swarm.", "swarm-"))}
     output.mkdir(parents=True, exist_ok=False)
     for name in sorted(names):
         source = PLAY / name
@@ -105,6 +112,26 @@ def build(output: Path, domain: str) -> None:
         data = source.read_bytes()
         if source.suffix in {".html", ".js", ".mjs"}:
             text = data.decode("utf8")
+            if name in {
+                "import.html",
+                "connected.html",
+                "import.js",
+                "connected.js",
+                "assistant.js",
+                "workbench.js",
+            }:
+                text = re.sub(
+                    r"(?ms)^[ \t]*(?:<!-- local-only -->|// local-only)\r?\n"
+                    r".*?^[ \t]*(?:<!-- end-local -->|// end-local)\r?\n",
+                    "",
+                    text,
+                )
+                if re.search(
+                    r"local-only|end-local|swarm|agent-replay|agents\b",
+                    text,
+                    re.IGNORECASE,
+                ):
+                    raise ValueError(f"Unreleased Studio code in {name}")
             if source.suffix == ".html":
                 text = text.replace(GITHUB + "/sci-vector/", origin + "/")
                 text = text.replace(" https://datasets-server.huggingface.co/rows", "")

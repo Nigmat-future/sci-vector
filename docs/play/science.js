@@ -1,4 +1,5 @@
 import { plotSample, plotRecipe, changes, table } from './table.js';
+import { launchSource } from './bridge.js';
 import { viewerRecipe, viewers } from './source-state.js';
 import { vector } from './drawing.js';
 import { validateGraph } from './import-graph.js';
@@ -405,14 +406,33 @@ export function scienceTools({ panel, insert, replace, notice, revise, insertDis
   dialog.append(heading, close, label, body);
   document.body.append(dialog);
   dialog.onclose = () => { if (!dialog.open) body.replaceChildren(); };
-  function show() {
-    body.replaceChildren(editor(defaults(select.value), null, (graph, recipe) => {
+  function show(recipe = defaults(select.value)) {
+    body.replaceChildren();
+    const source = {
+      protein: ['molecules.html', 'Look up a PDB ID'],
+      crystal: ['crystals.html', 'Open a CIF or COD ID'],
+    }[recipe.kind];
+    if (source) {
+      const hint = element('p', 'science-help fine', 'The entries below are bundled examples. ');
+      const open = element('button', 'thin', source[1] + ' ↗');
+      open.onclick = () => {
+        try {
+          launchSource(source[0], true);
+          dialog.close();
+        } catch (err) { hint.textContent = err.message; hint.append(' ', open); }
+      };
+      hint.append(open, ', then choose Insert into Figure in the new tab.');
+      body.append(hint);
+    }
+    if (recipe.kind === 'plot' && recipe.csv === plotSample.csv)
+      body.append(element('p', 'science-help fine', 'Example data. Replace the CSV and title below to chart your own values.'));
+    body.append(editor(recipe, null, (graph, recipe) => {
       if (!dialog.open || !insert(graph, recipe)) return false;
       dialog.close();
       return true;
     }));
   }
-  select.onchange = show;
+  select.onchange = () => show();
   let current = null;
   async function addDistances(entry, commit) {
     try {
@@ -423,6 +443,13 @@ export function scienceTools({ panel, insert, replace, notice, revise, insertDis
     }
   }
   return {
+    chart(recipe) {
+      if (dialog.open) return;
+      select.value = 'plot';
+      show(recipe);
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    },
     open() {
       if (dialog.open) return;
       show();

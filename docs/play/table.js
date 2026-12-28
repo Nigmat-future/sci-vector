@@ -26,7 +26,7 @@ function number(value, field) {
 
 // RFC-style quoted fields and escaped quotes. Newlines in a label cannot be
 // represented by a single editable text mark, so reject them explicitly.
-function records(csv) {
+export function records(csv, delimiter = ',', requireHeader = true) {
   check(typeof csv === 'string' && csv.length <= 65536 && new TextEncoder().encode(csv).length <= 65536, 'Use up to 64 KiB of CSV text.');
   const rows = [];
   for (const line of csv.replace(/^\uFEFF/, '').split(/\r\n?|\n/)) {
@@ -48,9 +48,9 @@ function records(csv) {
           value += '"';
           i++;
         }
-        check(i === line.length || line[i] === ',', 'Unexpected text after a quoted field.');
+        check(i === line.length || line[i] === delimiter, 'Unexpected text after a quoted field.');
       } else {
-        while (i < line.length && line[i] !== ',') {
+        while (i < line.length && line[i] !== delimiter) {
           check(line[i] !== '"', 'Quote the entire field to include quotation marks.');
           value += line[i++];
         }
@@ -62,7 +62,7 @@ function records(csv) {
     rows.push(row);
     check(rows.length <= 33, 'Use at most 32 data rows.');
   }
-  check(rows.length >= 2, 'Include a header and at least one data row.');
+  check(rows.length >= (requireHeader ? 2 : 1), 'Include a header and at least one data row.');
   return rows;
 }
 export function table(recipe) {
@@ -177,6 +177,26 @@ export function table(recipe) {
   }
   check(new Set(ticks).size === 5, 'Values are too close to label distinctly. Rescale the units.');
   return { rows, start, end, ticks, unit, intervals: keys.includes('low'), identified: keys.includes('id') };
+}
+
+// Inserts receive new layer IDs. Use the same row description as the plot
+// writer to identify the row's marks in both new and restored projects.
+export function rowDescription({ id, label, value, low, high, unit }, intervals) {
+  return id + ' · ' + label + ' · ' + value + (intervals ? ' [' + low + ', ' + high + ']' : '') + ' ' + unit;
+}
+const rowMaps = new WeakMap();
+export function chartRow({ study, layer }) {
+  if (study?.recipe.kind !== 'plot' || !['data', 'label'].includes(layer.role)) return;
+  if (!rowMaps.has(study)) {
+    const { rows, intervals } = table(study.recipe);
+    const byLabel = new Map();
+    for (const row of rows) {
+      const key = rowDescription(row, intervals).trim();
+      byLabel.set(key, byLabel.has(key) ? null : row);
+    }
+    rowMaps.set(study, byLabel);
+  }
+  return rowMaps.get(study).get(layer.label.trim());
 }
 
 export function plotRecipe(r) {

@@ -39,12 +39,16 @@ function proposal(tools, edits) {
   return { render: () => vector(forDisplay(result)), apply: () => tools.apply(result, edits[0].id) };
 }
 
+
 async function start() {
   const response = await fetch('./import.html');
   if (!response.ok) throw Error('Could not open the figure editor.');
   const template = new DOMParser().parseFromString(await response.text(), 'text/html');
   document.body.replaceChildren(...template.body.children);
-  $('mode').textContent = 'Connected';
+  $('mode').textContent = 'No autosave';
+  $('notice').textContent = 'Open a Studio graph or CSV / TSV file. Private projects open in the local editor.';
+  $('file').accept = '.json,application/json,.csv,.tsv';
+  $('file').setAttribute('aria-label', 'Studio graph or data table');
   $('privacy').textContent = 'No autosave. Check shared data before sending an AI request.';
   $('opt-in').textContent = 'Use the local editor ↗';
   $('opt-in').href = 'import.html';
@@ -52,9 +56,14 @@ async function start() {
   trigger.id = 'ai-edit';
   trigger.textContent = 'AI edit';
   trigger.setAttribute('aria-haspopup', 'dialog');
-  $('bar').append(trigger);
+  trigger.type = 'button';
+  $('ai-setup').replaceWith(trigger);
   const { modelTools } = await import('./import.js');
   const tools = modelTools();
+  const open = bindAssistant(tools);
+}
+
+function bindAssistant(tools) {
   const describe = () => {
     const { w, h, title, layers } = tools.exported();
     return {
@@ -67,9 +76,25 @@ async function start() {
       }),
     };
   };
-  installAssistant({
+  return installAssistant({
     begin: () => {}, describe, render: () => vector(forDisplay(tools.exported())),
+    instruction: () => tools.instruction(),
     prepare: (edits) => proposal(tools, edits),
   });
 }
-start().catch((e) => { document.body.textContent = e.message; });
+
+
+// Open only at the Studio user's request. The local editor retains the graph,
+// history and project. The provider and pairing clients run in this document.
+if (location.hash === '#edit-panel' && window.frameElement?.id === 'model-frame') {
+  document.documentElement.classList.add('inside-studio');
+  const trigger = document.createElement('button');
+  trigger.id = 'ai-edit';
+  trigger.hidden = true;
+  document.body.replaceChildren(trigger);
+  window.bindStudio = (tools, done) => {
+    const open = bindAssistant(tools);
+    $('assistant').addEventListener('close', done);
+    return () => open();
+  };
+} else start().catch((e) => { document.body.textContent = e.message; });

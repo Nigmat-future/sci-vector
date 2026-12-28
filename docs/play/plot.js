@@ -1,5 +1,5 @@
 import { layer, lettering, ellipse, polygon } from './crystal/looks.js';
-import { table } from './table.js';
+import { rowDescription, table } from './table.js';
 
 export function plot(recipe) {
   const { rows, start, end, ticks, unit, intervals } = table(recipe);
@@ -38,12 +38,12 @@ export function plot(recipe) {
     const path = rows.map((r, i) => [i ? 'L' : 'M', [x(r.value), 136 + i * 80]]);
     layer(graph, 'profile', 'data', 'Profile in row order')('Profile', path, null, teal, 4);
   }
-  rows.forEach(({ id, label, value, display, low, high, color }, i) => {
+  rows.forEach((row, i) => {
+    const { label, value, display, low, high, color } = row;
     const y = 136 + i * 80,
       pos = x(value),
       prefix = 'row-' + i;
-    const desc =
-      id + ' · ' + label + ' · ' + value + (intervals ? ' [' + low + ', ' + high + ']' : '') + ' ' + unit;
+    const desc = rowDescription(row, intervals);
     text(prefix + '-label', desc, label, 171, y, 37, 318);
     const mark = layer(graph, prefix, 'data', desc);
     if (recipe.style === 'bars' && value !== 0)

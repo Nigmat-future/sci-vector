@@ -1,30 +1,3 @@
-#welcome {
-  grid-column: 1 / -1;
-  place-self: center;
-  text-align: center;
-  padding-block: 36px;
-  max-width: 32rem;
-}
-#welcome h1 {
-  font-size: clamp(2.3rem, 5vw, 4.1rem);
-  margin: 13px 0;
-}
-#welcome p {
-  max-width: 25rem;
-  margin-inline: auto;
-}
-#choose {
-  margin: 28px auto 12px;
-}
-#notice.error {
-  color: #98371b;
-}
-#graph .caption {
-  min-width: 0;
-}
-#graph .history .line {
-  flex: none;
-}
 #title,
 #position {
   white-space: nowrap;
@@ -73,120 +46,13 @@
 #detail :is(path, text):hover {
   opacity: 0.6;
 }
-#inspector #subject {
-  font-size: clamp(1.45rem, 2.15vw, 2.2rem);
-}
-#fields {
-  border-top: var(--rule);
-  font-size: 0.9rem;
-}
-#fields > .line {
-  gap: 12px;
-  padding-block: 7px;
-  border-bottom: var(--hair);
-}
-#fields input[type='text'],
-#fields textarea {
-  flex: 1;
-  font: 400 0.96rem/1.4 var(--sans);
-  min-width: 0;
-  border: var(--hair);
-  color: var(--ink);
-  background: white;
-  padding: 6px 8px;
-  resize: none;
-}
-#which {
-  display: block;
-  min-height: 28px;
-}
-#fields .tools {
-  justify-content: space-between;
-  min-height: 46px;
-}
-#part {
-  flex: 1;
-}
-#fields #inks {
-  gap: clamp(4px, 0.85vw, 13px);
-}
-#fields .restore {
-  justify-content: space-between;
-  border-bottom: none;
-  padding-bottom: 0;
-}
-#reset {
-  flex: none;
-}
-@media (max-width: 800px) {
-  #welcome {
-    margin: auto;
-  }
-  #art {
-    flex: none;
-    height: min(86vw, 56svh);
-    margin: 8px 0 0;
-  }
-  #inspector {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 32%;
-    gap: 6px 14px;
-  }
-  #detail {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    height: 95px;
-    margin: 0;
-  }
-  #fields {
-    grid-column: 1 / -1;
-  }
-  #fields #inks {
-    gap: 10px;
-  }
-  #fields input[type='text'],
-  #fields textarea {
-    font-size: 1rem;
-  }
-  #inspector .switch {
-    align-self: center;
-  }
-}
-@media (max-width: 410px) {
-  .identity {
-    font-size: clamp(21px, 6vw, 24px);
-  }
-  nav {
-    gap: 10px;
-    font-size: 0.82rem;
-  }
-  .solid svg {
-    display: none;
-  }
-  #inspector #subject {
-    font-size: 1.25rem;
-  }
-  #count {
-    font-size: 0.76rem;
-  }
-}
-.starts, #bar, #insert label, #resize label { display: flex; align-items: center; gap: 12px; }
-.starts { justify-content: center; flex-wrap: wrap; gap: 22px; margin-top: 32px; }
-#choose { margin-top: 16px; }
-#bar { margin-top: 8px; padding: 4px 0; border-block: var(--hair); flex-wrap: wrap; gap: 0 clamp(11px, 1.7vw, 28px); font-size: .88rem; }
-#bar #arrange { width: 5.4rem; }
-#bar [aria-pressed=true], #add { color: var(--blue); text-decoration: underline; text-underline-offset: 5px; }
-#bar #picked { margin-left: auto; }
-#art svg { touch-action: none; }
-#resize label, #insert label { justify-content: space-between; padding-block: 8px; border-top: var(--hair); }
+#resize label, #insert label { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding-block: 8px; border-top: var(--hair); }
 #resize input, #insert select, #resize select { font: inherit; max-width: 64%; min-width: 0; padding: 6px; border: var(--hair); }
 #insert .solid, #resize .solid { display: flex; align-items: center; margin-top: 16px; }
 #local-insert { margin-block: 8px 20px; color: var(--blue); }
-#graph footer, footer { flex-wrap: wrap; gap: 8px; }
 #art { overflow: hidden; }
+#art svg { touch-action: none; }
 @media print {
-  body, #graph, #picture { display: block; margin: 0; padding: 0; min-height: 0; max-height: none; height: auto; }
-  header, footer, #bar, #inspector, #status, .history, #art rect { display: none !important; }
-  #art { margin: 0; height: auto; }
-  #art svg { position: static; display: block; width: 100%; height: auto; max-height: 95vh; }
+  #art rect { display: none !important; }
+  #art svg { display: block; }
 }

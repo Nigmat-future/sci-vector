@@ -2,7 +2,9 @@ import { layoutPreview, reviewFigure } from './publication.js';
 import { pendingCharts } from './distances.js';
 import { workbench } from './workbench.js';
 import { gestures } from './gestures.js';
-import { createProjects } from './projects.js';
+import { isSection, sectionExample, thumbnail } from './figure-key.js';
+import { localEdit, proofArt, compareDrawing, printScale, pigment, tint } from './studio-review.js';
+import { createProjects, preview, unpackProject } from './projects.js';
 import { receiveArtwork, reviseSource } from './bridge.js';
 import { scienceTools, validateRecipe } from './science.js';
 import { packState, unpackState, flagChanges } from './project-state.js';
@@ -14,6 +16,8 @@ import { swatches } from './commands.js';
 import { forDisplay, readGraph, translated, validateGraph, validText } from './import-graph.js';
 import { arrange, extent, fit, graphOf, insert, resize, stateOf, titleLayer } from './arrange.js';
 import { catalog, readPlate } from './catalog.js';
+import { chartStart } from './chart-start.js';
+import { chartRow } from './table.js';
 import './pptx.js'; // Load the optional writer before the user goes offline.
 
 const $ = (id) => document.getElementById(id);
@@ -22,7 +26,11 @@ const undo = [],
   redo = [];
 let graph,
   states,
+  opening,
   saved,
+  siblings,
+  section = false,
+  labelsOn = true,
   drawing,
   nodes,
   outline,
@@ -42,6 +50,13 @@ const dirty = () =>
   (saved.states !== states || saved.graph !== graph || saved.widthMM !== widthMM || saved.review !== review) &&
   !projects?.saved();
 const label = (layer) => layer.label || layer.id;
+function subjectName(state) {
+  const row = chartRow(state);
+  if (!row) return label(state.layer);
+  const { role, marks } = state.layer;
+  const part = role === 'data' ? row.display : marks[0]?.text === row.label ? 'Label' : 'Value';
+  return row.label + ' · ' + part;
+}
 const exported = () =>
   graphOf(
     graph,
@@ -54,7 +69,9 @@ const projects = connected
   ? null
   : createProjects({
       snapshot: () => (graph ? packState(graph, states, widthMM, review) : null),
-      restore: ({ graph, meta }) => openFile(graph, { meta, restore: true }),
+      restore: ({ graph, meta }, focus) => openFile(graph, { meta, focus, restore: true }),
+      selection: () => layer().id,
+      revisit: () => showDrawing(true),
       notice: note,
     });
 if (connected) $('projects').hidden = true;
@@ -113,7 +130,11 @@ function blocked(ids = selection) {
 }
 function previewVisibility(printing = false) {
   for (let i = 0; i < nodes.length; i++) {
-    const hidden = states[i].hidden || (!printing && isolated && !selection.has(i));
+    const item = states[i].layer;
+    const guide = section && /^sv-section-[a-d]$/.test(item.id);
+    const hidden = states[i].hidden || (!printing &&
+      ((isolated && !selection.has(i)) || (guide && !labelsOn)));
+    nodes[i].classList.toggle('guide-selected', !printing && guide && item.owner === layer().id);
     if (hidden) nodes[i].setAttribute('display', 'none');
     else nodes[i].removeAttribute('display');
     nodes[i].classList.toggle('locked', !!states[i].locked);
@@ -121,8 +142,14 @@ function previewVisibility(printing = false) {
   $('isolate').setAttribute('aria-pressed', isolated);
 }
 
+let statusTimer;
 function note(text = hint, error = false) {
-  const el = $(graph ? 'status' : 'notice');
+  const el = $(document.body.classList.contains('editing') ? 'status' : 'notice');
+  if (el.id === 'status') {
+    el.classList.toggle('quiet', text === hint);
+    clearTimeout(statusTimer);
+    if (!error) statusTimer = setTimeout(() => el.classList.add('quiet'), 3900);
+  }
   el.textContent = text;
   el.classList.toggle('error', error);
 }
@@ -131,6 +158,7 @@ function display() {
   drawing = vector(forDisplay({ ...graph, layers: states.map((s) => s.layer) }));
   nodes = [...drawing.querySelectorAll('g')];
   nodes.forEach((node, i) => {
+    node.dataset.key = node.id;
     node.removeAttribute('id');
     node.dataset.index = i;
     const { x, y } = states[i];
@@ -139,35 +167,86 @@ function display() {
   outline = svg('rect', { fill: 'none' });
   drawing.append(outline);
   $('art').replaceChildren(drawing);
-  view.render(graph, drawing);
   $('subject').replaceChildren(
-    ...states.flatMap(({ layer: o }, i) => (o.marks.length ? [new Option(label(o), i)] : []))
+    ...states.flatMap((state, i) => (state.layer.marks.length ? [new Option(subjectName(state), i)] : []))
   );
   $('title').textContent = graph.title || 'Untitled drawing';
+  section = isSection(states);
+  $('request').dataset.hint = 'Colour, move, scale or hide a layer';
+  $('labels').hidden = !section;
+  view.render(graph, drawing);
 }
-async function openFile(source, { meta, restore = false, origin = '' } = {}) {
+const footer = document.querySelector('footer');
+function showDrawing(show) {
+  $('welcome').hidden = show;
+  document.body.classList.toggle('editing', show);
+  if (show) $('view-options').append(footer);
+  else $('graph').after(footer);
+  view.arrangeTools();
+}
+$('project-title').onclick = () => {
+  if (dragging()) return;
+  const recent = $('continue');
+  const image = preview({ graph: exported(), meta: {} }, 1200, 750);
+  image.setAttribute('aria-hidden', 'true');
+  recent.querySelector('canvas').replaceWith(image);
+  recent.querySelector('span').textContent = $('title').textContent;
+  recent.hidden = false;
+  $('notice').textContent = dirty() ? 'Unsaved changes · Continue editing to save your work.' :
+    projects?.saved() ? 'Saved locally · Open Projects for other figures and versions.' : 'Your current figure is open in this tab.';
+  $('notice').classList.remove('error');
+  showDrawing(false);
+  recent.focus({ preventScroll: true });
+};
+$('continue').onclick = () => {
+  showDrawing(true);
+  $('art').focus({ preventScroll: true });
+};
+$('labels').onclick = () => {
+  labelsOn = !labelsOn;
+  $('labels').setAttribute('aria-pressed', labelsOn);
+  previewVisibility();
+  place();
+  note(labelsOn ? 'Label guides visible.' : 'Labels hidden on the canvas only. Use Layers to hide them in exports.');
+};
+function plateSource({ item, record, look }) {
+  const model = record.pdb ? 'PDB ' + record.pdb : 'Schematic';
+  return [model, 'Gallery · ' + item.name, look, record.assembly && 'Assembly ' + record.assembly,
+    record.doi && 'DOI ' + record.doi, record.note].filter(Boolean).join(' · ');
+}
+async function openFile(source, { meta, restore = false, origin = '', focus, plate = false, project = false, created = false } = {}) {
   if (!source || dragging() || (!restore && document.querySelector('dialog[open]'))) return false;
   const request = ++version;
   note('Opening graph…');
   try {
-    const data = await (source instanceof File ? readGraph(source) : source);
+    const result = await (source instanceof File ? readGraph(source) : source);
     if (request !== version) return false;
+    const data = plate || project ? result.graph : result;
+    if (project) meta = result.meta;
+    if (plate) origin = plateSource(result);
     const loaded = unpackState(data, meta);
     if (!restore && dirty() && !confirm('Discard your edits and open this graph?')) {
       note('Kept the current drawing.');
       return false;
     }
     graph = data;
+    $('channel').value = 'fill';
     states = loaded.states;
     widthMM = loaded.widthMM;
     review = loaded.review;
-    if (origin) for (const s of states) s.source = origin + ' · ' + data.title.slice(0, 380);
-    saved = { graph, states, widthMM, review };
+    if (origin) for (const s of states) s.source = plate ? origin : origin + ' · ' + data.title.slice(0, 380);
+    opening = { graph, states, widthMM, review };
+    saved = created ? {} : opening;
     undo.length = redo.length = 0;
     revision++;
     isolated = multi = false;
     $('multi').setAttribute('aria-pressed', 'false');
-    $('welcome').hidden = true;
+    showDrawing(true);
+    labelsOn = true;
+    $('labels').setAttribute('aria-pressed', 'true');
+    $('request').value = '';
+    $('provenance').open = false;
+    $('inspect-scroll').scrollTop = 0;
     $('inspector').hidden = $('picture').hidden = $('export').disabled = false;
     view.start();
     display();
@@ -175,8 +254,11 @@ async function openFile(source, { meta, restore = false, origin = '' } = {}) {
       ({ layer: o, hidden }) =>
         !hidden && o.marks.length && o.role !== 'background' && !['paper', 'ground'].includes(o.id)
     );
-    choose(first < 0 ? states.findIndex((s) => !s.hidden && s.layer.marks.length) : first);
-    if (!restore) projects?.start();
+    const preferred = states.findIndex(s => !s.hidden && s.layer.marks.length &&
+      (s.layer.id === focus || (!focus && plate && s.layer.role === 'node')));
+    const index = preferred >= 0 ? preferred : first >= 0 ? first : states.findIndex(s => !s.hidden && s.layer.marks.length);
+    choose(index, -1, -1, [index], { rememberFocus: false });
+    if (!restore) projects?.start(created);
     note();
     if (location.search) history.replaceState(null, '', location.pathname);
     return true;
@@ -195,7 +277,7 @@ function place(dx = 0, dy = 0, guides = [], b = selectedBox()) {
   outline.setAttribute('y', b.y + dy - pad);
   outline.setAttribute('width', b.w + 2 * pad);
   outline.setAttribute('height', b.h + 2 * pad);
-  const concealed = [...selection].some((i) => states[i].hidden);
+  const concealed = [...selection].some(i => nodes[i].getAttribute('display') === 'none');
   if (concealed) outline.setAttribute('display', 'none');
   else outline.removeAttribute('display');
   view.handles(
@@ -210,7 +292,10 @@ function detail() {
   const group = nodes[selected].cloneNode(true);
   group.removeAttribute('transform');
   group.removeAttribute('display');
-  const { x, y, w, h } = bounds;
+  // An editable text frame can be much wider than the actual lettering.
+  const ink = layer().marks.every(m => m.text) ? nodes[selected].getBBox() : null;
+  const { x, y, w, h } = ink?.width && ink.height
+    ? { x: ink.x, y: ink.y, w: ink.width, h: ink.height } : bounds;
   const pad = Math.max(1, w, h) * 0.08;
   const preview = svg('svg', {
     viewBox: [x - pad, y - pad, w + 2 * pad, h + 2 * pad].join(' '),
@@ -225,19 +310,30 @@ function buttons() {
   $('redo').disabled = !redo.length;
   const { x, y, layer } = current();
   const restricted = !!(current().hidden || current().locked);
-  for (const b of document.querySelectorAll('#fields button,#fields input,#fields select,#fields textarea'))
+  for (const b of document.querySelectorAll(':is(#fields, #palette) :is(button, input, select, textarea)'))
     b.disabled = restricted;
   $('reset').disabled = restricted || (!x && !y && layer === current().base);
 }
-function choose(index, part = -1, text = -1, indices = [index]) {
+function choose(index, part = -1, text = -1, indices = [index], options = {}) {
+  const { rememberFocus = true, preserveChannel = false } = options;
   clearSites();
   selection = new Set(indices);
   selected = index;
+  if (rememberFocus) {
+    projects?.remember();
+    $('inspect-scroll').scrollTop = 0;
+  }
   const o = layer();
+  $('request').title = 'Local command for ' + (selection.size > 1 ? selection.size + ' layers' : subjectName(current()));
+  if (section && !labelsOn && /^sv-section-[a-d]$/.test(o.id) && rememberFocus) {
+    labelsOn = true;
+    $('labels').setAttribute('aria-pressed', 'true');
+  }
   const menu = $('subject');
   menu.value = index;
-  menu.selectedOptions[0].textContent = label(o);
-  $('count').textContent = menu.selectedIndex + 1 + ' / ' + menu.length;
+  menu.selectedOptions[0].textContent = subjectName(current());
+  $('page-readout').textContent = widthMM ? widthMM + ' mm' : graph.w + ' × ' + graph.h;
+  $('marks').textContent = o.marks.length + (o.marks.length === 1 ? ' mark' : ' marks');
   $('name').value = o.label;
   const labels = [];
   const parts = [];
@@ -254,12 +350,26 @@ function choose(index, part = -1, text = -1, indices = [index]) {
     parts.unshift(new Option(labels.length === parts.length ? 'All text' : 'All paths', '-1'));
   $('part').replaceChildren(...parts);
   if (o.marks[part]) $('part').value = part;
+  if (section && part === -1 && !o.marks.some(m => m.text) && o.marks.length > 1 && !preserveChannel)
+    $('channel').value = 'shade';
   bounds = outer(o.marks.map((m) => ({ width: 1, ...m })));
   $('picked').textContent = selection.size > 1 ? selection.size + ' selected' : '';
   previewVisibility();
-  view.layers(states, selection);
-  $('origin-note').textContent = current().source || '';
-  $('origin-note').hidden = !current().source;
+  siblings = view.layers(states, selection, nodes, selected);
+  updateCount();
+  $('source-kind').textContent = current().study ? 'Scientific object' :
+    current().source?.split(' · ')[0] || 'Original layer';
+  updateSource();
+  $('origin-note').textContent = current().source || 'No source information was supplied for this layer.';
+  const entry = current().source?.match(/^PDB ([0-9][a-z0-9]{3}) · /i);
+  if (entry) {
+    const link = document.createElement('a');
+    link.textContent = 'View PDB ' + entry[1] + ' ↗';
+    link.href = 'https://www.rcsb.org/structure/' + entry[1];
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    $('origin-note').append(' ', link);
+  }
   const study = current().study;
   science.update(
     study
@@ -282,6 +392,21 @@ function choose(index, part = -1, text = -1, indices = [index]) {
   paints();
   buttons();
 }
+
+function updateSource() {
+  $('source-preview').replaceChildren(...($('provenance').open ? [thumbnail(current().base)] : []));
+}
+$('provenance').ontoggle = updateSource;
+function withinGroup() {
+  return siblings?.length > 1 && !document.body.classList.contains('browsing');
+}
+function updateCount() {
+  const menu = $('subject');
+  $('count').textContent = withinGroup()
+    ? siblings.indexOf(selected) + 1 + ' / ' + siblings.length
+    : menu.selectedIndex + 1 + ' / ' + menu.length;
+}
+$('library').addEventListener('viewchange', updateCount);
 
 // Each revision shares untouched states and path arrays with its predecessor.
 function remember(stack, other) {
@@ -310,7 +435,7 @@ function present(next, message, keepPart = false) {
   if (newSize) view.fit();
   if (redraw) display();
   else states.forEach((s, i) => nodes[i].setAttribute('transform', 'translate(' + s.x + ' ' + s.y + ')'));
-  choose(indices[0], part, text, indices);
+  choose(indices[0], part, text, indices, { rememberFocus: false, preserveChannel: keepPart });
   note(message);
   projects?.changed();
 }
@@ -365,17 +490,26 @@ function paints() {
   group.children[Number($('part').value)]?.classList.add('picked');
   const marks = targets();
   const channel = $('channel');
-  for (const option of channel.options)
-    option.disabled = !marks.some((m) => m[option.value] && (!m.text || option.value === 'fill'));
-  if (channel.selectedOptions[0].disabled) channel.value = channel.value === 'fill' ? 'stroke' : 'fill';
-  const colours = new Set(marks.map((m) => m[channel.value]?.toUpperCase()).filter(Boolean));
+  for (const option of channel.options) {
+    if (option.value === 'shade') option.disabled = option.hidden = marks.length < 2 || !!marks[0].text;
+    else option.disabled = !marks.some(m => m[option.value] && (!m.text || option.value === 'fill'));
+  }
+  if (channel.selectedOptions[0].disabled) channel.value = channel.options[0].disabled ? 'stroke' : 'fill';
+  const colours = channel.value === 'shade' ? new Set([pigment(marks).toUpperCase()]) :
+    new Set(marks.map(m => m[channel.value]?.toUpperCase()).filter(Boolean));
   $('custom').value = '#' + colours.values().next().value;
+  $('colour-value').textContent = colours.size > 1 ? 'Mixed' : $('custom').value.toUpperCase();
   for (const el of document.querySelectorAll('.tone'))
     el.setAttribute('aria-pressed', String(colours.size === 1 && colours.has(el.dataset.hex)));
 }
 function ink(colour) {
   const target = new Set(targets());
   const key = $('channel').value;
+  if (key === 'shade') {
+    if (pigment(layer().marks).toUpperCase() !== colour)
+      commit({ ...current(), layer: tint(layer(), colour) }, 'Colour changed. Shading preserved.');
+    return;
+  }
   let changed = false;
   const marks = layer().marks.map((m) => {
     if (!target.has(m) || !m[key] || m[key].toUpperCase() === colour) return m;
@@ -565,11 +699,32 @@ async function roundTrip(files = null) {
 }
 $('round-trip-open').hidden = connected;
 $('round-trip-open').onclick = () => roundTrip();
+const charts = chartStart((data, recipe) => {
+  if (document.body.classList.contains('editing')) return insertScience(data, recipe);
+  const studies = [{ recipe, ids: data.layers.map(layer => layer.id) }];
+  return openFile(data, { created: true, origin: 'Data chart', meta: { widthMM: 183, studies },
+    focus: data.layers.find(layer => layer.role === 'data' && layer.id !== 'profile')?.id });
+});
+function openInput(file) {
+  if (!file || document.querySelector('dialog[open]')) return;
+  if (isDeck(file)) return roundTrip([file]);
+  if (/\.project\.json$/i.test(file.name)) {
+    if (connected) return note('Open private projects in the local Studio workspace.', true);
+    return openFile(unpackProject(file), { project: true });
+  }
+  if (/\.(csv|tsv)$/i.test(file.name)) {
+    const editing = document.body.classList.contains('editing');
+    const stamp = revision;
+    return charts.load(file, editing ? value => {
+      if (stamp === revision && !document.querySelector('dialog[open]')) science.chart(value);
+    } : null, note);
+  }
+  openFile(file);
+}
 $('choose').onclick = $('open').onclick = () => $('file').click();
 $('file').onchange = (e) => {
   const [file] = e.target.files;
-  if (file && isDeck(file)) roundTrip([file]);
-  else openFile(file);
+  openInput(file);
   e.target.value = '';
 };
 window.addEventListener('dragover', (e) => e.preventDefault());
@@ -577,8 +732,8 @@ window.addEventListener('drop', (e) => {
   e.preventDefault();
   const files = [...e.dataTransfer.files];
   if (files.length && files.every(isDeck)) roundTrip(files);
-  else if (files.length === 1) openFile(files[0]);
-  else note('Drop one graph.json file at a time.', true);
+  else if (files.length === 1) openInput(files[0]);
+  else if (files.length) note('Drop one Studio graph, project or table at a time.', true);
 });
 window.addEventListener('beforeunload', (e) => {
   if (dirty()) e.preventDefault();
@@ -588,6 +743,7 @@ $('redo').onclick = () => back(redo, undo);
 $('reset').onclick = () => commit({ ...current(), ...stateOf(current().base) }, 'Original layer restored.');
 $('subject').onchange = (e) => (multi ? toggle : choose)(Number(e.target.value));
 function step(d) {
+  if (withinGroup()) return choose(siblings[(siblings.indexOf(selected) + d + siblings.length) % siblings.length]);
   const menu = $('subject');
   choose(Number(menu.options[(menu.selectedIndex + d + menu.length) % menu.length].value));
 }
@@ -645,8 +801,10 @@ $('export').onclick = () => {
   $('print-size').value = widthMM ? (widthMM === 89 || widthMM === 183 ? String(widthMM) : 'custom') : '';
   $('mm').hidden = $('print-size').value !== 'custom';
   $('mm').value = widthMM || 120;
+  $('print-preview').replaceChildren(proofArt(exported()));
   sizeInfo();
   $('download').showModal();
+  $('download').querySelector('.proof-rail').scrollTop = 0;
 };
 $('download').oncancel = (e) => {
   if ($('download').hasAttribute('aria-busy')) e.preventDefault();
@@ -735,15 +893,16 @@ $('add').onclick = async () => {
   }
 };
 let pending = 0;
-async function addGraph(promise) {
+async function addGraph(promise, plate = false) {
   const id = ++pending;
   $('place').disabled = true;
   $('insert-info').textContent = 'Preparing artwork…';
   try {
-    const data = await promise;
+    const result = await promise;
+    const data = plate ? result.graph : result;
     if (!$('insert').open || pending !== id) return;
     const next = insert(graph, states, data.layers);
-    markBatch(next, data.title || 'Inserted drawing');
+    markBatch(next, plate ? plateSource(result) : data.title || 'Inserted drawing');
     graphOf(graph, next.states);
     if (!change(next, 'Artwork inserted. Drag to move the whole selection.')) return;
     $('insert').close();
@@ -760,7 +919,7 @@ $('second').onchange = (e) => {
   e.target.value = '';
 };
 $('place').onclick = () =>
-  addGraph(readPlate($('plate-list').value, $('plate-look').value).then((p) => p.graph));
+  addGraph(readPlate($('plate-list').value, $('plate-look').value), true);
 window.addEventListener('beforeprint', () => {
   clearSites();
   if (graph) previewVisibility(true);
@@ -779,12 +938,23 @@ $('print-pdf').onclick = () => {
   window.print();
 };
 
+function openPlate(id, look) {
+  if (id === 'vesicle') return openFile(sectionExample(), {
+    origin: 'Schematic · Positions and sizes are illustrative', meta: { widthMM: 183 }, focus: 'receptor-2',
+  });
+  return openFile(readPlate(id, look), { plate: true });
+}
+for (const link of $('welcome').querySelectorAll('a[href^="?plate="]')) {
+  link.onclick = e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    openPlate(new URL(link.href).searchParams.get('plate'));
+  };
+}
 const query = new URLSearchParams(location.search);
-if (query.has('plate'))
-  openFile(
-    readPlate(query.get('plate'), query.get('look')).then((p) => p.graph),
-    { origin: 'Gallery · ' + query.get('plate') }
-  );
+if (!location.search && !location.hash)
+  projects?.resume(() => !graph && !version && !document.querySelector('dialog[open]'));
+else if (query.has('plate')) openPlate(query.get('plate'), query.get('look'));
 else if (query.has('new')) $('blank').click();
 else if (/^#receive=[a-f0-9-]{36}$/.test(location.hash) && globalThis.BroadcastChannel) {
   const channel = new BroadcastChannel('sci-vector-' + location.hash.slice(9));
@@ -807,6 +977,7 @@ else if (/^#receive=[a-f0-9-]{36}$/.test(location.hash) && globalThis.BroadcastC
 export function modelTools() {
   return {
     exported,
+    instruction: () => $('request').value.trim(),
     selected: () => layer().id,
     apply: (data, id) => {
       const layers = new Map(data.layers.map((l) => [l.id, l]));
@@ -822,6 +993,7 @@ export function modelTools() {
         )
       )
         throw Error('Could not apply the edits. Check locked layers.');
+      $('request').value = '';
     },
   };
 }
@@ -846,7 +1018,7 @@ function action(op, index = null, offset = null) {
     );
     return;
   }
-  const ids = index == null ? selection : new Set([index]);
+  const ids = index == null ? selection : new Set(Array.isArray(index) ? index : [index]);
   if (op === 'publication') {
     const start = revision;
     layoutPreview({
@@ -1076,7 +1248,8 @@ receiveArtwork(async ({ graph: data, source, insert: adding, widthMM, recipe, to
     else markBatch(next, source + ' · ' + data.title.slice(0, 380));
     if (!change(next, 'Inserted from ' + source + '. Drag the selected layers together.'))
       throw Error($('status').textContent);
-    view.assets(false);
+    showDrawing(true);
+    view.compact();
   }
 });
 
@@ -1225,7 +1398,7 @@ function sizeInfo() {
     marks = 0;
   for (const s of visible)
     for (const m of s.layer.marks) {
-      if (m.text) size = Math.min(size, (m.size * unit * 72) / 25.4);
+      if (m.text && m.opacity !== 0) size = Math.min(size, (m.size * unit * 72) / 25.4);
       marks++;
     }
   $('proof-size').textContent =
@@ -1251,15 +1424,26 @@ function sizeInfo() {
     graph.h * 2 +
     ' px. Print uses browser settings.';
   if ($('download').hasAttribute('aria-busy')) return { w, h };
-  reviewFigure(graph, states, w, (index) => {
-    $('download').close();
-    isolated = false;
-    choose(index);
-    view.inspect();
-    note('Review ' + label(states[index].layer) + ' at the selected print width.');
-  });
+  printScale(w, h, size, widthMM);
+  reviewFigure(graph, states, w, locateFinding);
   return { w, h };
 }
+function locateFinding(index, part = -1) {
+  if ($('download').hasAttribute('aria-busy')) return;
+  $('download').close();
+  isolated = false;
+  choose(index, part, part);
+  view.inspect();
+  view.locate();
+  note('Review ' + label(states[index].layer) + ' at the selected print width.');
+}
+$('print-preview').onclick = event => {
+  if (!event.target.matches('text.small-type')) return;
+  const group = event.target.parentNode;
+  const row = [...group.ownerSVGElement.querySelectorAll('g')].indexOf(group);
+  const entry = states.filter(s => !s.hidden)[row];
+  if (entry) locateFinding(states.indexOf(entry), [...group.children].indexOf(event.target));
+};
 function setWidth() {
   const v = $('print-size').value;
   $('mm').hidden = v !== 'custom';
@@ -1275,3 +1459,101 @@ function setWidth() {
   sizeInfo();
 }
 $('print-size').onchange = $('mm').onchange = setWidth;
+for (const button of document.querySelectorAll('[data-mm]')) button.onclick = () => {
+  $('print-size').value = button.dataset.mm;
+  setWidth();
+};
+$('download').onclose = () => $('print-preview').replaceChildren();
+$('review-changes').onclick = () => {
+  if (dragging()) return;
+  compareDrawing(opening, { graph, states, widthMM, review }, index => {
+    isolated = false;
+    choose(index);
+    view.inspect();
+    $('inspect-scroll').scrollTop = 0;
+  });
+};
+function guide() {
+  const editing = document.body.classList.contains('editing');
+  if ($('view-options').matches(':popover-open')) $('view-options').hidePopover();
+  $('guide-start').hidden = editing;
+  $('guide-connect').hidden = !editing;
+  $('opt-in').hidden = editing && !connected;
+  $('command-list').hidden = !editing;
+  $('guide-target').textContent = editing
+    ? 'Selected · ' + (selection.size > 1 ? selection.size + ' layers' : subjectName(current())) +
+      '. Edit any command before you preview it. You can also name a layer or chart row.'
+    : 'Use a layer name, a chart row or “this” for the selection. Colours can be names, hex, RGB or HSL.';
+  $('start-guide').showModal();
+}
+$('how-to').onclick = $('command-help').onclick = guide;
+$('ai-guide').onclick = () => {
+  guide();
+  $('guide-ai').scrollIntoView({ block: 'center' });
+};
+$('command-list').onclick = e => {
+  if (!e.target.matches('button')) return;
+  $('start-guide').close();
+  const field = $('request');
+  field.value = e.target.textContent;
+  field.focus();
+  field.select();
+};
+$('guide-connect').onclick = () => {
+  $('start-guide').close();
+  $(connected ? 'ai-edit' : 'ai-setup').click();
+};
+
+// Keep the local editor's network policy restricted to this origin. Only a
+// deliberate click loads the separate document that can contact a provider.
+if (!connected) {
+  const panel = $('ai-window'), loading = $('ai-loading');
+  let frame, open;
+  loading.querySelector('button').onclick = () => panel.close();
+  panel.onclose = () => {
+    if (open) frame.contentDocument.getElementById('assistant')?.close();
+    else { frame?.remove(); frame = null; }
+  };
+  function launch() {
+    if (!panel.open) return;
+    loading.hidden = true;
+    frame.contentDocument.documentElement.toggleAttribute('data-dark', document.documentElement.hasAttribute('data-dark'));
+    open();
+  }
+  $('ai-setup').onclick = () => {
+    if (!graph || dragging() || blocked()) return;
+    panel.showModal();
+    if (open) return launch();
+    loading.hidden = false;
+    loading.querySelector('p').textContent = 'Opening AI settings…';
+    const child = document.createElement('iframe');
+    child.id = 'model-frame';
+    child.title = 'AI editing and connection settings';
+    child.referrerPolicy = 'no-referrer';
+    child.src = 'connected.html#edit-panel';
+    child.onload = () => {
+      if (child !== frame || !panel.open) return;
+      try {
+        const { selected, exported, instruction, apply } = modelTools();
+        open = child.contentWindow.bindStudio({ selected, exported, instruction, apply }, () => panel.close());
+        launch();
+      } catch {
+        child.remove();
+        frame = open = null;
+        loading.hidden = false;
+        loading.querySelector('p').textContent = 'Could not load AI settings. Check your connection or continue with Local commands.';
+      }
+    };
+    frame = child;
+    panel.append(frame);
+  };
+}
+
+localEdit({
+  read: () => ({ graph, states, selection, revision, drawing }),
+  apply(next, message) {
+    isolated = false;
+    return change(next, message);
+  },
+  notice: note,
+});

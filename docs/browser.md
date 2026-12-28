@@ -23,9 +23,19 @@ The index includes eight structures in thirteen styles, a paired nucleosome view
 
 ## Compose a figure
 
-Open **Studio** and choose **New figure**, open a graph, or start from the illustrated example. For a local checkout, run `python tools/preview_site.py --studio --port 8736`. Using the same port lets the same browser profile find its previous saves.
+Open [Browser Studio](https://sci-vector.pages.dev/import). Choose **New figure** for a blank page with an editable title. **Open file** accepts a Sci Vector graph, a private `.project.json` backup or a CSV/TSV table. Pasting two columns from a spreadsheet works too. To work from a CIF, COD ID, PDB ID or chemical structure, start in **Drawing tools** and choose **Open in Studio** after checking the structure. The gallery, fixed vesicle sections and processed PNG studies use supplied examples.
 
-Drag the dividers to resize the panels. The left panel lists layers from front to back. Press **/** to search. Click an eye or lock to change visibility or protect a layer. **Locate** zooms to the selection. **I** isolates it for inspection. **F** hides both panels and **Esc** returns. Dark mode, the grid, rulers and canvas background affect the workspace only.
+Under **Chart your data**, put labels first and values second. Check the row count and **First row is a header** before you create the chart. With a header, the second column name becomes the chart title. **Change data** returns to your input. For a CSV with named columns and intervals see [Data charts](#data-charts). Tables stay in the tab unless you save the project or choose to share the figure.
+
+Click the drawing title at the top to return to My figures. **Continue editing** keeps the selection and undo history while the tab stays open. For a local checkout, run `python tools/preview_site.py --studio --port 8736`. Using the same port lets the same browser profile find its previous saves.
+
+Pick a part on the drawing or in **Figure key**. The arrows beside the selected name step through related parts, such as the five receptors. The eye beside a group controls its members together. Open **Layers** or press **/** to search all layers in stacking order and hide or lock one at a time. **Source** shows the original layer and any available record. Use the back arrow above Layers to return to the key.
+
+Choose **Shaded** to recolour a set of paths while retaining highlights and shadows. For direct paint edits, choose **Fill** or **Stroke**. Choose **Local** below the drawing for help. The input accepts one command at a time in English or Chinese. You can use a selected layer, its name or ID, or a data row from a chart. For instance, if your table has a row called Highlands, “Make Highlands hot pink” changes its data mark. For a selected layer, try “把它改成粉色”, “Make it #238A82”, “Move it right 12 px”, “Shrink it by 10%”, “Hide this” or “Restore this”. Press Enter to preview, then Enter to apply or Esc to cancel. If several layers match, select the one you want. These commands run in the tab without a model.
+
+**Review** compares the current drawing with the version you opened. Drag the divider or use its arrow keys. Select a change and choose **Edit this part** to return to that layer. The comparison covers artwork, visibility, locks and page settings. Check scientific claims against the source.
+
+Drag the dividers to resize panels. **Locate** zooms to the selection. **I** isolates it for inspection. **F** hides the panels and **Esc** returns. The sliders icon opens view settings and shortcuts. On smaller screens it also holds file and drawing tools. Dark mode, grid, rulers, background and the example’s **Labels** toggle affect the workspace only.
 
 - Zoom with the wheel at the pointer, hold Space and drag to pan, or pinch with two fingers. **0** fits the page. **Snap** displays alignment guides during a drag. Hold Ctrl to bypass them.
 - Drag on open space to enclose layers. Shift-click to toggle an object, or use **Select more** on a touch screen. Alt-drag makes a copy. Right-click for layer actions. Drag the round handle to rotate or the square handle to scale. Live text moves with the selection and stays upright.
@@ -34,7 +44,7 @@ Drag the dividers to resize the panels. The left panel lists layers from front t
 
 ## Combine scientific drawings
 
-**Open in Studio** on a source page opens a copy of the visible artwork. To add to an existing figure, choose **Sources** in its left panel, open a source and choose **Insert into Figure** in the new tab. Keep both tabs open. Crystals, Molecules, Chemistry, Sections, Moiré, Vesicle, PNG studies and Gallery share this workflow. A large structure may require explicit approval for a simplified copy. Check which information the prompt says will be omitted.
+**Open in Studio** on a source page opens a copy of the visible artwork. To add to an existing figure, choose **Sources** beside Figure key, open a source and choose **Insert into Figure** in the new tab. Keep both tabs open. Crystals, Molecules, Chemistry, Sections, Moiré, Vesicle, PNG studies and Gallery share this workflow. A large structure may require explicit approval for a simplified copy. Check which information the prompt says will be omitted.
 
 **Insert** adds a local graph or gallery plate. It allocates new layer IDs and preserves internal links. **Arrange → Arrange as panels** places 2–12 complete selections in a grid, keeping the parts of each inserted figure or scientific object together. Select all relevant layers first. A title or other independent layer counts as its own panel.
 
@@ -47,11 +57,11 @@ Private projects can now contain complete CIF files (including unselected blocks
 
 ## Save, recover and export
 
-**Projects → Enable local saving** opts into IndexedDB storage for this and future drawings on this origin. Ctrl/⌘+S opens Projects or saves now. Check for **Saved locally** before closing. Use **Recover last save** after reopening, or **History** to compare versions and restore an older one as a copy. A crash can lose edits made after the last completed save. Limits are 50 projects, 12 versions each and 128 MiB overall. Local saving is unavailable in the connected editor.
+**Projects → Enable local saving** opts into IndexedDB storage for this and future drawings on this origin. Ctrl/⌘+S opens Projects or saves now. Check for **Saved locally** before closing. With local saving on, returning to Studio without a direct link reopens the most recent local drawing and its last selected visible layer. Explicit links to examples and new figures take precedence. Use **Projects** to open other drawings or **History** to compare versions and restore an older one as a copy. Turning off local saving keeps existing projects and stops automatic reopening. A crash can lose edits made after the last completed save. Limits are 50 projects, 12 versions each and 128 MiB overall. Local saving is unavailable in the connected editor.
 
 **Download private project** saves one unencrypted version, including hidden layers, groups, sources, locks, output width and object settings. Reopen it with **Import private project**. Keep original evidence and data files separately. Clearing browser storage, changing the site or port, and switching browser profiles can make previous saves unavailable.
 
-**Export → Studio** saves the visible drawing as a portable graph without private project settings or undo history. The export dialog reports vector dimensions, minimum type size and PNG resolution. **Page** rescales the artwork proportionally. Column and Wide set the initial vector output width to 89 or 183 mm. **Export** can override that width for SVG and editable PPTX. **Print / PDF** uses the browser print settings. For a dimensioned PDF use [publication preflight](publication.md).
+**Export → Studio** saves the visible drawing as a portable graph without private project settings or undo history. The export dialog reports vector dimensions, minimum type size and PNG resolution. The 89 mm and 183 mm previews use the same relative scale. Select underlined text below 6 pt or a finding in **Figure checks** to locate the layer. These underlines stay out of the file. **Page setup** rescales the artwork proportionally. Column and Wide set the initial vector output width to 89 or 183 mm. **Export** can override that width for SVG and editable PPTX. **Print / PDF** uses the browser print settings. For a dimensioned PDF use [publication preflight](publication.md).
 
 ## Edit a saved graph
 
@@ -67,7 +77,7 @@ The browser accepts up to 32 MiB, 4,000 layers, 30,000 marks and 500,000 path co
 
 ## Optional AI editing
 
-The [connected editor](https://nigmat-future.github.io/sci-vector/connected.html) can propose colours and changes to existing labels. To bring work from the local editor, export a graph, then open the file in the connected editor. The two editors keep separate copies. An ordinary local tab loads no model code. The vesicle and PNG study pages also support AI edits.
+In [Browser Studio](https://sci-vector.pages.dev/import), select a layer and choose **AI edit** beside the command input. The connection panel loads on demand. It works on the current figure and uses its undo history. Studio has no built-in model. The panel can propose colours and changes to existing labels. **Copy & paste** lets you use a separate chat without entering a key. The [separate connected editor](https://sci-vector.pages.dev/connected) remains available without project storage. The vesicle and PNG study pages also support AI edits.
 
 Choose **AI edit** to [use your own API key, Base URL and model, or link a signed-in Codex or Claude Code client](connections.md). **Test connection** sends a fixed short request with the chosen model and credentials. It excludes the figure, title, selection and instruction. Your provider may charge for the test. Check **Inspect shared data** before sending an edit request. By default only the selected layer and basic drawing details accompany your instruction. The image option shares the full preview. Review the proposed figure before choosing **Apply changes**. Closing the dialog clears the key.
 

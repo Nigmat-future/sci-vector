@@ -83,6 +83,7 @@ function pack({ graph, meta }) {
   return file;
 }
 
+export { unpack as unpackProject };
 async function unpack(file) {
   if (!file || file.size > maxFile) throw Error('Choose a private project up to 64 MiB.');
   let data;
@@ -172,7 +173,7 @@ function compare(before, after) {
   return result.join(' · ');
 }
 
-export function createProjects({ snapshot, restore, notice }) {
+export function createProjects({ snapshot, restore, notice, selection, revisit }) {
   const backup = () => saveBlob(pack(snapshot()), 'figure.project.json');
   const trigger = document.getElementById('projects');
   const state = document.getElementById('project-state');
@@ -209,6 +210,15 @@ export function createProjects({ snapshot, restore, notice }) {
       !current ? (index.projects.length ? 'Recovery available' : 'Autosave on') :
       current.detached ? 'Autosave paused' : current.error ? 'Save failed' : saved() ? 'Saved locally' : 'Saving…';
     state.classList.toggle('project-error', blocked || (enabled() && !!current?.error));
+    const control = state.closest('button');
+    if (control) {
+      control.title = state.textContent + ' · Projects and local saving';
+      control.setAttribute('aria-label', state.textContent + ' · Local saving and project history');
+    }
+    const privacy = document.getElementById('privacy');
+    if (privacy) privacy.textContent = enabled()
+      ? 'Local editing · Check for “Saved locally” before closing this tab.'
+      : 'Local editing · This tab only. Use Projects to enable recovery on this device.';
   }
   function report(error) {
     const text = error?.name === 'QuotaExceededError'
@@ -262,14 +272,15 @@ export function createProjects({ snapshot, restore, notice }) {
     clearTimeout(deadline);
     deadline = null;
   }
-  function start() {
-    current = { edit: 0, written: -1 };
+  function start(created = false) {
+    current = { edit: created ? 1 : 0, written: -1 };
     status();
     return flush();
   }
   function changed() {
     if (!current || restoring) return;
     current.edit++;
+    current.resumed = false;
     current.error = null;
     status();
     if (!enabled() || current.detached) return;
@@ -319,6 +330,8 @@ export function createProjects({ snapshot, restore, notice }) {
         item.size = bytes(item.versions) + (thumb?.data.byteLength || 0);
         live.projects = [item, ...rest];
         files.put(file, version.id);
+        if (selection && doc === current)
+          files.put({ id, version: version.id, focus: selection() }, 'recent');
         if (thumb) files.put(thumb, id);
         else files.delete(id);
       });
@@ -330,13 +343,47 @@ export function createProjects({ snapshot, restore, notice }) {
     } finally { status(); }
   }
 
-  async function open(data, ref) {
-    if (!dialog.open) return;
-    if (ref && saved() && current.version === ref.version) return dialog.close();
+  // Selection belongs to the local session, never to the exported graph or history.
+  // Only record it while this tab still owns the version it is looking at.
+  function remember() {
+    if (!selection || !enabled() || restoring || !saved() || current.detached) return;
+    const { id, version } = current;
+    const focus = selection();
+    const token = consent;
+    try {
+      const files = db.transaction('files', 'readwrite').objectStore('files');
+      const request = files.get('index');
+      request.onsuccess = () => {
+        const live = request.result;
+        if (live?.enabled === token && live.projects.some(p => p.id === id && head(p).id === version))
+          files.put({ id, version, focus }, 'recent');
+      };
+    } catch { /* The next full save will also record the selection. */ }
+  }
+  function resume(idle) {
+    return run(async () => {
+      if (!enabled() || !index.projects.length || current || !idle()) return;
+      const recent = await read(db, 'recent');
+      const item = index.projects.find(p => p.id === recent?.id) || index.projects[0];
+      const ref = { id: item.id, version: head(item).id, resumed: true };
+      const data = await unpack(await read(db, ref.version));
+      const live = await read(db, 'index');
+      if (current || !idle() || live?.enabled !== consent ||
+        !live.projects.some(p => p.id === ref.id && head(p).id === ref.version)) return;
+      await open(data, ref, recent?.version === ref.version ? recent.focus : undefined);
+    });
+  }
+
+  async function open(data, ref, focus) {
+    if (!dialog.open && !ref?.resumed) return;
+    if (ref && saved() && current.version === ref.version) {
+      revisit?.();
+      return dialog.close();
+    }
     if (current?.edit && !saved() && !confirm('Discard your unsaved edits and open this project?')) return;
     restoring = true;
     try {
-      if (!await restore(data)) throw Error('Could not restore this project. Check its graph and layer settings.');
+      if (!await restore(data, focus)) throw Error('Could not restore this project. Check its graph and layer settings.');
       cancelTimer();
       dialog.close();
       if (ref) {
@@ -344,6 +391,7 @@ export function createProjects({ snapshot, restore, notice }) {
         status();
       } else start();
     } finally { restoring = false; }
+    if (ref && !ref.resumed) remember();
   }
 
   function button(label, action, className) {
@@ -371,7 +419,8 @@ export function createProjects({ snapshot, restore, notice }) {
     const toggle = button(active ? 'Turn off local saving' : 'Enable local saving', async () => {
       if (!db) await refresh(true);
       if (!db) throw Error(unavailable);
-      await write((live) => {
+      await write((live, files) => {
+        if (active) files.delete('recent');
         if (live.enabled !== observed) throw Error('Storage settings changed. Reopen Projects.');
         live.enabled = active ? null : live.enabled || key();
       });
@@ -397,8 +446,8 @@ export function createProjects({ snapshot, restore, notice }) {
     }
     body.append(element('p', blocked ? unavailable : active
       ? current?.detached ? 'This project was deleted. Save a copy to resume autosave for this drawing.'
-        : 'Autosave is on in this browser. Turning it off keeps existing projects.'
-      : 'Enable autosave for this and future figures in this browser, including hidden layers and sources.',
+        : 'Autosave is on. Studio reopens the last drawing in this browser. Turning it off keeps existing projects.'
+      : 'Save this and future figures in this browser, including hidden layers and sources. Studio will reopen the last drawing.',
     'project-note'), actions);
     const files = row(button('Import private project', () => input.click()));
     if (current) files.prepend(button('Download private project', backup));
@@ -432,7 +481,7 @@ export function createProjects({ snapshot, restore, notice }) {
       if (item.source) caption.append(element('p',
         item.source + (item.sources > 1 ? ' · +' + (item.sources - 1) + ' more' : ''), 'project-note'));
       const actions = row(
-        button(!current && !i ? 'Recover last save' : 'Open', async () => {
+        button((!current || current.resumed) && !i ? 'Recover last save' : 'Open', async () => {
           await open(await unpack(await read(db, ref.version)), ref);
         }, 'project-primary'),
         button('History (' + item.versions.length + ')', () => history(item)),
@@ -443,6 +492,10 @@ export function createProjects({ snapshot, restore, notice }) {
             live.projects = live.projects.filter((p) => p !== project);
             trimHistory(project, files, 0);
             files.delete(project.id);
+            const pointer = files.get('recent');
+            pointer.onsuccess = () => {
+              if (pointer.result?.id === project.id) files.delete('recent');
+            };
           });
           if (current?.id === item.id) current.detached = true;
           status();
@@ -563,5 +616,5 @@ export function createProjects({ snapshot, restore, notice }) {
     channel = new BroadcastChannel(name);
     channel.onmessage = () => run(refresh);
   } catch { /* The write transaction checks for conflicts even without notifications. */ }
-  return { start, changed, show, saved, flush, backup };
+  return { start, changed, show, saved, flush, backup, resume, remember };
 }

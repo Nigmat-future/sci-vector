@@ -10,17 +10,18 @@
   overscroll-behavior: contain;
 }
 #assistant h2 {
-  font-size: 2.24rem;
-  letter-spacing: -0.04em;
+  font: 600 1.55rem/1.3 var(--sans);
+  letter-spacing: -.025em;
 }
 #assistant p {
   margin: 10px 0;
 }
 #assistant .routes {
   display: flex;
+  flex-wrap: wrap;
   gap: 28px;
   border-bottom: var(--rule);
-  margin: 12px 0 20px;
+  margin: 12px 0;
 }
 #assistant .routes label {
   position: relative;
@@ -48,8 +49,25 @@
 .proof {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 48px;
+  gap: 32px;
 }
+#assistant .columns:not(.manual) #edit-fields { order: 1; }
+#assistant .columns h3 { margin: 0 0 12px; font: 580 1.04rem/1.35 var(--sans); }
+#connection-state {
+  font-size: .87rem;
+  color: var(--ink);
+  background: var(--tint, #e9effb);
+  padding: 10px 13px;
+  border-radius: 5px;
+  margin: 0 0 17px;
+}
+#connection-state.verified { background: #dff3ea; color: #134633; }
+.inside-studio, .inside-studio body, .inside-studio dialog::backdrop { background: transparent; }
+.inside-studio body { margin: 0; padding: 0; }
+#assistant .exit { z-index: 1; }
+#assistant #test-model:disabled { color: var(--soft); opacity: .72; }
+#assistant #test-model { margin-right: 4px; }
+#assistant #ai-status.error { color: var(--warn, #9d3021); }
 #assistant .field {
   display: block;
   margin-bottom: 12px;
@@ -62,8 +80,8 @@
   color: var(--ink);
   font: 400 0.94rem/1.35 var(--sans);
   border: var(--hair);
-  border-radius: 0;
-  background: #fff;
+  border-radius: 4px;
+  background: var(--field, #fff);
   min-height: 39px;
   padding: 7px 9px;
   margin: 5px 0 0;
@@ -224,13 +242,13 @@
     max-height: 94svh;
   }
   #assistant .routes {
-    gap: 20px;
+    gap: 2px 14px;
     margin: 8px 0 15px;
   }
-  #assistant .columns,
   #assistant .proof {
     display: block;
   }
+  #assistant .columns { display: flex; flex-direction: column; gap: 16px; }
   #assistant #instruction {
     min-height: 76px;
     height: 76px;
@@ -239,7 +257,7 @@
     font-size: 1rem;
   }
   #assistant h2 {
-    font-size: 1.94rem;
+    font-size: 1.35rem;
   }
   #assistant .ai-actions {
     flex-wrap: wrap;
@@ -292,7 +310,7 @@
     font-size: 5.6vw;
   }
   #assistant .routes {
-    gap: 14px;
+    gap: 2px 12px;
     font-size: 0.86rem;
   }
 }

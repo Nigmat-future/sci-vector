@@ -1,25 +1,25 @@
 # Edit with your own model
 
-Open the [vesicle](https://nigmat-future.github.io/sci-vector/) or a [PNG study](https://nigmat-future.github.io/sci-vector/studies.html). Select an object and choose **AI edit**. The blue receptor is selected when you first open the vesicle. Try this instruction.
+Open your figure in [Browser Studio](https://sci-vector.pages.dev/import), select a layer and choose **AI edit**. Studio has no built-in model. Opening the panel does not send a request to a provider. Any text in the command field comes with you.
 
-> Give the selected receptor a teal tint (#008577) and move it up by 12 pixels.
-
-Choose [**API key**](https://nigmat-future.github.io/sci-vector/#ai-edit) to send a request directly to a model endpoint. Choose [**Codex**](https://nigmat-future.github.io/sci-vector/#codex) or [**Claude Code**](https://nigmat-future.github.io/sci-vector/#claude-code) to work in your own signed-in client. For an occasional edit, [copy and paste](#copy-and-paste) needs no connector or API key.
+Choose **API key** to send a request directly to a model endpoint. Choose **Codex** or **Claude Code** to work in your own signed-in client. For an occasional edit, [Copy & paste](#copy-and-paste) needs no connector or API key. **Local** commands, direct edits and exports work without configuring AI.
 
 ## Review the request
 
 **Selected** shares the instruction, drawing title and dimensions, plus the selected layer's ID, label, bounds, colour and any text or visibility information. Choose **Whole drawing** to include other layers and allow changes to them. Open **Inspect shared data** to read the text before sharing. The API option can also send a PNG preview of the **entire** visible drawing, even when you select just one layer. This is off by default.
 
-- On the vesicle, request a tint, movement, scale change or visibility change for a layer. Use the detail view for individual strokes.
+- In Browser Studio, request a colour change or rewrite an existing label. Select a chart layer to edit its appearance. To change the values, update the source table in the inspector.
+- On the vesicle example, request a tint, movement, scale change or visibility change for a layer. Use the detail view for individual strokes.
 - On a PNG study, change colours or replace existing text. Try “Change 8 to 9 and make the ring teal” on the root of the binary tree. Check the label against the source before reuse.
 
-The model proposes up to 32 layer edits. The browser validates the fields and layer IDs, then draws the proposal. **Show original** switches between views. Check the list against your instruction. **Apply changes** commits the edits together. Closing the preview discards them. Use **Undo** on the vesicle or **Undo AI edit** immediately after applying a study edit.
+The model proposes up to 32 layer edits. The browser validates the fields and layer IDs, then draws the proposal. **Show original** switches between views. Check the list against your instruction. **Apply changes** commits the edits together. Closing the preview discards them. Use **Undo** in Browser Studio or on the vesicle, or **Undo AI edit** immediately after applying a PNG study edit.
 
 ## Use an API key
 
 1. Select the **API format** supported by your provider. Enter its **Base URL** and exact **Model** ID.
 2. Verify the destination shown beside **Request preview**. Enter a restricted **API key** issued for that provider. A local server that accepts anonymous requests can use a blank key.
-3. Choose **Request preview**. The browser makes one direct request to the displayed URL. Check the result before applying it.
+3. Optionally choose **Test connection**. It sends a fixed short request using your model and credentials. The test excludes the figure and your instruction. Your provider may charge for it.
+4. Choose **Request preview**. The browser makes one direct request to the displayed URL. Check the result before applying it.
 
 | API format | Example Base URL | Appended path |
 | --- | --- | --- |
@@ -82,6 +82,6 @@ If the client is remote, runs in a separate network environment or cannot use lo
 
 ## Copy and paste
 
-Choose **Codex** or **Claude Code**, then **Connection → Copy & paste**. Enter an instruction and select **Copy request**. Paste it into your signed-in chat. Copy the JSON answer back into **Reply** and choose **Preview reply**. The same validation and review apply. If clipboard access is blocked, select the text in **Inspect shared data** manually.
+Choose **Copy & paste** directly, or open **Codex** or **Claude Code** and choose **Connection → Copy & paste**. Enter an instruction and select **Copy request**. Paste it into your signed-in chat. Copy the JSON answer back into **Reply** and choose **Preview reply**. The same validation and review apply. If clipboard access is blocked, select the text in **Inspect shared data** manually.
 
 The regular **Preview** command on the vesicle and all manual edits and exports run in the browser without a model. For your own files, see [Studio](studio.md).

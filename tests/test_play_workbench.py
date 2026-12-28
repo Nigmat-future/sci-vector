@@ -64,6 +64,7 @@ def test_figure_layers_shortcuts_and_recovery(page, tmp_path):
     page.reload()
     page.click("#projects")
     page.get_by_text("Recover last save", exact=True).click()
+    expect(page.locator("#project-library")).to_be_hidden()
     expect(page.locator("#art g")).to_have_count(1)
     page.press("#art", "Control+Shift+g")
     expect(page.locator("#art g")).to_have_count(2)
@@ -133,6 +134,7 @@ def test_edit_scientific_object_and_preserve_unrelated_layers(page, tmp_path):
     page.reload()
     page.click("#projects")
     page.get_by_text("Recover last save", exact=True).click()
+    expect(page.locator("#project-library")).to_be_hidden()
     page.select_option("#subject", "1")
     expect(page.locator("#research [name=angle]")).to_have_value("5")
 
@@ -189,6 +191,7 @@ def test_two_inserted_drawings_keep_their_parts_when_tiled(page, tmp_path):
     page.reload()
     page.click("#projects")
     page.get_by_text("Recover last save", exact=True).click()
+    expect(page.locator("#project-library")).to_be_hidden()
     expect(page.locator("#art svg")).to_be_visible()
     page.press("#art", "Control+a")
     page.select_option("#arrange", "layout")
